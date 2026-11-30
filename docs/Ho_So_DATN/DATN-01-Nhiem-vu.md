@@ -6,7 +6,7 @@
 
 ---
 
-- **Họ và tên sinh viên**: Lê Hoàng Trúc  
+- **Họ và tên sinh viên**: Lê Hữu Trúc  
 - **Mã SV**: 661234  
 - **Lớp**: 66PM1  
 - **Khóa**: 66 (2021 - 2026)  
@@ -15,7 +15,7 @@
 - **Tên đề tài ĐATN**: Phân tích, thiết kế và xây dựng Hệ thống Quản trị Nguồn nhân lực (HRM)  
 - **Khoa**: Công nghệ Thông tin  
 - **Nhóm chuyên môn**: Công nghệ Phần mềm  
-- **GV hướng dẫn**: TS. Nguyễn Văn A  
+- **GV hướng dẫn**: ThS. Nguyễn Hồng Hạnh  
 - **Thời gian thực hiện**: 15/08/2026 - 30/11/2026 (15 tuần)  
 - **Đợt ĐATN**: 2026-1  
 
@@ -64,4 +64,4 @@
 | Sinh viên thực hiện | Giảng viên hướng dẫn | Trưởng Bộ môn duyệt |
 |:---:|:---:|:---:|
 | *(Ký và ghi rõ họ tên)* | *(Ký và ghi rõ họ tên)* | *(Ký và ghi rõ họ tên)* |
-| **Lê Hoàng Trúc** | **TS. Nguyễn Văn A** | **TS. Lê Văn D** |
+| **Lê Hữu Trúc** | **ThS. Nguyễn Hồng Hạnh** | **TS. Lê Văn D** |

@@ -16,7 +16,7 @@
 ### I. Tổng quan triển khai đợt ĐATN
 Đợt bảo vệ Đồ án tốt nghiệp đợt 2026-1 của chuyên ngành Kỹ thuật Phần mềm đã diễn ra nghiêm túc, đúng quy chế và đạt hiệu quả chuyên môn cao. Sinh viên đã vận dụng tốt phương pháp luận kỹ nghệ phần mềm để giải quyết các bài toán chuyển đổi số thiết thực trong doanh nghiệp.
 
-Nổi bật trong đợt này có các đề tài về hệ thống quản trị doanh nghiệp, tiêu biểu là đề tài *"Phân tích, thiết kế và xây dựng Hệ thống Quản trị Nguồn nhân lực (HRM)"* của sinh viên Lê Hoàng Trúc. Đề tài thể hiện xuất sắc năng lực phân tích nghiệp vụ (BA), phân rã luồng sự kiện chi tiết và làm chủ công nghệ Backend hiện đại (Node.js, TypeScript, Prisma ORM, PostgreSQL) với khả năng xử lý biệt lệ và toàn vẹn dữ liệu ở mức độ hoàn thiện cao.
+Nổi bật trong đợt này có các đề tài về hệ thống quản trị doanh nghiệp, tiêu biểu là đề tài *"Phân tích, thiết kế và xây dựng Hệ thống Quản trị Nguồn nhân lực (HRM)"* của sinh viên Lê Hữu Trúc. Đề tài thể hiện xuất sắc năng lực phân tích nghiệp vụ (BA), phân rã luồng sự kiện chi tiết và làm chủ công nghệ Backend hiện đại (Node.js, TypeScript, Prisma ORM, PostgreSQL) với khả năng xử lý biệt lệ và toàn vẹn dữ liệu ở mức độ hoàn thiện cao.
 
 ### II. Thống kê kết quả và mức đạt CLO
 | CLO | Chuẩn đầu ra | Ngưỡng đạt | Tỷ lệ SV đạt (%) | Nhận xét nguyên nhân | Đề xuất hành động cải tiến |

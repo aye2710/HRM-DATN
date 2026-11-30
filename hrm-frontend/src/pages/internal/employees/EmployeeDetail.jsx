@@ -8,7 +8,8 @@ import {
   X, ExternalLink, ChevronLeft, ChevronRight, ChevronDown, ChevronUp, Trash2, Laptop, FileSignature, 
   Award, TrendingUp, ShieldCheck, CheckCircle2, Building2, Briefcase,
   GraduationCap, User, Users, Shield, Calendar, CreditCard, MapPin, Phone, Mail, FileCheck,
-  Paperclip, FolderOpen, History, Lock, Unlock, MoreVertical, UploadCloud, Check
+  Paperclip, FolderOpen, History, Lock, Unlock, MoreVertical, UploadCloud, Check, KeyRound, Copy,
+  UserPlus
 } from 'lucide-react';
 import { createPortal } from 'react-dom';
 import {
@@ -127,6 +128,17 @@ export const EmployeeDetail = () => {
   const [departments, setDepartments] = useState([]);
   const [positions, setPositions] = useState([]);
   const [allEmployees, setAllEmployees] = useState([]);
+  const [accountLogs, setAccountLogs] = useState([]);
+  const [loadingLogs, setLoadingLogs] = useState(false);
+  const [newResetPassword, setNewResetPassword] = useState('');
+  const [showResetPwd, setShowResetPwd] = useState(false);
+  const [resettingPwd, setResettingPwd] = useState(false);
+  const [lastIssuedPassword, setLastIssuedPassword] = useState('');
+  const [showIssuedPassword, setShowIssuedPassword] = useState(false);
+  const [copiedIssuedPassword, setCopiedIssuedPassword] = useState(false);
+  const [togglingAccount, setTogglingAccount] = useState(false);
+  const [creatingAccount, setCreatingAccount] = useState(false);
+  const [openAccountLogs, setOpenAccountLogs] = useState(false);
 
   // Accordion Sections Open/Close State (mặc định mở các phần quan trọng như mẫu)
   const [openSections, setOpenSections] = useState({
@@ -143,8 +155,37 @@ export const EmployeeDetail = () => {
     contracts: true,
     assets: false,
     decisions: false,
-    attachments: false
+    attachments: false,
+    account: true
   });
+
+  useEffect(() => {
+    if ((activeNav === 'account' || openSections.account) && id && employee?.account) {
+      setLoadingLogs(true);
+      axios.get(`/api/employees/${id}/account/logs`)
+        .then((res) => setAccountLogs(res.data?.logs || []))
+        .catch(() => {})
+        .finally(() => setLoadingLogs(false));
+    }
+  }, [activeNav, openSections?.account, id, employee?.account]);
+
+  const handleCreateAccount = async () => {
+    setCreatingAccount(true);
+    try {
+      const res = await axios.post(`/api/employees/${id}/account/create`);
+      toast.success(res.data?.message || 'Cấp tài khoản cổng ESS thành công!');
+      if (res.data?.defaultPassword) {
+        setLastIssuedPassword(res.data.defaultPassword);
+      }
+      await fetchData();
+      const logsRes = await axios.get(`/api/employees/${id}/account/logs`);
+      setAccountLogs(logsRes.data?.logs || []);
+    } catch (err) {
+      toast.error(err.response?.data?.error || 'Lỗi khi cấp tài khoản');
+    } finally {
+      setCreatingAccount(false);
+    }
+  };
 
   const toggleSection = (key) => {
     setOpenSections(prev => ({ ...prev, [key]: !prev[key] }));
@@ -558,7 +599,8 @@ export const EmployeeDetail = () => {
     { id: 'contracts', label: 'Hợp đồng & Lương', icon: <FileText size={16} /> },
     { id: 'assets', label: 'Tài sản', icon: <Laptop size={16} /> },
     { id: 'decisions', label: 'Quá trình công tác nội bộ', icon: <FileSignature size={16} /> },
-    { id: 'attachments', label: 'Hồ sơ đính kèm', icon: <Paperclip size={16} /> }
+    { id: 'attachments', label: 'Hồ sơ đính kèm', icon: <Paperclip size={16} /> },
+    { id: 'account', label: 'Tài khoản & Bảo mật', icon: <Shield size={16} /> }
   ];
 
   return (
@@ -765,9 +807,45 @@ export const EmployeeDetail = () => {
                         >
                           {employee.account.isActive ? 'Đang hoạt động' : 'Đã khóa'}
                         </span>
+                        <button
+                          type="button"
+                          onClick={() => scrollToSection('account')}
+                          title="Đi đến quản lý tài khoản & đổi mật khẩu"
+                          style={{
+                            background: 'none',
+                            border: 'none',
+                            color: '#2563EB',
+                            fontSize: '0.74rem',
+                            fontWeight: 600,
+                            cursor: 'pointer',
+                            textDecoration: 'underline',
+                            padding: '0 2px'
+                          }}
+                        >
+                          Quản lý
+                        </button>
                       </>
                     ) : (
-                      <span style={{ fontSize: '0.85rem', color: '#94A3B8' }}>Chưa cấp tài khoản</span>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                        <span style={{ fontSize: '0.85rem', color: '#94A3B8' }}>Chưa cấp tài khoản</span>
+                        <button
+                          type="button"
+                          onClick={() => scrollToSection('account')}
+                          title="Đi đến phần cấp tài khoản"
+                          style={{
+                            background: 'none',
+                            border: 'none',
+                            color: '#2563EB',
+                            fontSize: '0.75rem',
+                            fontWeight: 600,
+                            cursor: 'pointer',
+                            textDecoration: 'underline',
+                            padding: 0
+                          }}
+                        >
+                          (Cấp ngay)
+                        </button>
+                      </div>
                     )}
                   </div>
                 </div>
@@ -1614,6 +1692,407 @@ export const EmployeeDetail = () => {
                     </label>
                   </div>
                 </div>
+              </div>
+            )}
+          </div>
+
+          {/* CARD 15: TÀI KHOẢN & BẢO MẬT (CỔNG ESS) */}
+          <div id="section-account" style={{ backgroundColor: '#FFFFFF', borderRadius: '12px', border: '1px solid #E2E8F0', overflow: 'hidden', boxShadow: '0 1px 3px rgba(0,0,0,0.03)' }}>
+            <div 
+              onClick={() => toggleSection('account')}
+              style={{ padding: '1rem 1.25rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center', cursor: 'pointer', backgroundColor: '#FFFFFF' }}
+            >
+              <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                <Shield size={18} color="#2563EB" />
+                <h3 style={{ margin: 0, fontSize: '0.95rem', fontWeight: 700, color: '#0F172A' }}>Tài khoản Cổng ESS &amp; Bảo mật</h3>
+              </div>
+              {openSections.account ? <ChevronUp size={18} color="#64748B" /> : <ChevronDown size={18} color="#64748B" />}
+            </div>
+
+            {openSections.account && (
+              <div style={{ padding: '1.25rem', borderTop: '1px solid #F1F5F9', display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.5rem' }}>
+                  <div>
+                    <span style={{ fontSize: '0.825rem', color: '#64748B' }}>
+                      Cấp tài khoản, cấp lại mật khẩu tạm thời, khóa/mở khóa quyền đăng nhập và theo dõi lịch sử bảo mật của nhân sự trên Cổng thông tin nhân viên (ESS).
+                    </span>
+                  </div>
+                </div>
+
+                {!employee.account ? (
+                  <div style={{
+                    padding: '2rem 1.5rem',
+                    textAlign: 'center',
+                    backgroundColor: '#F8FAFC',
+                    borderRadius: '0.75rem',
+                    border: '1px dashed #CBD5E1',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    alignItems: 'center',
+                    gap: '0.75rem'
+                  }}>
+                    <div style={{
+                      width: '48px',
+                      height: '48px',
+                      borderRadius: '50%',
+                      backgroundColor: '#EFF6FF',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      color: '#2563EB'
+                    }}>
+                      <UserPlus size={24} />
+                    </div>
+                    <div>
+                      <h4 style={{ margin: '0 0 0.25rem 0', fontSize: '0.95rem', fontWeight: 700, color: '#0F172A' }}>
+                        Nhân sự này chưa có tài khoản Cổng ESS
+                      </h4>
+                      <p style={{ margin: 0, fontSize: '0.8rem', color: '#64748B', maxWidth: '480px' }}>
+                        Tài khoản Cổng ESS cho phép nhân sự tự tra cứu phiếu lương, nộp đơn nghỉ phép, xin làm ngoài giờ và cập nhật hồ sơ cá nhân.
+                      </p>
+                      <div style={{ marginTop: '0.5rem', fontSize: '0.78rem', color: '#475569' }}>
+                        Tên đăng nhập mặc định: <strong style={{ fontFamily: 'monospace', color: '#2563EB' }}>{employee.code?.toLowerCase()}</strong> • Mật khẩu mặc định: <strong style={{ fontFamily: 'monospace' }}>123456</strong>
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      disabled={creatingAccount}
+                      onClick={handleCreateAccount}
+                      className="btn btn-primary"
+                      style={{
+                        marginTop: '0.5rem',
+                        padding: '8px 18px',
+                        fontSize: '0.84rem',
+                        fontWeight: 600,
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: '6px'
+                      }}
+                    >
+                      <UserPlus size={16} />
+                      {creatingAccount ? 'Đang cấp tài khoản...' : 'Cấp tài khoản Cổng ESS ngay'}
+                    </button>
+                  </div>
+                ) : (
+                  <>
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '1rem' }}>
+                      {/* Thẻ thông tin tài khoản + Khóa/Mở khóa */}
+                      <div style={{ backgroundColor: '#F8FAFC', border: '1px solid #E2E8F0', borderRadius: '0.75rem', padding: '1.15rem', display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+                        <div style={{ fontSize: '0.88rem', fontWeight: 700, color: '#0F172A', borderBottom: '1px solid #E2E8F0', paddingBottom: '0.5rem' }}>
+                          Thông tin tài khoản
+                        </div>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.85rem' }}>
+                          <span style={{ color: '#64748B' }}>Tên đăng nhập:</span>
+                          <strong style={{ fontFamily: 'monospace', color: '#0F172A' }}>{employee.account.username}</strong>
+                        </div>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.85rem' }}>
+                          <span style={{ color: '#64748B' }}>Vai trò cổng:</span>
+                          <span style={{ backgroundColor: '#EFF6FF', color: '#1D4ED8', padding: '1px 8px', borderRadius: '999px', fontSize: '0.75rem', fontWeight: 700 }}>
+                            {employee.account.role?.name || 'EMPLOYEE'}
+                          </span>
+                        </div>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.85rem' }}>
+                          <span style={{ color: '#64748B' }}>Trạng thái:</span>
+                          <span style={{
+                            padding: '2px 10px',
+                            borderRadius: '999px',
+                            fontSize: '0.75rem',
+                            fontWeight: 700,
+                            backgroundColor: employee.account.isActive ? '#DCFCE7' : '#FEE2E2',
+                            color: employee.account.isActive ? '#15803D' : '#B91C1C'
+                          }}>
+                            {employee.account.isActive ? 'Đang hoạt động' : 'Đã khóa'}
+                          </span>
+                        </div>
+                        <div style={{ marginTop: 'auto', paddingTop: '0.5rem' }}>
+                          <button
+                            type="button"
+                            disabled={togglingAccount}
+                            onClick={async () => {
+                              const nextActive = !employee.account.isActive;
+                              setTogglingAccount(true);
+                              try {
+                                const res = await axios.patch(`/api/employees/${id}/account/status`, { isActive: nextActive });
+                                toast.success(res.data?.message || 'Đã cập nhật trạng thái tài khoản!');
+                                await fetchData();
+                                const logsRes = await axios.get(`/api/employees/${id}/account/logs`);
+                                setAccountLogs(logsRes.data?.logs || []);
+                              } catch (err) {
+                                toast.error(err.response?.data?.error || 'Lỗi khi cập nhật trạng thái');
+                              } finally {
+                                setTogglingAccount(false);
+                              }
+                            }}
+                            className="btn btn-outline"
+                            style={{
+                              width: '100%',
+                              justifyContent: 'center',
+                              gap: '0.4rem',
+                              borderColor: employee.account.isActive ? '#FECACA' : '#BBF7D0',
+                              color: employee.account.isActive ? '#DC2626' : '#059669',
+                              backgroundColor: '#FFFFFF'
+                            }}
+                          >
+                            {employee.account.isActive ? <Lock size={15} /> : <Unlock size={15} />}
+                            {togglingAccount
+                              ? 'Đang xử lý...'
+                              : employee.account.isActive ? 'Khóa tài khoản ESS' : 'Mở khóa tài khoản ESS'}
+                          </button>
+                        </div>
+                      </div>
+
+                      {/* Thẻ Đặt lại / Cấp lại mật khẩu */}
+                      <div style={{ backgroundColor: '#FFFFFF', border: '1px solid #E2E8F0', borderRadius: '0.75rem', padding: '1.15rem', display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+                        <div style={{ fontSize: '0.88rem', fontWeight: 700, color: '#0F172A', borderBottom: '1px solid #E2E8F0', paddingBottom: '0.5rem', display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+                          <KeyRound size={16} color="#7C3AED" /> Cấp lại / Đặt lại mật khẩu
+                        </div>
+                        <p style={{ margin: 0, fontSize: '0.78rem', color: '#64748B', lineHeight: 1.45 }}>
+                          Mật khẩu được mã hóa an toàn (bcrypt). Khi nhân viên quên mật khẩu hoặc cần đổi lại, Quản trị viên có thể nhập mật khẩu mới (tối thiểu 6 ký tự) hoặc để trống để đặt về mặc định <strong>123456</strong>.
+                        </p>
+                        <div style={{ display: 'flex', gap: '0.45rem' }}>
+                          <div style={{ position: 'relative', flex: 1 }}>
+                            <input
+                              type={showResetPwd ? 'text' : 'password'}
+                              className="form-input"
+                              placeholder="Nhập mật khẩu mới hoặc để trống (123456)..."
+                              value={newResetPassword}
+                              onChange={(e) => setNewResetPassword(e.target.value)}
+                              style={{ width: '100%', paddingRight: '2.2rem', height: '38px', fontSize: '0.84rem' }}
+                            />
+                            <button
+                              type="button"
+                              onClick={() => setShowResetPwd((p) => !p)}
+                              style={{ position: 'absolute', right: '0.55rem', top: '50%', transform: 'translateY(-50%)', background: 'none', border: 'none', cursor: 'pointer', color: '#64748B', display: 'flex' }}
+                            >
+                              {showResetPwd ? <EyeOff size={15} /> : <Eye size={15} />}
+                            </button>
+                          </div>
+                          <button
+                            type="button"
+                            className="btn btn-outline"
+                            style={{ height: '38px', fontSize: '0.78rem', whiteSpace: 'nowrap' }}
+                            onClick={() => {
+                              const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789';
+                              let gen = 'LLA@';
+                              for (let k = 0; k < 6; k++) gen += chars[Math.floor(Math.random() * chars.length)];
+                              setNewResetPassword(gen);
+                              setShowResetPwd(true);
+                            }}
+                          >
+                            Tạo ngẫu nhiên
+                          </button>
+                        </div>
+
+                        <button
+                          type="button"
+                          disabled={resettingPwd}
+                          onClick={async () => {
+                            const pwdToSet = newResetPassword.trim() || '123456';
+                            if (pwdToSet.length < 6) {
+                              return toast.error('Mật khẩu mới phải có tối thiểu 6 ký tự');
+                            }
+                            setResettingPwd(true);
+                            try {
+                              await axios.post(`/api/employees/${id}/account/reset-password`, { newPassword: pwdToSet });
+                              setLastIssuedPassword(pwdToSet);
+                              setNewResetPassword('');
+                              toast.success('Đã đặt lại mật khẩu thành công!');
+                              const logsRes = await axios.get(`/api/employees/${id}/account/logs`);
+                              setAccountLogs(logsRes.data?.logs || []);
+                            } catch (err) {
+                              toast.error(err.response?.data?.error || 'Lỗi khi đặt lại mật khẩu');
+                            } finally {
+                              setResettingPwd(false);
+                            }
+                          }}
+                          className="btn btn-primary"
+                          style={{ height: '38px', justifyContent: 'center', gap: '0.4rem', backgroundColor: '#7C3AED', borderColor: '#7C3AED' }}
+                        >
+                          <KeyRound size={15} />
+                          {resettingPwd ? 'Đang cập nhật...' : 'Xác nhận đặt lại mật khẩu'}
+                        </button>
+
+                        {lastIssuedPassword && (
+                          <div style={{
+                            backgroundColor: '#ECFDF5',
+                            border: '1px solid #A7F3D0',
+                            borderRadius: '0.65rem',
+                            padding: '0.6rem 0.85rem',
+                            display: 'flex',
+                            justifyContent: 'space-between',
+                            alignItems: 'center',
+                            gap: '0.75rem',
+                            flexWrap: 'wrap'
+                          }}>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '0.8rem', color: '#065F46' }}>
+                              <span>Mật khẩu tạm vừa cấp:</span>
+                              <span style={{
+                                fontFamily: 'monospace',
+                                fontSize: '0.92rem',
+                                fontWeight: 700,
+                                letterSpacing: showIssuedPassword ? '0.5px' : '2px',
+                                color: '#065F46',
+                                backgroundColor: '#D1FAE5',
+                                padding: '2px 8px',
+                                borderRadius: '4px'
+                              }}>
+                                {showIssuedPassword ? lastIssuedPassword : '•'.repeat(Math.max(lastIssuedPassword.length, 6))}
+                              </span>
+                            </div>
+
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                              {/* Nút Ẩn / Hiện mật khẩu */}
+                              <button
+                                type="button"
+                                onClick={() => setShowIssuedPassword(prev => !prev)}
+                                title={showIssuedPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
+                                style={{
+                                  width: '30px',
+                                  height: '30px',
+                                  borderRadius: '6px',
+                                  border: '1px solid #A7F3D0',
+                                  backgroundColor: '#FFFFFF',
+                                  color: '#047857',
+                                  display: 'flex',
+                                  alignItems: 'center',
+                                  justifyContent: 'center',
+                                  cursor: 'pointer',
+                                  transition: 'all 0.15s ease'
+                                }}
+                              >
+                                {showIssuedPassword ? <EyeOff size={15} /> : <Eye size={15} />}
+                              </button>
+
+                              {/* Nút Copy chỉ có icon */}
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  navigator.clipboard?.writeText(lastIssuedPassword);
+                                  setCopiedIssuedPassword(true);
+                                  toast.success('Đã sao chép mật khẩu tạm!');
+                                  setTimeout(() => setCopiedIssuedPassword(false), 2000);
+                                }}
+                                title="Sao chép mật khẩu"
+                                style={{
+                                  width: '30px',
+                                  height: '30px',
+                                  borderRadius: '6px',
+                                  border: '1px solid #A7F3D0',
+                                  backgroundColor: copiedIssuedPassword ? '#D1FAE5' : '#FFFFFF',
+                                  color: copiedIssuedPassword ? '#059669' : '#047857',
+                                  display: 'flex',
+                                  alignItems: 'center',
+                                  justifyContent: 'center',
+                                  cursor: 'pointer',
+                                  transition: 'all 0.15s ease'
+                                }}
+                              >
+                                {copiedIssuedPassword ? <Check size={15} color="#059669" /> : <Copy size={15} />}
+                              </button>
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+
+                    {/* Lịch sử hoạt động tài khoản (AuditLog) - Thu gọn / Mở rộng */}
+                    <div style={{ backgroundColor: '#FFFFFF', border: '1px solid #E2E8F0', borderRadius: '0.75rem', overflow: 'hidden' }}>
+                      <div 
+                        onClick={() => setOpenAccountLogs(prev => !prev)}
+                        style={{
+                          padding: '0.85rem 1.1rem',
+                          borderBottom: openAccountLogs ? '1px solid #E2E8F0' : 'none',
+                          backgroundColor: '#F8FAFC',
+                          display: 'flex',
+                          justifyContent: 'space-between',
+                          alignItems: 'center',
+                          cursor: 'pointer',
+                          userSelect: 'none'
+                        }}
+                      >
+                        <strong style={{ fontSize: '0.88rem', color: '#0F172A', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                          <History size={16} color="#2563EB" /> Lịch sử bảo mật &amp; đăng nhập gần đây
+                          {accountLogs.length > 0 && (
+                            <span style={{
+                              fontSize: '0.72rem',
+                              fontWeight: 700,
+                              backgroundColor: '#EFF6FF',
+                              color: '#1D4ED8',
+                              padding: '1px 8px',
+                              borderRadius: '999px',
+                              border: '1px solid #BFDBFE'
+                            }}>
+                              {accountLogs.length}
+                            </span>
+                          )}
+                        </strong>
+
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                          <button
+                            type="button"
+                            onClick={async (e) => {
+                              e.stopPropagation();
+                              setLoadingLogs(true);
+                              try {
+                                const logsRes = await axios.get(`/api/employees/${id}/account/logs`);
+                                setAccountLogs(logsRes.data?.logs || []);
+                              } catch {
+                                toast.error('Không tải được lịch sử');
+                              } finally {
+                                setLoadingLogs(false);
+                              }
+                            }}
+                            className="btn btn-outline"
+                            style={{ height: '28px', padding: '0 0.65rem', fontSize: '0.75rem', backgroundColor: '#FFFFFF' }}
+                          >
+                            {loadingLogs ? 'Đang tải...' : 'Làm mới'}
+                          </button>
+
+                          <div style={{ display: 'flex', alignItems: 'center', color: '#64748B' }}>
+                            {openAccountLogs ? <ChevronUp size={18} /> : <ChevronDown size={18} />}
+                          </div>
+                        </div>
+                      </div>
+
+                      {openAccountLogs && (
+                        <div>
+                          {accountLogs.length === 0 ? (
+                            <div style={{ padding: '1.5rem', textAlign: 'center', fontSize: '0.82rem', color: '#64748B' }}>
+                              Chưa có bản ghi nhật ký bảo mật nào (hoặc bấm "Làm mới" để tải).
+                            </div>
+                          ) : (
+                            <div className="table-responsive" style={{ maxHeight: '340px', overflowY: 'auto' }}>
+                              <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.8rem' }}>
+                                <thead style={{ position: 'sticky', top: 0, zIndex: 1 }}>
+                                  <tr style={{ backgroundColor: '#F8FAFC', borderBottom: '1px solid #E2E8F0', color: '#475569' }}>
+                                    <th style={{ padding: '0.6rem 1rem', textAlign: 'left' }}>Thời gian</th>
+                                    <th style={{ padding: '0.6rem 0.9rem', textAlign: 'left' }}>Hành động</th>
+                                    <th style={{ padding: '0.6rem 1rem', textAlign: 'left' }}>Chi tiết</th>
+                                  </tr>
+                                </thead>
+                                <tbody>
+                                  {accountLogs.map((log) => (
+                                    <tr key={log.id} style={{ borderBottom: '1px solid #F1F5F9' }}>
+                                      <td style={{ padding: '0.6rem 1rem', color: '#475569', whiteSpace: 'nowrap' }}>
+                                        {new Date(log.createdAt).toLocaleString('vi-VN')}
+                                      </td>
+                                      <td style={{ padding: '0.6rem 0.9rem', fontWeight: 700, color: '#1D4ED8', whiteSpace: 'nowrap' }}>
+                                        {log.action}
+                                      </td>
+                                      <td style={{ padding: '0.6rem 1rem', color: '#334155' }}>
+                                        {log.details || '—'}
+                                      </td>
+                                    </tr>
+                                  ))}
+                                </tbody>
+                              </table>
+                            </div>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  </>
+                )}
               </div>
             )}
           </div>

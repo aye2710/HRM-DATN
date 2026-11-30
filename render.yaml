@@ -14,7 +14,7 @@ services:
     env: node
     region: singapore
     plan: free
-    rootDir: backend
+    rootDir: hrm-backend
     buildCommand: npm install && npx prisma generate && npx prisma db push --accept-data-loss && npx tsx scripts/init_cloud_db.ts && npm run build
     startCommand: npm run start
     envVars:

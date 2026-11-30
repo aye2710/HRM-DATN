@@ -5,7 +5,7 @@ echo     KHOI DONG HE THONG HRM ENTERPRISE (SaaS)
 echo ===================================================
 echo.
 echo [1/2] Dang khoi dong Backend API Server (Port 5000)...
-start "HRM Backend (:5000)" cmd /k "cd /d %~dp0backend && npm run dev"
+start "HRM Backend (:5000)" cmd /k "cd /d %~dp0hrm-backend && npm run dev"
 
 ping -n 3 127.0.0.1 >nul
 

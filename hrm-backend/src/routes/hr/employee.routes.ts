@@ -1,6 +1,8 @@
 import { Router, Request, Response } from 'express';
+import bcrypt from 'bcryptjs';
 import { prisma } from '../../db';
 import { authenticateToken, requireRole } from '../../middlewares/auth.middleware';
+import { createAuditLog } from '../../utils/audit';
 
 const router = Router();
 
@@ -567,6 +569,7 @@ router.get('/:id', async (req: Request, res: Response) => {
             id: true,
             username: true,
             isActive: true,
+            mustChangePassword: true,
             role: { select: { name: true } }
           }
         },
@@ -1317,6 +1320,191 @@ router.delete('/:id/certificates/:certId', async (req: any, res: Response): Prom
     return res.json({ message: 'Đã xóa chứng chỉ thành công' });
   } catch (error) {
     return res.status(500).json({ error: 'Lỗi khi xóa chứng chỉ' });
+  }
+});
+
+// POST /api/employees/:id/account/create (Cấp mới tài khoản cổng ESS cho nhân viên)
+router.post('/:id/account/create', hrOnly, async (req: any, res: Response): Promise<any> => {
+  try {
+    const { id: employeeId } = req.params;
+    const employee = await prisma.employee.findUnique({
+      where: { id: employeeId },
+      include: { account: true }
+    });
+
+    if (!employee) {
+      return res.status(404).json({ error: 'Không tìm thấy nhân viên.' });
+    }
+
+    if (employee.account) {
+      return res.status(400).json({ error: 'Nhân viên này đã có tài khoản cổng ESS.' });
+    }
+
+    let employeeRole = await prisma.role.findUnique({ where: { name: 'EMPLOYEE' } });
+    if (!employeeRole) {
+      employeeRole = await prisma.role.create({
+        data: { name: 'EMPLOYEE', description: 'Nhân viên cổng tự phục vụ ESS' }
+      });
+    }
+
+    const baseUsername = (employee.code || `emp_${employee.id.slice(0, 6)}`).toLowerCase();
+    let finalUsername = baseUsername;
+    const existing = await prisma.account.findUnique({ where: { username: finalUsername } });
+    if (existing) {
+      finalUsername = `${baseUsername}_${Math.floor(100 + Math.random() * 900)}`;
+    }
+
+    const rawPassword = req.body?.password ? String(req.body.password).trim() : '123456';
+    const hashedPassword = await bcrypt.hash(rawPassword, 10);
+
+    const account = await prisma.account.create({
+      data: {
+        username: finalUsername,
+        password: hashedPassword,
+        employeeId: employee.id,
+        roleId: employeeRole.id,
+        isActive: true,
+        mustChangePassword: true
+      },
+      select: {
+        id: true,
+        username: true,
+        isActive: true,
+        mustChangePassword: true,
+        role: { select: { name: true } }
+      }
+    });
+
+    await createAuditLog({
+      action: 'CREATE_ACCOUNT',
+      tableName: 'Account',
+      recordId: account.id,
+      accountId: req.user?.accountId,
+      details: `Quản trị viên đã cấp mới tài khoản cổng ESS (${account.username}) cho nhân sự ${employee.fullName}`
+    });
+
+    return res.status(201).json({
+      message: 'Cấp tài khoản cổng ESS thành công!',
+      account,
+      defaultPassword: rawPassword
+    });
+  } catch (error) {
+    console.error('Error creating employee account:', error);
+    return res.status(500).json({ error: 'Lỗi khi cấp tài khoản cổng ESS.' });
+  }
+});
+
+// POST /api/employees/:id/account/reset-password (Admin/HR đặt lại mật khẩu tài khoản ESS cho nhân viên)
+router.post('/:id/account/reset-password', hrOnly, async (req: any, res: Response): Promise<any> => {
+  try {
+    const { id: employeeId } = req.params;
+    const rawPassword = req.body?.newPassword ? String(req.body.newPassword).trim() : '123456';
+
+    if (rawPassword.length < 6) {
+      return res.status(400).json({ error: 'Mật khẩu mới phải có tối thiểu 6 ký tự.' });
+    }
+
+    const account = await prisma.account.findFirst({
+      where: { employeeId }
+    });
+    if (!account) {
+      return res.status(404).json({ error: 'Nhân viên này chưa được cấp tài khoản cổng ESS.' });
+    }
+
+    const hashedPassword = await bcrypt.hash(rawPassword, 10);
+    await prisma.account.update({
+      where: { id: account.id },
+      data: {
+        password: hashedPassword,
+        mustChangePassword: true
+      }
+    });
+
+    await createAuditLog({
+      action: 'RESET_PASSWORD',
+      tableName: 'Account',
+      recordId: account.id,
+      accountId: req.user?.accountId,
+      details: `Quản trị viên đã đặt lại mật khẩu cho tài khoản ${account.username}`
+    });
+
+    return res.json({
+      message: 'Đặt lại mật khẩu thành công!',
+      username: account.username
+    });
+  } catch (error) {
+    console.error('Error resetting employee password:', error);
+    return res.status(500).json({ error: 'Lỗi khi đặt lại mật khẩu tài khoản.' });
+  }
+});
+
+// PATCH /api/employees/:id/account/status (Admin/HR khóa hoặc mở khóa tài khoản ESS)
+router.patch('/:id/account/status', hrOnly, async (req: any, res: Response): Promise<any> => {
+  try {
+    const { id: employeeId } = req.params;
+    const { isActive } = req.body;
+
+    if (typeof isActive !== 'boolean') {
+      return res.status(400).json({ error: 'Trạng thái isActive không hợp lệ.' });
+    }
+
+    const account = await prisma.account.findFirst({
+      where: { employeeId }
+    });
+    if (!account) {
+      return res.status(404).json({ error: 'Nhân viên này chưa được cấp tài khoản cổng ESS.' });
+    }
+
+    const updated = await prisma.account.update({
+      where: { id: account.id },
+      data: { isActive }
+    });
+
+    await createAuditLog({
+      action: isActive ? 'UNLOCK_ACCOUNT' : 'LOCK_ACCOUNT',
+      tableName: 'Account',
+      recordId: account.id,
+      accountId: req.user?.accountId,
+      details: `${isActive ? 'Mở khóa' : 'Khóa'} tài khoản cổng ESS (${account.username})`
+    });
+
+    return res.json({
+      message: isActive ? 'Đã mở khóa tài khoản thành công!' : 'Đã khóa tài khoản thành công!',
+      isActive: updated.isActive
+    });
+  } catch (error) {
+    console.error('Error toggling account status:', error);
+    return res.status(500).json({ error: 'Lỗi khi cập nhật trạng thái tài khoản.' });
+  }
+});
+
+// GET /api/employees/:id/account/logs (Lịch sử hoạt động tài khoản ESS)
+router.get('/:id/account/logs', hrOnly, async (req: any, res: Response): Promise<any> => {
+  try {
+    const { id: employeeId } = req.params;
+    const account = await prisma.account.findFirst({
+      where: { employeeId },
+      select: { id: true }
+    });
+    if (!account) {
+      return res.json({ logs: [] });
+    }
+
+    const logs = await prisma.auditLog.findMany({
+      where: {
+        OR: [
+          { accountId: account.id },
+          { tableName: 'Account', recordId: account.id }
+        ]
+      },
+      orderBy: { createdAt: 'desc' },
+      take: 25
+    });
+
+    return res.json({ logs });
+  } catch (error) {
+    console.error('Error fetching account logs:', error);
+    return res.status(500).json({ error: 'Lỗi khi tải lịch sử tài khoản.' });
   }
 });
 

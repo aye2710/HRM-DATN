@@ -2,7 +2,7 @@
 ## MÔ HÌNH HÓA CẤU TRÚC HƯỚNG ĐỐI TƯỢNG (OBJECT-ORIENTED ARCHITECTURE SPECIFICATION)
 
 > **Dự án ĐATN:** Hệ Thống Quản Trị Nguồn Nhân Lực Doanh Nghiệp (Enterprise HRM SaaS)  
-> **Sinh viên thực hiện:** Lê Hoàng Trúc | **Lớp:** 66PM1 | **Khoa:** CNTT - ĐHXDHN  
+> **Sinh viên thực hiện:** Lê Hữu Trúc | **Lớp:** 66PM1 | **Khoa:** CNTT - ĐHXDHN  
 > **Kiến trúc ứng dụng:** Layered Architecture (Controller -> Service -> Domain Model -> Repository/ORM)  
 > **Quy chuẩn thiết kế biểu đồ lớp UML 2.5:**  
 > 1. **Quy ước ký hiệu phạm vi truy cập (Visibility):**  

@@ -11,11 +11,11 @@
 # ĐỒ ÁN TỐT NGHIỆP
 ## ĐỀ TÀI: PHÂN TÍCH, THIẾT KẾ VÀ XÂY DỰNG HỆ THỐNG QUẢN TRỊ NGUỒN NHÂN LỰC DOANH NGHIỆP (ENTERPRISE HRM)
 
-- **Sinh viên thực hiện**: Lê Hoàng Trúc
+- **Sinh viên thực hiện**: Lê Hữu Trúc
 - **Ngành**: Công nghệ Thông tin
 - **Chuyên ngành**: Kỹ thuật Phần mềm
 - **Khóa**: 66 (2021 – 2026)
-- **Cán bộ hướng dẫn**: Giảng viên Hướng dẫn ĐATN
+- **Cán bộ hướng dẫn**: ThS. Nguyễn Hồng Hạnh
 
 *Hà Nội, Năm 2026*
 
@@ -25,7 +25,7 @@
 
 Lời đầu tiên, em xin gửi lời cảm ơn chân thành và sâu sắc nhất tới toàn thể quý Thầy, Cô giáo trong **Khoa Công nghệ Thông tin - Trường Đại học Xây dựng Hà Nội**, những người đã tận tình truyền đạt cho em khối lượng kiến thức chuyên môn vững chắc, tư duy kỹ thuật và đạo đức nghề nghiệp trong suốt những năm tháng học tập dưới mái trường đại học.
 
-Đặc biệt, em xin bày tỏ lòng biết ơn sâu sắc tới **Thầy/Cô Giảng viên hướng dẫn**, người đã luôn dành thời gian quý báu để định hướng phương pháp luận khoa học, góp ý chuyên sâu về kiến trúc hệ thống và chỉ bảo tận tình cho em trong từng giai đoạn phân tích, thiết kế và hiện thực hóa đồ án tốt nghiệp này.
+Đặc biệt, em xin bày tỏ lòng biết ơn sâu sắc tới **ThS. Nguyễn Hồng Hạnh**, người đã luôn dành thời gian quý báu để định hướng phương pháp luận khoa học, góp ý chuyên sâu về kiến trúc hệ thống và chỉ bảo tận tình cho em trong từng giai đoạn phân tích, thiết kế và hiện thực hóa đồ án tốt nghiệp này.
 
 Em cũng xin gửi lời cảm ơn chân thành tới gia đình, bạn bè và đồng nghiệp đã luôn động viên, chia sẻ và tạo mọi điều kiện thuận lợi nhất để em có thể hoàn thành tốt đồ án tốt nghiệp đúng thời hạn.
 
@@ -33,14 +33,14 @@ Mặc dù em đã nỗ lực hết mình với tinh thần học hỏi cao nhấ
 
 *Hà Nội, ngày 07 tháng 10 năm 2026*  
 *Sinh viên thực hiện*  
-**Lê Hoàng Trúc**
+**Lê Hữu Trúc**
 
 ---
 
 ## TÓM TẮT ĐỒ ÁN (ABSTRACT)
 
 * **Tên đề tài**: Phân tích, thiết kế và xây dựng Hệ thống Quản trị Nguồn nhân lực Doanh nghiệp (Enterprise Human Resource Management - HRM).
-* **Sinh viên thực hiện**: Lê Hoàng Trúc.
+* **Sinh viên thực hiện**: Lê Hữu Trúc.
 * **Mục tiêu**: Xây dựng một nền tảng phần mềm SaaS Quản trị Nhân sự toàn diện, chuẩn hóa theo quy trình doanh nghiệp thực tế, khép kín trọn vẹn vòng đời nhân viên (Employee Lifecycle): từ tuyển dụng ATS, hội nhập Onboarding, quản lý hồ sơ & hợp đồng, theo dõi chấm công ca kíp, phê duyệt nghỉ phép đa cấp, đánh giá hiệu suất KPI, tính lương động (Payroll Engine) tự động áp thuế TNCN và BHXH, đến quản lý trang thiết bị tài sản (Biên bản bàn giao BM-01) và bảng điều khiển phân tích số liệu nhân sự (HR Analytics).
 * **Phương pháp tiếp cận**: 
   1. Khảo sát nghiệp vụ thực tế từ các tiêu chuẩn doanh nghiệp và mô hình HRM hiện đại.
@@ -9211,7 +9211,7 @@ Dự án được tổ chức theo cấu trúc chuyên nghiệp, phân tách ho�
 
 ```
 HRM-ĐATN/
-├── backend/                             # Máy chủ Backend (Node.js, Express, TypeScript)
+├── hrm-backend/                         # Máy chủ Backend (Node.js, Express, TypeScript)
 │   ├── prisma/
 │   │   └── schema.prisma                # Định nghĩa toàn bộ Data Models & Enums
 │   ├── src/
@@ -9516,7 +9516,7 @@ ightarrow$ Chuyển tiếp lên Tổng Giám đốc duyệt cấp 2 mới hoàn 
 1. **Khởi tạo Cơ sở Dữ liệu & Backend**:
    ```bash
    # Di chuyển vào thư mục backend
-   cd backend
+   cd hrm-backend
    # Cài đặt các gói phụ thuộc
    npm install
    # Đồng bộ cấu trúc Schema sang PostgreSQL và sinh Prisma Client

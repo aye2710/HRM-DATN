@@ -125,7 +125,7 @@ export const sendWelcomeAccountEmail = async ({
     console.log(`Gửi tới: ${to} (Họ tên: ${fullName})`);
     console.log(`Mã NV: ${employeeCode} | Username: ${username} | Mật khẩu: ${temporaryPassword}`);
     console.log('Link portal:', portalUrl);
-    console.log('ℹ️ Ghi chú: Điền 16 ký tự Google App Password vào SMTP_PASS trong backend/.env để bắn mail thật.');
+    console.log('ℹ️ Ghi chú: Điền 16 ký tự Google App Password vào SMTP_PASS trong hrm-backend/.env để bắn mail thật.');
     console.log('================================================================\n');
     return { success: true, simulated: true };
   }

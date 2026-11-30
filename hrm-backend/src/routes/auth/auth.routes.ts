@@ -75,6 +75,7 @@ router.post('/login', async (req: Request, res: Response): Promise<any> => {
       employeeId: account.employeeId,
       username: account.username,
       role: account.role.name,
+      mustChangePassword: Boolean(account.mustChangePassword),
       permissions: account.role.permissions.map((p: any) => p.permission.action)
     };
 
@@ -92,6 +93,7 @@ router.post('/login', async (req: Request, res: Response): Promise<any> => {
     return res.json({
       message: 'Đăng nhập thành công',
       token,
+      mustChangePassword: Boolean(account.mustChangePassword),
       user: {
         accountId: account.id,
         employeeId: account.employeeId,
@@ -99,6 +101,7 @@ router.post('/login', async (req: Request, res: Response): Promise<any> => {
         role: account.role.name,
         fullName: account.employee?.fullName,
         employeeCode: account.employee?.code,
+        mustChangePassword: Boolean(account.mustChangePassword),
         permissions: payload.permissions
       }
     });
@@ -136,6 +139,7 @@ router.get('/me', authenticateToken, async (req: any, res: Response): Promise<an
       username: account.username,
       role: account.role.name,
       isActive: account.isActive,
+      mustChangePassword: Boolean(account.mustChangePassword),
       employee: account.employee,
       permissions: account.role.permissions.map(p => p.permission.action)
     });
@@ -179,7 +183,10 @@ router.post('/change-password', authenticateToken, async (req: any, res: Respons
     const hashedPassword = await bcrypt.hash(newPassword, 10);
     await prisma.account.update({
       where: { id: account.id },
-      data: { password: hashedPassword }
+      data: {
+        password: hashedPassword,
+        mustChangePassword: false
+      }
     });
 
     await createAuditLog({
@@ -193,6 +200,52 @@ router.post('/change-password', authenticateToken, async (req: any, res: Respons
     return res.json({ message: 'Đổi mật khẩu thành công' });
   } catch (error) {
     return res.status(500).json({ error: 'Lỗi khi đổi mật khẩu' });
+  }
+});
+
+// 4. POST: Đặt lại mật khẩu lần đầu (khi tài khoản vừa cấp hoặc reset mật khẩu tạm)
+router.post('/first-time-change-password', authenticateToken, async (req: any, res: Response): Promise<any> => {
+  try {
+    const { newPassword } = req.body;
+    if (!newPassword || String(newPassword).trim().length < 6) {
+      return res.status(400).json({ error: 'Mật khẩu mới phải có tối thiểu 6 ký tự.' });
+    }
+
+    if (String(newPassword).trim() === '123456') {
+      return res.status(400).json({ error: 'Vui lòng không sử dụng lại mật khẩu mặc định (123456) để đảm bảo an toàn.' });
+    }
+
+    const account = await prisma.account.findUnique({
+      where: { id: req.user?.accountId }
+    });
+    if (!account) {
+      return res.status(404).json({ error: 'Không tìm thấy tài khoản.' });
+    }
+
+    const hashedPassword = await bcrypt.hash(String(newPassword).trim(), 10);
+    await prisma.account.update({
+      where: { id: account.id },
+      data: {
+        password: hashedPassword,
+        mustChangePassword: false
+      }
+    });
+
+    await createAuditLog({
+      action: 'FIRST_LOGIN_CHANGE_PASSWORD',
+      tableName: 'Account',
+      recordId: account.id,
+      accountId: account.id,
+      details: `Nhân viên ${account.username} đã hoàn tất thiết lập mật khẩu mới lần đầu khi đăng nhập.`
+    });
+
+    return res.json({
+      message: 'Thiết lập mật khẩu mới thành công! Chào mừng bạn đến với Cổng nhân sự.',
+      mustChangePassword: false
+    });
+  } catch (error) {
+    console.error('Error in first-time password setup:', error);
+    return res.status(500).json({ error: 'Lỗi máy chủ khi thiết lập mật khẩu mới.' });
   }
 });
 

@@ -11,14 +11,15 @@ datasource db {
 // ==========================================
 
 model Account {
-  id         String   @id @default(uuid())
-  username   String   @unique
-  password   String
-  employeeId String?  @unique
-  employee   Employee? @relation(fields: [employeeId], references: [id])
-  roleId     String
-  role       Role     @relation(fields: [roleId], references: [id])
-  isActive   Boolean  @default(true)
+  id                 String    @id @default(uuid())
+  username           String    @unique
+  password           String
+  employeeId         String?   @unique
+  employee           Employee? @relation(fields: [employeeId], references: [id])
+  roleId             String
+  role               Role      @relation(fields: [roleId], references: [id])
+  isActive           Boolean   @default(true)
+  mustChangePassword Boolean   @default(false)
 }
 
 model Role {

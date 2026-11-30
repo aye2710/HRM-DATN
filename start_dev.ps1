@@ -6,7 +6,7 @@ Write-Host "===================================================" -ForegroundColo
 $root = $PSScriptRoot
 
 Write-Host "`n[1/2] Dang khoi dong Backend API Server (Port 5000)..." -ForegroundColor Yellow
-Start-Process powershell -ArgumentList "-NoExit", "-Command", "cd '$root\backend'; npm run dev"
+Start-Process powershell -ArgumentList "-NoExit", "-Command", "cd '$root\hrm-backend'; npm run dev"
 
 Start-Sleep -Seconds 2
 

@@ -39,7 +39,7 @@ mindmap
 ### Phân vùng 1: Báo Cáo Thuyết Minh Đồ Án Tốt Nghiệp (Chính thức)
 - [Báo cáo Thuyết minh ĐATN Toàn văn (Markdown)](./Ho_So_DATN/DATN-14-Thuyet-minh.md) - Thuyết minh chi tiết toàn diện (870 KB).
 - [Báo cáo Thuyết minh ĐATN Bản Word (.docx)](./Ho_So_DATN_Word/DATN-14-Thuyet-minh.docx) - Định dạng Word in ấn chuẩn quy chế ĐHXDHN.
-- [Báo cáo Rà soát & Đánh giá Kiến trúc Hệ thống](./Bao_Cao_Ra_Soat_Va_Danh_Gia_He_Thong_HRM.md) - Tài liệu kiểm định chất lượng kỹ thuật, an toàn thông tin và tính tuân thủ BLLĐ 2019.
+- [Hướng dẫn Triển khai Web Thực tế (Render Cloud)](./HUONG_DAN_DEPLOY_WEB.md) - Hướng dẫn cấu hình hạ tầng đám mây và deploy 1-click qua Render Blueprint.
 - [Quy định ĐATN ĐHXDHN số 483/20032026](./483_20032026%20Quy%20định%20Tổ%20chức%20thực%20hiện%20và%20đánh%20giá%20ĐATN%20của%20Trường%20ĐHXDHN.pdf) - Căn cứ pháp lý và thang điểm đánh giá của Nhà trường.
 
 ---
@@ -84,6 +84,6 @@ Toàn bộ 39 tệp phân tích nghiệp vụ chuẩn quốc tế nằm tại:
 ---
 
 ### Phân vùng 4: Cẩm Nang Hướng Dẫn Vận Hành 3 Cổng Trực Tiếp
-- [Hướng dẫn Cổng Quản trị Nội bộ (Admin Portal)](../Huong_Dan_Su_Dung/admin_portal_guide.md) - Hướng dẫn nghiệp vụ dành cho Quản trị viên nhân sự & Ban lãnh đạo.
-- [Hướng dẫn Cổng Tự phục vụ Nhân viên (Employee ESS)](../Huong_Dan_Su_Dung/employee_portal_guide.md) - Hướng dẫn nhân viên tra cứu phiếu lương, chấm công, nộp đơn nghỉ phép & làm thêm giờ.
-- [Hướng dẫn Cổng Tuyển dụng Ứng viên (Candidate Portal)](../Huong_Dan_Su_Dung/candidate_portal_guide.md) - Hướng dẫn ứng viên tìm kiếm việc làm, nộp CV và tra cứu lộ trình ứng tuyển.
+- [Hướng dẫn Cổng Quản trị Nội bộ (Admin Portal)](./Huong_Dan_Su_Dung/admin_portal_guide.md) - Hướng dẫn nghiệp vụ dành cho Quản trị viên nhân sự & Ban lãnh đạo.
+- [Hướng dẫn Cổng Tự phục vụ Nhân viên (Employee ESS)](./Huong_Dan_Su_Dung/employee_portal_guide.md) - Hướng dẫn nhân viên tra cứu phiếu lương, chấm công, nộp đơn nghỉ phép & làm thêm giờ.
+- [Hướng dẫn Cổng Tuyển dụng Ứng viên (Candidate Portal)](./Huong_Dan_Su_Dung/candidate_portal_guide.md) - Hướng dẫn ứng viên tìm kiếm việc làm, nộp CV và tra cứu lộ trình ứng tuyển.

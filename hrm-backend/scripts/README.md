@@ -22,6 +22,17 @@ Thư mục này chứa các kịch bản (scripts) phục vụ khởi tạo dữ
   # hoặc: npx tsx scripts/seed_lla.ts
   ```
 
+### `clean_db.ts` (Dọn sạch Database - Đưa về CSDL Production Thực tế)
+- **Mục đích**: Xóa toàn bộ dữ liệu mẫu/thử nghiệm (nhân viên, phòng ban, vị trí, chấm công, bảng lương, hợp đồng,...), chỉ giữ lại duy nhất 01 tài khoản Quản trị tối cao (`admin` / `123456`) và 28 Tham số hệ thống động.
+- **Cách chạy**:
+  ```bash
+  npm run db:clean
+  # hoặc: npx tsx scripts/clean_db.ts
+  ```
+
+### `init_cloud_db.ts` (Khởi tạo CSDL Cloud Production)
+- **Mục đích**: Tự động kích hoạt khi deploy lên Render Cloud, đảm bảo CSDL Cloud có sẵn Role RBAC, 01 tài khoản `admin` và 28 Tham số hệ thống mà không tạo bất kỳ dữ liệu ảo nào.
+
 ---
 
 ## 2. Scripts Khởi Tạo Bổ Sung & Quản Trị Tài Khoản

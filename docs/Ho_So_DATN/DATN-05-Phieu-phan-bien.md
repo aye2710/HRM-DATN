@@ -5,7 +5,7 @@
 
 ---
 
-- **Họ và tên SV**: Lê Hoàng Trúc  
+- **Họ và tên SV**: Lê Hữu Trúc  
 - **Mã SV**: 661234  
 - **Lớp**: 66PM1  
 - **Tên đề tài**: Phân tích, thiết kế và xây dựng Hệ thống Quản trị Nguồn nhân lực (HRM)  

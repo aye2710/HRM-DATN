@@ -1,10 +1,10 @@
 # Mẫu ĐATN-02: NHẬT KÝ THỰC HIỆN ĐATN
 
-- **Họ và tên SV**: Lê Hoàng Trúc  
+- **Họ và tên SV**: Lê Hữu Trúc  
 - **Mã SV**: 661234  
 - **Lớp**: 66PM1  
 - **Tên đề tài**: Phân tích, thiết kế và xây dựng Hệ thống Quản trị Nguồn nhân lực (HRM)  
-- **GVHD**: TS. Nguyễn Văn A  
+- **GVHD**: ThS. Nguyễn Hồng Hạnh  
 - **Thời gian thực hiện**: 15/08/2026 - 30/11/2026 (15 tuần)  
 
 ---
@@ -49,4 +49,4 @@
 | Sinh viên thực hiện | Giảng viên hướng dẫn xác nhận |
 |:---:|:---:|
 | *(Ký và ghi rõ họ tên)* | *(Ký và ghi rõ họ tên)* |
-| **Lê Hoàng Trúc** | **TS. Nguyễn Văn A** |
+| **Lê Hữu Trúc** | **ThS. Nguyễn Hồng Hạnh** |

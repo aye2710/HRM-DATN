@@ -2,7 +2,7 @@
 ## ĐẶC TẢ CHI TIẾT 46 BẢNG THỰC THỂ, TOÀN BỘ CÁC TRƯỜNG DỮ LIỆU, MỐI QUAN HỆ VÀ BIỂU ĐỒ HOÀN CHỈNH
 
 > **Dự án ĐATN:** Hệ Thống Quản Trị Nguồn Nhân Lực Doanh Nghiệp (Enterprise HRM SaaS)  
-> **Sinh viên thực hiện:** Lê Hoàng Trúc | **Lớp:** 66PM1 | **Khoa:** CNTT - ĐHXDHN  
+> **Sinh viên thực hiện:** Lê Hữu Trúc | **Lớp:** 66PM1 | **Khoa:** CNTT - ĐHXDHN  
 > **Hệ quản trị CSDL:** PostgreSQL 15+ | **Công cụ mô hình hóa / ORM:** Prisma ORM  
 > **Cấu trúc tài liệu thiết kế CSDL:**  
 > 1. **Phần 1: Tổng quan Kiến trúc & Danh mục 46 Bảng CSDL:** Phân bổ theo 9 miền dữ liệu nghiệp vụ.  

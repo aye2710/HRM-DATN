@@ -5,11 +5,11 @@
 
 ---
 
-- **Họ và tên SV**: Lê Hoàng Trúc  
+- **Họ và tên SV**: Lê Hữu Trúc  
 - **Mã SV**: 661234  
 - **Lớp**: 66PM1  
 - **Tên đề tài**: Phân tích, thiết kế và xây dựng Hệ thống Quản trị Nguồn nhân lực (HRM)  
-- **GVHD/thành viên HĐ**: TS. Nguyễn Văn A  
+- **GVHD/thành viên HĐ**: ThS. Nguyễn Hồng Hạnh  
 - **Ngày đánh giá**: 15/09/2026  
 - **Hình thức**: Trực tiếp  
 
@@ -35,4 +35,4 @@
 | Cán bộ đánh giá |
 |:---:|
 | *(Ký và ghi rõ họ tên)* |
-| **TS. Nguyễn Văn A** |
+| **ThS. Nguyễn Hồng Hạnh** |

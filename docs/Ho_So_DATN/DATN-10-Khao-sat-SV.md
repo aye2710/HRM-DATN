@@ -5,7 +5,7 @@
 
 ---
 
-- **Họ và tên SV**: Lê Hoàng Trúc  
+- **Họ và tên SV**: Lê Hữu Trúc  
 - **Mã SV**: 661234  
 - **Lớp**: 66PM1  
 - **Ngành/CTĐT**: Công nghệ Thông tin / Kỹ thuật Phần mềm  
@@ -36,4 +36,4 @@
 | Sinh viên điền khảo sát |
 |:---:|
 | *(Ký và ghi rõ họ tên)* |
-| **Lê Hoàng Trúc** |
+| **Lê Hữu Trúc** |

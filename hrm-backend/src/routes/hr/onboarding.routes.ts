@@ -166,7 +166,8 @@ router.post('/complete', authenticateToken, async (req: any, res: Response): Pro
             password: hashedPassword,
             employeeId: employee.id,
             roleId: employeeRole.id,
-            isActive: true
+            isActive: true,
+            mustChangePassword: true
           }
         });
       } else if (!account.isActive) {
