@@ -300,7 +300,8 @@ export async function calculateEarnedWorkingDay({
   morningForfeited,
   dayMult = 1.0,
   hasApprovedAdjustment = false,
-  priorLeaveCredit = 0
+  priorLeaveCredit = 0,
+  cachedSettings
 }: {
   netHours: number;
   isEarlyLeave: boolean;
@@ -308,11 +309,17 @@ export async function calculateEarnedWorkingDay({
   dayMult?: number;
   hasApprovedAdjustment?: boolean;
   priorLeaveCredit?: number;
+  cachedSettings?: {
+    calcMode: string;
+    standardHours: number;
+    minFull: number;
+    minHalf: number;
+  };
 }): Promise<{ workingDay: number; calcFormula: string }> {
-  const calcMode = String(await getSettingValue('ATTENDANCE_WORK_CALCULATION_MODE', 'PRO_RATA')).toUpperCase().trim();
-  const standardHours = Number(await getSettingValue('STANDARD_WORK_HOURS_PER_DAY', 8.0));
-  const minFull = Number(await getSettingValue('MIN_HOURS_FULL_DAY', 7.0));
-  const minHalf = Number(await getSettingValue('MIN_HOURS_HALF_DAY', 3.5));
+  const calcMode = cachedSettings?.calcMode ?? String(await getSettingValue('ATTENDANCE_WORK_CALCULATION_MODE', 'PRO_RATA')).toUpperCase().trim();
+  const standardHours = cachedSettings?.standardHours ?? Number(await getSettingValue('STANDARD_WORK_HOURS_PER_DAY', 8.0));
+  const minFull = cachedSettings?.minFull ?? Number(await getSettingValue('MIN_HOURS_FULL_DAY', 7.0));
+  const minHalf = cachedSettings?.minHalf ?? Number(await getSettingValue('MIN_HOURS_HALF_DAY', 3.5));
 
   // 1. Nếu có đơn giải trình/đi muộn được duyệt (APPROVED)
   if (hasApprovedAdjustment) {
@@ -1348,7 +1355,47 @@ router.post('/sync-month', authenticateToken, hrOnly, async (req: any, res: Resp
   }
 });
 
-// 11. Import file log máy chấm công (CSV/Excel từ USB / Ronald Jack / ZKTeco)
+// Helper chuẩn hóa chuỗi ngày từ Excel/CSV (hỗ trợ YYYY-MM-DD, DD/MM/YYYY, YYYY/MM/DD)
+function parseImportDateParts(rawDate: any): { year: number; month: number; day: number; dateStr: string } | null {
+  if (!rawDate) return null;
+  const s = String(rawDate).trim().split('T')[0].split(' ')[0];
+  let y = 0, m = 0, d = 0;
+
+  if (/^\d{4}[-/]\d{1,2}[-/]\d{1,2}$/.test(s)) {
+    const parts = s.split(/[-/]/).map(Number);
+    [y, m, d] = parts;
+  } else if (/^\d{1,2}[-/]\d{1,2}[-/]\d{4}$/.test(s)) {
+    const parts = s.split(/[-/]/).map(Number);
+    [d, m, y] = parts;
+  } else {
+    const dt = new Date(rawDate);
+    if (isNaN(dt.getTime())) return null;
+    y = dt.getUTCFullYear();
+    m = dt.getUTCMonth() + 1;
+    d = dt.getUTCDate();
+  }
+
+  if (!y || m < 1 || m > 12 || d < 1 || d > 31) return null;
+  const dateStr = `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+  return { year: y, month: m, day: d, dateStr };
+}
+
+function parseImportTimeParts(rawTime: any): { hour: number; minute: number; timeStr: string } | null {
+  if (rawTime === null || rawTime === undefined) return null;
+  const s = String(rawTime).trim();
+  if (!s || !s.includes(':')) return null;
+  const parts = s.split(':').map(p => parseInt(p, 10));
+  const hour = parts[0];
+  const minute = parts[1] ?? 0;
+  if (isNaN(hour) || isNaN(minute) || hour < 0 || hour > 23 || minute < 0 || minute > 59) return null;
+  return {
+    hour,
+    minute,
+    timeStr: `${String(hour).padStart(2, '0')}:${String(minute).padStart(2, '0')}`
+  };
+}
+
+// 11. Import file log máy chấm công (Excel .xlsx/.xls hoặc CSV từ USB / Ronald Jack / ZKTeco)
 router.post('/import-logs', authenticateToken, managerOrHr, async (req: any, res: Response): Promise<any> => {
   try {
     const { logs } = req.body; // [{ employeeCode, date, checkIn, checkOut }]
@@ -1356,113 +1403,228 @@ router.post('/import-logs', authenticateToken, managerOrHr, async (req: any, res
       return res.status(400).json({ error: 'Không tìm thấy dữ liệu log chấm công hợp lệ trong file.' });
     }
 
-    const employees = await prisma.employee.findMany({
-      select: { id: true, code: true, fullName: true }
-    });
+    const [
+      employees,
+      activeShift,
+      morningCutoffRaw,
+      graceMinRaw,
+      satModeRaw,
+      satMultiplierRaw,
+      satAnchorRaw,
+      calcModeRaw,
+      standardHoursRaw,
+      minFullRaw,
+      minHalfRaw
+    ] = await Promise.all([
+      prisma.employee.findMany({ select: { id: true, code: true, fullName: true } }),
+      prisma.shift.findFirst({ where: { isActive: true }, orderBy: { startTime: 'asc' } }),
+      getSettingValue('MORNING_LATE_CUTOFF_TIME', '09:00'),
+      getSettingValue('LATE_GRACE_PERIOD_MINUTES', 5),
+      getSettingValue('SATURDAY_WORK_MODE', 'ALTERNATING'),
+      getSettingValue('SATURDAY_WORK_MULTIPLIER', 2),
+      getSettingValue('SATURDAY_ANCHOR_DATE', '2026-11-07'),
+      getSettingValue('ATTENDANCE_WORK_CALCULATION_MODE', 'PRO_RATA'),
+      getSettingValue('STANDARD_WORK_HOURS_PER_DAY', 8.0),
+      getSettingValue('MIN_HOURS_FULL_DAY', 7.0),
+      getSettingValue('MIN_HOURS_HALF_DAY', 3.5)
+    ]);
+
     const codeMap = new Map(employees.map(e => [e.code.trim().toUpperCase(), e.id]));
+    const morningCutoff = String(morningCutoffRaw);
+    const graceMin = Number(graceMinRaw);
+    const cachedSatParams = {
+      satMode: String(satModeRaw).toUpperCase().trim(),
+      satMultiplier: Number(satMultiplierRaw),
+      satAnchor: String(satAnchorRaw).trim()
+    };
+    const cachedWorkSettings = {
+      calcMode: String(calcModeRaw).toUpperCase().trim(),
+      standardHours: Number(standardHoursRaw),
+      minFull: Number(minFullRaw),
+      minHalf: Number(minHalfRaw)
+    };
 
-    const morningCutoff = String(await getSettingValue('MORNING_LATE_CUTOFF_TIME', '09:00'));
-    const graceMin = await getSettingValue('LATE_GRACE_PERIOD_MINUTES', 5);
-    const activeShift = await prisma.shift.findFirst({
-      where: { isActive: true },
-      orderBy: { startTime: 'asc' }
-    });
+    // Tiền xử lý các dòng hợp lệ và xác định khoảng ngày để truy vấn 1 lần
+    const parsedItems: Array<{
+      empId: string;
+      dateParts: { year: number; month: number; day: number; dateStr: string };
+      inParts: { hour: number; minute: number; timeStr: string } | null;
+      outParts: { hour: number; minute: number; timeStr: string } | null;
+    }> = [];
 
-    let importedCount = 0;
+    let minDateUtc: Date | null = null;
+    let maxDateUtc: Date | null = null;
+
     for (const item of logs) {
       const code = String(item.employeeCode || '').trim().toUpperCase();
       const empId = codeMap.get(code);
-      if (!empId || !item.date) continue;
+      const dateParts = parseImportDateParts(item.date);
+      if (!empId || !dateParts) continue;
 
-      const d = new Date(item.date);
-      if (isNaN(d.getTime())) continue;
-      const startOfDay = new Date(d.getFullYear(), d.getMonth(), d.getDate(), 0, 0, 0);
-      const endOfDay = new Date(d.getFullYear(), d.getMonth(), d.getDate(), 23, 59, 59, 999);
+      const attDateUtc = new Date(Date.UTC(dateParts.year, dateParts.month - 1, dateParts.day, 0, 0, 0, 0));
+      if (!minDateUtc || attDateUtc < minDateUtc) minDateUtc = attDateUtc;
+      if (!maxDateUtc || attDateUtc > maxDateUtc) maxDateUtc = attDateUtc;
 
-      let checkInDate: Date | null = null;
-      let checkOutDate: Date | null = null;
+      parsedItems.push({
+        empId,
+        dateParts,
+        inParts: parseImportTimeParts(item.checkIn),
+        outParts: parseImportTimeParts(item.checkOut)
+      });
+    }
 
-      if (item.checkIn && String(item.checkIn).includes(':')) {
-        const [h, m] = String(item.checkIn).trim().split(':').map(Number);
-        checkInDate = new Date(d.getFullYear(), d.getMonth(), d.getDate(), h || 8, m || 0, 0);
+    if (parsedItems.length === 0 || !minDateUtc || !maxDateUtc) {
+      return res.status(400).json({
+        error: 'Không có dòng nào khớp với Mã nhân viên hiện có trong hệ thống hoặc sai định dạng ngày.'
+      });
+    }
+
+    const existingRecords = await prisma.attendance.findMany({
+      where: {
+        date: { gte: minDateUtc, lte: maxDateUtc }
+      },
+      select: { id: true, employeeId: true, date: true, checkIn: true, checkOut: true }
+    });
+
+    const existingMap = new Map<string, { id: string; checkIn: Date | null; checkOut: Date | null }>();
+    for (const rec of existingRecords) {
+      const keyDate = rec.date.toISOString().split('T')[0];
+      existingMap.set(`${rec.employeeId}_${keyDate}`, {
+        id: rec.id,
+        checkIn: rec.checkIn,
+        checkOut: rec.checkOut
+      });
+    }
+
+    const dayMultCache = new Map<string, number>();
+    const toCreate: Array<{
+      employeeId: string;
+      date: Date;
+      checkIn: Date | null;
+      checkOut: Date | null;
+      status: any;
+      workingDay: number;
+    }> = [];
+    const toUpdate: Array<{
+      id: string;
+      date: Date;
+      checkIn: Date | null;
+      checkOut: Date | null;
+      status: any;
+      workingDay: number;
+    }> = [];
+
+    // Nếu trong file có nhiều dòng trùng (empId, dateStr), giữ bản ghi mới nhất
+    const dedupMap = new Map<string, typeof parsedItems[number]>();
+    for (const entry of parsedItems) {
+      dedupMap.set(`${entry.empId}_${entry.dateParts.dateStr}`, entry);
+    }
+
+    for (const entry of dedupMap.values()) {
+      const { empId, dateParts, inParts, outParts } = entry;
+      const { year, month, day, dateStr } = dateParts;
+
+      const attDateUtc = new Date(Date.UTC(year, month - 1, day, 0, 0, 0, 0));
+      const checkInUtc7 = inParts ? new Date(`${dateStr}T${inParts.timeStr}:00+07:00`) : null;
+      const checkOutUtc7 = outParts ? new Date(`${dateStr}T${outParts.timeStr}:00+07:00`) : null;
+
+      let dayMult = dayMultCache.get(dateStr);
+      if (dayMult === undefined) {
+        dayMult = Math.max(1.0, await getDayWorkMultiplier(new Date(Date.UTC(year, month - 1, day, 12, 0, 0)), cachedSatParams));
+        dayMultCache.set(dateStr, dayMult);
       }
-      if (item.checkOut && String(item.checkOut).includes(':')) {
-        const [h, m] = String(item.checkOut).trim().split(':').map(Number);
-        checkOutDate = new Date(d.getFullYear(), d.getMonth(), d.getDate(), h || 17, m || 30, 0);
-      }
 
-      const dayMult = Math.max(1.0, await getDayWorkMultiplier(new Date(d.getFullYear(), d.getMonth(), d.getDate(), 12, 0, 0)));
       let status: any = 'NORMAL';
       let workingDay = 1.0 * dayMult;
 
-      if (checkInDate && checkOutDate) {
-        const { netHours, isEarlyLeave, morningForfeited } = calculateShiftWorkTime(
-          checkInDate,
-          checkOutDate,
-          activeShift,
-          { morningCutoff, graceMinutes: Number(graceMin) }
-        );
+      if (inParts && outParts) {
+        // Dùng Date local của server cho calculateShiftWorkTime để luôn đồng bộ với shiftStart/shiftEnd ở mọi timezone
+        const calcIn = new Date(year, month - 1, day, inParts.hour, inParts.minute, 0);
+        const calcOut = new Date(year, month - 1, day, outParts.hour, outParts.minute, 0);
+        const shiftCalc = calculateShiftWorkTime(calcIn, calcOut, activeShift, { morningCutoff, graceMinutes: graceMin });
+
         const earned = await calculateEarnedWorkingDay({
-          netHours,
-          isEarlyLeave,
-          morningForfeited,
-          dayMult
+          netHours: shiftCalc.netHours,
+          isEarlyLeave: shiftCalc.isEarlyLeave,
+          morningForfeited: shiftCalc.morningForfeited,
+          dayMult,
+          cachedSettings: cachedWorkSettings
         });
         workingDay = earned.workingDay;
-        if (morningForfeited) {
+
+        if (shiftCalc.morningForfeited || shiftCalc.isLate) {
           status = 'LATE';
-        } else if (isEarlyLeave) {
+        } else if (shiftCalc.isEarlyLeave) {
           status = 'EARLY_LEAVE';
         } else {
-          const isLate = checkInDate.getHours() > 8 || (checkInDate.getHours() === 8 && checkInDate.getMinutes() > Number(graceMin));
-          status = isLate ? 'LATE' : 'NORMAL';
+          status = 'NORMAL';
         }
-      } else if (checkInDate && !checkOutDate) {
+      } else if (inParts && !outParts) {
         // Quên chấm công ra -> Chờ giải trình (0 công)
         status = 'EARLY_LEAVE';
         workingDay = 0.0;
       }
 
-      const existing = await prisma.attendance.findFirst({
-        where: { employeeId: empId, date: { gte: startOfDay, lte: endOfDay } }
-      });
-
+      const existing = existingMap.get(`${empId}_${dateStr}`);
       if (existing) {
-        await prisma.attendance.update({
-          where: { id: existing.id },
-          data: {
-            checkIn: checkInDate ?? existing.checkIn,
-            checkOut: checkOutDate ?? existing.checkOut,
-            status,
-            workingDay
-          }
+        toUpdate.push({
+          id: existing.id,
+          date: attDateUtc,
+          checkIn: checkInUtc7 ?? existing.checkIn,
+          checkOut: checkOutUtc7 ?? existing.checkOut,
+          status,
+          workingDay
         });
       } else {
-        await prisma.attendance.create({
-          data: {
-            employeeId: empId,
-            date: startOfDay,
-            checkIn: checkInDate,
-            checkOut: checkOutDate,
-            status,
-            workingDay
-          }
+        toCreate.push({
+          employeeId: empId,
+          date: attDateUtc,
+          checkIn: checkInUtc7,
+          checkOut: checkOutUtc7,
+          status,
+          workingDay
         });
       }
-      importedCount++;
     }
+
+    // Thực thi batch tốc độ cao
+    if (toCreate.length > 0) {
+      await prisma.attendance.createMany({ data: toCreate });
+    }
+    const BATCH_SIZE = 50;
+    for (let i = 0; i < toUpdate.length; i += BATCH_SIZE) {
+      const slice = toUpdate.slice(i, i + BATCH_SIZE);
+      await prisma.$transaction(
+        slice.map(u =>
+          prisma.attendance.update({
+            where: { id: u.id },
+            data: {
+              date: u.date,
+              checkIn: u.checkIn,
+              checkOut: u.checkOut,
+              status: u.status,
+              workingDay: u.workingDay
+            }
+          })
+        )
+      );
+    }
+
+    const importedCount = toCreate.length + toUpdate.length;
 
     await createAuditLog({
       action: 'IMPORT_MACHINE_ATTENDANCE_LOGS',
       tableName: 'Attendance',
-      recordId: 'BATCH_CSV_IMPORT',
+      recordId: 'BATCH_MACHINE_IMPORT',
       accountId: req.user?.accountId,
-      details: `Import file log máy chấm công: cập nhật ${importedCount} bản ghi.`
+      details: `Import file log máy chấm công: cập nhật ${importedCount} bản ghi (${toCreate.length} mới, ${toUpdate.length} cập nhật).`
     });
 
     return res.json({
       message: `Đã import thành công ${importedCount} bản ghi từ file log máy chấm công!`,
-      imported: importedCount
+      imported: importedCount,
+      created: toCreate.length,
+      updated: toUpdate.length
     });
   } catch (error: any) {
     console.error('Import logs error:', error);

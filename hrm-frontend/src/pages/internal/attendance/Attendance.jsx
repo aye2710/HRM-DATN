@@ -11,6 +11,7 @@ import { TablePagination, usePagination } from '../../../components/common/Table
 import { DateInput } from '../../../components/common/DateInput';
 import { formatDate } from '../../../utils/dateUtils';
 import { PageHeader } from '../../../components/common/PageHeader';
+import { parseExcelFile } from '../../../utils/excelHelper';
 
 export const AttendanceMgmt = () => {
   const [activeTab, setActiveTab] = useState('matrix'); // 'matrix' | 'daily' | 'monthly'
@@ -116,36 +117,67 @@ export const AttendanceMgmt = () => {
     }
   };
 
-  // Import file CSV xuất từ máy chấm công vân tay / FaceID (Ronald Jack / ZKTeco)
-  const handleImportMachineCSV = async (e) => {
+  // Import file Excel (.xlsx/.xls) hoặc CSV xuất từ máy chấm công vân tay / FaceID (Ronald Jack / ZKTeco)
+  const handleImportMachineFile = async (e) => {
     const file = e.target.files?.[0];
     e.target.value = '';
     if (!file) return;
 
+    if (!file.name.match(/\.(xlsx|xls|csv)$/i)) {
+      return toast.error('Vui lòng chọn file định dạng .xlsx, .xls hoặc .csv');
+    }
+
+    const toastId = toast.loading('Đang đọc và đồng bộ dữ liệu máy chấm công...');
     try {
-      const text = await file.text();
-      const lines = text.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
       const logs = [];
-      for (let i = 0; i < lines.length; i++) {
-        if (i === 0 && (lines[i].toLowerCase().includes('mã') || lines[i].toLowerCase().includes('code'))) continue;
-        const cols = lines[i].split(',').map(c => c.replace(/^"|"$/g, '').trim());
-        if (cols.length >= 3) {
-          logs.push({
-            employeeCode: cols[0],
-            date: cols[1],
-            checkIn: cols[2] || '',
-            checkOut: cols[3] || ''
-          });
+      const findColVal = (row, patterns, fallbackIdx) => {
+        const keys = Object.keys(row);
+        const matchedKey = keys.find(k => {
+          const clean = k.trim().toLowerCase();
+          return patterns.some(p => clean.includes(p));
+        });
+        if (matchedKey !== undefined) return String(row[matchedKey] ?? '').trim();
+        const vals = Object.values(row);
+        return vals[fallbackIdx] !== undefined ? String(vals[fallbackIdx] ?? '').trim() : '';
+      };
+
+      if (file.name.toLowerCase().endsWith('.csv')) {
+        const text = await file.text();
+        const lines = text.replace(/^\uFEFF/, '').split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+        for (let i = 0; i < lines.length; i++) {
+          if (i === 0 && (lines[i].toLowerCase().includes('mã') || lines[i].toLowerCase().includes('code'))) continue;
+          const cols = lines[i].split(',').map(c => c.replace(/^"|"$/g, '').trim());
+          if (cols.length >= 3) {
+            logs.push({
+              employeeCode: cols[0],
+              date: cols[1],
+              checkIn: cols[2] || '',
+              checkOut: cols[3] || ''
+            });
+          }
+        }
+      } else {
+        const rows = await parseExcelFile(file);
+        for (const row of rows) {
+          const employeeCode = findColVal(row, ['mã nv', 'mã nhân viên', 'employeecode', 'code'], 0);
+          const date = findColVal(row, ['ngày', 'date'], 1);
+          const checkIn = findColVal(row, ['giờ vào', 'checkin', 'check in', 'vào'], 2);
+          const checkOut = findColVal(row, ['giờ ra', 'checkout', 'check out', 'ra'], 3);
+          if (employeeCode && date) {
+            logs.push({ employeeCode, date, checkIn, checkOut });
+          }
         }
       }
+
       if (logs.length === 0) {
-        return toast.error('File CSV không đúng định dạng: Mã NV, YYYY-MM-DD, HH:mm (Vào), HH:mm (Ra)');
+        toast.dismiss(toastId);
+        return toast.error('File không có dữ liệu hợp lệ (Cột: Mã NV, Ngày YYYY-MM-DD, Giờ vào HH:mm, Giờ ra HH:mm)');
       }
       const res = await axios.post('/api/attendance/import-logs', { logs });
-      toast.success(res.data.message || `Đã import ${logs.length} dòng log máy chấm công!`);
+      toast.success(res.data.message || `Đã import ${logs.length} dòng log máy chấm công!`, { id: toastId });
       fetchData(false);
     } catch (err) {
-      toast.error(err.response?.data?.error || 'Lỗi khi đọc file log máy chấm công');
+      toast.error(err.response?.data?.error || err.message || 'Lỗi khi đọc file log máy chấm công', { id: toastId });
     }
   };
 
@@ -691,10 +723,10 @@ export const AttendanceMgmt = () => {
             <label
               className="btn btn-outline"
               style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', padding: '0.4rem 0.75rem', fontSize: '0.8rem', height: 34, borderColor: '#CBD5E1', color: '#334155', fontWeight: 600, cursor: 'pointer', margin: 0 }}
-              title="Import file CSV xuất từ máy chấm công vân tay / FaceID (Mã NV, YYYY-MM-DD, HH:mm, HH:mm)"
+              title="Import file Excel (.xlsx/.xls) hoặc CSV xuất từ máy chấm công vân tay / FaceID (Mã NV, YYYY-MM-DD, HH:mm, HH:mm)"
             >
               <Upload size={14} /> Import file máy
-              <input type="file" accept=".csv" onChange={handleImportMachineCSV} style={{ display: 'none' }} />
+              <input type="file" accept=".xlsx,.xls,.csv" onChange={handleImportMachineFile} style={{ display: 'none' }} />
             </label>
 
             <button 
