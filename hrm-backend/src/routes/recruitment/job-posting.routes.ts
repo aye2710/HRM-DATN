@@ -1,6 +1,7 @@
 import { Router, Request, Response, NextFunction } from 'express';
 import { prisma } from '../../db';
 import { authenticateToken, requireRole } from '../../middlewares/auth.middleware';
+import { createAuditLog } from '../../utils/audit';
 
 const router = Router();
 
@@ -144,6 +145,13 @@ router.post('/', authenticateToken, requireRole('ADMIN', 'SUPER_ADMIN', 'HR_MANA
         recruitmentReason: recruitmentReason || 'EXPANSION',
         recruiterName: recruiterName || null
       }
+    });
+    await createAuditLog({
+      action: 'CREATE_JOB_POSTING',
+      tableName: 'JobPosting',
+      recordId: newJob.id,
+      accountId: (req as any).user?.accountId,
+      details: `Tạo tin tuyển dụng "${newJob.title}" (${newJob.status}, số lượng: ${newJob.amount})`
     });
     return res.status(201).json(newJob);
   } catch (error) {
@@ -290,6 +298,13 @@ router.put('/:id', authenticateToken, requireRole('ADMIN', 'SUPER_ADMIN', 'HR_MA
       where: { id },
       data: updateData
     });
+    await createAuditLog({
+      action: 'UPDATE_JOB_POSTING',
+      tableName: 'JobPosting',
+      recordId: updatedJob.id,
+      accountId: (req as any).user?.accountId,
+      details: `Cập nhật tin tuyển dụng "${updatedJob.title}" (trạng thái: ${updatedJob.status})`
+    });
     return res.json(updatedJob);
   } catch (error) {
     return res.status(500).json({ error: 'Lỗi khi cập nhật tin tuyển dụng' });
@@ -316,6 +331,13 @@ router.delete('/:id', authenticateToken, requireRole('ADMIN', 'SUPER_ADMIN', 'HR
     }
 
     await prisma.jobPosting.delete({ where: { id } });
+    await createAuditLog({
+      action: 'DELETE_JOB_POSTING',
+      tableName: 'JobPosting',
+      recordId: id,
+      accountId: (req as any).user?.accountId,
+      details: `Xóa tin tuyển dụng "${job.title}"`
+    });
     return res.json({ message: 'Xóa tin tuyển dụng thành công.' });
   } catch (error) {
     return res.status(500).json({ error: 'Lỗi khi xóa tin tuyển dụng' });

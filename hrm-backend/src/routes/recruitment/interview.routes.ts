@@ -3,6 +3,7 @@ import jwt from 'jsonwebtoken';
 import { prisma } from '../../db';
 import { authenticateToken, requireRole } from '../../middlewares/auth.middleware';
 import { sendInterviewInvitationEmail } from '../../utils/mailer';
+import { createAuditLog } from '../../utils/audit';
 
 const router = Router();
 router.use(authenticateToken);
@@ -151,6 +152,14 @@ router.post('/', async (req: Request, res: Response): Promise<any> => {
       }
     }
 
+    await createAuditLog({
+      action: 'CREATE_INTERVIEW',
+      tableName: 'InterviewRound',
+      recordId: newInterview.id,
+      accountId: (req as any).user?.accountId,
+      details: `Tạo lịch phỏng vấn "${newInterview.roundName}" cho ứng viên ${newInterview.candidate?.name || newInterview.candidateId}`
+    });
+
     return res.status(201).json(newInterview);
   } catch (error) {
     console.error('Create interview error:', error);
@@ -171,6 +180,14 @@ router.patch('/:id/status', async (req: Request, res: Response): Promise<any> =>
         candidateResponse,
         respondedAt: new Date()
       }
+    });
+
+    await createAuditLog({
+      action: 'UPDATE_INTERVIEW_STATUS',
+      tableName: 'InterviewRound',
+      recordId: updated.id,
+      accountId: (req as any).user?.accountId,
+      details: `Cập nhật trạng thái lịch phỏng vấn "${updated.roundName}" sang ${updated.status}`
     });
 
     return res.json(updated);
@@ -242,6 +259,14 @@ router.post('/:id/feedback', async (req: Request, res: Response): Promise<any> =
       return newFeedback;
     });
 
+    await createAuditLog({
+      action: 'ADD_INTERVIEW_FEEDBACK',
+      tableName: 'InterviewRound',
+      recordId: interviewRoundId,
+      accountId: (req as any).user?.accountId,
+      details: `Đánh giá phỏng vấn "${interview.roundName}" với điểm ${numScore}/10`
+    });
+
     return res.status(201).json(result);
   } catch (error) {
     console.error("Lỗi khi lưu feedback:", error);
@@ -306,6 +331,14 @@ router.put('/:id', async (req: Request, res: Response): Promise<any> => {
       }
     }
 
+    await createAuditLog({
+      action: 'UPDATE_INTERVIEW',
+      tableName: 'InterviewRound',
+      recordId: updated.id,
+      accountId: (req as any).user?.accountId,
+      details: `Cập nhật lịch phỏng vấn "${updated.roundName}"`
+    });
+
     return res.json(updated);
   } catch (error) {
     return res.status(500).json({ error: 'Lỗi khi cập nhật lịch phỏng vấn' });
@@ -326,6 +359,14 @@ router.delete('/:id', async (req: Request, res: Response): Promise<any> => {
       await tx.interviewRound.delete({
         where: { id }
       });
+    });
+
+    await createAuditLog({
+      action: 'DELETE_INTERVIEW',
+      tableName: 'InterviewRound',
+      recordId: id,
+      accountId: (req as any).user?.accountId,
+      details: `Hủy và xóa lịch phỏng vấn ${id}`
     });
 
     return res.json({ message: 'Đã hủy lịch phỏng vấn thành công.' });
@@ -370,6 +411,14 @@ router.post('/:id/no-show', async (req: Request, res: Response): Promise<any> =>
           data: { status: 'REJECTED' }
         });
       }
+    });
+
+    await createAuditLog({
+      action: 'NO_SHOW_INTERVIEW',
+      tableName: 'InterviewRound',
+      recordId: id,
+      accountId: (req as any).user?.accountId,
+      details: `Ghi nhận vắng mặt (No-show) ứng viên ${interview.candidate?.name || interview.candidateId}: ${cancelReason}`
     });
 
     return res.json({ success: true, message: 'Đã ghi nhận ứng viên vắng mặt (No-show) và cập nhật hồ sơ.' });

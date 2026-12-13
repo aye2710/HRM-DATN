@@ -423,6 +423,7 @@ router.put('/payslip/:id/lla-adjust', authenticateToken, hrOrAccountant, async (
     const otAndBonus = Number(req.body.otAndBonus ?? currentLla.otAndBonus);
     const rawInsuranceBaseSalary = Number(req.body.insuranceBaseSalary ?? currentLla.insuranceBaseSalary);
     const maxInsuranceSalary = Number(await getSettingValue('MAX_INSURANCE_SALARY', 46800000));
+    const officialInsuranceDelayMonths = Math.max(0, Number(await getSettingValue('OFFICIAL_INSURANCE_DELAY_MONTHS', 3)));
     const insuranceBaseSalary = Math.min(Math.max(0, rawInsuranceBaseSalary), maxInsuranceSalary);
     const insuranceRatePercent = Number(await getSettingValue('INSURANCE_RATE', 10.5));
     const insuranceDeduction =
@@ -626,6 +627,7 @@ router.post('/generate', authenticateToken, hrOrAccountant, async (req: any, res
     const personalDeduction = Number(await getSettingValue('PERSONAL_DEDUCTION', 11000000));
     const dependentDeductionRate = Number(await getSettingValue('DEPENDENT_DEDUCTION', 4400000));
     const maxInsuranceSalary = Number(await getSettingValue('MAX_INSURANCE_SALARY', 46800000));
+    const officialInsuranceDelayMonths = Math.max(0, Number(await getSettingValue('OFFICIAL_INSURANCE_DELAY_MONTHS', 3)));
     const otRateNormalPct = Number(await getSettingValue('OT_RATE_NORMAL', 150));
     const otRateWeekendPct = Number(await getSettingValue('OT_RATE_WEEKEND', 200));
     const otRateHolidayPct = Number(await getSettingValue('OT_RATE_HOLIDAY', 300));
@@ -841,11 +843,36 @@ router.post('/generate', authenticateToken, hrOrAccountant, async (req: any, res
         taxExemptOT += hours * hourlyRate * (multiplier - 1.0);
       }
 
-      // 4. Trích đóng BHXH, BHYT, BHTN (chỉ trích với Hợp đồng chính thức & nghỉ không lương < 14 ngày)
+      // 4. Trích đóng BHXH, BHYT, BHTN (chỉ trích với Hợp đồng chính thức, đủ số tháng chính thức theo cấu hình & nghỉ không lương < 14 ngày)
       let insuranceDeduction = 0;
       let insuranceBaseSalary = 0;
       const unpaidAbsentDays = Math.max(0, standardDays - totalWorkingDays);
-      if (isOfficialContract && contractInsuranceSalary > 0 && unpaidAbsentDays < 14) {
+      let isEligibleByOfficialTenure = officialInsuranceDelayMonths <= 0;
+      if (isOfficialContract && !isEligibleByOfficialTenure) {
+        let officialStart: Date | null = emp.officialJoinDate ? new Date(emp.officialJoinDate) : null;
+        if (!officialStart) {
+          const earliestOfficialContract = await prisma.contract.findFirst({
+            where: {
+              employeeId: emp.id,
+              contractType: { in: ['OFFICIAL_1Y', 'INDEFINITE'] }
+            },
+            orderBy: { startDate: 'asc' },
+            select: { startDate: true }
+          });
+          if (earliestOfficialContract?.startDate) {
+            officialStart = new Date(earliestOfficialContract.startDate);
+          }
+        }
+        if (officialStart && !Number.isNaN(officialStart.getTime())) {
+          const rawOfficialMonths =
+            (numYear - officialStart.getFullYear()) * 12 +
+            (numMonth - (officialStart.getMonth() + 1)) -
+            (officialStart.getDate() > 15 ? 1 : 0);
+          isEligibleByOfficialTenure = rawOfficialMonths >= officialInsuranceDelayMonths;
+        }
+      }
+
+      if (isOfficialContract && isEligibleByOfficialTenure && contractInsuranceSalary > 0 && unpaidAbsentDays < 14) {
         insuranceBaseSalary = Math.min(contractInsuranceSalary, maxInsuranceSalary || 46800000);
         insuranceDeduction = Math.round(insuranceBaseSalary * ((insuranceRatePercent || 10.5) / 100));
       }

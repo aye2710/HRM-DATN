@@ -2,6 +2,7 @@ import { Router, Request, Response } from 'express';
 import { prisma } from '../../db';
 import { authenticateToken, requireRole } from '../../middlewares/auth.middleware';
 import { assertJobHasOpenSlots, autoCloseJobIfFilled, RecruitmentLimitError } from '../../utils/recruitment.helper';
+import { createAuditLog } from '../../utils/audit';
 
 const router = Router();
 
@@ -349,6 +350,14 @@ router.put('/:id', async (req: Request, res: Response): Promise<any> => {
       }
     });
 
+    await createAuditLog({
+      action: 'UPDATE_CANDIDATE',
+      tableName: 'Candidate',
+      recordId: updatedCandidate.id,
+      accountId: (req as any).user?.accountId,
+      details: `Cập nhật ứng viên ${updatedCandidate.name} (trạng thái: ${updatedCandidate.status})`
+    });
+
     return res.json(updatedCandidate);
   } catch (error: any) {
     if (error instanceof RecruitmentLimitError) {
@@ -401,6 +410,14 @@ router.delete('/:id', async (req: Request, res: Response): Promise<any> => {
       await tx.preOnboardingProfile.deleteMany({ where: { candidateId: id } });
       // 5. Xóa Candidate
       await tx.candidate.delete({ where: { id } });
+    });
+
+    await createAuditLog({
+      action: 'DELETE_CANDIDATE',
+      tableName: 'Candidate',
+      recordId: id,
+      accountId: (req as any).user?.accountId,
+      details: `Xóa hồ sơ ứng viên ${candidate.name} (${candidate.email})`
     });
 
     return res.json({ message: 'Xóa hồ sơ ứng viên thành công.' });

@@ -54,6 +54,15 @@ const DEFAULT_SETTINGS = [
   },
   {
     category: 'PAYROLL',
+    key: 'OFFICIAL_INSURANCE_DELAY_MONTHS',
+    name: 'Số tháng chính thức trước khi đóng BHXH',
+    value: '3',
+    dataType: 'NUMBER',
+    unit: 'Tháng',
+    description: 'Số tháng làm việc chính thức trước khi bắt đầu trích đóng BHXH, BHYT, BHTN (ví dụ: 3 = sau 3 tháng chính thức mới đóng; 0 = đóng ngay khi ký hợp đồng chính thức).'
+  },
+  {
+    category: 'PAYROLL',
     key: 'STANDARD_WORKING_DAYS',
     name: 'Số ngày công chuẩn tham chiếu (Tự động tính động theo lịch từng tháng)',
     value: '26',
@@ -1102,17 +1111,39 @@ router.delete('/roles/:id', authenticateToken, adminOnly, async (req: any, res: 
 // 3. AUDIT LOGS (Nhật ký Kiểm toán Hệ thống)
 // ==========================================
 
+const MODULE_TABLE_MAP: Record<string, string[]> = {
+  SECURITY: ['Account', 'Role', 'RolePermission', 'SystemSetting', 'MANUAL_ENTRY'],
+  HR: ['Employee', 'Contract', 'Department', 'Position', 'Decision'],
+  TIME_PAYROLL: [
+    'Attendance', 'AttendanceAdjustment', 'Shift', 'Holiday',
+    'LeaveRequest', 'LeavePolicy', 'LeaveTypeConfig', 'OTRequest',
+    'PayrollPeriod', 'Payslip', 'KPI', 'KPITemplate', 'PerformanceReview', 'ReviewCycle'
+  ],
+  RECRUITMENT_ASSET: ['JobPosting', 'Candidate', 'InterviewRound', 'JobOffer', 'Asset', 'AssetAssignment']
+};
+
 // GET /api/settings/audit-logs - Tra cứu nhật ký kiểm toán (HR / Admin Only)
 router.get('/audit-logs', authenticateToken, hrOrAdmin, async (req: Request, res: Response) => {
   try {
     const page = Math.max(1, parseInt(req.query.page as string) || 1);
-    const limit = Math.min(100, Math.max(1, parseInt(req.query.limit as string) || 20));
+    const limit = Math.min(100, Math.max(1, parseInt(req.query.limit as string) || 15));
     const search = (req.query.search as string || '').trim();
     const action = (req.query.action as string || '').trim();
+    const moduleKey = (req.query.module as string || 'ALL').trim().toUpperCase();
+    const fromDate = (req.query.fromDate as string || '').trim();
+    const toDate = (req.query.toDate as string || '').trim();
 
     const where: any = {};
     if (action && action !== 'ALL') {
       where.action = action;
+    }
+    if (moduleKey && moduleKey !== 'ALL' && MODULE_TABLE_MAP[moduleKey]) {
+      where.tableName = { in: MODULE_TABLE_MAP[moduleKey] };
+    }
+    if (fromDate || toDate) {
+      where.createdAt = {};
+      if (fromDate) where.createdAt.gte = new Date(`${fromDate}T00:00:00+07:00`);
+      if (toDate) where.createdAt.lte = new Date(`${toDate}T23:59:59.999+07:00`);
     }
     if (search) {
       where.OR = [
@@ -1123,14 +1154,28 @@ router.get('/audit-logs', authenticateToken, hrOrAdmin, async (req: Request, res
       ];
     }
 
-    const [total, logs] = await Promise.all([
+    const startOfToday = new Date();
+    startOfToday.setHours(0, 0, 0, 0);
+
+    const [total, logs, distinctActions, totalAll, todayCount, securityCount, hrCount, timePayrollCount, recruitmentAssetCount] = await Promise.all([
       prisma.auditLog.count({ where }),
       prisma.auditLog.findMany({
         where,
         orderBy: { createdAt: 'desc' },
         skip: (page - 1) * limit,
         take: limit
-      })
+      }),
+      prisma.auditLog.findMany({
+        distinct: ['action'],
+        select: { action: true },
+        orderBy: { action: 'asc' }
+      }),
+      prisma.auditLog.count(),
+      prisma.auditLog.count({ where: { createdAt: { gte: startOfToday } } }),
+      prisma.auditLog.count({ where: { tableName: { in: MODULE_TABLE_MAP.SECURITY } } }),
+      prisma.auditLog.count({ where: { tableName: { in: MODULE_TABLE_MAP.HR } } }),
+      prisma.auditLog.count({ where: { tableName: { in: MODULE_TABLE_MAP.TIME_PAYROLL } } }),
+      prisma.auditLog.count({ where: { tableName: { in: MODULE_TABLE_MAP.RECRUITMENT_ASSET } } })
     ]);
 
     // Enrich logs with account username & employee fullName
@@ -1152,6 +1197,8 @@ router.get('/audit-logs', authenticateToken, hrOrAdmin, async (req: Request, res
     const formattedLogs = logs.map(l => ({
       id: l.id,
       action: l.action,
+      tableName: l.tableName,
+      recordId: l.recordId,
       resource: `${l.tableName} [${l.recordId}]`,
       user: l.accountId === 'SYSTEM' ? 'SYSTEM' : (accountMap.get(l.accountId) || l.accountId),
       details: l.details || '',
@@ -1161,6 +1208,15 @@ router.get('/audit-logs', authenticateToken, hrOrAdmin, async (req: Request, res
 
     res.json({
       data: formattedLogs,
+      actions: distinctActions.map(a => a.action),
+      summary: {
+        totalAll,
+        todayCount,
+        securityCount,
+        hrCount,
+        timePayrollCount,
+        recruitmentAssetCount
+      },
       pagination: {
         page,
         limit,
@@ -1175,7 +1231,7 @@ router.get('/audit-logs', authenticateToken, hrOrAdmin, async (req: Request, res
 });
 
 // POST /api/settings/audit-logs - Ghi vết kiểm toán thủ công (Manual audit entry)
-router.post('/audit-logs', authenticateToken, async (req: any, res: Response): Promise<any> => {
+router.post('/audit-logs', authenticateToken, hrOrAdmin, async (req: any, res: Response): Promise<any> => {
   try {
     const { action, resource, details } = req.body;
     if (!action || !resource) {

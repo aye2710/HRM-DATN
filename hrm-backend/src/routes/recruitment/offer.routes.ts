@@ -6,6 +6,7 @@ import { authenticateToken, requireRole } from '../../middlewares/auth.middlewar
 import { sendWelcomeAccountEmail, sendJobOfferEmail } from '../../utils/mailer';
 import { getSettingValue } from '../system/setting.routes';
 import { assertJobHasOpenSlots, autoCloseJobIfFilled, RecruitmentLimitError } from '../../utils/recruitment.helper';
+import { createAuditLog } from '../../utils/audit';
 
 const router = Router();
 router.use(authenticateToken);
@@ -192,6 +193,14 @@ router.post('/send-offer', async (req: Request, res: Response): Promise<any> => 
         console.error('Lỗi tạo token Offer:', tokenErr);
       }
     }
+
+    await createAuditLog({
+      action: 'SEND_OFFER',
+      tableName: 'JobOffer',
+      recordId: result.id,
+      accountId: (req as any).user?.accountId,
+      details: `Gửi Offer tới ứng viên ${candidateId} (mức lương: ${baseSalary || 'theo thỏa thuận'})`
+    });
 
     return res.status(201).json({ message: `Đã gửi Thư mời nhận việc (Offer) tới Ứng viên (Hạn phản hồi ${offerExpiryDays} ngày)!`, offer: result });
   } catch (error: any) {
@@ -395,6 +404,14 @@ router.post('/accept', async (req: Request, res: Response): Promise<any> => {
       }).catch((err) => console.error("Lỗi khi gửi email chào mừng:", err));
     }
 
+    await createAuditLog({
+      action: 'ACCEPT_OFFER_HIRE',
+      tableName: 'JobOffer',
+      recordId: candidateId,
+      accountId: (req as any).user?.accountId,
+      details: `Tiếp nhận ứng viên ${result.newEmployee.fullName} (${result.newEmployee.code}) thành nhân viên`
+    });
+
     return res.status(201).json({
       message: 'Kích hoạt hồ sơ nhân viên thành công!',
       employee: result.newEmployee,
@@ -428,6 +445,13 @@ router.post('/:id/reject', async (req: Request, res: Response): Promise<any> => 
           respondedAt: new Date() 
         }
       });
+    });
+    await createAuditLog({
+      action: 'REJECT_OFFER',
+      tableName: 'JobOffer',
+      recordId: candidateId,
+      accountId: (req as any).user?.accountId,
+      details: `Từ chối / hủy Offer ứng viên ${candidateId}: ${declineReason}`
     });
     return res.json({ message: 'Đã hủy Offer thành công.' });
   } catch (error) {

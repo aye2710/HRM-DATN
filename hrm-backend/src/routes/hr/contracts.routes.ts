@@ -2,6 +2,7 @@ import { Router, Request, Response } from 'express';
 import { prisma } from '../../db';
 import { authenticateToken, requireRole } from '../../middlewares/auth.middleware';
 import { getSettingValue } from '../system/setting.routes';
+import { createAuditLog } from '../../utils/audit';
 
 const router = Router();
 
@@ -233,6 +234,14 @@ router.post('/', cbOnly, async (req: Request, res: Response): Promise<any> => {
       return { contract: newContract, employee: updatedEmployee };
     });
 
+    await createAuditLog({
+      action: 'CREATE_CONTRACT',
+      tableName: 'Contract',
+      recordId: result.contract.id,
+      accountId: (req as any).user?.accountId,
+      details: `Tạo hợp đồng ${result.contract.contractType} (${result.contract.contractNumber || result.contract.id}) cho nhân viên ${employeeId}`
+    });
+
     return res.status(201).json(result);
   } catch (error) {
     console.error("Create Contract Error:", error);
@@ -269,6 +278,14 @@ router.patch('/:id', cbOnly, async (req: Request, res: Response): Promise<any> =
       }
     });
 
+    await createAuditLog({
+      action: 'UPDATE_CONTRACT',
+      tableName: 'Contract',
+      recordId: updated.id,
+      accountId: (req as any).user?.accountId,
+      details: `Cập nhật hợp đồng ${updated.contractNumber || updated.id} (trạng thái: ${updated.status})`
+    });
+
     return res.json(updated);
   } catch (error) {
     console.error("Update Contract Error:", error);
@@ -281,6 +298,13 @@ router.delete('/:id', cbOnly, async (req: Request, res: Response): Promise<any> 
   try {
     const id = req.params.id as string;
     await prisma.contract.delete({ where: { id } });
+    await createAuditLog({
+      action: 'DELETE_CONTRACT',
+      tableName: 'Contract',
+      recordId: id,
+      accountId: (req as any).user?.accountId,
+      details: `Xóa hợp đồng ${id}`
+    });
     return res.json({ message: 'Xóa hợp đồng thành công' });
   } catch (error) {
     return res.status(500).json({ error: 'Lỗi khi xóa hợp đồng' });
