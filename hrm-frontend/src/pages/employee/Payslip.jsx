@@ -56,6 +56,30 @@ export const EmployeePayslip = () => {
     fetchData();
   }, [employeeId]);
 
+  const availableYears = useMemo(() => {
+    return Array.from(
+      new Set(
+        payslips
+          .map((p) => p.payrollPeriod?.monthYear?.split('-')?.[1])
+          .filter(Boolean)
+      )
+    ).sort((a, b) => Number(b) - Number(a));
+  }, [payslips]);
+
+  const filteredPayslips = useMemo(() => {
+    return payslips.filter((p) => {
+      if (selectedYearFilter === 'ALL') return true;
+      const yr = p.payrollPeriod?.monthYear?.split('-')?.[1];
+      return yr === selectedYearFilter;
+    });
+  }, [payslips, selectedYearFilter]);
+
+  useEffect(() => {
+    if (filteredPayslips.length > 0 && (!selectedPayslip || !filteredPayslips.some(p => p.id === selectedPayslip.id))) {
+      setSelectedPayslip(filteredPayslips[0]);
+    }
+  }, [filteredPayslips, selectedPayslip]);
+
   const formatCurrency = (val) => {
     if (!showAmounts) return '•••••••• đ';
     return `${new Intl.NumberFormat('vi-VN').format(Math.round(Number(val || 0)))} đ`;
@@ -164,28 +188,6 @@ export const EmployeePayslip = () => {
     setInquiryNote('');
     setShowInquiryModal(false);
   };
-
-  const availableYears = Array.from(
-    new Set(
-      payslips
-        .map((p) => p.payrollPeriod?.monthYear?.split('-')?.[1])
-        .filter(Boolean)
-    )
-  ).sort((a, b) => Number(b) - Number(a));
-
-  const filteredPayslips = useMemo(() => {
-    return payslips.filter((p) => {
-      if (selectedYearFilter === 'ALL') return true;
-      const yr = p.payrollPeriod?.monthYear?.split('-')?.[1];
-      return yr === selectedYearFilter;
-    });
-  }, [payslips, selectedYearFilter]);
-
-  useEffect(() => {
-    if (filteredPayslips.length > 0 && (!selectedPayslip || !filteredPayslips.some(p => p.id === selectedPayslip.id))) {
-      setSelectedPayslip(filteredPayslips[0]);
-    }
-  }, [filteredPayslips, selectedPayslip]);
 
   return (
     <div className="animate-fade-in" style={{ padding: '0 0.5rem', display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
