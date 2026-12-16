@@ -4,6 +4,7 @@ import { prisma } from '../../db';
 import { authenticateToken, requireRole } from '../../middlewares/auth.middleware';
 import { sendInterviewInvitationEmail } from '../../utils/mailer';
 import { createAuditLog } from '../../utils/audit';
+import { parseVnDateTime } from '../../utils/date';
 
 const router = Router();
 router.use(authenticateToken);
@@ -89,7 +90,7 @@ router.post('/', async (req: Request, res: Response): Promise<any> => {
       return res.status(400).json({ error: 'Vui lòng điền đầy đủ Ứng viên, Người phỏng vấn và Thời gian phỏng vấn.' });
     }
 
-    const parsedScheduledAt = new Date(scheduledAt);
+    const parsedScheduledAt = parseVnDateTime(scheduledAt);
     if (isNaN(parsedScheduledAt.getTime())) {
       return res.status(400).json({ error: 'Thời gian phỏng vấn không hợp lệ.' });
     }
@@ -318,7 +319,7 @@ router.put('/:id', async (req: Request, res: Response): Promise<any> => {
 
     let parsedScheduledAt: Date | undefined;
     if (scheduledAt) {
-      parsedScheduledAt = new Date(scheduledAt);
+      parsedScheduledAt = parseVnDateTime(scheduledAt);
       if (isNaN(parsedScheduledAt.getTime())) {
         return res.status(400).json({ error: 'Thời gian phỏng vấn không hợp lệ.' });
       }

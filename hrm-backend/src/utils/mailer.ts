@@ -390,6 +390,7 @@ export const sendInterviewInvitationEmail = async ({
 }: InterviewInvitationEmailParams): Promise<{ success: boolean; simulated?: boolean; error?: string }> => {
   const from = process.env.EMAIL_FROM || `"Tuyển dụng LLA" <${process.env.SMTP_USER || 'xongtruc2004@gmail.com'}>`;
   const timeFormatted = new Intl.DateTimeFormat('vi-VN', {
+    timeZone: 'Asia/Ho_Chi_Minh',
     hour: '2-digit',
     minute: '2-digit',
     weekday: 'long',
@@ -399,6 +400,7 @@ export const sendInterviewInvitationEmail = async ({
   }).format(new Date(scheduledAt));
 
   const expiryFormatted = new Intl.DateTimeFormat('vi-VN', {
+    timeZone: 'Asia/Ho_Chi_Minh',
     hour: '2-digit',
     minute: '2-digit',
     day: '2-digit',
@@ -535,12 +537,14 @@ export const sendJobOfferEmail = async ({
 }: JobOfferEmailParams): Promise<{ success: boolean; simulated?: boolean; error?: string }> => {
   const from = process.env.EMAIL_FROM || `"Tuyển dụng LLA" <${process.env.SMTP_USER || 'xongtruc2004@gmail.com'}>`;
   const startDateFormatted = new Intl.DateTimeFormat('vi-VN', {
+    timeZone: 'Asia/Ho_Chi_Minh',
     day: '2-digit',
     month: '2-digit',
     year: 'numeric'
   }).format(new Date(startDate));
 
   const expiryFormatted = new Intl.DateTimeFormat('vi-VN', {
+    timeZone: 'Asia/Ho_Chi_Minh',
     hour: '2-digit',
     minute: '2-digit',
     day: '2-digit',

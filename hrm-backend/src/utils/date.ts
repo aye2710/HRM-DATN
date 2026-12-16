@@ -91,3 +91,20 @@ export function formatVnTime(d: Date): string {
   const vn = new Date(d.getTime() + VN_OFFSET_MS);
   return `${String(vn.getUTCHours()).padStart(2, '0')}:${String(vn.getUTCMinutes()).padStart(2, '0')}`;
 }
+
+/**
+ * Parse chuỗi datetime (từ input datetime-local không kèm timezone hoặc ISO string).
+ * Nếu chuỗi không có offset (vd "2026-12-18T10:30"), mặc định hiểu là giờ Việt Nam (UTC+7)
+ * để tránh bị server cloud (UTC+0) cộng thêm 7 tiếng.
+ */
+export function parseVnDateTime(raw: any): Date {
+  if (raw instanceof Date) return raw;
+  const s = String(raw || '').trim();
+  if (!s) return new Date(NaN);
+
+  if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d+)?)?$/.test(s)) {
+    const withSeconds = s.length === 16 ? `${s}:00` : s;
+    return new Date(`${withSeconds}+07:00`);
+  }
+  return new Date(s);
+}
