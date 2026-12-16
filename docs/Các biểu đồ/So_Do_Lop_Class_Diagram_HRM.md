@@ -28,13 +28,13 @@
 Hệ thống HRM được thiết kế theo nguyên lý **Domain-Driven Design (DDD)** kết hợp mô hình phân tầng **Layered Architecture**, bao gồm 3 nhóm lớp cốt lõi:
 
 1. **Lớp Thực thể Miền (Domain Entity Classes):**  
-   Đại diện cho các đối tượng thực tế trong doanh nghiệp (Nhân viên, Phòng ban, Hợp đồng, Phiếu lương...). Tất cả các thực thể đều kế thừa từ lớp trừu tượng `BaseEntity` để chuẩn hóa các thuộc tính định danh (`id: UUID`) và thời gian ghi vết (`createdAt`, `updatedAt`). Các lớp này đóng gói dữ liệu và cung cấp các phương thức kiểm tra tính hợp lệ (Validation Rules) và tính toán cục bộ.
+   Đại diện cho các đối tượng thực tế trong doanh nghiệp (Nhân viên, Phòng ban, Hợp đồng, Phiếu lương...). Phần lớn thực thể chính sử dụng định danh `id: UUID` (trừ `RolePermission` dùng khóa tổng hợp `(roleId, permissionId)`), một số bảng có `createdAt`/`updatedAt` và riêng `Asset` có cờ xóa mềm `isDeleted` (trong mô hình hóa UML dùng lớp trừu tượng khái niệm `BaseEntity` để gom nhóm thuộc tính định danh).
 
 2. **Lớp Dịch vụ Nghiệp vụ (Domain Service Classes):**  
-   Chịu trách nhiệm thực thi các luồng nghiệp vụ phức tạp liên quan đến nhiều thực thể: `PayrollEngine` (tính lương 16 cột, tách chặng hợp đồng, BHXH, miễn thuế ăn trưa 730k & OT vượt, thuế TNCN 7 bậc), `AttendanceService` (đối soát máy chấm công vân tay/khuôn mặt & ngày công chuẩn động), `RecruitmentService` (quản lý phễu Kanban 6 cột theo ma trận chuyển trạng thái hợp lệ), `ContractService` (cảnh báo 30 ngày hết hạn, giới hạn thực tập 93 ngày & Điều 20 BLLĐ).
+   Chịu trách nhiệm thực thi các luồng nghiệp vụ phức tạp (tổ chức dạng Express Route Handlers & Domain Helpers): `PayrollEngine` (tính lương chuẩn LLA: tách chặng hợp đồng, **không tính Thuế TNCN (`taxDeduction = 0`)**, tách 3 quỹ BHXH `8%`/BHYT `1.5%` trần `46.8M` & BHTN `1%` trần `99.2M` kèm quy tắc trễ `3` tháng chính thức, Quỹ Công đoàn `100.000đ`, Phụ cấp cố định `500.000đ`, Cột O phạt đi muộn chỉ ghi nhận thống kê không trừ Net, thưởng KPI theo hạng), `AttendanceService` (import file máy chấm công `.xlsx/.csv` chuẩn UTC+7, đối soát đi muộn/về sớm & công chuẩn động Thứ 7 cách tuần `x2`), `RecruitmentService` (phễu ATS 7 trạng thái `CandidateStatus`, OTP 60s cooldown, Magic Link `GET` chỉ đọc / `POST` cập nhật), `ContractService` (cảnh báo 30 ngày hết hạn, thử việc 30/60 ngày, đánh giá thử việc `PASSED`/`FAILED`), `OffboardingCutoffJob` (cron 18:00 UTC+7 khóa tài khoản đến hạn thôi việc).
 
 3. **Lớp Tiện ích & Hỗ trợ (Infrastructure & Utility Classes):**  
-   Các lớp dùng chung đảm bảo tính toàn vẹn hệ thống: `AuditLogger` (ghi vết bất biến), `MailerService` (gửi OTP đăng ký tài khoản ứng viên 5 phút, Magic Link phỏng vấn 24h & Offer), `SecurityGuard` (xác thực phiên đăng nhập, kiểm soát bảo mật Anti-IDOR và phân quyền 3 tác nhân `ADMIN`, `EMPLOYEE`, `CANDIDATE`).
+   Các thành phần dùng chung đảm bảo tính toàn vẹn hệ thống: `AuditLogger` (`createAuditLog` ghi vết bất biến theo 9 phân hệ), `MailerService` (Nodemailer gửi OTP đăng ký ứng viên 5 phút, Magic Link phỏng vấn 24h & Offer `OFFER_EXPIRY_DAYS = 3 ngày`, email tài khoản nhân viên mới), `SecurityGuard` (xác thực 3 ngữ cảnh JWT: `INTERNAL` kiểm tra portal `ADMIN`/`EMPLOYEE` + `isActive` + 17 `Permission`, `CANDIDATE`, và `MAGIC_RESPONSE`; chống IDOR).
 
 ---
 
@@ -42,8 +42,8 @@ Hệ thống HRM được thiết kế theo nguyên lý **Domain-Driven Design (
 
 ---
 
-## 2.1. Lớp Cơ sở Trừu tượng: `BaseEntity`
-> Lớp cha trừu tượng cung cấp các thuộc tính định danh và thời gian vết cho 100% các thực thể trong cơ sở dữ liệu.
+## 2.1. Lớp Cơ sở Trừu tượng Khái niệm: `BaseEntity`
+> Lớp khái niệm mô hình hóa thuộc tính định danh `id` và thời gian ghi vết (`createdAt`, `updatedAt` có trên các bảng chính; riêng `Asset` có thêm `isDeleted`; `RolePermission` dùng khóa kép không có `id`).
 
 ```mermaid
 classDiagram
@@ -52,11 +52,9 @@ classDiagram
         #String id
         #DateTime createdAt
         #DateTime updatedAt
-        #Boolean isDeleted
         +getId() String
         +getCreatedAt() DateTime
         +getUpdatedAt() DateTime
-        +markAsDeleted() Void
     }
 ```
 
@@ -66,13 +64,13 @@ classDiagram
 
 | Tên lớp | Trách nhiệm nghiệp vụ | Thuộc tính chính (Attributes) | Phương thức nghiệp vụ (Operations) |
 | :--- | :--- | :--- | :--- |
-| **`Department`** | Quản lý cây phân cấp tổ chức và định biên nhân sự | `- String code`<br>`- String name`<br>`- Int quota`<br>`- String status`<br>`- String parentId`<br>`- String managerId` | `+ validateQuota(): Boolean`<br>`+ calculateFillRate(): Float`<br>`+ checkHierarchyLoop(newParentId): Boolean`<br>`+ toggleStatus(): Void`<br>`+ getSubDepartments(): List~Department~` |
-| **`Position`** | Quản lý chức danh và khung dải lương | `- String code`<br>`- String title`<br>`- Decimal minSalary`<br>`- Decimal maxSalary`<br>`- String departmentId` | `+ validateSalaryRange(): Boolean`<br>`+ isSalaryInRange(salary): Boolean`<br>`+ updateSalaryRange(min, max): Void` |
+| **`Department`** | Quản lý cây phân cấp tổ chức và định biên nhân sự | `- String code`<br>`- String name`<br>`- Int quota`<br>`- String status`<br>`- String parentId`<br>`- String managerId`<br>`- String managerName` | `+ validateQuota(): Boolean`<br>`+ calculateFillRate(): Float`<br>`+ checkHierarchyLoop(newParentId): Boolean`<br>`+ toggleStatus(): Void`<br>`+ getSubDepartments(): List~Department~` |
+| **`Position`** | Quản lý chức danh và khung dải lương | `- String code`<br>`- String title`<br>`- String level`<br>`- Int minSalary`<br>`- Int maxSalary`<br>`- String status`<br>`- String description`<br>`- String departmentId` | `+ validateSalaryRange(): Boolean`<br>`+ isSalaryInRange(salary): Boolean`<br>`+ updateSalaryRange(min, max): Void` |
 
 ---
 
 ## 2.3. Nhóm Lớp Thực thể Trung tâm: `Employee` (Hồ sơ 360°)
-> Lớp thực thể lớn nhất hệ thống, hội tụ toàn bộ các luồng giao dịch nhân sự, lý lịch, thân nhân và quan hệ công tác.
+> Lớp thực thể lớn nhất hệ thống, hội tụ toàn bộ các luồng giao dịch nhân sự, lý lịch, thân nhân và quan hệ công tác (quỹ lương lấy theo `Contract`, không lưu cột lương trực tiếp trên `Employee`).
 
 ```mermaid
 classDiagram
@@ -83,26 +81,32 @@ classDiagram
         -DateTime cccdIssueDate
         -String email
         -String phone
-        -Gender gender
-        -DateTime dob
+        -String gender
+        -DateTime dateOfBirth
         -String departmentId
         -String positionId
         -String managerId
+        -String employmentType
+        -String managementRole
+        -String workLocation
+        -DateTime joinDate
+        -DateTime probationStartDate
+        -DateTime probationEndDate
+        -DateTime officialJoinDate
+        -DateTime resignationDate
+        -String resignationReason
         -EmployeeStatus status
-        -Decimal baseSalary
-        -Decimal officialSalary
         -String bankAccount
         -String bankName
         -String taxCode
-        -String insuranceNumber
+        -String socialInsurance
+        -String healthInsurance
         +calculateSeniorityMonths() Int
         +calculateAnnualLeaveEntitlement() Float
         +isProbationPeriod() Boolean
         +validateProfileCompleteness() Boolean
-        +promote(newPositionId, newSalary) Void
-        +transfer(newDepartmentId) Void
-        +terminate(reason, lastWorkingDate) Void
-        +lockPayrollPayout(isLocked) Void
+        +applyDecision(decision) Void
+        +initiateOffboarding(reason, lastWorkingDate) Void
     }
 ```
 
@@ -117,12 +121,21 @@ classDiagram
         -ContractType contractType
         -DateTime startDate
         -DateTime endDate
-        -Decimal wageAmount
+        -Decimal baseSalary
+        -Decimal allowance
+        -Decimal insuranceSalary
+        -String paymentMethod
+        -String workLocation
+        -String signBy
+        -DateTime signDate
+        -String appendixNote
+        -String fileUrl
         -ContractStatus status
         -String employeeId
         +isExpiringIn30Days() Boolean
-        +validateInternshipLimit() Boolean
+        +validateProbationDuration() Boolean
         +validateConsecutiveFixedTerm() Boolean
+        +evaluateProbation(result) Void
         +signContract() Void
         +renewContract(newType, newEndDate) Contract
         +terminateContract(liquidateDate) Void
@@ -131,9 +144,14 @@ classDiagram
 
     class ContractAppendix {
         -String appendixNumber
+        -String title
+        -String changeType
         -DateTime effectiveDate
-        -String modifiedTerms
+        -Decimal oldSalary
         -Decimal newSalary
+        -String content
+        -String fileUrl
+        -String decisionId
         -String contractId
         +validateEffectiveDate() Boolean
         +applyTerms() Void
@@ -141,17 +159,26 @@ classDiagram
 
     class Decision {
         -String decisionNumber
-        -DecisionType decisionType
+        -DecisionType type
+        -String title
+        -String reason
         -DateTime signDate
         -DateTime effectiveDate
         -String employeeId
-        -String destinationDeptId
-        -String destinationPosId
-        -Decimal newSalaryRate
+        -String oldDepartmentId
+        -String newDepartmentId
+        -String oldPositionId
+        -String newPositionId
+        -Decimal oldSalary
+        -Decimal newSalary
+        -Decimal rewardAmount
+        -String disciplineForm
+        -Int disciplineDuration
+        -String revokeReason
+        -DateTime revokedAt
         -DecisionStatus status
-        +generateDecisionNumber() String
         +approveDecision() Void
-        +revokeDecision(reason) Void
+        +cancelDecision(reason) Void
         +executeImpacts() Void
     }
 
@@ -162,84 +189,152 @@ classDiagram
 
 ---
 
-## 2.5. Nhóm Lớp Tuyển dụng ATS & Hội nhập: `JobPosting`, `Candidate`, `JobOffer`, `OnboardingTask`
+## 2.5. Nhóm Lớp Tuyển dụng ATS & Hội nhập: `JobPosting`, `Candidate`, `InterviewRound`, `CandidateFeedback`, `JobOffer`, `PreOnboardingProfile`, `OnboardingTask`
 
 ```mermaid
 classDiagram
     class JobPosting {
         -String title
-        -Int vacancies
-        -DateTime applicationDeadline
-        -JobStatus status
+        -Int amount
+        -DateTime publishDate
+        -DateTime deadline
+        -String status
         -String departmentId
         -String positionId
         +checkQuotaAvailability() Boolean
         +publish() Void
-        +closePosting() Void
+        +autoCloseIfFilled() Void
     }
 
     class Candidate {
-        -String trackingCode
-        -String fullName
+        -String name
         -String email
         -String phone
         -String cvUrl
         -CandidateStatus status
         -String jobPostingId
+        +getTrackingCode() String
         +validateTransition(newStage) Boolean
         +moveToNextStage(newStage) Void
         +reject(reason) Void
     }
 
+    class InterviewRound {
+        -String roundName
+        -DateTime scheduledAt
+        -String location
+        -String interviewerId
+        -String interviewerName
+        -String status
+        -String candidateResponse
+        -DateTime respondedAt
+        -DateTime expiresAt
+        -String candidateId
+        +confirmOrDecline(action) Void
+        +markNoShow(action) Void
+    }
+
+    class CandidateFeedback {
+        -Int score
+        -String comments
+        -String interviewRoundId
+        +submitScore(score, comments) Void
+    }
+
     class JobOffer {
-        -String offerNumber
-        -Decimal officialSalary
-        -Decimal probationSalary
-        -DateTime expirationDate
+        -Decimal baseSalary
+        -Int probationRate
+        -DateTime startDate
+        -String contractType
+        -String notes
+        -String declineReason
+        -DateTime respondedAt
+        -DateTime expiresAt
         -OfferStatus status
         -String candidateId
         +validateProbationSalaryRate() Boolean
         +sendMagicLink() Void
-        +acceptOffer(preProfile) Void
+        +acceptOffer(cccd, joinDate) Employee
         +declineOffer(reason) Void
-        +isExpired(expiryDays) Boolean
+        +isExpired() Boolean
+    }
+
+    class PreOnboardingProfile {
+        -String fullName
+        -String cccd
+        -DateTime cccdIssueDate
+        -String cccdIssuePlace
+        -String bankName
+        -String bankAccount
+        -DateTime submittedAt
+        -String candidateId
+        +submitProfile() Void
     }
 
     class OnboardingTask {
-        -String title
+        -String taskName
         -String category
         -Boolean isCompleted
-        -DateTime completedAt
         -String employeeId
-        +markComplete() Void
+        +toggleComplete() Void
         +bodOverrideUnlock(reason) Void
-        +evaluateProbation(result) Void
     }
 
     JobPosting "1" o-- "0..*" Candidate : receives
+    Candidate "1" *-- "0..*" InterviewRound : schedules
+    InterviewRound "1" *-- "0..*" CandidateFeedback : scored_by
     Candidate "1" *-- "0..1" JobOffer : receives
+    Candidate "1" *-- "0..1" PreOnboardingProfile : declares
     Employee "1" *-- "0..*" OnboardingTask : assigned_to
 ```
 
 ---
 
-## 2.6. Nhóm Lớp Chấm công, Nghỉ phép & OT: `Attendance`, `LeaveRequest`, `OTRequest`
+## 2.6. Nhóm Lớp Chấm công, Nghỉ phép & OT: `Attendance`, `AttendanceAdjustment`, `Shift`, `Holiday`, `LeaveRequest`, `LeaveBalance`, `OTRequest`
 
 ```mermaid
 classDiagram
     class Attendance {
         -Date date
-        -DateTime checkInTime
-        -DateTime checkOutTime
-        -Int lateMinutes
-        -Int earlyMinutes
-        -Float workUnits
+        -DateTime checkIn
+        -DateTime checkOut
+        -Decimal workingDay
         -AttendanceStatus status
         -String employeeId
-        +syncFromHardwareLogs() Void
-        +calculateWorkUnits() Float
-        +detectAbnormalities() AttendanceStatus
+        +importMachineLogs(rows) Void
+        +manualAdjust(workingDay, status) Void
+        +calculateWorkUnits(shift) Decimal
         +applyHolidayCredit() Void
+    }
+
+    class AttendanceAdjustment {
+        -Date date
+        -String type
+        -String reason
+        -String newTime
+        -RequestStatus status
+        -String approverId
+        -String employeeId
+        +submitExplanation() Void
+        +approveOrReject(status) Void
+    }
+
+    class Shift {
+        -String name
+        -String startTime
+        -String endTime
+        -String breakStart
+        -String breakEnd
+        -Float workHours
+        -Boolean isActive
+        +calculateStandardMinutes() Int
+    }
+
+    class Holiday {
+        -String name
+        -Date date
+        -Float multiplier
+        +isPayrollLocked(date) Boolean
     }
 
     class LeaveRequest {
@@ -250,25 +345,24 @@ classDiagram
         -DateTime startDate
         -DateTime endDate
         -RequestStatus status
+        -String approverId
         -String employeeId
         +validateAgainstBalance(currentBalance) Boolean
         +checkOverlapAndPayrollLock() Boolean
         +approve() Void
         +revokeApproved() Void
-        +cancelPendingHardDelete() Void
     }
 
     class OTRequest {
-        -DateTime startTime
-        -DateTime endTime
-        -Float totalHours
-        -Float multiplierRate
+        -Date date
+        -Float requestHours
+        -Float actualHours
+        -String reason
         -RequestStatus status
         -String employeeId
         +validateAllCaps(daily, monthly, yearly) Boolean
         +reconcileCheckoutLog() String
-        +calculateMultiplier(isWeekend, isHoliday) Float
-        +approve() Void
+        +approve(actualHours) Void
     }
 
     class LeaveBalance {
@@ -284,6 +378,7 @@ classDiagram
     }
 
     Employee "1" o-- "0..*" Attendance : records
+    Employee "1" o-- "0..*" AttendanceAdjustment : explains
     Employee "1" o-- "0..*" LeaveRequest : submits
     Employee "1" *-- "1..*" LeaveBalance : holds
     Employee "1" o-- "0..*" OTRequest : requests
@@ -291,53 +386,48 @@ classDiagram
 
 ---
 
-## 2.7. Nhóm Lớp Tiền lương Gross-to-Net: `PayrollPeriod`, `Payslip`, `PayslipDetail`
+## 2.7. Nhóm Lớp Tiền lương LLA: `PayrollPeriod`, `Payslip`, `PayslipDetail`
 
 ```mermaid
 classDiagram
     class PayrollPeriod {
-        -Int month
-        -Int year
+        -String monthYear
+        -Int standardWorkingDays
         -PayrollStatus status
-        -DateTime lockedAt
-        -Decimal totalCompanyExpense
-        +openPeriod() Void
-        +calculateGrossToNetAll() Void
+        +openOrRecalculatePeriod() Void
         +toggleLockPeriod() Void
-        +exportBankPaymentFile() File
+        +exportLlaExcel24Cols() File
     }
 
     class Payslip {
-        -Decimal standardSalary
-        -Decimal actualSalary
-        -Decimal otSalary
-        -Decimal totalAllowances
+        -Decimal actualWorkingDays
+        -Decimal baseSalary
         -Decimal grossSalary
-        -Decimal socialInsurance10_5
-        -Decimal personalDeduction
-        -Decimal dependentDeduction
-        -Decimal taxableIncome
-        -Decimal personalIncomeTax
+        -Decimal insuranceDeduction
+        -Decimal taxDeduction
+        -Decimal leaveClawback
         -Decimal netSalary
-        -Boolean isPayoutLocked
         -String employeeId
         -String payrollPeriodId
-        +calculateSplitCompensation() Void
-        +computeGrossToNet() Void
-        +computeProgressiveTax7Brackets() Decimal
-        +applyHardDocHold() Void
+        +computeMonthlySplitCompensation() Void
+        +computeInsurance3Funds(delayMonths, absentDays) Decimal
+        +computeUnionFee(hasOfficialContract) Decimal
+        +logColumnOLatePenalty() Decimal
+        +computeCompanyPayoutAndNet() Decimal
+        +applyPaymentHoldIfOverdue() Void
     }
 
     class PayslipDetail {
-        -String itemTitle
+        -String description
         -Decimal amount
-        -ItemType itemType
+        -String type
         -String payslipId
-        +formatDisplay() String
+        +parseLlaMetaJson() Object
+        +isPaymentLocked() Boolean
     }
 
     PayrollPeriod "1" *-- "0..*" Payslip : includes
-    Payslip "1" *-- "1..*" PayslipDetail : breaks_down_into
+    Payslip "1" *-- "1..*" PayslipDetail : stores_lla_meta_and_holds
     Employee "1" o-- "0..*" Payslip : receives
 ```
 
@@ -348,32 +438,43 @@ classDiagram
 ```mermaid
 classDiagram
     class Asset {
-        -String assetCode
-        -String assetName
+        -String code
+        -String name
         -AssetCategory category
         -String serialNumber
-        -Decimal originalPrice
+        -DateTime purchaseDate
+        -Decimal price
+        -String supplier
+        -String condition
+        -String location
+        -String notes
+        -Boolean isDeleted
         -AssetStatus status
-        +assign(employeeId, formCode) AssetAssignment
-        +recover(formCode, condition) Void
-        +depreciate() Decimal
+        +claimAvailableAtomically() Boolean
+        +startMaintenance() Void
+        +completeMaintenance(cost) Void
+        +softDeleteDispose() Void
     }
 
     class AssetAssignment {
-        -String formCode
-        -AssignmentType assignmentType
+        -String handoverDocCode
         -DateTime assignedDate
-        -DateTime returnDate
-        -AssetCondition returnCondition
-        -Decimal compensationFee
+        -DateTime returnedDate
+        -String conditionOnAssign
+        -String conditionOnReturn
+        -Decimal compensationAmount
+        -String compensationReason
+        -String notes
+        -String itemsJson
+        -String handoverPerson
+        -String handoverPersonRole
         -Boolean securityWiped
         -String dataWipeNotes
         -AssignmentStatus status
         -String assetId
         -String employeeId
-        +calculateCompensation(damagePercent) Decimal
-        +confirmReceipt() Void
-        +confirmReturn() Void
+        +assignWorkstationCombo(preset) AssetAssignment
+        +batchReturn(compensationAmount, securityWiped) Void
         +confirmSecurityWipe(notes) Void
     }
 
@@ -383,47 +484,125 @@ classDiagram
 
 ---
 
-## 2.9. Nhóm Lớp Đánh giá Hiệu suất KPI: `KPITemplate`, `KPI`, `PerformanceReview`
+## 2.9. Nhóm Lớp Đánh giá Hiệu suất KPI: `ReviewCycle`, `KPITemplate`, `KPI`, `PerformanceReview`
 
 ```mermaid
 classDiagram
+    class ReviewCycle {
+        -String name
+        -DateTime startDate
+        -DateTime endDate
+        -String status
+        +isWithinReviewWindow() Boolean
+    }
+
     class KPITemplate {
         -String name
         -String department
         -String positionId
-        -Int criteria
-        -String weight
+        -String criteria
+        -Decimal weight
+        -String items
         -String status
-        +validateTotalWeight100() Boolean
-        +assignToEmployee(empId, cycleId) List~KPI~
+        +assignToEmployees(empIds, cycleId) List~KPI~
     }
 
     class KPI {
+        -String category
         -String description
+        -String direction
+        -Decimal maxScoreCap
+        -Decimal minScoreFloor
         -Decimal target
         -Decimal achieved
         -String unit
         -Decimal weight
+        -String period
+        -String evidenceUrl
         -String status
         -String employeeId
-        +calculateSelfScore() Decimal
-        +lockTargetAndWeight() Void
+        -String reviewCycleId
+        +calculateKpiProgress() Decimal
     }
 
     class PerformanceReview {
         -Decimal score
         -Decimal kpiScore
         -Decimal competencyScore
+        -Decimal kpiWeight
+        -Decimal competencyWeight
         -Decimal selfScore
+        -String selfComments
+        -String comments
         -String finalGrade
         -String status
         -String employeeId
-        +gradeByThreshold() String
-        +finalizeCycle() Void
+        -String reviewCycleId
+        +submitSelfReview(selfScore, selfComments) Void
+        +scoreAndComplete(competencyScore, comments) Void
+        +gradeByThreshold(aMin, bMin, cMin) String
     }
 
+    ReviewCycle "1" o-- "0..*" KPI : scopes
+    ReviewCycle "1" *-- "0..*" PerformanceReview : evaluates
     Employee "1" o-- "0..*" KPI : assigned
     Employee "1" o-- "0..*" PerformanceReview : evaluated
+```
+
+---
+
+## 2.10. Nhóm Lớp Hệ thống & Kiểm toán: `Account`, `Role`, `Permission`, `AuditLog`, `SystemSetting`
+
+```mermaid
+classDiagram
+    class Account {
+        -String username
+        -String password
+        -Boolean isActive
+        -Boolean mustChangePassword
+        -String employeeId
+        -String roleId
+        +verifyBcryptPassword(pwd) Boolean
+        +lockOnResignationCutoff() Void
+    }
+
+    class Role {
+        -String name
+        -String description
+    }
+
+    class Permission {
+        -String action
+        -String module
+        -String description
+    }
+
+    class AuditLog {
+        -String action
+        -String tableName
+        -String recordId
+        -String oldValue
+        -String newValue
+        -String details
+        -String accountId
+        +createAuditLog() Void
+    }
+
+    class SystemSetting {
+        -String category
+        -String key
+        -String name
+        -String value
+        -String dataType
+        -String unit
+        -String description
+        +bulkUpdateValidated(updates) Void
+        +resetLegalDefaults() Void
+    }
+
+    Role "1" o-- "0..*" Account : assigned_to
+    Role "1" *-- "0..*" Permission : grants_via_RolePermission
+    Employee "1" *-- "0..1" Account : owns
 ```
 
 ---
@@ -455,8 +634,8 @@ classDiagram
     class Position {
         -String code
         -String title
-        -Decimal minSalary
-        -Decimal maxSalary
+        -Int minSalary
+        -Int maxSalary
         +isSalaryInRange(val) Boolean
     }
 
@@ -464,57 +643,94 @@ classDiagram
         -String code
         -String fullName
         -String cccd
-        -Decimal baseSalary
+        -DateTime joinDate
         -EmployeeStatus status
         +calculateTenure() Int
-        +promote() Void
-        +terminate() Void
+        +applyDecision() Void
+        +initiateOffboarding() Void
     }
 
     class Account {
         -String username
-        -String passwordHash
+        -String password
         -Boolean isActive
+        -Boolean mustChangePassword
         +verifyPassword(pwd) Boolean
     }
 
     class Role {
         -String name
         -String description
-        +hasPermission(p) Boolean
+    }
+
+    class Permission {
+        -String action
+        -String module
+    }
+
+    class AuditLog {
+        -String action
+        -String tableName
+        -String recordId
+        -String accountId
+    }
+
+    class SystemSetting {
+        -String category
+        -String key
+        -String value
     }
 
     %% Recruitment & Onboarding
     class JobPosting {
         -String title
-        -Int vacancies
+        -Int amount
         +checkQuota() Boolean
     }
 
     class Candidate {
-        -String trackingCode
-        -String fullName
+        -String name
         -String email
         -CandidateStatus status
         +validateTransition(stage) Boolean
     }
 
+    class InterviewRound {
+        -String roundName
+        -DateTime scheduledAt
+        -String status
+    }
+
+    class CandidateFeedback {
+        -Int score
+        -String comments
+    }
+
     class JobOffer {
-        -Decimal officialSalary
-        -Decimal probationSalary
+        -Decimal baseSalary
+        -Int probationRate
+        -OfferStatus status
         +validateProbationRate() Boolean
     }
 
+    class PreOnboardingProfile {
+        -String cccd
+        -String bankAccount
+        -DateTime submittedAt
+    }
+
     class OnboardingTask {
-        -String title
+        -String taskName
+        -String category
         -Boolean isCompleted
-        +markComplete() Void
+        +toggleComplete() Void
     }
 
     %% Contracts & Decisions
     class Contract {
         -String contractNumber
         -ContractType contractType
+        -Decimal baseSalary
         +isExpiringIn30Days() Boolean
     }
 
@@ -525,7 +741,7 @@ classDiagram
 
     class Decision {
         -String decisionNumber
-        -DecisionType decisionType
+        -DecisionType type
         +approveDecision() Void
     }
 
@@ -534,45 +750,88 @@ classDiagram
         -Date date
         -DateTime checkIn
         -DateTime checkOut
-        -Float workUnits
-        +calculateWorkUnits() Float
+        -Decimal workingDay
+        +calculateWorkUnits() Decimal
+    }
+
+    class AttendanceAdjustment {
+        -Date date
+        -String type
+        -RequestStatus status
+    }
+
+    class Shift {
+        -String name
+        -String startTime
+        -String endTime
+    }
+
+    class Holiday {
+        -String name
+        -Date date
+        -Float multiplier
     }
 
     class LeaveRequest {
         -LeaveType leaveType
-        -Float requestedDays
+        -DateTime startDate
+        -DateTime endDate
         +approve() Void
     }
 
     class LeaveBalance {
         -Int year
-        -Float remainingDays
+        -Decimal totalDays
+        -Decimal usedDays
+        -Decimal carryForwardDays
         +deductDays(d) Boolean
     }
 
     class OTRequest {
-        -Float totalHours
-        -Float multiplierRate
+        -Date date
+        -Float requestHours
+        -Float actualHours
         +approve() Void
     }
 
     %% Payroll & Performance
     class PayrollPeriod {
-        -Int month
-        -Int year
+        -String monthYear
+        -Int standardWorkingDays
         -PayrollStatus status
-        +lockPeriod() Void
+        +toggleLockPeriod() Void
     }
 
     class Payslip {
         -Decimal grossSalary
+        -Decimal insuranceDeduction
+        -Decimal taxDeduction
         -Decimal netSalary
-        +computeGrossToNet() Void
+        +computeMonthlySplitCompensation() Void
     }
 
     class PayslipDetail {
-        -String itemTitle
+        -String description
         -Decimal amount
+        -String type
+    }
+
+    class ReviewCycle {
+        -String name
+        -DateTime startDate
+        -DateTime endDate
+    }
+
+    class KPITemplate {
+        -String name
+        -Decimal weight
+    }
+
+    class KPI {
+        -String description
+        -String direction
+        -Decimal target
+        -Decimal achieved
     }
 
     class PerformanceReview {
@@ -583,19 +842,21 @@ classDiagram
 
     %% Asset
     class Asset {
-        -String assetCode
+        -String code
         -AssetStatus status
-        +assign() AssetAssignment
+        -Boolean isDeleted
+        +claimAvailableAtomically() Boolean
     }
 
     class AssetAssignment {
-        -String formCode
+        -String handoverDocCode
         -DateTime assignedDate
+        -Decimal compensationAmount
         -Boolean securityWiped
         +confirmSecurityWipe() Void
     }
 
-    %% Inheritance
+    %% Inheritance (Conceptual Entities with Timestamps)
     BaseEntity <|-- Department
     BaseEntity <|-- Position
     BaseEntity <|-- Employee
@@ -607,16 +868,18 @@ classDiagram
     BaseEntity <|-- Attendance
     BaseEntity <|-- LeaveRequest
     BaseEntity <|-- PayrollPeriod
-    BaseEntity <|-- Payslip
     BaseEntity <|-- Asset
 
     %% Relationships
+    Department "1" o-- "0..*" Department : parent/children
     Department "1" o-- "0..*" Position : has
     Department "1" o-- "0..*" Employee : employs
     Position "1" o-- "0..*" Employee : assigned
+    Position "1" o-- "0..*" KPITemplate : templates
     Employee "1" o-- "0..*" Employee : manager/subordinates
     Employee "1" *-- "0..1" Account : authenticates
     Role "1" o-- "0..*" Account : assigned_role
+    Role "1" *-- "0..*" Permission : grants_via_RolePermission
 
     Employee "1" *-- "0..*" Contract : signs
     Contract "1" *-- "0..*" ContractAppendix : contains
@@ -624,10 +887,14 @@ classDiagram
 
     Department "1" o-- "0..*" JobPosting : recruits
     JobPosting "1" o-- "0..*" Candidate : receives
+    Candidate "1" *-- "0..*" InterviewRound : schedules
+    InterviewRound "1" *-- "0..*" CandidateFeedback : evaluated
     Candidate "1" *-- "0..1" JobOffer : receives
+    Candidate "1" *-- "0..1" PreOnboardingProfile : submits
     Employee "1" *-- "0..*" OnboardingTask : completes
 
     Employee "1" o-- "0..*" Attendance : logs
+    Employee "1" o-- "0..*" AttendanceAdjustment : explains
     Employee "1" o-- "0..*" LeaveRequest : requests
     Employee "1" *-- "1..*" LeaveBalance : holds
     Employee "1" o-- "0..*" OTRequest : overtime
@@ -636,6 +903,9 @@ classDiagram
     Employee "1" o-- "0..*" Payslip : receives
     Payslip "1" *-- "1..*" PayslipDetail : breakdowns
 
+    ReviewCycle "1" o-- "0..*" KPI : scopes
+    ReviewCycle "1" *-- "0..*" PerformanceReview : evaluates
+    Employee "1" o-- "0..*" KPI : assigned
     Employee "1" o-- "0..*" PerformanceReview : evaluated
     Asset "1" *-- "0..*" AssetAssignment : assigned_via
     Employee "1" o-- "0..*" AssetAssignment : responsible
@@ -643,74 +913,78 @@ classDiagram
 
 ---
 
-# PHẦN 4: SƠ ĐỒ CLASS DIAGRAM KIẾN TRÚC PHÂN TẦNG (CONTROLLER - SERVICE - DOMAIN)
+# PHẦN 4: SƠ ĐỒ CLASS DIAGRAM KIẾN TRÚC PHÂN TẦNG (ROUTE CONTROLLER - DOMAIN HELPER - MODEL)
 
-Biểu đồ thể hiện cách các lớp dịch vụ nghiệp vụ (Service Layer) điều phối giữa các Lớp điều khiển API (Controller Layer) và các Thực thể dữ liệu (Domain Entity):
+Biểu đồ thể hiện cách các phân hệ định tuyến API (Express Route Controllers) và các hàm trợ giúp nghiệp vụ (`hrCompensation`, `recruitment.helper`, `audit`, `date`) điều phối dữ liệu với Prisma Models:
 
 ```mermaid
 classDiagram
-    class EmployeeController {
+    class EmployeeRouteController {
         +getEmployees(req, res)
         +getEmployeeById(req, res)
         +createEmployee(req, res)
-        +updateEmployee(req, res)
-        +terminateEmployee(req, res)
+        +updateEmployeeWithChangeRequests(req, res)
+        +manageAccountAndResetPassword(req, res)
     }
 
-    class EmployeeService {
-        +findAll(filters) List~Employee~
-        +findById(id) Employee
-        +onboardNewEmployee(preProfileId) Employee
-        +transferDepartment(empId, newDeptId) Decision
-        +executeTermination(empId, reason) Void
+    class OffboardingCutoffJob {
+        +initiateOffboarding(empId, req)
+        +quickReturnAsset(assignmentId)
+        +finalizeOffboarding(empId, allowIncomplete)
+        +runDailySecurityCutoff(source)
     }
 
-    class PayrollController {
-        +runMonthlyPayroll(req, res)
-        +lockPayrollPeriod(req, res)
-        +getPayslipDetails(req, res)
-        +exportBankCsv(req, res)
+    class PayrollRouteController {
+        +calculatePayrollPeriod(req, res)
+        +togglePeriodLock(req, res)
+        +adjustPayslipLla(req, res)
+        +getEmployeePayslips(req, res)
     }
 
-    class PayrollEngine {
-        +calculateGrossToNet(empId, periodId) Payslip
-        +computeSocialInsurance(baseWage) Decimal
-        +computePIT7Brackets(taxableIncome) Decimal
-        +lockPeriod(periodId) Void
+    class PayrollCompensationEngine {
+        +computeMonthlySplitCompensation(emp, period)
+        +computeStageCompensation(stage)
+        +computeInsurance3Funds(delayMonths, absentDays)
+        +calculateMonthlyStandardDays(year, month)
+        +extractLlaPayslipData(payslip)
     }
 
     class AttendanceService {
-        +processDailyPunches(records) Void
-        +creditHolidayPay(holidayDate) Void
-        +recalculateWorkUnits(empId, month) Float
+        +importMachineAttendanceLogs(rows, tzUtc7)
+        +syncMonthAttendance(month)
+        +runDailySweep(date)
+        +manualAttendanceRecord(payload)
     }
 
     class SecurityGuard {
-        +verifySessionToken(token) User
-        +enforceActorPortal(role) Boolean
-        +preventIdorAccess(reqEmpId, targetEmpId) Boolean
-        +blockEmployeeSelfCheckIn(role) Void
+        +authenticateToken(req, res, next)
+        +authenticateCandidateToken(req, res, next)
+        +requireRole(roles)
+        +requirePermission(perm)
+        +enforcePortalLogin(portal, role)
+        +preventIdorAccess(reqUser, targetEmpId)
     }
 
     class AuditLogger {
-        +log(action, tableName, recordId, details) Void
+        +createAuditLog(action, tableName, recordId, oldVal, newVal, details, accountId)
     }
 
-    EmployeeController ..> EmployeeService : calls
-    EmployeeService ..> SecurityGuard : enforces
-    EmployeeService ..> AuditLogger : logs
+    EmployeeRouteController ..> SecurityGuard : enforces
+    EmployeeRouteController ..> AuditLogger : logs
+    OffboardingCutoffJob ..> SecurityGuard : locks_resigned_18h
+    OffboardingCutoffJob ..> AuditLogger : logs
 
-    PayrollController ..> PayrollEngine : calls
-    PayrollEngine ..> AttendanceService : reads_work_units
-    PayrollEngine ..> SecurityGuard : validates_anti_idor
-    PayrollEngine ..> AuditLogger : logs
+    PayrollRouteController ..> PayrollCompensationEngine : calls
+    PayrollCompensationEngine ..> AttendanceService : reads_work_units
+    PayrollRouteController ..> SecurityGuard : validates_anti_idor
+    PayrollRouteController ..> AuditLogger : logs
 ```
 
 ---
 
 # KẾT LUẬN
 
-Hồ sơ **Class Diagram (Biểu đồ Lớp)** trên đã mô hình hóa trọn vẹn kiến trúc tĩnh hướng đối tượng của hệ thống HRM:
-1. **Đầy đủ 3 cấp độ:** Thực thể miền dữ liệu (Domain Entities), Kiến trúc phân tầng dịch vụ (Service Layer) và Tiện ích bảo mật (Security & Audit).
-2. **Tuân thủ nguyên tắc OOP & SOLID:** Đóng gói chặt chẽ (Encapsulation), trừu tượng hóa qua `BaseEntity` (Abstraction), kế thừa và phân tách trách nhiệm đơn nhiệm (Single Responsibility).
-3. **Tính liên kết tuyệt đối:** Phản ánh chính xác 100% các thực thể trong Schema PostgreSQL, các Use Case nghiệp vụ và Sơ đồ Tuần tự BCE đã đặc tả.
+Hồ sơ **Class Diagram (Biểu đồ Lớp)** trên đã được đồng bộ với mã nguồn hiện hành của hệ thống HRM:
+1. **Đầy đủ 3 góc nhìn:** Thực thể miền dữ liệu (`46` Prisma models across `10` phân nhóm), Kiến trúc điều phối phân tầng (`Route Controllers` & `Domain Helpers`) và Bảo mật/Kiểm toán (`SecurityGuard`, `AuditLogger`, `OffboardingCutoffJob`).
+2. **Đúng nghiệp vụ LLA hiện hành:** Loại bỏ Thuế TNCN (`taxDeduction = 0`), tách 3 quỹ BHXH/BHYT/BHTN với quy tắc trễ 3 tháng, Quỹ Công đoàn 100.000đ, Phụ cấp cố định 500.000đ, Cột O phạt muộn không trừ Net, thưởng KPI theo hạng và cron khóa tài khoản thôi việc lúc 18:00 (UTC+7).
+3. **Liên kết nhất quán:** Khớp 100% tên trường/kiểu dữ liệu/quan hệ với `schema.prisma`, Bộ Use Case và Bộ Sơ đồ ERD/Activity/Sequence.

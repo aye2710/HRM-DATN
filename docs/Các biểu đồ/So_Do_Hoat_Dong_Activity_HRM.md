@@ -399,7 +399,7 @@ flowchart TD
     end
     subgraph SYS ["⚙️ HỆ THỐNG HRM"]
         S1(["2. Nạp dữ liệu hiện tại vào biểu mẫu chỉnh sửa"])
-        S2(["4. Kiểm tra tính hợp lệ và xung đột dữ liệu:<br/>• Ràng buộc giá trị hợp lệ?<br/>• Không xung đột liên kết cha-con?"])
+        S2(["4. Kiểm tra tính hợp lệ dữ liệu:<br/>• Tên chức danh không rỗng & Không trùng mã code?<br/>• minSalary, maxSalary nguyên trong 0..2,147,483,647 & min <= max?"])
         D1{" "}
         S3(["4.1. Cập nhật bản ghi mới vào CSDL"])
         S4(["4.2. Làm mới giao diện và gửi thông báo thành công"])
@@ -439,17 +439,17 @@ flowchart TD
 flowchart TD
     subgraph USER ["👤 QUẢN TRỊ VIÊN (ADMIN)"]
         START((" "))
-        U1(["1. Nhấn thao tác: Khóa / Đóng băng vị trí chức danh"])
+        U1(["1. Nhấn thao tác Khóa / Mở khóa trạng thái vị trí chức danh"])
         U2(["3. Xác nhận thực hiện chuyển đổi trạng thái"])
         U3(["4.3. Nhận thông báo chuyển trạng thái thành công"])
     end
     subgraph SYS ["⚙️ HỆ THỐNG HRM"]
-        S1(["2. Hiển thị hộp thoại cảnh báo rủi ro nghiệp vụ"])
-        S2(["4. Kiểm tra dữ liệu phụ thuộc đang hoạt động?"])
+        S1(["2. Gửi yêu cầu PUT /api/positions/:id cập nhật status"])
+        S2(["4. Kiểm tra bản ghi Position tồn tại?"])
         D1{" "}
-        S3(["4.1. Đổi trạng thái bản ghi thành Ngừng hoạt động (Inactive)"])
-        S4(["4.2. Đổi huy hiệu trạng thái sang màu xám và thông báo"])
-        S5(["4.4. Cảnh báo: Còn dữ liệu phụ thuộc không thể đóng băng"])
+        S3(["4.1. Đổi trạng thái bản ghi (ACTIVE <-> INACTIVE)"])
+        S4(["4.2. Cập nhật huy hiệu trạng thái trên danh sách và thông báo"])
+        S5(["4.4. Báo lỗi không tìm thấy vị trí chức danh"])
         END_NODE(((" ")))
     end
     START --> U1
@@ -814,18 +814,18 @@ flowchart TD
 ---
 
 ### 4.4. Sơ đồ Hoạt động cho UC-REC-01-04: Xuất bản tin ra Cổng Tuyển dụng Công khai
-> **Mục tiêu quy trình:** Chuyển tin tuyển dụng từ Nháp (`DRAFT`) sang Đang tuyển (`PUBLISHED`) để hiển thị công khai cho ứng viên nộp CV.  
-> **Tác nhân tham gia:** Quản trị viên (Admin) | **Sự kiện kích hoạt:** Nhấn thao tác "Xuất bản" trên tin tuyển dụng Nháp.
+> **Mục tiêu quy trình:** Chuyển tin tuyển dụng từ Nháp (`DRAFT`) hoặc Đã đóng (`CLOSED`) sang Đang tuyển (`PUBLISHED`) thông qua `POST/PUT /api/job-postings`.  
+> **Tác nhân tham gia:** Quản trị viên (Admin) | **Sự kiện kích hoạt:** Chọn trạng thái `PUBLISHED` trên tin tuyển dụng.
 
 ```mermaid
 flowchart TD
     subgraph USER ["👤 QUẢN TRỊ VIÊN (ADMIN)"]
         START((" "))
-        U1(["1. Chọn tin tuyển dụng Nháp và nhấn 'Xuất bản'"])
+        U1(["1. Chọn tin tuyển dụng Nháp/Đóng và chọn trạng thái 'Đang tuyển (PUBLISHED)'"])
         U2(["3.3. Xem tin tuyển dụng hiển thị trên Cổng Tuyển dụng Công khai"])
     end
     subgraph SYS ["⚙️ HỆ THỐNG HRM"]
-        S1(["2. Kiểm tra quyền hạn và điều kiện xuất bản:<br/>- Hạn nộp còn hiệu lực?<br/>- Định biên phòng ban vẫn còn chỗ?"])
+        S1(["2. Kiểm tra điều kiện xuất bản:<br/>• Định biên phòng ban: currentEmployees + amount <= quota?<br/>• Nếu mở lại từ CLOSED: hiredCount < amount & deadline >= publishDate?"])
         S2(["3. Đủ điều kiện xuất bản?"])
         D1{" "}
         S3(["3.1. Cập nhật trạng thái tin thành Đang tuyển (PUBLISHED)"])
@@ -963,7 +963,7 @@ flowchart TD
         S3(["3.3. Trạng thái đích là Đã nhận việc (HIRED)?"])
         D2{" "}
         S4(["3.4. Cập nhật trạng thái mới cho Ứng viên"])
-        S5(["3.5. Thực thi giao dịch tiếp nhận tự động:<br/>- Tạo Hồ sơ Nhân viên (trạng thái ONBOARDING)<br/>- Tạo Hợp đồng & Lịch sử công tác ban đầu<br/>- Kiểm tra đóng tin tuyển dụng nếu đủ chỉ tiêu"])
+        S5(["3.5. Thực thi giao dịch tiếp nhận tự động:<br/>- Kiểm tra assertJobHasOpenSlots & không trùng email/CCCD<br/>- Tạo Employee (ONBOARDING), Contract, EmploymentHistory<br/>- Tạo Account ESS (role EMPLOYEE, mustChangePassword = true)<br/>- Cập nhật JobOffer -> ACCEPTED & đóng tin nếu đủ chỉ tiêu"])
         S6(["3.1. Từ chối thay đổi và giữ thẻ ở cột cũ"])
         END_NODE(((" ")))
     end
@@ -1129,7 +1129,7 @@ flowchart TD
         S2(["4. Dữ liệu hợp lệ?"])
         D1{" "}
         S3(["4.3. Lưu vòng phỏng vấn (InterviewRound) và tự động đặt hạn phản hồi +24 giờ"])
-        S4(["4.4. Nếu ứng viên đang ở bước trước, tự động nâng trạng thái lên INTERVIEW"])
+        S4(["4.4. Nếu ứng viên đang ở bước trước, tự động nâng trạng thái lên INTERVIEWING"])
         S5(["4.5. Sinh JWT Magic Link và gửi email mời phỏng vấn đến ứng viên"])
         S6(["4.1. Báo lỗi thiếu thông tin bắt buộc"])
         END_NODE(((" ")))
@@ -1154,14 +1154,14 @@ flowchart TD
 
 **Mô tả các bước luồng hoạt động:**
 - **Điểm bắt đầu:** Chuyên viên Tuyển dụng tạo lịch phỏng vấn mới.
-- **Xử lý nghiệp vụ:** Hệ thống lưu vòng phỏng vấn với thời hạn phản hồi mặc định 24 giờ, đồng bộ trạng thái ứng viên lên `INTERVIEW` và tự động gửi email đính kèm Magic Link 1-chạm.
+- **Xử lý nghiệp vụ:** Hệ thống lưu vòng phỏng vấn với thời hạn phản hồi mặc định 24 giờ, đồng bộ trạng thái ứng viên lên `INTERVIEWING` và tự động gửi email đính kèm Magic Link 1-chạm.
 - **Xử lý rẽ nhánh:** Nếu thiếu thông tin bắt buộc, hiển thị thông báo sửa lại.
 - **Điểm kết thúc:** Lịch phỏng vấn được tạo và thư mời đã gửi tới ứng viên.
 
 ---
 
 ### 6.3. Sơ đồ Hoạt động cho UC-REC-03-03: Đánh dấu Ứng viên Vắng mặt không lý do (No-show)
-> **Mục tiêu quy trình:** Ghi nhận ứng viên không tham gia phỏng vấn đúng lịch để lưu vết đánh giá và chuyển trạng thái từ chối nếu cần.  
+> **Mục tiêu quy trình:** Ghi nhận ứng viên không tham gia phỏng vấn đúng lịch (`InterviewRound.status = 'CANCELLED'`): mặc định loại ứng viên (`REJECTED`), hoặc giữ trạng thái để dời lịch lại (`action === 'RESCHEDULE'`).  
 > **Tác nhân tham gia:** Quản trị viên (Admin) | **Sự kiện kích hoạt:** Nhấn nút "Báo Vắng mặt (No-show)" trên lịch phỏng vấn.
 
 ```mermaid
@@ -1169,24 +1169,24 @@ flowchart TD
     subgraph USER ["👤 QUẢN TRỊ VIÊN (ADMIN)"]
         START((" "))
         U1(["1. Chọn lịch phỏng vấn và nhấn 'Đánh dấu No-show'"])
-        U2(["2. Xác nhận ứng viên vắng mặt (có thể chọn từ chối luôn hồ sơ)"])
-        U3(["6. Xem trạng thái lịch phỏng vấn chuyển thành NO_SHOW"])
+        U2(["2. Chọn xử lý: Loại hồ sơ (mặc định) hoặc Dời lịch (RESCHEDULE)"])
+        U3(["5. Xem trạng thái lịch phỏng vấn chuyển thành CANCELLED"])
     end
     subgraph SYS ["⚙️ HỆ THỐNG HRM"]
-        S1(["3. Cập nhật trạng thái vòng phỏng vấn thành NO_SHOW"])
-        S2(["4. Có chọn tự động loại hồ sơ?"])
+        S1(["3. Cập nhật InterviewRound.status = CANCELLED kèm lý do vắng mặt"])
+        S2(["4. action === 'RESCHEDULE'?"])
         D1{" "}
-        S3(["4.1. Cập nhật trạng thái Ứng viên thành REJECTED"])
-        S4(["5. Ghi nhận Audit Log sự kiện No-show"])
+        S3(["4.1. Chuyển trạng thái Ứng viên thành REJECTED (mặc định)"])
+        S4(["4.2. Giữ nguyên trạng thái ứng viên để lên lịch vòng mới"])
         END_NODE(((" ")))
     end
     START --> U1
     U1 --> U2
     U2 --> S1
     S1 --> S2
-    D1 -- "[Có]" --> S3
-    S3 --> S4
-    D1 -- "[Không]" --> S4
+    D1 -- "[Không (Loại hồ sơ)]" --> S3
+    S3 --> U3
+    D1 -- "[Có (RESCHEDULE)]" --> S4
     S4 --> U3
     U3 --> END_NODE
     S2 --> D1
@@ -1197,14 +1197,14 @@ flowchart TD
 
 **Mô tả các bước luồng hoạt động:**
 - **Điểm bắt đầu:** Người dùng báo ứng viên vắng mặt trong buổi phỏng vấn.
-- **Xử lý nghiệp vụ:** Hệ thống cập nhật kết quả vòng phỏng vấn sang `NO_SHOW` và ghi nhận nhật ký hệ thống.
-- **Xử lý rẽ nhánh:** Tùy chọn đồng thời chuyển ứng viên sang `REJECTED` nếu không sắp xếp phỏng vấn lại.
-- **Điểm kết thúc:** Lịch sử vắng mặt được lưu vết minh bạch.
+- **Xử lý nghiệp vụ:** Backend (`POST /api/interviews/:id/no-show`) chuyển `InterviewRound.status` sang `CANCELLED` kèm `cancelReason`.
+- **Xử lý rẽ nhánh:** Mặc định chuyển ứng viên sang `REJECTED`, trừ khi chọn `action === 'RESCHEDULE'`.
+- **Điểm kết thúc:** Trạng thái vòng phỏng vấn và ứng viên được cập nhật đồng bộ.
 
 ---
 
 ### 6.4. Sơ đồ Hoạt động cho UC-REC-03-04: Nhập điểm và Nhận xét đánh giá (Thang 1–10)
-> **Mục tiêu quy trình:** Cán bộ phỏng vấn chấm điểm chuyên môn theo thang điểm 1–10 và ghi nhận xét làm căn cứ ra Offer.  
+> **Mục tiêu quy trình:** Cán bộ phỏng vấn chấm điểm chuyên môn theo thang số nguyên `1–10` và ghi nhận xét (tùy chọn), hoàn tất vòng phỏng vấn (`COMPLETED`).  
 > **Tác nhân tham gia:** Quản trị viên (Admin) | **Sự kiện kích hoạt:** Mở form đánh giá trên vòng phỏng vấn.
 
 ```mermaid
@@ -1212,16 +1212,16 @@ flowchart TD
     subgraph USER ["👤 QUẢN TRỊ VIÊN (ADMIN)"]
         START((" "))
         U1(["1. Chọn vòng phỏng vấn và nhấn 'Chấm điểm / Đánh giá'"])
-        U2(["2. Nhập Điểm (số nguyên từ 1 đến 10) và Nhận xét chuyên môn"])
-        U3(["3.3. Nhận thông báo lưu đánh giá thành công"])
+        U2(["2. Chọn Điểm (số nguyên từ 1 đến 10) và nhập Nhận xét (tùy chọn)"])
+        U3(["3.4. Lưu xong và chọn nhanh: Chốt Offer / Từ chối / Để sau"])
         U4(["3.5. Điều chỉnh lại điểm số nằm ngoài khoảng 1–10"])
     end
     subgraph SYS ["⚙️ HỆ THỐNG HRM"]
-        S1(["3. Kiểm tra dữ liệu đánh giá:<br/>• Điểm là số nguyên từ 1 đến 10?<br/>• Nội dung nhận xét không rỗng?"])
+        S1(["3. Kiểm tra Điểm là số nguyên hợp lệ từ 1 đến 10?"])
         D1{" "}
-        S2(["3.1. Lưu bản ghi CandidateFeedback vào CSDL"])
-        S3(["3.2. Cập nhật điểm đánh giá hiển thị trên hồ sơ ứng viên"])
-        S4(["3.4. Cảnh báo điểm bắt buộc từ 1 đến 10"])
+        S2(["3.1. Lưu CandidateFeedback và cập nhật InterviewRound -> COMPLETED"])
+        S3(["3.2. Hiển thị hộp thoại hỏi nhanh chuyển trạng thái Offer / Reject"])
+        S4(["3.3. Cảnh báo điểm bắt buộc từ 1 đến 10"])
         END_NODE(((" ")))
     end
     START --> U1
@@ -1308,11 +1308,11 @@ flowchart TD
     subgraph USER ["👤 QUẢN TRỊ VIÊN (ADMIN)"]
         START((" "))
         U1(["1. Truy cập màn hình Quản lý Offer"])
-        U2(["5. Xem danh sách Offer và trạng thái phản hồi (PENDING, ACCEPTED, REJECTED, EXPIRED)"])
+        U2(["5. Xem danh sách Offer và trạng thái phản hồi (PENDING, ACCEPTED, REJECTED)"])
     end
     subgraph SYS ["⚙️ HỆ THỐNG HRM"]
         S1(["2. Tiếp nhận yêu cầu truy vấn danh sách Offer"])
-        S2(["3. Kiểm tra tự động các Offer quá hạn phản hồi so với thời điểm hiện tại"])
+        S2(["3. Gọi checkAndExpireOffers() tự động chuyển Offer quá hạn sang REJECTED"])
         S3(["4. Truy vấn CSDL và hiển thị bảng danh sách Offer"])
         END_NODE(((" ")))
     end
@@ -1349,10 +1349,10 @@ flowchart TD
         U4(["3.2. Điều chỉnh lại tỷ lệ lương thử việc hoặc thông tin sai"])
     end
     subgraph SYS ["⚙️ HỆ THỐNG HRM"]
-        S1(["3. Kiểm tra quy tắc pháp lý & dữ liệu:<br/>• Lương cơ bản > 0?<br/>• Tỷ lệ thử việc >= PROBATION_SALARY_PERCENT (85%) theo Điều 26 BLLĐ?"])
+        S1(["3. Kiểm tra quy tắc pháp lý & chỉ tiêu:<br/>• Lương cơ bản > 0 & Tin còn chỗ (assertJobHasOpenSlots)?<br/>• Tỷ lệ thử việc >= PROBATION_SALARY_PERCENT (85%) theo Điều 26 BLLĐ?"])
         D1{" "}
         S2(["3.3. Đọc tham số OFFER_EXPIRY_DAYS (mặc định 3 ngày) để tính hạn phản hồi (expiresAt)"])
-        S3(["3.4. Lưu JobOffer (PENDING), nâng trạng thái Ứng viên lên OFFER"])
+        S3(["3.4. Lưu JobOffer (PENDING), nâng trạng thái Ứng viên lên OFFERING"])
         S4(["3.5. Sinh JWT Magic Link và gửi email Offer đến ứng viên"])
         S5(["3.1. Báo lỗi vi phạm tỷ lệ lương thử việc tối thiểu 85%"])
         END_NODE(((" ")))
@@ -1391,13 +1391,13 @@ flowchart TD
     subgraph USER ["👤 QUẢN TRỊ VIÊN (ADMIN)"]
         START((" "))
         U1(["1. Truy vấn trạng thái Offer hoặc ứng viên mở Magic Link"])
-        U2(["3.2. Xem trạng thái Offer được đánh dấu Quá hạn (EXPIRED)"])
+        U2(["3.2. Xem trạng thái Offer chuyển thành REJECTED (Từ chối / Quá hạn)"])
     end
     subgraph SYS ["⚙️ HỆ THỐNG HRM"]
         S1(["2. So sánh thời gian hiện tại với expiresAt (tính theo OFFER_EXPIRY_DAYS)"])
         S2(["3. Đã quá hạn và Offer vẫn đang PENDING?"])
         D1{" "}
-        S3(["3.1. Đánh dấu Offer quá hạn (EXPIRED / chặn phản hồi)"])
+        S3(["3.1. Chuyển JobOffer & Candidate sang REJECTED (kèm lý do quá hạn)"])
         S4(["3.3. Giữ nguyên trạng thái PENDING để ứng viên tiếp tục phản hồi"])
         END_NODE(((" ")))
     end
@@ -1431,17 +1431,17 @@ flowchart TD
 flowchart TD
     subgraph USER ["👤 QUẢN TRỊ VIÊN (ADMIN)"]
         START((" "))
-        U1(["1. Mở Pre-Onboarding Hub, kiểm tra thông tin CCCD, ngân hàng ứng viên đã khai"])
+        U1(["1. Mở Pre-Onboarding Hub, kiểm tra thông tin CCCD, ngân hàng (hoặc nhập CCCD 12 số nếu thiếu)"])
         U2(["2. Nhấn 'Xác nhận Tiếp nhận Nhân sự (Accept & Onboard)'"])
-        U3(["3.5. Nhận thông báo đã tạo Nhân viên, Hợp đồng và gửi email tài khoản"])
+        U3(["3.5. Nhận thông báo + modal mật khẩu tạm (LLA@...) và đã gửi email"])
     end
     subgraph SYS ["⚙️ HỆ THỐNG HRM"]
-        S1(["3. Kiểm tra Offer đã ACCEPTED và đã có hồ sơ PreOnboardingProfile?"])
+        S1(["3. Kiểm tra CCCD 12 số hợp lệ, chưa trùng Employee & tin còn chỉ tiêu (assertJobHasOpenSlots)?"])
         D1{" "}
-        S2(["3.2. Thực thi Transaction tạo dữ liệu nhân sự:<br/>- Tạo Employee (trạng thái ONBOARDING)<br/>- Tạo Contract & EmploymentHistory ban đầu<br/>- Tạo Account (role EMPLOYEE) với mật khẩu ngẫu nhiên<br/>- Tạo Checklist Onboarding mặc định"])
+        S2(["3.2. Thực thi Transaction tạo dữ liệu nhân sự:<br/>- Tạo Employee (ONBOARDING), Contract & EmploymentHistory<br/>- Tạo Account (EMPLOYEE, mustChangePassword = true) mật khẩu ngẫu nhiên<br/>- Cập nhật JobOffer -> ACCEPTED"])
         S3(["3.3. Cập nhật Candidate -> HIRED và kiểm tra tự động đóng Tin tuyển dụng"])
-        S4(["3.4. Gửi email chào mừng kèm thông tin đăng nhập nội bộ"])
-        S5(["3.1. Báo lỗi chưa đủ điều kiện hoặc thiếu thông tin Pre-Onboarding"])
+        S4(["3.4. Gửi email chào mừng (sau khi commit) kèm thông tin đăng nhập nội bộ"])
+        S5(["3.1. Báo lỗi thiếu CCCD 12 số hợp lệ, trùng hồ sơ hoặc hết chỉ tiêu"])
         END_NODE(((" ")))
     end
     START --> U1
@@ -1510,141 +1510,118 @@ flowchart TD
 
 ---
 
-### 8.2. Sơ đồ Hoạt động cho UC-ONB-01-02: Đối soát thông tin CCCD và Tài khoản Ngân hàng
-> **Mục tiêu quy trình:** Đảm bảo thông tin số định danh cá nhân và số tài khoản ngân hàng chi trả lương là chính xác và khớp với chứng từ.  
-> **Tác nhân tham gia:** Quản trị viên (Admin) | **Sự kiện kích hoạt:** 
+### 8.2. Sơ đồ Hoạt động cho UC-ONB-01-02: Theo dõi & Lọc trạng thái Kê khai Pre-Onboarding
+> **Mục tiêu quy trình:** Hiển thị ứng viên đã nhận Offer (`ACCEPTED`), lọc theo trạng thái đã nộp hồ sơ kê khai (`SUBMITTED`) hay đang chờ ứng viên điền (`PENDING`).  
+> **Tác nhân tham gia:** Quản trị viên (Admin / HR) | **Sự kiện kích hoạt:** Mở màn hình `PreOnboardingHub.jsx`.
 
 ```mermaid
 flowchart TD
     subgraph USER ["👤 QUẢN TRỊ VIÊN (ADMIN)"]
         START((" "))
-        U1(["1. Chọn đối tượng và nhấn Đối soát thông tin CCCD và Tài khoản Ngân hàng"])
-        U2(["4. Xác nhận lệnh phê duyệt nghiệp vụ"])
-        U3(["3.3. Xem trạng thái mới và kết quả xử lý tự động"])
+        U1(["1. Truy cập Pre-Onboarding Hub & chọn bộ lọc (Tất cả / Đã nộp / Chờ kê khai)"])
+        U2(["4. Kiểm tra thông tin CCCD, ngân hàng và chọn Tiếp nhận hoặc Yêu cầu sửa"])
     end
     subgraph SYS ["⚙️ HỆ THỐNG HRM"]
-        S1(["2. Tiếp nhận lệnh phê duyệt và kiểm tra thẩm quyền"])
-        S2(["3. Kiểm tra điều kiện tiên quyết phê duyệt?"])
-        D1{" "}
-        S3(["3.1. Chuyển trạng thái ĐÃ DUYỆT và thực thi nghiệp vụ liên đới"])
-        S4(["3.2. Gửi email thông báo tự động và cập nhật Dashboard"])
-        S5(["3.4. Từ chối phê duyệt kèm lý do không đủ điều kiện"])
+        S1(["2. Gọi GET /api/onboarding/pre-onboarding lấy Offer ACCEPTED kèm PreOnboardingProfile"])
+        S2(["3. Phân loại hồ sơ theo preOnboarding đã nộp hay chưa (submittedAt)"])
         END_NODE(((" ")))
     end
     START --> U1
     U1 --> S1
     S1 --> S2
-    D1 -- "[Đạt chuẩn]" --> S3
-    S3 --> S4
-    S4 --> U3
-    U3 --> END_NODE
-    D1 -- "[Không đạt]" --> S5
-    S5 --> END_NODE
-    S2 --> D1
+    S2 --> U2
+    U2 --> END_NODE
 
     style START fill:#000,stroke:#fff,stroke-width:2px
     style END_NODE fill:#000,stroke:#fff,stroke-width:3px
 ```
 
 **Mô tả các bước luồng hoạt động:**
-- **Điểm bắt đầu:** Người dùng khởi động tác vụ trên giao diện.
-- **Xử lý nghiệp vụ:** Làn Hệ thống tiếp nhận, thẩm định các quy tắc nghiệp vụ tại điểm rẽ nhánh hình thoi.
-- **Xử lý rẽ nhánh:** Nếu thỏa mãn điều kiện, hệ thống lưu trữ và hoàn tất; nếu vi phạm, hệ thống hiển thị cảnh báo hướng dẫn người dùng sửa đổi khép kín.
-- **Điểm kết thúc:** Quy trình hoàn tất và cập nhật trạng thái mới nhất lên toàn hệ thống.
+- **Điểm bắt đầu:** HR mở trang `PreOnboardingHub.jsx`.
+- **Xử lý nghiệp vụ:** Backend truy vấn các `Candidate` có `JobOffer.status = 'ACCEPTED'` kèm `preOnboarding`.
+- **Xử lý rẽ nhánh:** Lọc trực tiếp trên UI giữa hồ sơ đã nộp (`SUBMITTED`) và hồ sơ đang chờ (`PENDING`).
+- **Điểm kết thúc:** HR nắm rõ tiến độ kê khai trước ngày nhận việc của từng ứng viên.
 
 ---
 
 ### 8.3. Sơ đồ Hoạt động cho UC-ONB-01-03: Phê duyệt 1-chạm: Tự động tạo Nhân viên, Cấp tài khoản và Hợp đồng
-> **Mục tiêu quy trình:** Chuyển đổi ứng viên thành nhân viên chính thức chỉ bằng 1 thao tác phê duyệt, xóa bỏ hoàn toàn việc nhập tay trùng lặp.  
-> **Tác nhân tham gia:** Quản trị viên (Admin) | **Sự kiện kích hoạt:** 
+> **Mục tiêu quy trình:** Chuyển đổi ứng viên thành nhân viên chính thức từ `PreOnboardingHub.jsx` qua `POST /api/offers/accept`, xóa bỏ nhập tay trùng lặp.  
+> **Tác nhân tham gia:** Quản trị viên (Admin / HR) | **Sự kiện kích hoạt:** Nhấn "Accept & Onboard" trên thẻ ứng viên.
 
 ```mermaid
 flowchart TD
     subgraph USER ["👤 QUẢN TRỊ VIÊN (ADMIN)"]
         START((" "))
-        U1(["1. Nhấn nút mở tác vụ: Phê duyệt 1-chạm: Tự động tạo Nhân viên, Cấp tài khoản và Hợp đồng"])
-        U2(["3. Điền thông tin vào biểu mẫu và nhấn Xác nhận"])
-        U3(["4.3. Nhận thông báo lưu thành công"])
-        U4(["4.5. Sửa lại các trường dữ liệu bị báo lỗi"])
+        U1(["1. Nhấn 'Accept & Onboard' tại Pre-Onboarding Hub"])
+        U2(["2. Kiểm tra/nhập CCCD 12 số, ngày nhận việc và nhấn Xác nhận"])
+        U3(["4.3. Nhận thông báo + modal hiển thị tài khoản ESS & mật khẩu tạm (LLA@...)"])
+        U4(["4.5. Sửa lại CCCD hoặc thông tin bị báo lỗi"])
     end
     subgraph SYS ["⚙️ HỆ THỐNG HRM"]
-        S1(["2. Mở form biểu mẫu kèm giá trị mặc định"])
-        S2(["4. Kiểm tra quy tắc nghiệp vụ:<br/>• Dữ liệu bắt buộc không rỗng?<br/>• Định dạng và giá trị hợp lệ?<br/>• Mã định danh chưa từng tồn tại?"])
+        S1(["3. Kiểm tra điều kiện trong POST /api/offers/accept:<br/>• CCCD đủ 12 số & không trùng Employee?<br/>• Tin tuyển dụng vẫn còn chỉ tiêu (assertJobHasOpenSlots)?"])
         D1{" "}
-        S3(["4.1. Lưu bản ghi mới vào CSDL và đồng bộ dữ liệu"])
-        S4(["4.2. Gửi thông báo thành công và cập nhật lại bảng"])
-        S5(["4.4. Hiển thị cảnh báo lỗi vi phạm cụ thể trên form"])
+        S2(["4.1. Thực thi Transaction: tạo Employee (ONBOARDING), Contract, EmploymentHistory, Account (EMPLOYEE, mustChangePassword = true) & cập nhật Candidate -> HIRED"])
+        S3(["4.2. Gửi email chào mừng & trả thông tin tài khoản mới tạo"])
+        S4(["4.4. Báo lỗi trùng CCCD/Email hoặc hết chỉ tiêu tuyển"])
         END_NODE(((" ")))
     end
     START --> U1
-    U1 --> S1
-    S1 --> U2
-    U2 --> S2
-    D1 -- "[Hợp lệ]" --> S3
-    S3 --> S4
-    S4 --> U3
+    U1 --> U2
+    U2 --> S1
+    D1 -- "[Hợp lệ]" --> S2
+    S2 --> S3
+    S3 --> U3
     U3 --> END_NODE
-    D1 -- "[Vi phạm dữ liệu]" --> S5
-    S5 --> U4
+    D1 -- "[Vi phạm dữ liệu]" --> S4
+    S4 --> U4
     U4 --> U2
-    S2 --> D1
+    S1 --> D1
 
     style START fill:#000,stroke:#fff,stroke-width:2px
     style END_NODE fill:#000,stroke:#fff,stroke-width:3px
 ```
 
 **Mô tả các bước luồng hoạt động:**
-- **Điểm bắt đầu:** Người dùng khởi động tác vụ trên giao diện.
-- **Xử lý nghiệp vụ:** Làn Hệ thống tiếp nhận, thẩm định các quy tắc nghiệp vụ tại điểm rẽ nhánh hình thoi.
-- **Xử lý rẽ nhánh:** Nếu thỏa mãn điều kiện, hệ thống lưu trữ và hoàn tất; nếu vi phạm, hệ thống hiển thị cảnh báo hướng dẫn người dùng sửa đổi khép kín.
-- **Điểm kết thúc:** Quy trình hoàn tất và cập nhật trạng thái mới nhất lên toàn hệ thống.
+- **Điểm bắt đầu:** HR bấm "Accept & Onboard" trên hồ sơ Pre-Onboarding.
+- **Xử lý nghiệp vụ:** Backend kiểm tra CCCD 12 chữ số, tránh trùng hồ sơ và tạo đồng bộ Employee, Contract, History, Account (`mustChangePassword: true`).
+- **Xử lý rẽ nhánh:** Hợp lệ -> commit giao dịch và trả mật khẩu tạm `LLA@...`; vi phạm -> hoàn nguyên và cảnh báo.
+- **Điểm kết thúc:** Nhân sự được đưa sang danh sách Onboarding.
 
 ---
 
-### 8.4. Sơ đồ Hoạt động cho UC-ONB-01-04: Yêu cầu bổ sung / chỉnh sửa thông tin
-> **Mục tiêu quy trình:** Trả lại hồ sơ yêu cầu ứng viên kê khai lại khi phát hiện sai sót (ví dụ mờ ảnh CCCD hoặc sai số tài khoản).  
-> **Tác nhân tham gia:** Quản trị viên (Admin) | **Sự kiện kích hoạt:** 
+### 8.4. Sơ đồ Hoạt động cho UC-ONB-01-04: Yêu cầu bổ sung / chỉnh sửa thông tin (`request-revision`)
+> **Mục tiêu quy trình:** Trả lại hồ sơ để ứng viên mở lại Magic Link khai báo bổ sung khi sai CCCD hoặc số tài khoản.  
+> **Tác nhân tham gia:** Quản trị viên (Admin / HR) | **Sự kiện kích hoạt:** Nhấn "Yêu cầu bổ sung" tại `PreOnboardingHub.jsx`.
 
 ```mermaid
 flowchart TD
     subgraph USER ["👤 QUẢN TRỊ VIÊN (ADMIN)"]
         START((" "))
-        U1(["1. Chọn bản ghi và yêu cầu Yêu cầu bổ sung / chỉnh sửa thông tin"])
-        U2(["3. Chỉnh sửa thông tin trên form và nhấn Lưu thay đổi"])
-        U3(["4.3. Nhận thông báo cập nhật thành công"])
-        U4(["4.5. Chỉnh sửa lại các thông tin bị xung đột"])
+        U1(["1. Nhấn 'Yêu cầu chỉnh sửa / bổ sung' trên hồ sơ ứng viên"])
+        U2(["2. Nhập lý do yêu cầu sửa và nhấn Xác nhận"])
+        U3(["4.2. Nhận thông báo đã gửi lại yêu cầu bổ sung thành công"])
     end
     subgraph SYS ["⚙️ HỆ THỐNG HRM"]
-        S1(["2. Nạp dữ liệu hiện tại vào biểu mẫu chỉnh sửa"])
-        S2(["4. Kiểm tra tính hợp lệ và xung đột dữ liệu:<br/>• Ràng buộc giá trị hợp lệ?<br/>• Không xung đột liên kết cha-con?"])
-        D1{" "}
-        S3(["4.1. Cập nhật bản ghi mới vào CSDL"])
-        S4(["4.2. Làm mới giao diện và gửi thông báo thành công"])
-        S5(["4.4. Báo lỗi xung đột nghiệp vụ và yêu cầu sửa"])
+        S1(["3. Gọi POST /api/onboarding/pre-onboarding/:candidateId/request-revision"])
+        S2(["4. Thực thi giao dịch:<br/>• Đưa JobOffer -> PENDING & gia hạn expiresAt<br/>• Đặt Candidate -> OFFERING & lưu lý do vào notes<br/>• Gửi email kèm Magic Link mới để ứng viên sửa"])
         END_NODE(((" ")))
     end
     START --> U1
-    U1 --> S1
-    S1 --> U2
-    U2 --> S2
-    D1 -- "[Hợp lệ]" --> S3
-    S3 --> S4
-    S4 --> U3
+    U1 --> U2
+    U2 --> S1
+    S1 --> S2
+    S2 --> U3
     U3 --> END_NODE
-    D1 -- "[Xung đột lỗi]" --> S5
-    S5 --> U4
-    U4 --> U2
-    S2 --> D1
 
     style START fill:#000,stroke:#fff,stroke-width:2px
     style END_NODE fill:#000,stroke:#fff,stroke-width:3px
 ```
 
 **Mô tả các bước luồng hoạt động:**
-- **Điểm bắt đầu:** Người dùng khởi động tác vụ trên giao diện.
-- **Xử lý nghiệp vụ:** Làn Hệ thống tiếp nhận, thẩm định các quy tắc nghiệp vụ tại điểm rẽ nhánh hình thoi.
-- **Xử lý rẽ nhánh:** Nếu thỏa mãn điều kiện, hệ thống lưu trữ và hoàn tất; nếu vi phạm, hệ thống hiển thị cảnh báo hướng dẫn người dùng sửa đổi khép kín.
-- **Điểm kết thúc:** Quy trình hoàn tất và cập nhật trạng thái mới nhất lên toàn hệ thống.
+- **Điểm bắt đầu:** HR phát hiện sai sót trên hồ sơ Pre-Onboarding và bấm Yêu cầu bổ sung.
+- **Xử lý nghiệp vụ:** Hệ thống đưa trạng thái `JobOffer` quay về `PENDING`, gia hạn thời gian phản hồi, đưa `Candidate` về `OFFERING` và gửi email Magic Link mới.
+- **Xử lý rẽ nhánh:** Tuyến tính không qua kiểm tra cha-con.
+- **Điểm kết thúc:** Ứng viên có thể mở lại form Pre-Onboarding để chỉnh sửa và nộp lại.
 
 ---
 
@@ -1666,7 +1643,7 @@ flowchart TD
     subgraph SYS ["⚙️ HỆ THỐNG HRM"]
         S1(["2. Tiếp nhận yêu cầu truy vấn danh sách nhân sự ONBOARDING"])
         S2(["3. Tổng hợp các hạng mục theo 4 nhóm: IT_SUPPORT, ADMIN, HR, MANAGER"])
-        S3(["4. Kiểm tra cảnh báo trễ hạn hồ sơ (> 7 ngày làm việc) để tạm giữ lương nếu cần"])
+        S3(["4. Kiểm tra cảnh báo trễ hạn hồ sơ (> 7 ngày lịch kể từ joinDate) để tạm giữ lương nếu cần"])
         S4(["5. Hiển thị thanh tiến độ % và danh sách đầu việc từng phòng ban"])
         END_NODE(((" ")))
     end
@@ -1705,10 +1682,10 @@ flowchart TD
         S1(["2. Loại thao tác?"])
         D1{" "}
         S2(["2.1. Kiểm tra quyền (ADMIN / HR / IT_SUPPORT) và cập nhật trạng thái hạng mục"])
-        S3(["2.2. Đã hoàn thành 100% tất cả hạng mục?"])
+        S3(["2.2. Đã hoàn thành 100% 12 đầu việc và nhấn 'Hoàn tất hội nhập'?"])
         D2{" "}
-        S4(["2.3. Cho phép hoàn tất Onboarding, chuyển trạng thái nhân sự phù hợp"])
-        S5(["2.4. Kiểm tra quyền BOD / ADMIN và bật cờ miễn trừ giữ lương Onboarding (BOD Override)"])
+        S4(["2.3. Chuyển Employee -> INTERNSHIP/PROBATION/ACTIVE & kích hoạt ESS"])
+        S5(["2.4. Kiểm tra quyền (ADMIN / SUPER_ADMIN / HR_MANAGER) và mở khóa giữ lương (BOD Override)"])
         S6(["3. Ghi Audit Log và cập nhật lại giao diện"])
         END_NODE(((" ")))
     end
@@ -1830,22 +1807,22 @@ flowchart TD
 
 ---
 
-### 10.2. Sơ đồ Hoạt động cho UC-CORE-01-02: Xem chi tiết hồ sơ 14 Tab chuyên sâu
-> **Mục tiêu quy trình:** Nắm bắt trọn vẹn lý lịch 360° của người lao động qua 14 tab thông tin.  
-> **Tác nhân tham gia:** Quản trị viên (Admin) | **Sự kiện kích hoạt:** 
+### 10.2. Sơ đồ Hoạt động cho UC-CORE-01-02: Xem chi tiết hồ sơ 15 mục chuyên sâu
+> **Mục tiêu quy trình:** Nắm bắt trọn vẹn lý lịch 360° của người lao động qua sidebar **15 mục (`navItems`)**, từ Định danh, Hợp đồng, Quá trình công tác, Bằng cấp/Chứng chỉ, Thân nhân, Tài sản đến **#15 Tài khoản & Bảo mật** (nhật ký đăng nhập & khóa/mở tài khoản).  
+> **Tác nhân tham gia:** Quản trị viên (Admin) | **Sự kiện kích hoạt:** Chọn nhân sự từ danh sách hoặc tìm kiếm toàn cục.
 
 ```mermaid
 flowchart TD
     subgraph USER ["👤 QUẢN TRỊ VIÊN (ADMIN)"]
         START((" "))
-        U1(["1. Thao tác: Xem chi tiết hồ sơ 14 Tab chuyên sâu"])
-        U2(["6. Xem bảng dữ liệu và kết quả thống kê"])
+        U1(["1. Nhấp chọn hồ sơ nhân sự cần xem chi tiết"])
+        U2(["6. Chuyển đổi qua lại 15 mục điều hướng (bao gồm mục Tài khoản & Bảo mật)"])
     end
     subgraph SYS ["⚙️ HỆ THỐNG HRM"]
-        S1(["2. Tiếp nhận yêu cầu truy vấn dữ liệu"])
-        S2(["3. Kiểm tra quyền truy cập và phân trang dữ liệu"])
-        S3(["4. Truy vấn CSDL và tính toán các chỉ số tự động"])
-        S4(["5. Hiển thị dữ liệu trực quan lên giao diện"])
+        S1(["2. Tiếp nhận yêu cầu truy vấn chi tiết hồ sơ"])
+        S2(["3. Kiểm tra quyền truy cập (ADMIN / HR_MANAGER / HR_STAFF)"])
+        S3(["4. Tải dữ liệu qua GET /api/employees/:id & GET /api/employees/:id/account/logs"])
+        S4(["5. Hiển thị giao diện 15 mục trên sidebar trái (không phân trang CSDL từng tab)"])
         END_NODE(((" ")))
     end
     START --> U1
@@ -1868,26 +1845,26 @@ flowchart TD
 
 ---
 
-### 10.3. Sơ đồ Hoạt động cho UC-CORE-01-03: Cập nhật thông tin định danh cá nhân
-> **Mục tiêu quy trình:** Điều chỉnh số CCCD, địa chỉ thường trú, tạm trú, số tài khoản ngân hàng chi trả lương khi có biến động.  
-> **Tác nhân tham gia:** Quản trị viên (Admin) | **Sự kiện kích hoạt:** 
+### 10.3. Sơ đồ Hoạt động cho UC-CORE-01-03: Cập nhật thông tin định danh cá nhân (Admin sửa trực tiếp)
+> **Mục tiêu quy trình:** Điều chỉnh thông tin định danh (CCCD, email, điện thoại, địa chỉ thường trú/tạm trú, số tài khoản ngân hàng, tệp đính kèm `attachedFiles`) trực tiếp trên hồ sơ nhân sự.  
+> **Tác nhân tham gia:** Quản trị viên (Admin) | **Sự kiện kích hoạt:** Nhấn "Chỉnh sửa" trên từng mục tại `EmployeeDetail`.
 
 ```mermaid
 flowchart TD
     subgraph USER ["👤 QUẢN TRỊ VIÊN (ADMIN)"]
         START((" "))
-        U1(["1. Chọn bản ghi và yêu cầu Cập nhật thông tin định danh cá nhân"])
-        U2(["3. Chỉnh sửa thông tin trên form và nhấn Lưu thay đổi"])
+        U1(["1. Mở mục thông tin cần sửa và nhấn 'Chỉnh sửa'"])
+        U2(["3. Chỉnh sửa trường thông tin hoặc đính kèm tệp rồi nhấn 'Lưu'"])
         U3(["4.3. Nhận thông báo cập nhật thành công"])
-        U4(["4.5. Chỉnh sửa lại các thông tin bị xung đột"])
+        U4(["4.5. Chỉnh sửa lại CCCD hoặc Email bị trùng lặp"])
     end
     subgraph SYS ["⚙️ HỆ THỐNG HRM"]
-        S1(["2. Nạp dữ liệu hiện tại vào biểu mẫu chỉnh sửa"])
-        S2(["4. Kiểm tra tính hợp lệ và xung đột dữ liệu:<br/>• Ràng buộc giá trị hợp lệ?<br/>• Không xung đột liên kết cha-con?"])
+        S1(["2. Nạp dữ liệu hiện tại của nhân sự vào biểu mẫu chỉnh sửa"])
+        S2(["4. Kiểm tra tính hợp lệ qua PUT /api/employees/:id:<br/>• Quyền hạn ADMIN / HR hợp lệ?<br/>• Số CCCD & Email không trùng với nhân sự khác?"])
         D1{" "}
-        S3(["4.1. Cập nhật bản ghi mới vào CSDL"])
-        S4(["4.2. Làm mới giao diện và gửi thông báo thành công"])
-        S5(["4.4. Báo lỗi xung đột nghiệp vụ và yêu cầu sửa"])
+        S3(["4.1. Cập nhật Employee (cùng attachedFiles) vào CSDL và ghi Audit Log"])
+        S4(["4.2. Làm mới giao diện chi tiết và thông báo thành công"])
+        S5(["4.4. Báo lỗi trùng CCCD/Email hoặc dữ liệu không hợp lệ"])
         END_NODE(((" ")))
     end
     START --> U1
@@ -1915,26 +1892,26 @@ flowchart TD
 
 ---
 
-### 10.4. Sơ đồ Hoạt động cho UC-CORE-01-04: Đăng ký Người thân và Giảm trừ gia cảnh thuế TNCN
-> **Mục tiêu quy trình:** Ghi nhận thông tin thân nhân (Bố, Mẹ, Vợ, Con) và đăng ký người phụ thuộc để giảm trừ 4.400.000 VNĐ/tháng khi tính thuế TNCN.  
-> **Tác nhân tham gia:** Quản trị viên (Admin) | **Sự kiện kích hoạt:** 
+### 10.4. Sơ đồ Hoạt động cho UC-CORE-01-04: Quản lý Thông tin Gia đình & Người thân
+> **Mục tiêu quy trình:** Ghi nhận thông tin thân nhân (Bố, Mẹ, Vợ/Chồng, Con, liên hệ khẩn cấp `isEmergencyContact`) trong bảng `Relative` phục vụ quản trị nhân sự (hệ thống hiện không khấu trừ thuế TNCN trong bảng lương LLA).  
+> **Tác nhân tham gia:** Quản trị viên (Admin) | **Sự kiện kích hoạt:** Nhấn "+ Thêm người thân" trong hồ sơ nhân sự.
 
 ```mermaid
 flowchart TD
     subgraph USER ["👤 QUẢN TRỊ VIÊN (ADMIN)"]
         START((" "))
-        U1(["1. Nhấn nút mở tác vụ: Đăng ký Người thân và Giảm trừ gia cảnh thuế TNCN"])
-        U2(["3. Điền thông tin vào biểu mẫu và nhấn Xác nhận"])
-        U3(["4.3. Nhận thông báo lưu thành công"])
-        U4(["4.5. Sửa lại các trường dữ liệu bị báo lỗi"])
+        U1(["1. Mở mục Người thân & Gia đình và nhấn '+ Thêm người thân'"])
+        U2(["3. Nhập Họ tên, Mối quan hệ, SĐT, Nghề nghiệp, cờ Liên hệ khẩn cấp / Phụ thuộc và nhấn Lưu"])
+        U3(["4.3. Nhận thông báo lưu thân nhân thành công"])
+        U4(["4.5. Bổ sung trường Họ tên / Mối quan hệ còn thiếu"])
     end
     subgraph SYS ["⚙️ HỆ THỐNG HRM"]
-        S1(["2. Mở form biểu mẫu kèm giá trị mặc định"])
-        S2(["4. Kiểm tra quy tắc nghiệp vụ:<br/>• Dữ liệu bắt buộc không rỗng?<br/>• Định dạng và giá trị hợp lệ?<br/>• Mã định danh chưa từng tồn tại?"])
+        S1(["2. Mở form thêm mới thông tin người thân"])
+        S2(["4. Kiểm tra dữ liệu đầu vào qua POST /api/employees/:id/relatives:<br/>• Họ tên và mối quan hệ đầy đủ?"])
         D1{" "}
-        S3(["4.1. Lưu bản ghi mới vào CSDL và đồng bộ dữ liệu"])
-        S4(["4.2. Gửi thông báo thành công và cập nhật lại bảng"])
-        S5(["4.4. Hiển thị cảnh báo lỗi vi phạm cụ thể trên form"])
+        S3(["4.1. Lưu bản ghi Relative vào CSDL và ghi Audit Log"])
+        S4(["4.2. Cập nhật lại danh sách thân nhân trên hồ sơ"])
+        S5(["4.4. Hiển thị cảnh báo thiếu thông tin bắt buộc"])
         END_NODE(((" ")))
     end
     START --> U1
@@ -1963,34 +1940,35 @@ flowchart TD
 ---
 
 ### 10.5. Sơ đồ Hoạt động cho UC-CORE-01-05: Quản lý Bằng cấp và Chứng chỉ chuyên môn
-> **Mục tiêu quy trình:** Lưu trữ trình độ học vấn (Đại học, Thạc sĩ) và các chứng chỉ nghề nghiệp quốc tế (AWS, PMP, CPA) phục vụ nâng lương và bổ nhiệm.  
-> **Tác nhân tham gia:** Quản trị viên (Admin) | **Sự kiện kích hoạt:** 
+> **Mục tiêu quy trình:** Thêm hoặc xóa thông tin bằng cấp (`Degree`: trường, chuyên ngành, xếp loại, năm tốt nghiệp) và chứng chỉ (`Certificate`: tên chứng chỉ, tổ chức cấp, ngày cấp/hết hạn) trực tiếp trong hồ sơ nhân sự.  
+> **Tác nhân tham gia:** Quản trị viên (Admin) | **Sự kiện kích hoạt:** Thêm mới hoặc xóa Bằng cấp / Chứng chỉ tại `EmployeeDetail`.
 
 ```mermaid
 flowchart TD
     subgraph USER ["👤 QUẢN TRỊ VIÊN (ADMIN)"]
         START((" "))
-        U1(["1. Chọn đối tượng và nhấn Quản lý Bằng cấp và Chứng chỉ chuyên môn"])
-        U2(["4. Xác nhận lệnh phê duyệt nghiệp vụ"])
-        U3(["3.3. Xem trạng thái mới và kết quả xử lý tự động"])
+        U1(["1. Chọn mục Bằng cấp / Chứng chỉ và nhấn '+ Thêm' (hoặc biểu tượng Xóa)"])
+        U2(["2. Nhập thông tin văn bằng/chứng chỉ (hoặc xác nhận xóa) và nhấn Lưu"])
+        U3(["4.3. Xem danh sách Bằng cấp / Chứng chỉ đã cập nhật"])
     end
     subgraph SYS ["⚙️ HỆ THỐNG HRM"]
-        S1(["2. Tiếp nhận lệnh phê duyệt và kiểm tra thẩm quyền"])
-        S2(["3. Kiểm tra điều kiện tiên quyết phê duyệt?"])
+        S1(["3. Tiếp nhận API POST/DELETE /employees/:id/degrees hoặc /certificates"])
+        S2(["4. Kiểm tra thẩm quyền HR/Admin và tính hợp lệ dữ liệu?"])
         D1{" "}
-        S3(["3.1. Chuyển trạng thái ĐÃ DUYỆT và thực thi nghiệp vụ liên đới"])
-        S4(["3.2. Gửi email thông báo tự động và cập nhật Dashboard"])
-        S5(["3.4. Từ chối phê duyệt kèm lý do không đủ điều kiện"])
+        S3(["4.1. Lưu hoặc xóa bản ghi Degree / Certificate trực tiếp trong CSDL (không qua bước duyệt)"])
+        S4(["4.2. Ghi Audit Log và làm mới danh sách hiển thị"])
+        S5(["4.4. Báo lỗi thiếu thông tin bắt buộc hoặc không đủ quyền"])
         END_NODE(((" ")))
     end
     START --> U1
-    U1 --> S1
+    U1 --> U2
+    U2 --> S1
     S1 --> S2
-    D1 -- "[Đạt chuẩn]" --> S3
+    D1 -- "[Hợp lệ]" --> S3
     S3 --> S4
     S4 --> U3
     U3 --> END_NODE
-    D1 -- "[Không đạt]" --> S5
+    D1 -- "[Không hợp lệ]" --> S5
     S5 --> END_NODE
     S2 --> D1
 
@@ -2006,36 +1984,36 @@ flowchart TD
 
 ---
 
-### 10.6. Sơ đồ Hoạt động cho UC-CORE-01-06: Đóng băng hồ sơ nhân sự (Inactive)
-> **Mục tiêu quy trình:** Tạm hoãn hợp đồng lao động hoặc chuyển nhân viên sang diện nghỉ không lương mà không xóa dữ liệu.  
-> **Tác nhân tham gia:** Quản trị viên (Admin) | **Sự kiện kích hoạt:** 
+### 10.6. Sơ đồ Hoạt động cho UC-CORE-01-06: Cập nhật Trạng thái làm việc & Khóa/Mở khóa Tài khoản
+> **Mục tiêu quy trình:** Chuyển đổi trạng thái công tác của nhân sự (`ACTIVE`, `UNPAID_LEAVE`, `MATERNITY_LEAVE`, `SUSPENDED`, `RESIGNED`) và khóa/mở khóa quyền đăng nhập (`Account.isActive`) mà vẫn bảo toàn dữ liệu lịch sử.  
+> **Tác nhân tham gia:** Quản trị viên (Admin) | **Sự kiện kích hoạt:** Đổi trạng thái trên hồ sơ hoặc bấm Khóa/Mở khóa tài khoản ở mục #15.
 
 ```mermaid
 flowchart TD
     subgraph USER ["👤 QUẢN TRỊ VIÊN (ADMIN)"]
         START((" "))
-        U1(["1. Nhấn thao tác: Đóng băng hồ sơ nhân sự (Inactive)"])
-        U2(["3. Xác nhận thực hiện chuyển đổi trạng thái"])
-        U3(["4.3. Nhận thông báo chuyển trạng thái thành công"])
+        U1(["1. Chọn đổi Trạng thái nhân sự hoặc nhấn 'Khóa / Mở khóa tài khoản' ở mục #15"])
+        U2(["3. Xác nhận thao tác cập nhật trạng thái"])
+        U3(["4.3. Nhận thông báo cập nhật thành công"])
     end
     subgraph SYS ["⚙️ HỆ THỐNG HRM"]
-        S1(["2. Hiển thị hộp thoại cảnh báo rủi ro nghiệp vụ"])
-        S2(["4. Kiểm tra dữ liệu phụ thuộc đang hoạt động?"])
+        S1(["2. Hiển thị lựa chọn trạng thái công tác hoặc xác nhận khóa tài khoản"])
+        S2(["4. Kiểm tra thao tác & quyền hạn HR/Admin?"])
         D1{" "}
-        S3(["4.1. Đổi trạng thái bản ghi thành Ngừng hoạt động (Inactive)"])
-        S4(["4.2. Đổi huy hiệu trạng thái sang màu xám và thông báo"])
-        S5(["4.4. Cảnh báo: Còn dữ liệu phụ thuộc không thể đóng băng"])
+        S3(["4.1. Đổi Employee.status (UNPAID_LEAVE / MATERNITY_LEAVE / SUSPENDED / RESIGNED) hoặc PATCH /account/status (isActive)"])
+        S4(["4.2. Cập nhật huy hiệu trạng thái trên hồ sơ và ghi Audit Log bảo mật"])
+        S5(["4.4. Từ chối thao tác nếu không đủ thẩm quyền hoặc lỗi dữ liệu"])
         END_NODE(((" ")))
     end
     START --> U1
     U1 --> S1
     S1 --> U2
     U2 --> S2
-    D1 -- "[Đủ điều kiện]" --> S3
+    D1 -- "[Hợp lệ]" --> S3
     S3 --> S4
     S4 --> U3
     U3 --> END_NODE
-    D1 -- "[Bị ràng buộc]" --> S5
+    D1 -- "[Không hợp lệ]" --> S5
     S5 --> END_NODE
     S2 --> D1
 
@@ -2093,26 +2071,26 @@ flowchart TD
 
 ---
 
-### 11.2. Sơ đồ Hoạt động cho UC-CORE-02-02: Khởi tạo dự thảo Quyết định (Bao gồm Điều chuyển & 7 loại trên giao diện)
-> **Mục tiêu quy trình:** Tuyệt đối không cho phép sửa trực tiếp lương và chức danh trên hồ sơ. Mọi thay đổi (Bổ nhiệm, Miễn nhiệm, Điều chuyển công tác, Chấm dứt, Điều chỉnh lương, Khen thưởng, Kỷ luật) bắt buộc lập dự thảo Quyết định.  
+### 11.2. Sơ đồ Hoạt động cho UC-CORE-02-02: Khởi tạo dự thảo Quyết định (7 loại trên UI / 8 enum Backend)
+> **Mục tiêu quy trình:** Tuyệt đối không cho phép sửa trực tiếp lương và chức danh trên hồ sơ. Mọi thay đổi (Bổ nhiệm, Miễn nhiệm, Điều chuyển, Chấm dứt, Điều chỉnh lương, Khen thưởng, Kỷ luật — giao diện hỗ trợ 7 loại, Backend hỗ trợ 8 giá trị enum gồm cả `RECRUITMENT`) bắt buộc lập dự thảo Quyết định.  
 > **Tác nhân tham gia:** Quản trị viên (Admin) | **Sự kiện kích hoạt:** Nhấn "+ Tạo Quyết định mới" (hoặc lập tại màn hình Điều chuyển).
 
 ```mermaid
 flowchart TD
     subgraph USER ["👤 QUẢN TRỊ VIÊN (ADMIN)"]
         START((" "))
-        U1(["1. Nhấn '+ Tạo Quyết định mới' (chọn 1 trong 7 loại: Bổ nhiệm, Miễn nhiệm, Điều chuyển, Chấm dứt, Lương, Khen thưởng, Kỷ luật)"])
-        U2(["2. Chọn Nhân sự, nhập thông tin biến động (Phòng ban/Vị trí mới, Mức lương/Thưởng, Ngày hiệu lực, Lý do)"])
-        U3(["4.3. Nhận thông báo lưu dự thảo thành công (PENDING)"])
-        U4(["4.5. Điều chỉnh lại thông tin hoặc định biên phòng ban đích"])
+        U1(["1. Nhấn '+ Tạo Quyết định mới' (chọn loại Quyết định & hình thức lưu DRAFT hoặc PENDING)"])
+        U2(["2. Chọn Nhân sự, nhập biến động (Phòng ban/Vị trí mới, Mức lương/Thưởng, Ngày hiệu lực, Lý do)"])
+        U3(["4.3. Nhận thông báo lưu quyết định kèm mã số QĐ-YYYY/NNN/LLA"])
+        U4(["4.5. Điều chỉnh lại thông tin, định biên phòng ban đích hoặc ngày báo trước"])
     end
     subgraph SYS ["⚙️ HỆ THỐNG HRM"]
         S1(["3. Kiểm tra thẩm quyền (ADMIN / HR_MANAGER)"])
-        S2(["4. Kiểm tra quy tắc nghiệp vụ:<br/>• Nhân sự đang tồn tại & dữ liệu bắt buộc đầy đủ?<br/>• Nếu là Điều chuyển (TRANSFER): Phòng ban đích còn chỉ tiêu định biên (quota)?"])
+        S2(["4. Kiểm tra quy tắc nghiệp vụ:<br/>• Nhân sự tồn tại & dữ liệu bắt buộc đầy đủ?<br/>• Nếu TRANSFER / PROMOTION / DEMOTION: Phòng ban đích còn chỉ tiêu định biên?<br/>• Nếu TERMINATION / DISCIPLINE: Kiểm tra thời hạn báo trước Điều 35 BLLĐ?"])
         D1{" "}
-        S3(["4.1. Lưu dự thảo Quyết định (trạng thái PENDING)"])
-        S4(["4.2. Cập nhật danh sách chờ duyệt và ghi Audit Log"])
-        S5(["4.4. Cảnh báo vượt định biên phòng ban đích hoặc thiếu thông tin"])
+        S3(["4.1. Tự sinh số hiệu QĐ-YYYY/NNN/LLA và lưu Quyết định (trạng thái DRAFT hoặc PENDING)"])
+        S4(["4.2. Cập nhật danh sách quyết định và ghi Audit Log"])
+        S5(["4.4. Cảnh báo vượt định biên phòng ban đích, vi phạm ngày báo trước hoặc thiếu dữ liệu"])
         END_NODE(((" ")))
     end
     START --> U1
@@ -2134,14 +2112,14 @@ flowchart TD
 
 **Mô tả các bước luồng hoạt động:**
 - **Điểm bắt đầu:** HR Manager lập dự thảo quyết định nhân sự (gồm cả Điều chuyển công tác đã được hợp nhất vào đây).
-- **Xử lý nghiệp vụ:** Nếu là Quyết định Điều chuyển (`TRANSFER`), hệ thống kiểm tra định biên phòng ban tiếp nhận trước khi cho lưu dự thảo `PENDING`.
-- **Xử lý rẽ nhánh:** Đạt điều kiện sẽ lưu dự thảo chờ duyệt; vi phạm sẽ cảnh báo sửa lại.
-- **Điểm kết thúc:** Dự thảo quyết định được đưa vào danh sách chờ phê duyệt.
+- **Xử lý nghiệp vụ:** Hệ thống tự động sinh số hiệu `QĐ-YYYY/NNN/LLA` ngay khi khởi tạo, kiểm tra định biên phòng ban đích đối với `TRANSFER`, `PROMOTION`, `DEMOTION` và kiểm tra điều kiện báo trước Điều 35 đối với `TERMINATION`, `DISCIPLINE`.
+- **Xử lý rẽ nhánh:** Đạt điều kiện sẽ lưu ở trạng thái `DRAFT` hoặc `PENDING`; vi phạm sẽ cảnh báo sửa lại.
+- **Điểm kết thúc:** Dự thảo quyết định được lưu kèm số hiệu chờ phê duyệt.
 
 ---
 
-### 11.3. Sơ đồ Hoạt động cho UC-CORE-02-03 & 02-04 & 02-05: Phê duyệt / Thu hồi Quyết định & Đồng bộ Hồ sơ - Phụ lục HĐ
-> **Mục tiêu quy trình:** Khi duyệt Quyết định (`APPROVED`), hệ thống tự động sinh số hiệu, cập nhật Lương/Phòng ban/Chức danh, ghi Lịch sử công tác và tự động sinh Phụ lục HĐLĐ; đồng thời hỗ trợ Thu hồi (`REVOKE`) hoàn tác dữ liệu nếu duyệt nhầm.  
+### 11.3. Sơ đồ Hoạt động cho UC-CORE-02-03 & 02-04 & 02-05: Phê duyệt / Thu hồi Quyết định (`CANCELLED`) & Đồng bộ Hồ sơ - Phụ lục - Offboarding
+> **Mục tiêu quy trình:** Khi duyệt Quyết định (`APPROVED`), hệ thống cập nhật Lương/Phòng ban/Chức danh, ghi Lịch sử công tác và tự động sinh Phụ lục HĐLĐ (hoặc thiết lập `resignationDate` và khởi tạo 13 tác vụ Offboarding nếu `TERMINATION` / `DISCIPLINE Sa thải`); đồng thời hỗ trợ Thu hồi (`CANCELLED`) hoàn tác dữ liệu nếu duyệt nhầm và chưa bàn giao thôi việc xong.  
 > **Tác nhân tham gia:** Quản trị viên (Admin) | **Sự kiện kích hoạt:** Nhấn "Phê duyệt" hoặc "Thu hồi" trên Quyết định.
 
 ```mermaid
@@ -2156,17 +2134,17 @@ flowchart TD
         U5(["4. Xem kết quả cập nhật đồng bộ toàn hệ thống"])
     end
     subgraph SYS ["⚙️ HỆ THỐNG HRM"]
-        S1(["2.2. Thực thi Transaction Phê duyệt:<br/>- Đổi trạng thái -> APPROVED & sinh số hiệu văn bản<br/>- Cập nhật Phòng ban/Vị trí/Trạng thái Employee<br/>- Ghi Lịch sử công tác (EmploymentHistory)<br/>- Cập nhật Lương HĐ & sinh Phụ lục Hợp đồng (ContractAppendix) nếu đổi lương/chức danh"])
-        S2(["2.4. Thực thi Transaction Thu hồi (Revoke):<br/>- Đổi trạng thái -> REVOKED<br/>- Hoàn tác Phòng ban/Vị trí/Lương về trạng thái cũ và xóa/hủy Phụ lục phát sinh"])
+        S1(["2.2. Thực thi Transaction Phê duyệt (DRAFT/PENDING -> APPROVED):<br/>- Cập nhật Phòng ban/Vị trí/Trạng thái Employee<br/>- Ghi Lịch sử công tác (EmploymentHistory)<br/>- Cập nhật Lương HĐ & sinh Phụ lục Hợp đồng (ContractAppendix) nếu đổi lương/chức danh<br/>- Nếu TERMINATION hoặc DISCIPLINE (Sa thải): Ghi resignationDate & tạo 13 tác vụ Offboarding"])
+        S2(["2.4. Thực thi Transaction Thu hồi (APPROVED -> CANCELLED):<br/>- Kiểm tra nhân sự chưa hoàn tất Offboarding<br/>- Đổi trạng thái -> CANCELLED<br/>- Hoàn tác Phòng ban/Vị trí/Hợp đồng/Lương về trạng thái cũ, gỡ Lịch sử & Phụ lục phát sinh"])
         S3(["3. Ghi Audit Log và thông báo hoàn tất"])
         END_NODE(((" ")))
     end
     START --> U1
     U1 --> U2
-    D1 -- "[Phê duyệt (PENDING -> APPROVED)]" --> U3
+    D1 -- "[Phê duyệt (DRAFT/PENDING -> APPROVED)]" --> U3
     U3 --> S1
     S1 --> S3
-    D1 -- "[Thu hồi (APPROVED -> REVOKED)]" --> U4
+    D1 -- "[Thu hồi (APPROVED -> CANCELLED)]" --> U4
     U4 --> S2
     S2 --> S3
     S3 --> U5
@@ -2179,7 +2157,7 @@ flowchart TD
 
 **Mô tả các bước luồng hoạt động:**
 - **Điểm bắt đầu:** Người có thẩm quyền mở hồ sơ Quyết định.
-- **Xử lý nghiệp vụ:** Khi Phê duyệt, hệ thống chạy giao dịch nguyên tử cập nhật đồng thời Nhân viên, Lịch sử công tác, Hợp đồng và Phụ lục hợp đồng; khi Thu hồi (`Revoke`), hệ thống hoàn tác nguyên trạng dữ liệu trước đó.
+- **Xử lý nghiệp vụ:** Khi Phê duyệt, hệ thống chạy giao dịch nguyên tử cập nhật đồng thời Nhân viên, Lịch sử công tác, Hợp đồng/Phụ lục và tự động kích hoạt 13 đầu việc Offboarding nếu là quyết định Chấm dứt/Sa thải. Khi Thu hồi (`CANCELLED`), hệ thống kiểm tra chưa hoàn tất Offboarding rồi hoàn tác nguyên trạng dữ liệu trước đó.
 - **Xử lý rẽ nhánh:** Tách biệt luồng Phê duyệt và luồng Thu hồi hoàn tác.
 - **Điểm kết thúc:** Hồ sơ nhân sự, hợp đồng và lịch sử công tác luôn nhất quán tuyệt đối.
 
@@ -2232,25 +2210,25 @@ flowchart TD
 
 ---
 
-### 12.2. Sơ đồ Hoạt động cho UC-CORE-03-02: Ký mới / Gia hạn Hợp đồng lao động (Tuân thủ BLLĐ 2019)
-> **Mục tiêu quy trình:** Ký mới hoặc tái ký hợp đồng tuân thủ quy định: Thực tập tối đa 93 ngày (`MAX_INTERNSHIP_DAYS`), tối đa 2 lần HĐ xác định thời hạn liên tiếp (Điều 20 BLLĐ), và không cho ký trùng lặp hợp đồng đang hiệu lực.  
-> **Tác nhân tham gia:** Quản trị viên (Admin) | **Sự kiện kích hoạt:** Nhấn "+ Tạo Hợp đồng mới".
+### 12.2. Sơ đồ Hoạt động cho UC-CORE-03-02: Ký mới / Gia hạn / Đánh giá kết quả Thử việc (Tuân thủ BLLĐ 2019)
+> **Mục tiêu quy trình:** Ký mới, tái ký hoặc đánh giá thử việc (`PASSED` / `FAILED`) tuân thủ quy định: Thực tập tối đa 93 ngày (`MAX_INTERNSHIP_DAYS`), Thử việc tối đa 60 ngày (`MAX_PROBATION_DAYS_MANAGEMENT`, 30 ngày cho chức danh khác), tối đa 2 lần HĐ xác định thời hạn liên tiếp (Điều 20 BLLĐ), và kiểm tra thu hồi tài sản trước khi kết thúc thử việc `FAILED`.  
+> **Tác nhân tham gia:** Quản trị viên (Admin) | **Sự kiện kích hoạt:** Nhấn "+ Tạo Hợp đồng mới" hoặc "Đánh giá Thử việc (Đạt/Không đạt)".
 
 ```mermaid
 flowchart TD
     subgraph USER ["👤 QUẢN TRỊ VIÊN (ADMIN)"]
         START((" "))
-        U1(["1. Nhấn '+ Tạo Hợp đồng mới'"])
-        U2(["2. Chọn Nhân viên, Loại HĐ, Ngày bắt đầu/kết thúc, Lương cơ bản, Lương đóng BHXH, Phụ cấp"])
-        U3(["3.5. Nhận thông báo ký hợp đồng thành công"])
-        U4(["3.2. Điều chỉnh lại loại hợp đồng hoặc thời hạn bị vi phạm"])
+        U1(["1. Chọn '+ Tạo Hợp đồng mới' hoặc 'Đánh giá Thử việc (PASSED / FAILED)'"])
+        U2(["2. Nhập Nhân viên, Loại HĐ, Thời hạn, Lương (hoặc chọn Kết quả Đạt / Không đạt)"])
+        U3(["3.5. Nhận thông báo xử lý hợp đồng thành công"])
+        U4(["3.2. Điều chỉnh lại loại hợp đồng, thời hạn hoặc thu hồi tài sản trước khi đánh giá FAILED"])
     end
     subgraph SYS ["⚙️ HỆ THỐNG HRM"]
-        S1(["3. Kiểm tra quy tắc pháp lý BLLĐ 2019:<br/>• Nếu Thực tập (INTERNSHIP): Thời hạn <= 93 ngày?<br/>• Nếu HĐ Xác định thời hạn: Đã ký quá 2 lần liên tiếp chưa (Điều 20 BLLĐ)?<br/>• Lương cơ bản hợp lệ?"])
+        S1(["3. Kiểm tra nghiệp vụ & BLLĐ 2019:<br/>• Thực tập <= 93 ngày? Thử việc <= 60 ngày (30 ngày nếu thường)?<br/>• HĐ xác định thời hạn <= 2 lần liên tiếp (Điều 20 BLLĐ)?<br/>• Nếu Đánh giá FAILED: Nhân sự còn giữ tài sản ACTIVE (activeAssetsCount > 0)?"])
         D1{" "}
-        S2(["3.3. Tự động đóng hợp đồng cũ nếu nâng bậc và lưu Hợp đồng mới (ACTIVE)"])
-        S3(["3.4. Cập nhật trạng thái nhân sự (PROBATION / OFFICIAL) và ghi Audit Log"])
-        S4(["3.1. Báo lỗi vi phạm luật (quá 93 ngày thực tập hoặc phải ký HĐ Không xác định thời hạn)"])
+        S2(["3.3. Nếu Tạo/Đạt: Đóng HĐ ACTIVE cũ -> EXPIRED (khi startDate <= hiện tại) & lưu HĐ mới (ACTIVE)<br/>Nếu Rớt thử việc (FAILED): Đóng HĐ -> TERMINATED & chuyển Employee -> RESIGNED"])
+        S3(["3.4. Cập nhật contractStatus nhân sự (PROBATION / OFFICIAL...) và ghi Audit Log"])
+        S4(["3.1. Báo lỗi vi phạm trần ngày thực tập/thử việc, Điều 20 BLLĐ hoặc còn tài sản chưa trả"])
         END_NODE(((" ")))
     end
     START --> U1
@@ -2270,10 +2248,10 @@ flowchart TD
 ```
 
 **Mô tả các bước luồng hoạt động:**
-- **Điểm bắt đầu:** HR tạo mới hoặc tái ký hợp đồng cho nhân viên.
-- **Xử lý nghiệp vụ:** Hệ thống kiểm soát tự động thời hạn thực tập tối đa 93 ngày và quy định Điều 20 BLLĐ (nếu đã ký 2 lần HĐ xác định thời hạn thì lần thứ 3 bắt buộc ký HĐ Không xác định thời hạn `INDEFINITE`).
-- **Xử lý rẽ nhánh:** Vi phạm quy tắc luật định sẽ bị chặn lại kèm thông báo chi tiết.
-- **Điểm kết thúc:** Hợp đồng mới có hiệu lực và đồng bộ trạng thái nhân viên.
+- **Điểm bắt đầu:** HR tạo mới, tái ký hợp đồng hoặc ghi nhận kết quả đánh giá thử việc.
+- **Xử lý nghiệp vụ:** Hệ thống kiểm tra trần ngày Thực tập (`<= 93` ngày), trần ngày Thử việc (`<= 60` hoặc `30` ngày), giới hạn 2 lần HĐ xác định thời hạn (Điều 20 BLLĐ). Khi đánh giá thử việc `FAILED`, hệ thống kiểm tra `activeAssetsCount == 0` rồi chuyển HĐ sang `TERMINATED` và nhân sự sang `RESIGNED`.
+- **Xử lý rẽ nhánh:** Vi phạm quy tắc luật định hoặc còn tài sản đang giữ sẽ bị chặn lại kèm thông báo chi tiết.
+- **Điểm kết thúc:** Hợp đồng mới hoặc trạng thái nghỉ việc được cập nhật đồng bộ.
 
 ---
 
@@ -2320,36 +2298,36 @@ flowchart TD
 
 ---
 
-### 12.4. Sơ đồ Hoạt động cho UC-CORE-03-05: Thanh lý / Chấm dứt hợp đồng lao động (Chuyển trạng thái, Không xóa cứng)
-> **Mục tiêu quy trình:** Chấm dứt hiệu lực hợp đồng bằng cách chuyển trạng thái sang `TERMINATED` (hoặc `EXPIRED`) khi nhân viên thôi việc hoặc không tái ký, bảo toàn 100% lịch sử bảng lương cũ.  
-> **Tác nhân tham gia:** Quản trị viên (Admin) | **Sự kiện kích hoạt:** Chọn "Chấm dứt / Thanh lý hợp đồng" (hoặc tự động khi Offboarding / Rớt thử việc).
+### 12.4. Sơ đồ Hoạt động cho UC-CORE-03-05: Thanh lý / Chấm dứt hoặc Xóa hợp đồng lao động
+> **Mục tiêu quy trình:** Chấm dứt hiệu lực hợp đồng bằng cách chuyển trạng thái sang `TERMINATED` (bảo toàn 100% lịch sử bảng lương cũ), đồng thời chỉ cho phép xóa bản ghi hợp đồng chưa phát sinh bảng lương khi cần.  
+> **Tác nhân tham gia:** Quản trị viên (Admin) | **Sự kiện kích hoạt:** Chọn "Chấm dứt / Thanh lý hợp đồng" (hoặc "Xóa hợp đồng" đối với bản ghi nhập nhầm chưa tính lương).
 
 ```mermaid
 flowchart TD
     subgraph USER ["👤 QUẢN TRỊ VIÊN (ADMIN)"]
         START((" "))
-        U1(["1. Chọn hợp đồng đang ACTIVE và nhấn 'Chấm dứt hợp đồng'"])
-        U2(["2. Xác nhận chấm dứt hiệu lực hợp đồng"])
-        U3(["4.3. Xem trạng thái hợp đồng chuyển sang Đã chấm dứt (TERMINATED)"])
+        U1(["1. Chọn hợp đồng và nhấn 'Chấm dứt hợp đồng' (hoặc 'Xóa')"])
+        U2(["2. Xác nhận thao tác trong hộp thoại"])
+        U3(["4.3. Xem trạng thái hợp đồng cập nhật sang TERMINATED hoặc bản ghi được gỡ bỏ"])
     end
     subgraph SYS ["⚙️ HỆ THỐNG HRM"]
-        S1(["3. Kiểm tra thẩm quyền và trạng thái hợp đồng"])
-        S2(["4. Hợp đồng đang ACTIVE?"])
+        S1(["3. Kiểm tra thẩm quyền và loại thao tác (Chấm dứt vs Xóa qua DELETE /api/contracts/:id)"])
+        S2(["4. Chấm dứt (đang ACTIVE) hoặc Xóa bản ghi (không ACTIVE & chưa có Payslip)?"])
         D1{" "}
-        S3(["4.1. Cập nhật trạng thái hợp đồng thành TERMINATED (không xóa bản ghi khỏi CSDL)"])
-        S4(["4.2. Ghi nhận Audit Log thanh lý hợp đồng để bảo toàn đối soát bảng lương"])
-        S5(["4.4. Báo lỗi hợp đồng đã chấm dứt từ trước"])
+        S3(["4.1. Nếu Chấm dứt: Chuyển status -> TERMINATED (giữ nguyên lịch sử)<br/>Nếu Xóa hợp lệ: Xóa bản ghi hợp đồng khỏi CSDL"])
+        S4(["4.2. Ghi nhận Audit Log và đồng bộ giao diện"])
+        S5(["4.4. Chặn thao tác nếu hợp đồng đã chấm dứt hoặc đang ACTIVE / đã có phiếu lương"])
         END_NODE(((" ")))
     end
     START --> U1
     U1 --> U2
     U2 --> S1
     S1 --> S2
-    D1 -- "[Đang ACTIVE]" --> S3
+    D1 -- "[Hợp lệ]" --> S3
     S3 --> S4
     S4 --> U3
     U3 --> END_NODE
-    D1 -- "[Không phải ACTIVE]" --> S5
+    D1 -- "[Không hợp lệ]" --> S5
     S5 --> END_NODE
     S2 --> D1
 
@@ -2358,10 +2336,10 @@ flowchart TD
 ```
 
 **Mô tả các bước luồng hoạt động:**
-- **Điểm bắt đầu:** HR Manager thực hiện thanh lý hoặc chấm dứt hợp đồng lao động.
-- **Xử lý nghiệp vụ:** Hệ thống **không xóa cứng bản ghi** mà chuyển trạng thái sang `TERMINATED` để giữ nguyên dữ liệu tham chiếu cho phiếu lương và lịch sử công tác.
-- **Xử lý rẽ nhánh:** Chặn thao tác nếu hợp đồng đã chấm dứt trước đó.
-- **Điểm kết thúc:** Hợp đồng hết hiệu lực và được lưu trữ lịch sử an toàn.
+- **Điểm bắt đầu:** HR Manager thực hiện thanh lý/chấm dứt hoặc xóa hợp đồng nhập nhầm.
+- **Xử lý nghiệp vụ:** Thao tác **Chấm dứt** chuyển trạng thái sang `TERMINATED` để giữ nguyên dữ liệu tham chiếu cho phiếu lương và lịch sử công tác; API `DELETE /api/contracts/:id` chỉ cho phép xóa khi hợp đồng không đang `ACTIVE` phát sinh phiếu lương.
+- **Xử lý rẽ nhánh:** Chặn xóa hoặc chấm dứt sai trạng thái.
+- **Điểm kết thúc:** Hợp đồng hết hiệu lực hoặc được dọn dẹp an toàn.
 
 ---
 
@@ -2455,37 +2433,36 @@ flowchart TD
 
 ---
 
-### 13.3. Sơ đồ Hoạt động cho UC-ATT-01-03: Quét chốt công và Tự động tính ngày công chuẩn
-> **Mục tiêu quy trình:** Tự động so khớp thời gian check-in/out thực tế với ca làm việc để quy đổi thành số ngày công (1.0 công, 0.5 công).  
-> **Tác nhân tham gia:** Quản trị viên (Admin) | **Sự kiện kích hoạt:** 
+### 13.3. Sơ đồ Hoạt động cho UC-ATT-01-03: Đồng bộ tháng, Import máy chấm công & Hiệu chỉnh công tay
+> **Mục tiêu quy trình:** Quy đổi log quẹt thẻ từ file máy chấm công (`.xlsx/.xls/.csv` theo múi giờ UTC+7 `+07:00`, hỗ trợ ca đêm) thành số ngày công (`1.0`, `0.5`, đi muộn/về sớm), đồng bộ toàn tháng (`/sync-month`) và cho phép HR hiệu chỉnh từng ô công tay (`/manual`) có ghi Audit Log.  
+> **Tác nhân tham gia:** Quản trị viên (Admin) | **Sự kiện kích hoạt:** Nhấn "Import Máy chấm công", "Đồng bộ tháng" hoặc nhấp ô trên ma trận bảng công.
 
 ```mermaid
 flowchart TD
     subgraph USER ["👤 QUẢN TRỊ VIÊN (ADMIN)"]
         START((" "))
-        U1(["1. Chọn đối tượng và nhấn Quét chốt công và Tự động tính ngày công chuẩn"])
-        U2(["4. Xác nhận lệnh phê duyệt nghiệp vụ"])
-        U3(["3.3. Xem trạng thái mới và kết quả xử lý tự động"])
+        U1(["1. Chọn thao tác: Import file máy chấm công / Đồng bộ tháng / Chỉnh sửa ô công tay"])
+        U2(["2. Tải lên tệp log (.xlsx/.xls/.csv) hoặc nhập trạng thái/giờ công mới & lý do"])
+        U3(["4.3. Xem ma trận bảng công cập nhật ký hiệu & tổng ngày công"])
     end
     subgraph SYS ["⚙️ HỆ THỐNG HRM"]
-        S1(["2. Tiếp nhận lệnh phê duyệt và kiểm tra thẩm quyền"])
-        S2(["3. Kiểm tra điều kiện tiên quyết phê duyệt?"])
+        S1(["3. Kiểm tra kỳ lương tháng đã bị KHÓA (LOCKED) chưa?"])
         D1{" "}
-        S3(["3.1. Chuyển trạng thái ĐÃ DUYỆT và thực thi nghiệp vụ liên đới"])
-        S4(["3.2. Gửi email thông báo tự động và cập nhật Dashboard"])
-        S5(["3.4. Từ chối phê duyệt kèm lý do không đủ điều kiện"])
+        S2(["3.1. Chặn thao tác: Kỳ lương đã khóa không thể thay đổi công"])
+        S3(["3.2. Xử lý dữ liệu theo tác vụ:<br/>• Import (/import-logs): Chuẩn hóa UTC+7 (+07:00), ghép ca làm việc (kể cả ca đêm), bỏ qua ngày RESIGNED / HOLIDAY / ON_LEAVE cả ngày<br/>• Đồng bộ tháng (/sync-month): Quét ngày công, phép năm & ngày Lễ trong tháng<br/>• Chỉnh tay (/manual): Cập nhật checkIn/checkOut, workingDay, status & AuditLog"])
+        S4(["4. Lưu/Cập nhật bảng Attendance và làm mới tổng hợp công"])
         END_NODE(((" ")))
     end
     START --> U1
-    U1 --> S1
-    S1 --> S2
-    D1 -- "[Đạt chuẩn]" --> S3
+    U1 --> U2
+    U2 --> S1
+    D1 -- "[Đã LOCKED]" --> S2
+    S2 --> END_NODE
+    D1 -- "[Chưa LOCKED]" --> S3
     S3 --> S4
     S4 --> U3
     U3 --> END_NODE
-    D1 -- "[Không đạt]" --> S5
-    S5 --> END_NODE
-    S2 --> D1
+    S1 --> D1
 
     style START fill:#000,stroke:#fff,stroke-width:2px
     style END_NODE fill:#000,stroke:#fff,stroke-width:3px
@@ -2500,35 +2477,32 @@ flowchart TD
 ---
 
 ### 13.4. Sơ đồ Hoạt động cho UC-ATT-01-04: Tự động ghi nhận công Nghỉ Lễ theo Điều 112 BLLĐ
-> **Mục tiêu quy trình:** Đảm bảo quyền lợi hưởng nguyên lương ngày lễ tết theo đúng Bộ luật Lao động Việt Nam.  
-> **Tác nhân tham gia:** Quản trị viên (Admin) | **Sự kiện kích hoạt:** 
+> **Mục tiêu quy trình:** Tự động ghi nhận `1.0` công hưởng nguyên lương (`HOLIDAY`) vào ngày Lễ khai báo trong bảng `Holiday` khi chạy quét công ngày (`/daily-sweep`) hoặc đồng bộ tháng (`/sync-month`), đồng thời bảo vệ dữ liệu ngày Lễ không bị ghi đè khi import log chấm công.  
+> **Tác nhân tham gia:** Quản trị viên (Admin) / Hệ thống | **Sự kiện kích hoạt:** Chạy Quét công ngày (`/daily-sweep`), Đồng bộ tháng (`/sync-month`) hoặc Import log ngày trùng Lễ.
 
 ```mermaid
 flowchart TD
-    subgraph USER ["👤 QUẢN TRỊ VIÊN (ADMIN)"]
+    subgraph USER ["👤 QUẢN TRỊ VIÊN (ADMIN) / HỆ THỐNG"]
         START((" "))
-        U1(["1. Chọn đối tượng và nhấn Tự động ghi nhận công Nghỉ Lễ theo Điều 112 BLLĐ"])
-        U2(["4. Xác nhận lệnh phê duyệt nghiệp vụ"])
-        U3(["3.3. Xem trạng thái mới và kết quả xử lý tự động"])
+        U1(["1. Chạy Đồng bộ tháng (/sync-month), Quét công ngày (/daily-sweep) hoặc Import máy chấm công"])
+        U2(["4. Xem ký hiệu Nghỉ Lễ (1.0 công hưởng lương) trên ma trận bảng công"])
     end
     subgraph SYS ["⚙️ HỆ THỐNG HRM"]
-        S1(["2. Tiếp nhận lệnh phê duyệt và kiểm tra thẩm quyền"])
-        S2(["3. Kiểm tra điều kiện tiên quyết phê duyệt?"])
+        S1(["2. Đối chiếu từng ngày trong kỳ với danh mục Holiday & trạng thái nhân viên (loại trừ nhân sự RESIGNED)"])
+        S2(["3. Ngày đang xét có nằm trong bảng Holiday?"])
         D1{" "}
-        S3(["3.1. Chuyển trạng thái ĐÃ DUYỆT và thực thi nghiệp vụ liên đới"])
-        S4(["3.2. Gửi email thông báo tự động và cập nhật Dashboard"])
-        S5(["3.4. Từ chối phê duyệt kèm lý do không đủ điều kiện"])
+        S3(["3.1. Ghi nhận Attendance status = HOLIDAY, workingDay = 1.0 (và bỏ qua ghi đè khi import log)"])
+        S4(["3.2. Tính công đi làm / nghỉ phép / vắng mặt theo ca làm việc bình thường"])
         END_NODE(((" ")))
     end
     START --> U1
     U1 --> S1
     S1 --> S2
-    D1 -- "[Đạt chuẩn]" --> S3
-    S3 --> S4
-    S4 --> U3
-    U3 --> END_NODE
-    D1 -- "[Không đạt]" --> S5
-    S5 --> END_NODE
+    D1 -- "[Trùng ngày Lễ]" --> S3
+    S3 --> U2
+    D1 -- "[Ngày thường]" --> S4
+    S4 --> U2
+    U2 --> END_NODE
     S2 --> D1
 
     style START fill:#000,stroke:#fff,stroke-width:2px
@@ -2543,37 +2517,36 @@ flowchart TD
 
 ---
 
-### 13.5. Sơ đồ Hoạt động cho UC-ATT-01-05: Xuất bảng chấm công sang file Excel
-> **Mục tiêu quy trình:** Xuất bảng công dạng bảng tính để đối soát hoặc lưu trữ hồ sơ thanh tra lao động.  
-> **Tác nhân tham gia:** Quản trị viên (Admin) | **Sự kiện kích hoạt:** 
+### 13.5. Sơ đồ Hoạt động cho UC-ATT-01-05: Xuất dữ liệu bảng chấm công sang file CSV
+> **Mục tiêu quy trình:** Xuất trực tiếp dữ liệu bảng công chi tiết theo ngày (`Bang_Cong_Ngay_*.csv`) hoặc tổng hợp công tháng (`Tong_Hop_Cong_Thang_*.csv`) ngay trên giao diện client để đối soát lương và lưu trữ.  
+> **Tác nhân tham gia:** Quản trị viên (Admin) | **Sự kiện kích hoạt:** Nhấn nút "Xuất CSV" trên màn hình Chấm công (tab Theo ngày hoặc Tổng hợp tháng).
 
 ```mermaid
 flowchart TD
     subgraph USER ["👤 QUẢN TRỊ VIÊN (ADMIN)"]
         START((" "))
-        U1(["1. Chọn đối tượng và nhấn Xuất bảng chấm công sang file Excel"])
-        U2(["4. Xác nhận lệnh phê duyệt nghiệp vụ"])
-        U3(["3.3. Xem trạng thái mới và kết quả xử lý tự động"])
+        U1(["1. Chọn chế độ xem (Theo ngày / Tổng hợp tháng) và lọc dữ liệu"])
+        U2(["2. Nhấn nút 'Xuất CSV'"])
+        U3(["6. Nhận tệp Bang_Cong_Ngay_*.csv hoặc Tong_Hop_Cong_Thang_*.csv tải về máy"])
     end
     subgraph SYS ["⚙️ HỆ THỐNG HRM"]
-        S1(["2. Tiếp nhận lệnh phê duyệt và kiểm tra thẩm quyền"])
-        S2(["3. Kiểm tra điều kiện tiên quyết phê duyệt?"])
+        S1(["3. Kiểm tra danh sách chấm công đang hiển thị có dữ liệu?"])
         D1{" "}
-        S3(["3.1. Chuyển trạng thái ĐÃ DUYỆT và thực thi nghiệp vụ liên đới"])
-        S4(["3.2. Gửi email thông báo tự động và cập nhật Dashboard"])
-        S5(["3.4. Từ chối phê duyệt kèm lý do không đủ điều kiện"])
+        S2(["3.1. Cảnh báo không có dữ liệu để xuất"])
+        S3(["4. Chuyển đổi dữ liệu bảng (kèm BOM UTF-8 tiếng Việt) sang định dạng CSV trên trình duyệt"])
+        S4(["5. Kích hoạt tải xuống tệp CSV"])
         END_NODE(((" ")))
     end
     START --> U1
-    U1 --> S1
-    S1 --> S2
-    D1 -- "[Đạt chuẩn]" --> S3
+    U1 --> U2
+    U2 --> S1
+    D1 -- "[Rỗng]" --> S2
+    S2 --> END_NODE
+    D1 -- "[Có dữ liệu]" --> S3
     S3 --> S4
     S4 --> U3
     U3 --> END_NODE
-    D1 -- "[Không đạt]" --> S5
-    S5 --> END_NODE
-    S2 --> D1
+    S1 --> D1
 
     style START fill:#000,stroke:#fff,stroke-width:2px
     style END_NODE fill:#000,stroke:#fff,stroke-width:3px
@@ -2629,37 +2602,36 @@ flowchart TD
 
 ---
 
-### 14.2. Sơ đồ Hoạt động cho UC-ATT-02-02: Phê duyệt đơn và Tự động bù ngày công
-> **Mục tiêu quy trình:** Chấp thuận lý do giải trình hợp lệ và tự động cập nhật lại ngày công trên bảng chấm công.  
-> **Tác nhân tham gia:** Quản trị viên (Admin) | **Sự kiện kích hoạt:** 
+### 14.2. Sơ đồ Hoạt động cho UC-ATT-02-02: Phê duyệt đơn giải trình & Tự động cập nhật công
+> **Mục tiêu quy trình:** Chấp thuận đơn giải trình (`PUT /api/attendance/adjustments/:id/status`), kiểm tra chặn tự duyệt và kỳ lương chưa khóa, đối soát hạn mức xin phép muộn/sớm tối đa (`MAX_LATE_PERMISSION_PER_MONTH = 3` lần/tháng), và cập nhật lại ngày công trên bảng `Attendance`.  
+> **Tác nhân tham gia:** Quản trị viên (Admin) | **Sự kiện kích hoạt:** Nhấn "Phê duyệt" trên đơn giải trình `PENDING`.
 
 ```mermaid
 flowchart TD
     subgraph USER ["👤 QUẢN TRỊ VIÊN (ADMIN)"]
         START((" "))
-        U1(["1. Chọn đối tượng và nhấn Phê duyệt đơn và Tự động bù ngày công"])
-        U2(["4. Xác nhận lệnh phê duyệt nghiệp vụ"])
-        U3(["3.3. Xem trạng thái mới và kết quả xử lý tự động"])
+        U1(["1. Mở đơn giải trình PENDING và nhấn 'Phê duyệt'"])
+        U2(["2. Xác nhận phê duyệt đơn"])
+        U3(["3.4. Xem trạng thái đơn chuyển sang APPROVED và ngày công được bù"])
     end
     subgraph SYS ["⚙️ HỆ THỐNG HRM"]
-        S1(["2. Tiếp nhận lệnh phê duyệt và kiểm tra thẩm quyền"])
-        S2(["3. Kiểm tra điều kiện tiên quyết phê duyệt?"])
+        S1(["3. Kiểm tra điều kiện phê duyệt:<br/>• Không tự duyệt đơn của chính mình (Anti-Self-Approval)?<br/>• Kỳ lương của tháng tương ứng chưa bị KHÓA (isPayrollPeriodLocked)?"])
         D1{" "}
-        S3(["3.1. Chuyển trạng thái ĐÃ DUYỆT và thực thi nghiệp vụ liên đới"])
-        S4(["3.2. Gửi email thông báo tự động và cập nhật Dashboard"])
-        S5(["3.4. Từ chối phê duyệt kèm lý do không đủ điều kiện"])
+        S2(["3.1. Chặn duyệt và báo lỗi vi phạm thẩm quyền / kỳ lương đã khóa"])
+        S3(["3.2. Đếm lại lượt xin đi muộn/về sớm trong tháng (so với MAX_LATE_PERMISSION_PER_MONTH = 3) & cập nhật Attendance (workingDay / status)"])
+        S4(["3.3. Cập nhật AttendanceAdjustment -> APPROVED và ghi Audit Log"])
         END_NODE(((" ")))
     end
     START --> U1
-    U1 --> S1
-    S1 --> S2
-    D1 -- "[Đạt chuẩn]" --> S3
+    U1 --> U2
+    U2 --> S1
+    D1 -- "[Vi phạm]" --> S2
+    S2 --> END_NODE
+    D1 -- "[Hợp lệ]" --> S3
     S3 --> S4
     S4 --> U3
     U3 --> END_NODE
-    D1 -- "[Không đạt]" --> S5
-    S5 --> END_NODE
-    S2 --> D1
+    S1 --> D1
 
     style START fill:#000,stroke:#fff,stroke-width:2px
     style END_NODE fill:#000,stroke:#fff,stroke-width:3px
@@ -2674,35 +2646,35 @@ flowchart TD
 ---
 
 ### 14.3. Sơ đồ Hoạt động cho UC-ATT-02-03: Từ chối đơn giải trình kèm lý do
-> **Mục tiêu quy trình:** Không chấp thuận các giải trình không có căn cứ hoặc vi phạm nội quy.  
-> **Tác nhân tham gia:** Quản trị viên (Admin) | **Sự kiện kích hoạt:** 
+> **Mục tiêu quy trình:** Từ chối đơn giải trình chưa hợp lệ (`REJECTED`), giữ nguyên trạng thái bảng công ban đầu và chặn sửa nếu kỳ lương tháng đó đã bị khóa (`LOCKED`).  
+> **Tác nhân tham gia:** Quản trị viên (Admin) | **Sự kiện kích hoạt:** Nhấn "Từ chối" trên đơn giải trình `PENDING`.
 
 ```mermaid
 flowchart TD
     subgraph USER ["👤 QUẢN TRỊ VIÊN (ADMIN)"]
         START((" "))
-        U1(["1. Nhấn thao tác: Từ chối đơn giải trình kèm lý do"])
-        U2(["3. Xác nhận thực hiện chuyển đổi trạng thái"])
-        U3(["4.3. Nhận thông báo chuyển trạng thái thành công"])
+        U1(["1. Chọn đơn giải trình PENDING và nhấn 'Từ chối'"])
+        U2(["3. Nhập lý do từ chối và xác nhận"])
+        U3(["4.3. Xem trạng thái đơn chuyển sang REJECTED"])
     end
     subgraph SYS ["⚙️ HỆ THỐNG HRM"]
-        S1(["2. Hiển thị hộp thoại cảnh báo rủi ro nghiệp vụ"])
-        S2(["4. Kiểm tra dữ liệu phụ thuộc đang hoạt động?"])
+        S1(["2. Hiển thị ô nhập lý do từ chối đơn"])
+        S2(["4. Kiểm tra kỳ lương tháng đó chưa bị KHÓA (isPayrollPeriodLocked)?"])
         D1{" "}
-        S3(["4.1. Đổi trạng thái bản ghi thành Ngừng hoạt động (Inactive)"])
-        S4(["4.2. Đổi huy hiệu trạng thái sang màu xám và thông báo"])
-        S5(["4.4. Cảnh báo: Còn dữ liệu phụ thuộc không thể đóng băng"])
+        S3(["4.1. Cập nhật AttendanceAdjustment -> REJECTED kèm lý do (không thay đổi Attendance)"])
+        S4(["4.2. Ghi Audit Log và cập nhật lại danh sách đơn"])
+        S5(["4.4. Báo lỗi kỳ lương đã khóa sổ không thể xử lý đơn"])
         END_NODE(((" ")))
     end
     START --> U1
     U1 --> S1
     S1 --> U2
     U2 --> S2
-    D1 -- "[Đủ điều kiện]" --> S3
+    D1 -- "[Chưa khóa]" --> S3
     S3 --> S4
     S4 --> U3
     U3 --> END_NODE
-    D1 -- "[Bị ràng buộc]" --> S5
+    D1 -- "[Đã khóa]" --> S5
     S5 --> END_NODE
     S2 --> D1
 
@@ -2736,7 +2708,7 @@ flowchart TD
     subgraph SYS ["⚙️ HỆ THỐNG HRM"]
         S1(["2. Tiếp nhận yêu cầu truy vấn danh mục ca"])
         S2(["3. Kiểm tra quyền truy cập và tải dữ liệu ca"])
-        S3(["4. Truy vấn CSDL bảng Shift (Mã ca, Tên ca, Giờ bắt đầu, Giờ kết thúc, Thời gian nghỉ, Hệ số công, Trạng thái)"])
+        S3(["4. Truy vấn CSDL bảng Shift (Tên ca, Giờ bắt đầu, Giờ kết thúc, Nghỉ trưa, Hệ số công, Trạng thái isActive)"])
         S4(["5. Hiển thị danh sách ca làm việc kèm các nút thao tác chỉnh sửa / bật tắt"])
         END_NODE(((" ")))
     end
@@ -2769,17 +2741,17 @@ flowchart TD
     subgraph USER ["👤 QUẢN TRỊ VIÊN (ADMIN)"]
         START((" "))
         U1(["1. Nhấn '+ Thêm ca làm việc' (hoặc 'Sửa ca')"])
-        U2(["3. Nhập Tên ca, Mã ca, Giờ vào, Giờ ra, Giờ nghỉ trưa và Hệ số công"])
+        U2(["3. Nhập Tên ca, Giờ bắt đầu, Giờ kết thúc, Giờ nghỉ trưa (nếu có) và Hệ số công"])
         U3(["4.3. Nhận thông báo lưu ca làm việc thành công"])
-        U4(["4.5. Điều chỉnh lại các trường giờ bị báo lỗi"])
+        U4(["4.5. Điều chỉnh lại các trường bắt buộc còn thiếu"])
     end
     subgraph SYS ["⚙️ HỆ THỐNG HRM"]
         S1(["2. Hiển thị biểu mẫu cài đặt ca làm việc"])
-        S2(["4. Kiểm tra tính logic thời gian:<br/>• Giờ ra > Giờ vào?<br/>• Khung nghỉ trưa nằm trong khung giờ làm việc?<br/>• Mã ca chưa từng tồn tại?"])
+        S2(["4. Kiểm tra dữ liệu đầu vào:<br/>• Tên ca, giờ bắt đầu và giờ kết thúc đầy đủ (hỗ trợ cả ca đêm qua ngày)?<br/>• Tên ca chưa bị trùng lặp?"])
         D1{" "}
-        S3(["4.1. Lưu bản ghi ca làm việc mới / cập nhật vào CSDL"])
+        S3(["4.1. Lưu bản ghi Shift mới / cập nhật vào CSDL và ghi Audit Log"])
         S4(["4.2. Gửi thông báo thành công và làm mới bảng danh sách"])
-        S5(["4.4. Hiển thị thông báo lỗi logic thời gian hoặc trùng mã ca"])
+        S5(["4.4. Hiển thị thông báo lỗi thiếu thông tin hoặc trùng tên ca"])
         END_NODE(((" ")))
     end
     START --> U1
@@ -2808,23 +2780,23 @@ flowchart TD
 ---
 
 ### 15.3. Sơ đồ Hoạt động cho UC-ATT-03-03: Cấu hình thời gian ân hạn đi muộn toàn cục (Grace Period)
-> **Mục tiêu quy trình:** Thiết lập số phút châm chước đi muộn đầu ca làm việc (lưu tại tham số toàn cục `LATE_GRACE_PERIOD_MINUTES`, mặc định 15 phút).  
-> **Tác nhân tham gia:** Quản trị viên (Admin) | **Sự kiện kích hoạt:** Cập nhật tham số ân hạn đi muộn trên màn hình Ca làm việc / Tham số hệ thống.
+> **Mục tiêu quy trình:** Thiết lập số phút châm chước đi muộn đầu ca làm việc tại trang Cấu hình Tham số Nghiệp vụ (tham số `LATE_GRACE_PERIOD_MINUTES`, mặc định **5 phút**); màn hình Ca làm việc hiển thị giá trị này ở dạng chỉ đọc kèm liên kết điều hướng.  
+> **Tác nhân tham gia:** Quản trị viên (Admin) | **Sự kiện kích hoạt:** Xem giá trị ân hạn trên `Shifts` và bấm cập nhật tại `/internal/system/parameters`.
 
 ```mermaid
 flowchart TD
     subgraph USER ["👤 QUẢN TRỊ VIÊN (ADMIN)"]
         START((" "))
-        U1(["1. Mở cấu hình Ca làm việc và nhập Số phút ân hạn đi muộn"])
-        U2(["2. Nhấn Lưu cấu hình ân hạn"])
+        U1(["1. Xem số phút ân hạn hiện tại trên Ca làm việc và mở trang Tham số Nghiệp vụ"])
+        U2(["2. Sửa giá trị LATE_GRACE_PERIOD_MINUTES (mặc định 5 phút) và nhấn 'Lưu cấu hình'"])
         U3(["3.3. Nhận thông báo cập nhật thành công"])
         U4(["3.5. Nhập lại số phút hợp lệ (>= 0)"])
     end
     subgraph SYS ["⚙️ HỆ THỐNG HRM"]
         S1(["3. Kiểm tra giá trị số phút ân hạn hợp lệ?"])
         D1{" "}
-        S2(["3.1. Cập nhật tham số toàn cục LATE_GRACE_PERIOD_MINUTES trong SystemSetting"])
-        S3(["3.2. Áp dụng tự động cho thuật toán kiểm tra đi muộn khi đồng bộ chấm công"])
+        S2(["3.1. Cập nhật tham số LATE_GRACE_PERIOD_MINUTES trong SystemSetting (PUT /api/settings/bulk)"])
+        S3(["3.2. Áp dụng tự động cho thuật toán kiểm tra đi muộn khi đồng bộ/import chấm công"])
         S4(["3.4. Cảnh báo giá trị số phút không hợp lệ"])
         END_NODE(((" ")))
     end
@@ -2852,36 +2824,36 @@ flowchart TD
 
 ---
 
-### 15.4. Sơ đồ Hoạt động cho UC-ATT-03-04: Kích hoạt / Tạm dừng ca làm việc
-> **Mục tiêu quy trình:** Đóng mở ca làm việc theo mùa hoặc dự án mà không làm mất lịch sử chấm công cũ.  
-> **Tác nhân tham gia:** Quản trị viên (Admin) | **Sự kiện kích hoạt:** Gạt công tắc chuyển đổi trạng thái Active/Inactive của ca.
+### 15.4. Sơ đồ Hoạt động cho UC-ATT-03-04: Bật/Tắt trạng thái & Xóa ca làm việc
+> **Mục tiêu quy trình:** Kích hoạt/tạm dừng (`isActive`) hoặc xóa ca làm việc không còn sử dụng.  
+> **Tác nhân tham gia:** Quản trị viên (Admin) | **Sự kiện kích hoạt:** Gạt công tắc Bật/Tắt hoặc nhấn nút Xóa ca làm việc.
 
 ```mermaid
 flowchart TD
     subgraph USER ["👤 QUẢN TRỊ VIÊN (ADMIN)"]
         START((" "))
-        U1(["1. Gạt công tắc chuyển trạng thái của ca làm việc"])
-        U2(["3. Xác nhận thay đổi trạng thái trong hộp thoại xác thực"])
-        U3(["4.3. Nhận thông báo cập nhật trạng thái thành công"])
+        U1(["1. Nhấn Bật/Tắt trạng thái isActive (hoặc nhấn 'Xóa ca')"])
+        U2(["3. Xác nhận thao tác trong hộp thoại"])
+        U3(["4.3. Nhận thông báo cập nhật / xóa ca thành công"])
     end
     subgraph SYS ["⚙️ HỆ THỐNG HRM"]
-        S1(["2. Hiển thị cảnh báo ảnh hưởng đến lịch làm việc hiện tại"])
-        S2(["4. Kiểm tra ràng buộc:<br/>• Ca có đang được gán cho nhân viên trong chu kỳ này?"])
+        S1(["2. Hiển thị xác nhận chuyển trạng thái hoặc xóa ca"])
+        S2(["4. Kiểm tra thao tác & ca làm việc tồn tại?"])
         D1{" "}
-        S3(["4.1. Cập nhật trạng thái Active/Inactive vào CSDL"])
-        S4(["4.2. Đổi màu sắc hiển thị của ca và làm mới giao diện"])
-        S5(["4.4. Cảnh báo ca đang áp dụng thực tế, yêu cầu điều chuyển trước khi tạm dừng"])
+        S3(["4.1. Nếu Bật/Tắt: Cập nhật Shift.isActive qua PUT /api/shifts/:id<br/>Nếu Xóa: Xóa bản ghi Shift qua DELETE /api/shifts/:id"])
+        S4(["4.2. Ghi Audit Log và làm mới danh sách ca làm việc"])
+        S5(["4.4. Báo lỗi nếu ca không tồn tại hoặc không thể xóa"])
         END_NODE(((" ")))
     end
     START --> U1
     U1 --> S1
     S1 --> U2
     U2 --> S2
-    D1 -- "[Không xung đột]" --> S3
+    D1 -- "[Hợp lệ]" --> S3
     S3 --> S4
     S4 --> U3
     U3 --> END_NODE
-    D1 -- "[Có xung đột dữ liệu]" --> S5
+    D1 -- "[Lỗi]" --> S5
     S5 --> END_NODE
     S2 --> D1
 
@@ -2939,9 +2911,9 @@ flowchart TD
 
 ---
 
-### 16.2. Sơ đồ Hoạt động cho UC-LEA-01-02: Quản lý Danh mục Loại nghỉ phép (Tự sinh mã) & Lịch nghỉ lễ
-> **Mục tiêu quy trình:** HR/Admin cấu hình danh mục Loại nghỉ phép (hệ thống tự động sinh mã `LP01, LP02...`, cho phép sửa/xóa, thiết lập trừ phép năm & nguồn chi trả) và khai báo Lịch nghỉ Lễ, Tết hưởng nguyên lương (Điều 112 BLLĐ).  
-> **Tác nhân tham gia:** Quản trị viên (Admin) | **Sự kiện kích hoạt:** Mở màn hình "Loại nghỉ" hoặc "Lịch nghỉ lễ".
+### 16.2. Sơ đồ Hoạt động cho UC-LEA-01-02: Danh mục Loại phép, Chính sách Nghỉ phép (SOP-91) & Lịch Nghỉ Lễ
+> **Mục tiêu quy trình:** HR/Admin cấu hình danh mục Loại nghỉ phép (hệ thống tự động sinh mã `LP01, LP02...`, thiết lập trừ phép năm & nguồn chi trả), xem tóm tắt Chính sách Nghỉ phép quy chuẩn (`LeavePolicies.jsx` SOP-91) và Thêm/Xóa Lịch nghỉ Lễ, Tết hưởng nguyên lương (có kiểm tra khóa kỳ lương).  
+> **Tác nhân tham gia:** Quản trị viên (Admin) | **Sự kiện kích hoạt:** Mở màn hình "Loại nghỉ", "Chính sách nghỉ phép" hoặc "Lịch nghỉ lễ".
 
 ```mermaid
 flowchart TD
@@ -2950,16 +2922,17 @@ flowchart TD
         U1(["1. Chọn chức năng cấu hình?"])
         D1{" "}
         U2(["1.1. Tạo/Sửa Loại nghỉ phép (Tên, Số ngày mặc định, Nguồn trả: Công ty/BHXH/Không lương, Trừ phép năm)"])
-        U3(["1.4. Khai báo/Xóa Ngày nghỉ Lễ, Tết (Tên kỳ nghỉ, Ngày áp dụng)"])
+        U3(["1.4. Thêm hoặc Xóa Ngày nghỉ Lễ (POST / DELETE /api/holidays; không hỗ trợ sửa trực tiếp)"])
+        U5(["1.5. Xem bảng Chính sách Nghỉ phép (LeavePolicies.jsx - SOP-91) đối chiếu tham số hệ thống"])
         U4(["2. Nhận thông báo lưu cấu hình thành công"])
     end
     subgraph SYS ["⚙️ HỆ THỐNG HRM"]
         S1(["1.2. Nếu Tạo mới Loại phép: Hệ thống tự động sinh mã duy nhất (LP01, LP02...)"])
         S2(["1.3. Lưu/Cập nhật Loại nghỉ phép (LeaveTypeConfig) và ghi Audit Log"])
-        S3(["1.5. Kiểm tra ngày Lễ chưa bị trùng lặp?"])
+        S3(["1.6. Kiểm tra ngày Lễ không trùng lặp & kỳ lương tháng đó chưa bị KHÓA (isPayrollPeriodLocked)?"])
         D2{" "}
-        S4(["1.7. Lưu ngày Lễ vào CSDL (Holiday) để tự động loại trừ khi tính phép & nhân x300% OT"])
-        S5(["1.6. Báo lỗi trùng ngày Lễ"])
+        S4(["1.8. Lưu hoặc xóa ngày Lễ trong CSDL (Holiday) phục vụ tính công Lễ & OT 300%"])
+        S5(["1.7. Báo lỗi trùng ngày Lễ hoặc kỳ lương đã khóa sổ"])
         END_NODE(((" ")))
     end
     START --> U1
@@ -2969,10 +2942,12 @@ flowchart TD
     S2 --> U4
     D1 -- "[Lịch nghỉ lễ]" --> U3
     U3 --> S3
-    D2 -- "[Trùng ngày]" --> S5
+    D2 -- "[Vi phạm]" --> S5
     S5 --> END_NODE
     D2 -- "[Hợp lệ]" --> S4
     S4 --> U4
+    D1 -- "[Chính sách SOP-91]" --> U5
+    U5 --> END_NODE
     U4 --> END_NODE
     U1 --> D1
     S3 --> D2
@@ -3172,7 +3147,7 @@ flowchart TD
     end
     subgraph SYS ["⚙️ HỆ THỐNG HRM"]
         S1(["2. Đối soát chéo đơn OT với log Check-out thực tế:<br/>- Gắn nhãn QUALIFIED / UNDER_HOURS / ZERO_OT / NO_CHECKOUT"])
-        S2(["4. Kiểm tra điều kiện phê duyệt:<br/>• Không tự duyệt đơn của chính mình?<br/>• Kỳ lương của ngày OT chưa bị KHÓA (LOCKED)?"])
+        S2(["4. Kiểm tra điều kiện phê duyệt:<br/>• Không tự duyệt đơn của chính mình?<br/>• Kỳ lương của ngày OT chưa bị KHÓA (LOCKED)?<br/>• Giờ duyệt actualHours không vượt trần OT BLLĐ (4h/ngày, 40h/tháng, 200h/năm)?"])
         D1{" "}
         S3(["4.1. Chặn duyệt và báo lỗi vi phạm"])
         S4(["4.2. Lưu actualHours, chuyển trạng thái OTRequest -> APPROVED và ghi Audit Log"])
@@ -3324,35 +3299,36 @@ flowchart TD
 
 ---
 
-### 18.3. Sơ đồ Hoạt động cho UC-KPI-01-03: Quản lý chấm điểm và Nhận xét hiệu suất
-> **Mục tiêu quy trình:** Cấp quản lý trực tiếp đưa ra điểm đánh giá chính thức và phản hồi định hướng phát triển cho nhân viên.  
-> **Tác nhân tham gia:** Quản trị viên (Admin) | **Sự kiện kích hoạt:** 
+### 18.3. Sơ đồ Hoạt động cho UC-KPI-01-03: Quản lý chấm điểm & Hoàn tất đánh giá hiệu suất
+> **Mục tiêu quy trình:** Cấp quản lý/HR chấm điểm năng lực thái độ (30%), kết hợp điểm tự động KPI mục tiêu (70%) theo quy tắc chống tự đánh giá (`Anti-Self-Review`) và hạn kết thúc chu kỳ (`endDate`), chuyển hồ sơ đánh giá sang `COMPLETED`.  
+> **Tác nhân tham gia:** Quản trị viên (Admin) / Quản lý | **Sự kiện kích hoạt:** Nhấn "Chấm điểm & Hoàn tất" trên `PerformanceReview`.
 
 ```mermaid
 flowchart TD
-    subgraph USER ["👤 QUẢN TRỊ VIÊN (ADMIN)"]
+    subgraph USER ["👤 QUẢN TRỊ VIÊN (ADMIN) / QUẢN LÝ"]
         START((" "))
-        U1(["1. Chọn đối tượng và nhấn Quản lý chấm điểm và Nhận xét hiệu suất"])
-        U2(["4. Xác nhận lệnh phê duyệt nghiệp vụ"])
-        U3(["3.3. Xem trạng thái mới và kết quả xử lý tự động"])
+        U1(["1. Mở phiếu đánh giá KPI của nhân viên trong chu kỳ"])
+        U2(["2. Nhập điểm năng lực (competencyScore), nhận xét và nhấn 'Lưu / Chốt đánh giá'"])
+        U3(["4.3. Xem tổng điểm cuối, xếp loại A/B/C/D và trạng thái COMPLETED"])
     end
     subgraph SYS ["⚙️ HỆ THỐNG HRM"]
-        S1(["2. Tiếp nhận lệnh phê duyệt và kiểm tra thẩm quyền"])
-        S2(["3. Kiểm tra điều kiện tiên quyết phê duyệt?"])
+        S1(["3. Tiếp nhận PUT /api/kpi/reviews/:id và kiểm tra thẩm quyền"])
+        S2(["4. Kiểm tra Anti-Self-Review (không tự chấm cho chính mình) & điều kiện endDate chu kỳ?"])
         D1{" "}
-        S3(["3.1. Chuyển trạng thái ĐÃ DUYỆT và thực thi nghiệp vụ liên đới"])
-        S4(["3.2. Gửi email thông báo tự động và cập nhật Dashboard"])
-        S5(["3.4. Từ chối phê duyệt kèm lý do không đủ điều kiện"])
+        S3(["4.1. Tính tổng điểm = autoKpiScore * kpiWeight(70%) + competencyScore * competencyWeight(30%) & xếp loại A/B/C/D -> status = COMPLETED"])
+        S4(["4.2. Ghi Audit Log và cập nhật kết quả lên bảng đánh giá"])
+        S5(["4.4. Từ chối chấm điểm kèm lý do vi phạm (tự chấm / chưa đến hạn)"])
         END_NODE(((" ")))
     end
     START --> U1
-    U1 --> S1
+    U1 --> U2
+    U2 --> S1
     S1 --> S2
-    D1 -- "[Đạt chuẩn]" --> S3
+    D1 -- "[Hợp lệ]" --> S3
     S3 --> S4
     S4 --> U3
     U3 --> END_NODE
-    D1 -- "[Không đạt]" --> S5
+    D1 -- "[Vi phạm]" --> S5
     S5 --> END_NODE
     S2 --> D1
 
@@ -3408,36 +3384,33 @@ flowchart TD
 
 ---
 
-### 18.5. Sơ đồ Hoạt động cho UC-KPI-01-05: Chốt duyệt kỳ đánh giá hiệu suất
-> **Mục tiêu quy trình:** Ban Giám đốc phê duyệt kết quả cuối cùng làm căn cứ xét thưởng Tết và xét tăng lương định kỳ.  
-> **Tác nhân tham gia:** Quản trị viên (Admin) | **Sự kiện kích hoạt:** 
+### 18.5. Sơ đồ Hoạt động cho UC-KPI-01-05: Đồng bộ kết quả KPI đã chốt (`COMPLETED`) sang Bảng lương
+> **Mục tiêu quy trình:** Khi hồ sơ đánh giá đạt trạng thái `COMPLETED` (xếp loại A/B/C/D ở bước chấm điểm), kết quả xếp loại tự động liên kết với kỳ tính lương để chi thưởng theo cấu hình `KPI_BONUS_GRADE_A/B/C/D`.  
+> **Tác nhân tham gia:** Quản trị viên (Admin) | **Sự kiện kích hoạt:** Đóng chu kỳ / truy vấn thưởng KPI từ các `PerformanceReview` có trạng thái `COMPLETED`.
 
 ```mermaid
 flowchart TD
     subgraph USER ["👤 QUẢN TRỊ VIÊN (ADMIN)"]
         START((" "))
-        U1(["1. Chọn đối tượng và nhấn Chốt duyệt kỳ đánh giá hiệu suất"])
-        U2(["4. Xác nhận lệnh phê duyệt nghiệp vụ"])
-        U3(["3.3. Xem trạng thái mới và kết quả xử lý tự động"])
+        U1(["1. Kiểm tra danh sách phiếu đánh giá trong chu kỳ và đóng/đối soát kết quả"])
+        U2(["4. Xem trạng thái COMPLETED và mức thưởng KPI áp dụng cho Bảng lương"])
     end
     subgraph SYS ["⚙️ HỆ THỐNG HRM"]
-        S1(["2. Tiếp nhận lệnh phê duyệt và kiểm tra thẩm quyền"])
-        S2(["3. Kiểm tra điều kiện tiên quyết phê duyệt?"])
+        S1(["2. Lọc các PerformanceReview đã hoàn tất chấm điểm (status = COMPLETED)"])
+        S2(["3. Ánh xạ finalGrade (A/B/C/D) sang tham số thưởng KPI_BONUS_GRADE_A/B/C/D?"])
         D1{" "}
-        S3(["3.1. Chuyển trạng thái ĐÃ DUYỆT và thực thi nghiệp vụ liên đới"])
-        S4(["3.2. Gửi email thông báo tự động và cập nhật Dashboard"])
-        S5(["3.4. Từ chối phê duyệt kèm lý do không đủ điều kiện"])
+        S3(["3.1. Cộng tiền thưởng KPI tương ứng vào Cột G Bảng lương tháng"])
+        S4(["3.2. Ghi nhận thưởng = 0 nếu chưa chốt xong đánh giá (chưa COMPLETED)"])
         END_NODE(((" ")))
     end
     START --> U1
     U1 --> S1
     S1 --> S2
-    D1 -- "[Đạt chuẩn]" --> S3
-    S3 --> S4
-    S4 --> U3
-    U3 --> END_NODE
-    D1 -- "[Không đạt]" --> S5
-    S5 --> END_NODE
+    D1 -- "[Đã COMPLETED]" --> S3
+    S3 --> U2
+    D1 -- "[Chưa COMPLETED]" --> S4
+    S4 --> U2
+    U2 --> END_NODE
     S2 --> D1
 
     style START fill:#000,stroke:#fff,stroke-width:2px
@@ -3588,9 +3561,9 @@ flowchart TD
 
 ---
 
-### 19.4. Sơ đồ Hoạt động cho UC-KPI-02-04: Xóa mẫu tiêu chí & Phân trang danh sách (10 mẫu/trang)
-> **Mục tiêu quy trình:** Loại bỏ mẫu không còn sử dụng và chuyển trang linh hoạt trong thư viện mẫu.  
-> **Tác nhân tham gia:** Quản trị viên (Admin) | **Sự kiện kích hoạt:** Nhấn icon Thùng rác để Xóa hoặc chọn trang mới.
+### 19.4. Sơ đồ Hoạt động cho UC-KPI-02-04: Xóa mẫu tiêu chí & Phân trang danh sách (10 mẫu/trang trên client)
+> **Mục tiêu quy trình:** Loại bỏ mẫu KPI qua `DELETE /api/kpi/templates/:id` và phân trang danh sách `10 mẫu/trang` phía client (`usePagination`).  
+> **Tác nhân tham gia:** Quản trị viên (Admin) | **Sự kiện kích hoạt:** Nhấn icon Thùng rác để Xóa hoặc chuyển trang trên giao diện.
 
 ```mermaid
 flowchart TD
@@ -3603,11 +3576,11 @@ flowchart TD
     subgraph SYS ["⚙️ HỆ THỐNG HRM"]
         S1(["2. Phân loại tác vụ?"])
         D1{" "}
-        S2(["2.1. Tải dữ liệu trang N (10 mẫu/trang) từ CSDL"])
-        S3(["2.3. Kiểm tra liên kết dữ liệu:<br/>• Mẫu đã được gán cho nhân sự nào chưa?"])
+        S2(["2.1. Cắt lát danh sách đang nạp trên trình duyệt (usePagination: 10 mẫu/trang)"])
+        S3(["2.3. Kiểm tra quyền hạn HR/Admin qua DELETE /api/kpi/templates/:id?"])
         D2{" "}
-        S4(["2.4. Xóa bản ghi mẫu KPI khỏi CSDL và tính lại phân trang"])
-        S5(["2.5. Từ chối xóa do mẫu đang được áp dụng trong chu kỳ đánh giá"])
+        S4(["2.4. Xóa trực tiếp bản ghi KPITemplate khỏi CSDL và cập nhật phân trang"])
+        S5(["2.5. Báo lỗi nếu không tìm thấy mẫu hoặc không đủ thẩm quyền"])
         S6(["3. Làm mới giao diện hiển thị"])
         END_NODE(((" ")))
     end
@@ -3617,9 +3590,9 @@ flowchart TD
     S2 --> S6
     D1 -- "[Xóa mẫu]" --> U2
     U2 --> S3
-    D2 -- "[Chưa gán ai]" --> S4
+    D2 -- "[Hợp lệ]" --> S4
     S4 --> S6
-    D2 -- "[Đang được dùng]" --> S5
+    D2 -- "[Lỗi / Thiếu quyền]" --> S5
     S5 --> U3
     S6 --> U3
     U3 --> END_NODE
@@ -3632,9 +3605,9 @@ flowchart TD
 
 **Mô tả các bước luồng hoạt động:**
 - **Điểm bắt đầu:** Người dùng thực hiện xóa mẫu hoặc chuyển trang danh mục.
-- **Xử lý nghiệp vụ:** Hệ thống phân trang (8 mẫu/trang) hoặc kiểm tra toàn vẹn dữ liệu trước khi xóa.
-- **Xử lý rẽ nhánh:** Không cho phép xóa mẫu nếu đang được gán cho nhân sự trong kỳ đánh giá.
-- **Điểm kết thúc:** Giao diện được làm mới và dữ liệu được bảo toàn.
+- **Xử lý nghiệp vụ:** Giao diện phân trang client-side `10 mẫu/trang` (`usePagination`), đồng thời API xóa gỡ trực tiếp mẫu KPI trong CSDL.
+- **Xử lý rẽ nhánh:** Tách biệt phân trang trên trình duyệt và xóa mẫu ở máy chủ.
+- **Điểm kết thúc:** Giao diện được làm mới và dữ liệu được cập nhật.
 
 ---
 
@@ -3657,7 +3630,7 @@ flowchart TD
         S1(["2. Tiếp nhận yêu cầu truy vấn bảng giao KPI"])
         S2(["3. Kiểm tra quyền quản lý và nạp dữ liệu chu kỳ"])
         S3(["4. Truy vấn CSDL danh sách KPI (Mã NV, Tên, Tiêu chí, Target, Achieved, Weight, Trạng thái)"])
-        S4(["5. Hiển thị bảng dữ liệu tổng hợp và thanh phân trang (8 dòng/trang)"])
+        S4(["5. Hiển thị bảng dữ liệu tổng hợp và phân trang client-side (10 dòng/trang)"])
         END_NODE(((" ")))
     end
     START --> U1
@@ -3680,39 +3653,39 @@ flowchart TD
 
 ---
 
-### 20.2. Sơ đồ Hoạt động cho UC-KPI-03-02: Giao mục tiêu theo mẫu chuẩn phòng ban 1-chạm
-> **Mục tiêu quy trình:** Giao trọn bộ 4-5 tiêu chí KPI cho nhân viên mới vào đơn vị chỉ bằng một thao tác chọn mẫu chuẩn.  
-> **Tác nhân tham gia:** Quản trị viên (Admin) | **Sự kiện kích hoạt:** Nhấn "+ Giao KPI mới" và chọn Mẫu KPI phòng ban.
+### 20.2. Sơ đồ Hoạt động cho UC-KPI-03-02: Giao mục tiêu hàng loạt theo Phòng ban / Chức danh / Nhân sự
+> **Mục tiêu quy trình:** Giao bộ tiêu chí từ mẫu chuẩn (hoặc giao lẻ) cho hàng loạt nhân sự theo Phòng ban (`DEPARTMENT`), Chức danh (`POSITION`) hoặc danh sách `employeeIds` đã chọn; hỗ trợ giao bổ sung trừ khi hồ sơ đánh giá đã hoàn tất (`COMPLETED`).  
+> **Tác nhân tham gia:** Quản trị viên (Admin) | **Sự kiện kích hoạt:** Nhấn "+ Giao KPI mới" và chọn phạm vi giao + Mẫu KPI.
 
 ```mermaid
 flowchart TD
     subgraph USER ["👤 QUẢN TRỊ VIÊN (ADMIN)"]
         START((" "))
         U1(["1. Nhấn '+ Giao KPI mới'"])
-        U2(["3. Chọn Nhân viên, Chọn Mẫu KPI phòng ban và Chọn Chu kỳ"])
+        U2(["3. Chọn phạm vi (Phòng ban / Chức danh / Nhân viên cụ thể), Chọn Mẫu KPI & Chu kỳ"])
         U3(["4.4. Nhận thông báo giao KPI thành công"])
-        U4(["4.6. Chọn thao tác chỉnh sửa thay vì tạo mới"])
+        U4(["4.6. Loại trừ nhân sự đã chốt COMPLETED để giao lại"])
     end
     subgraph SYS ["⚙️ HỆ THỐNG HRM"]
-        S1(["2. Hiển thị danh sách mẫu KPI tương ứng với phòng ban của nhân sự"])
-        S2(["4. Kiểm tra nhân viên đã có KPI trong chu kỳ chưa?"])
+        S1(["2. Hiển thị danh sách mẫu KPI và đối tượng áp dụng"])
+        S2(["4. Kiểm tra PerformanceReview của từng nhân sự có đang ở trạng thái COMPLETED?"])
         D1{" "}
-        S3(["4.1. Nhân bản toàn bộ các tiêu chí từ mẫu vào hồ sơ KPI của nhân viên"])
-        S4(["4.2. Lưu các bản ghi KPI chi tiết vào CSDL ở trạng thái Đang thực hiện"])
+        S3(["4.1. Nhân bản các tiêu chí từ mẫu (hoặc tạo mới) vào KPI của từng nhân sự"])
+        S4(["4.2. Lưu bản ghi KPI vào CSDL (cộng dồn nếu chưa chốt COMPLETED) và tạo PerformanceReview nếu chưa có"])
         S5(["4.3. Gửi thông báo thành công và cập nhật bảng danh sách"])
-        S6(["4.5. Cảnh báo nhân sự đã được giao KPI trong chu kỳ này"])
+        S6(["4.5. Cảnh báo từ chối giao thêm vì kỳ đánh giá của nhân sự đã chốt COMPLETED"])
         END_NODE(((" ")))
     end
     START --> U1
     U1 --> S1
     S1 --> U2
     U2 --> S2
-    D1 -- "[Chưa có KPI]" --> S3
+    D1 -- "[Chưa COMPLETED]" --> S3
     S3 --> S4
     S4 --> S5
     S5 --> U3
     U3 --> END_NODE
-    D1 -- "[Đã có KPI chu kỳ này]" --> S6
+    D1 -- "[Đã COMPLETED]" --> S6
     S6 --> U4
     U4 --> END_NODE
     S2 --> D1
@@ -3722,65 +3695,62 @@ flowchart TD
 ```
 
 **Mô tả các bước luồng hoạt động:**
-- **Điểm bắt đầu:** Quản lý chọn nhân viên cần giao mục tiêu.
-- **Xử lý nghiệp vụ:** Hệ thống sao chép trọn gói tiêu chí từ mẫu chuẩn sang hồ sơ KPI của nhân viên chỉ bằng một thao tác.
-- **Xử lý rẽ nhánh:** Nếu nhân viên đã có mục tiêu trong chu kỳ, hệ thống chặn tạo trùng và đề xuất chỉnh sửa trực tiếp.
-- **Điểm kết thúc:** Toàn bộ mục tiêu được giao đồng bộ chỉ trong 1 chạm.
+- **Điểm bắt đầu:** Quản lý chọn phạm vi nhân viên cần giao mục tiêu.
+- **Xử lý nghiệp vụ:** Hệ thống hỗ trợ giao hàng loạt theo Phòng ban, Chức danh hoặc danh sách nhân viên, cho phép giao bổ sung chừng nào `PerformanceReview.status` chưa chuyển sang `COMPLETED`.
+- **Xử lý rẽ nhánh:** Chỉ chặn khi kỳ đánh giá của nhân sự đã hoàn tất (`COMPLETED`).
+- **Điểm kết thúc:** Toàn bộ mục tiêu được phân bổ đồng bộ theo chu kỳ.
 
 ---
 
-### 20.3. Sơ đồ Hoạt động cho UC-KPI-03-03: Thiết lập Target & Khóa cứng Weight bảo vệ dữ liệu
-> **Mục tiêu quy trình:** Tùy biến chỉ tiêu phù hợp năng lực nhân sự nhưng khóa cứng trọng số để đảm bảo tính công bằng toàn công ty.  
-> **Tác nhân tham gia:** Quản trị viên (Admin) | **Sự kiện kích hoạt:** Nhập chỉ tiêu Target và kích hoạt Khóa trọng số.
+### 20.3. Sơ đồ Hoạt động cho UC-KPI-03-03: Thiết lập Target & Phân quyền bảo vệ Weight theo Role
+> **Mục tiêu quy trình:** Tùy biến chỉ tiêu phù hợp theo hướng đo (`HIGHER_IS_BETTER` / `LOWER_IS_BETTER` cho phép `target = 0` / `BOOLEAN`) và bảo vệ trọng số bằng phân quyền API (chặn `403` nếu vai trò `EMPLOYEE` sửa qua `PUT /api/kpi/:id`).  
+> **Tác nhân tham gia:** Quản trị viên (Admin) / Quản lý | **Sự kiện kích hoạt:** Cập nhật Target hoặc Weight trên bảng Giao KPI.
 
 ```mermaid
 flowchart TD
-    subgraph USER ["👤 QUẢN TRỊ VIÊN (ADMIN)"]
+    subgraph USER ["👤 QUẢN TRỊ VIÊN (ADMIN) / QUẢN LÝ"]
         START((" "))
-        U1(["1. Mở chi tiết KPI của nhân viên"])
-        U2(["3.8. Nhập số lượng chỉ tiêu cần đạt (Target) và kích hoạt chế độ Khóa trọng số"])
-        U3(["3.5. Nhận thông báo thiết lập chỉ tiêu thành công"])
-        U4(["3.7. Nhập lại giá trị Target hợp lệ"])
+        U1(["1. Mở chi tiết KPI cần chỉnh sửa"])
+        U2(["2. Nhập Target (>= 0), hướng đo và Trọng số rồi nhấn Lưu"])
+        U3(["3.5. Nhận thông báo cập nhật chỉ tiêu thành công"])
+        U4(["3.7. Điều chỉnh lại Target hợp lệ (>= 0)"])
     end
     subgraph SYS ["⚙️ HỆ THỐNG HRM"]
-        S1(["2. Kiểm tra giá trị chỉ tiêu Target:<br/>- Target > 0?"])
-        S2(["3. Target hợp lệ?"])
+        S1(["3. Kiểm tra vai trò (chặn role EMPLOYEE 403 trên PUT /api/kpi/:id) & giá trị Target (>= 0)?"])
         D1{" "}
-        S3(["3.1. Lưu giá trị Target vào CSDL"])
-        S4(["3.2. Thiết lập cờ IsWeightLocked = TRUE cho bản ghi KPI"])
-        S5(["3.3. Khóa quyền chỉnh sửa cột Trọng số đối với tài khoản nhân viên"])
-        S6(["3.4. Gửi thông báo thành công và cập nhật trạng thái ổ khóa trên giao diện"])
-        S7(["3.6. Báo lỗi giá trị chỉ tiêu Target phải lớn hơn 0"])
+        S3(["3.1. Lưu giá trị Target & Weight vào CSDL"])
+        S4(["3.2. Tính lại tiến độ theo hướng đo (cho phép target = 0 với LOWER_IS_BETTER)"])
+        S6(["3.4. Ghi Audit Log và thông báo cập nhật thành công"])
+        S7(["3.6. Báo lỗi 403 thiếu quyền hoặc Target âm không hợp lệ"])
         END_NODE(((" ")))
     end
     START --> U1
-    U1 --> S1
-    S1 --> S2
+    U1 --> U2
+    U2 --> S1
     D1 -- "[Hợp lệ]" --> S3
     S3 --> S4
-    S4 --> S5
-    S5 --> S6
+    S4 --> S6
     S6 --> U3
     U3 --> END_NODE
     D1 -- "[Không hợp lệ]" --> S7
     S7 --> U4
     U4 --> U2
-    S2 --> D1
+    S1 --> D1
 
     style START fill:#000,stroke:#fff,stroke-width:2px
     style END_NODE fill:#000,stroke:#fff,stroke-width:3px
 ```
 
 **Mô tả các bước luồng hoạt động:**
-- **Điểm bắt đầu:** Quản lý nhập số lượng chỉ tiêu công việc cần hoàn thành.
-- **Xử lý nghiệp vụ:** Hệ thống lưu Target và kích hoạt cơ chế khóa cứng trọng số (Weight) chống gian lận.
-- **Xử lý rẽ nhánh:** Nếu Target để trống hoặc bằng 0, hệ thống yêu cầu nhập lại.
-- **Điểm kết thúc:** Chỉ tiêu được xác lập và trường trọng số được bảo vệ tuyệt đối.
+- **Điểm bắt đầu:** Quản lý mở và điều chỉnh chỉ tiêu công việc cần hoàn thành.
+- **Xử lý nghiệp vụ:** Hệ thống kiểm tra thẩm quyền trên API `PUT /api/kpi/:id` (ngăn nhân viên tự sửa Target/Weight), đồng thời cho phép `target >= 0` (hỗ trợ các tiêu chí như 0 lỗi / 0 trễ với `LOWER_IS_BETTER`).
+- **Xử lý rẽ nhánh:** Nếu gọi sai quyền hoặc `Target < 0`, hệ thống từ chối và báo lỗi.
+- **Điểm kết thúc:** Chỉ tiêu được lưu trữ bảo mật và đồng bộ điểm tiến độ.
 
 ---
 
-### 20.4. Sơ đồ Hoạt động cho UC-KPI-03-04: Lọc & Phân trang bảng giao KPI
-> **Mục tiêu quy trình:** Tìm kiếm nhanh nhân sự theo tên/mã, lọc theo phòng ban và duyệt danh sách theo từng trang (8 bản ghi/trang).  
+### 20.4. Sơ đồ Hoạt động cho UC-KPI-03-04: Lọc & Phân trang bảng giao KPI (10 bản ghi/trang)
+> **Mục tiêu quy trình:** Tìm kiếm nhanh nhân sự theo tên/mã, lọc theo phòng ban/chu kỳ và phân trang client-side danh sách (`10 bản ghi/trang` qua `usePagination`).  
 > **Tác nhân tham gia:** Quản trị viên (Admin) | **Sự kiện kích hoạt:** Nhập từ khóa tìm kiếm hoặc bấm chọn trang phân trang.
 
 ```mermaid
@@ -3791,11 +3761,11 @@ flowchart TD
         U2(["6. Xem bảng kết quả lọc và thanh điều hướng phân trang"])
     end
     subgraph SYS ["⚙️ HỆ THỐNG HRM"]
-        S1(["2. Tiếp nhận tiêu chí tìm kiếm và số trang yêu cầu (Page, PageSize = 8)"])
-        S2(["3. Thực thi truy vấn lọc trên CSDL kèm mệnh đề giới hạn phân trang (LIMIT 8 OFFSET N)"])
+        S1(["2. Tiếp nhận tiêu chí tìm kiếm và số trang yêu cầu trên client (Page, PageSize = 10)"])
+        S2(["3. Lọc danh sách đã tải về và cắt trang theo usePagination (10 bản ghi/trang)"])
         S3(["4. Có bản ghi phù hợp?"])
         D1{" "}
-        S4(["4.1. Kết xuất 8 bản ghi của trang hiện tại và tính toán tổng số trang"])
+        S4(["4.1. Kết xuất tối đa 10 bản ghi của trang hiện tại và tính tổng số trang"])
         S5(["4.2. Hiển thị thông báo không tìm thấy kết quả phù hợp"])
         S6(["5. Cập nhật bảng dữ liệu và thanh phân trang trực quan"])
         END_NODE(((" ")))
@@ -3818,8 +3788,8 @@ flowchart TD
 
 **Mô tả các bước luồng hoạt động:**
 - **Điểm bắt đầu:** Người dùng nhập điều kiện tìm kiếm hoặc chọn phòng ban và chọn trang dữ liệu.
-- **Xử lý nghiệp vụ:** Làn Hệ thống lọc dữ liệu và phân chia chính xác 8 bản ghi mỗi trang.
-- **Xử lý rẽ nhánh:** Nếu không có dữ liệu khớp, thông báo rõ ràng cho người dùng.
+- **Xử lý nghiệp vụ:** Giao diện thực hiện lọc và phân trang client-side `10 bản ghi/trang` (`usePagination`).
+- **Xử lý rẽ nhánh:** Nếu không có dữ liệu khớp, hiển thị trạng thái rỗng rõ ràng cho người dùng.
 - **Điểm kết thúc:** Bảng phân bổ hiển thị kết quả chính xác theo trang.
 
 ---
@@ -3866,8 +3836,8 @@ flowchart TD
 
 ---
 
-### 21.2. Sơ đồ Hoạt động cho UC-PAY-01-02: Chạy tính toán lương tự động Gross-to-Net (Chuẩn 16 cột & Tách chặng)
-> **Mục tiêu quy trình:** Tự động tính lương Net cho toàn bộ nhân sự đang có hợp đồng hiệu lực (trừ nhân sự đã nghỉ việc), hỗ trợ tách chặng hợp đồng giữa tháng, quy tắc BHXH ngày 15 & nghỉ >= 14 ngày, miễn phụ cấp khi 0 công và thuế TNCN 7 bậc miễn ăn trưa 730k.  
+### 21.2. Sơ đồ Hoạt động cho UC-PAY-01-02: Chạy tính toán lương tự động Gross-to-Net (Chuẩn LLA 17 cột UI / 24 cột Excel)
+> **Mục tiêu quy trình:** Tự động tính lương Net cho toàn bộ nhân sự có hợp đồng hiệu lực trong kỳ (bao gồm cả nhân sự nghỉ việc trong tháng hoặc có tồn phép thanh toán), hỗ trợ tách chặng hợp đồng giữa tháng, quy tắc 3 quỹ bảo hiểm tách riêng (BHXH 8%, BHYT 1.5% trần 46.8tr; BHTN 1% trần 99.2tr; độ trễ `OFFICIAL_INSURANCE_DELAY_MONTHS = 3` tháng sau HĐ chính thức, quy tắc ngày 15 & nghỉ >= 14 ngày), Quỹ Công đoàn `100.000đ` (`UNION_FEE_RATE`), Phụ cấp mặc định `500.000đ` (`DEFAULT_FIXED_ALLOWANCE`) khi công > 0, Phạt Cột O chỉ ghi nhận không trừ Net, và không áp dụng Thuế TNCN (`taxDeduction = 0`).  
 > **Tác nhân tham gia:** Quản trị viên (Admin) | **Sự kiện kích hoạt:** Nhấn "Tính lương tháng" trên Kỳ lương đang ở trạng thái Nháp (`DRAFT`).
 
 ```mermaid
@@ -3875,20 +3845,20 @@ flowchart TD
     subgraph USER ["👤 QUẢN TRỊ VIÊN (ADMIN)"]
         START((" "))
         U1(["1. Chọn Kỳ lương và nhấn 'Tính toán / Tạo bảng lương'"])
-        U2(["2.10. Xem bảng lương tổng hợp 16 cột và các huy hiệu Tách chặng / Tạm giữ lương"])
+        U2(["2.10. Xem bảng lương tổng hợp 17 cột UI (A–R) và các huy hiệu Tách chặng / Tạm giữ lương"])
     end
     subgraph SYS ["⚙️ HỆ THỐNG HRM"]
         S1(["2. Kỳ lương có đang bị KHÓA (LOCKED)?"])
         D1{" "}
         S2(["2.1. Chặn tính lại: Kỳ lương đã khóa sổ"])
         S3(["2.2. Tính Công chuẩn động theo lịch tháng (T2–T6 + Thứ 7 cách tuần x2)"])
-        S4(["2.3. Tách chặng lương giữa tháng theo ngày công thực tế:<br/>- Thực tập T1 (800k) -> T2-3 (1.5M) -> Thử việc (85%) -> Chính thức (100%)<br/>- Tổng công = 0 -> Phụ cấp cố định = 0"])
-        S5(["2.4. Tính Thưởng KPI (A/B/C/D), Quyết định thưởng, Phạt đi muộn (>3 lần) và OT (150%/200%/300%)"])
-        S6(["2.5. HĐ chính thức có hiệu lực <= ngày 15 & Nghỉ không lương < 14 ngày?"])
+        S4(["2.3. Tách chặng lương giữa tháng theo ngày công thực tế:<br/>- Thực tập T1 (800k) -> T2-3 (1.5M) -> Thử việc (85%) -> Chính thức (100%)<br/>- Tổng công > 0 & qua Thực tập T1: cộng phụ cấp mặc định 500k (0 công -> 0đ)"])
+        S5(["2.4. Tính Thưởng KPI (Cột G từ GRADE A/B/C/D), Quyết định thưởng, Phép dư khi nghỉ việc, OT (150%/200%/300%) & ghi nhận Cột O (đi muộn > 3 lần, không trừ vào Net)"])
+        S6(["2.5. HĐ chính thức đủ mốc >= 3 tháng trễ BH & hiệu lực <= ngày 15 & Nghỉ không lương < 14 ngày?"])
         D2{" "}
-        S7(["2.6. Trích đóng BHXH 10.5% (tối đa trần 46.8tr)"])
-        S8(["2.7. Miễn trích BHXH tháng đó (0đ)"])
-        S9(["2.8. Tính Thuế TNCN 7 bậc (miễn thuế ăn trưa tối đa 730k & phần chênh OT) -> Ra Thực lĩnh Net"])
+        S7(["2.6. Trích 3 quỹ riêng: BHXH 8% + BHYT 1.5% (trần 46.8tr), BHTN 1% (trần 99.2tr) & Công đoàn 100.000đ (nếu HĐ chính thức)"])
+        S8(["2.7. Miễn trích Bảo hiểm tháng đó (0đ); xét Công đoàn nếu có HĐ chính thức"])
+        S9(["2.8. Tính Thực lĩnh Net = Gross - (BHXH + BHYT + BHTN) - Công đoàn - Tạm ứng (taxDeduction = 0)"])
         S10(["2.9. Lưu Phiếu lương (giữ nguyên cờ điều chỉnh tay/tạm giữ chi trả nếu có)"])
         END_NODE(((" ")))
     end
@@ -3916,9 +3886,9 @@ flowchart TD
 
 **Mô tả các bước luồng hoạt động:**
 - **Điểm bắt đầu:** HR/Kế toán kích hoạt tính lương cho một kỳ lương chưa khóa.
-- **Xử lý nghiệp vụ:** Hệ thống chạy động cơ tách chặng (`computeMonthlySplitCompensation`), áp dụng đầy đủ quy định pháp luật: 0 công không hưởng phụ cấp, nghỉ $\ge 14$ ngày miễn BHXH, mốc ngày 15 đóng BHXH, miễn thuế ăn trưa 730.000đ và chênh lệch OT.
+- **Xử lý nghiệp vụ:** Hệ thống chạy động cơ tách chặng (`computeMonthlySplitCompensation`), áp dụng đúng quy chế LLA: phụ cấp mặc định `500.000đ` khi công > 0, thưởng KPI vào Cột G, phạt đi muộn Cột O chỉ ghi nhận tham chiếu không trừ Net, tách 3 quỹ bảo hiểm (BHXH 8%, BHYT 1.5% trần 46.8tr; BHTN 1% trần 99.2tr) kèm độ trễ 3 tháng (`OFFICIAL_INSURANCE_DELAY_MONTHS`), Quỹ Công đoàn `100.000đ`, và `taxDeduction = 0` (không khấu trừ thuế TNCN).
 - **Xử lý rẽ nhánh:** Kỳ lương đã `LOCKED` sẽ bị chặn tuyệt đối.
-- **Điểm kết thúc:** Phiếu lương 16 cột được lưu trữ kèm chi tiết phân rã chặng.
+- **Điểm kết thúc:** Phiếu lương 17 cột UI được lưu trữ kèm chi tiết phân rã chặng.
 
 ---
 
@@ -3968,7 +3938,7 @@ flowchart TD
 ---
 
 ### 21.4. Sơ đồ Hoạt động cho UC-PAY-01-04: Tạm giữ / Mở khóa chi trả lương (Chậm hồ sơ > 7 ngày)
-> **Mục tiêu quy trình:** Tự động gắn cảnh báo tạm giữ chi trả lương đối với nhân sự mới quá 7 ngày làm việc chưa hoàn tất hồ sơ Onboarding, và cho phép HR/Kế toán mở khóa khi đã bổ sung đủ (hoặc BOD Override) khi kỳ lương chưa `LOCKED`.  
+> **Mục tiêu quy trình:** Tự động gắn cảnh báo tạm giữ chi trả lương đối với nhân sự mới quá 7 ngày lịch (`Math.floor((now - joinDate)/86400000) > 7`) chưa hoàn tất hồ sơ Onboarding, và cho phép HR/Kế toán mở khóa khi đã bổ sung đủ (hoặc BOD Override) khi kỳ lương chưa `LOCKED`.  
 > **Tác nhân tham gia:** Quản trị viên (Admin) | **Sự kiện kích hoạt:** Xem bảng lương hoặc nhấn nút "Giữ lương / Mở khóa chi trả".
 
 ```mermaid
@@ -3982,7 +3952,7 @@ flowchart TD
     subgraph SYS ["⚙️ HỆ THỐNG HRM"]
         S1(["2. Thao tác tự động hay thủ công?"])
         D1{" "}
-        S2(["2.1. Kiểm tra nhân sự mới > 7 ngày làm việc còn thiếu hồ sơ & chưa có BOD Override -> Gắn cờ Tạm giữ chi trả"])
+        S2(["2.1. Kiểm tra nhân sự mới > 7 ngày lịch còn thiếu hồ sơ & chưa có BOD Override -> Gắn cờ Tạm giữ chi trả"])
         S3(["2.3. Kỳ lương đã bị KHÓA (LOCKED)?"])
         D2{" "}
         S4(["2.4. Chặn thao tác: Kỳ lương đã khóa không thể thay đổi trạng thái giữ lương"])
@@ -4009,14 +3979,14 @@ flowchart TD
 
 **Mô tả các bước luồng hoạt động:**
 - **Điểm bắt đầu:** Hệ thống đánh giá điều kiện hồ sơ Onboarding khi tải bảng lương hoặc HR chủ động giữ/mở khóa chi trả.
-- **Xử lý nghiệp vụ:** Nếu nhân sự mới quá 7 ngày làm việc chưa nộp đủ hồ sơ bản cứng, hệ thống tự động đánh dấu tạm giữ chi trả; khi nộp đủ hoặc có BOD Override có thể mở khóa (nếu kỳ lương chưa `LOCKED`).
+- **Xử lý nghiệp vụ:** Nếu nhân sự mới quá 7 ngày lịch chưa nộp đủ hồ sơ bản cứng, hệ thống tự động đánh dấu tạm giữ chi trả; khi nộp đủ hoặc có BOD Override có thể mở khóa (nếu kỳ lương chưa `LOCKED`).
 - **Xử lý rẽ nhánh:** Chặn thay đổi thủ công nếu kỳ lương đã khóa sổ.
 - **Điểm kết thúc:** Trạng thái giải ngân của từng nhân sự được kiểm soát chặt chẽ.
 
 ---
 
-### 21.5. Sơ đồ Hoạt động cho UC-PAY-01-05: Xem chi tiết phiếu lương điện tử
-> **Mục tiêu quy trình:** Mở phiếu lương chi tiết 16 cột (kèm phân rã từng chặng hợp đồng nếu tách chặng giữa tháng) để đối soát hoặc in ấn.  
+### 21.5. Sơ đồ Hoạt động cho UC-PAY-01-05: Xem chi tiết phiếu lương điện tử (17 cột UI & Tách quỹ BH)
+> **Mục tiêu quy trình:** Mở phiếu lương chi tiết (gồm phân rã chặng hợp đồng nếu có, tách riêng 3 quỹ BHXH 8% / BHYT 1.5% / BHTN 1%, Quỹ Công đoàn 100.000đ, Cột O chỉ ghi nhận không trừ Net, và không trừ thuế TNCN) để đối soát hoặc in ấn.  
 > **Tác nhân tham gia:** Quản trị viên (Admin) | **Sự kiện kích hoạt:** Nhấp vào dòng nhân viên trên bảng lương.
 
 ```mermaid
@@ -4024,12 +3994,12 @@ flowchart TD
     subgraph USER ["👤 QUẢN TRỊ VIÊN (ADMIN)"]
         START((" "))
         U1(["1. Nhấp chọn phiếu lương của nhân viên"])
-        U2(["5. Xem chi tiết thu nhập, phân rã chặng lương, BHXH, Thuế TNCN và Thực lĩnh"])
+        U2(["5. Xem chi tiết thu nhập, phân rã chặng lương, 3 quỹ BHXH/BHYT/BHTN, Công đoàn, Cột O và Thực lĩnh"])
     end
     subgraph SYS ["⚙️ HỆ THỐNG HRM"]
         S1(["2. Tiếp nhận yêu cầu xem chi tiết phiếu lương"])
-        S2(["3. Truy vấn Payslip và giải mã cấu trúc LLA_META (gồm splitSegments nếu có)"])
-        S3(["4. Hiển thị giao diện Phiếu lương chi tiết hỗ trợ in ấn"])
+        S2(["3. Truy vấn Payslip và giải mã cấu trúc LLA_META (gồm splitSegments, 3 quỹ BH, Công đoàn, Cột O)"])
+        S3(["4. Hiển thị giao diện Phiếu lương chi tiết chuẩn LLA hỗ trợ in ấn"])
         END_NODE(((" ")))
     end
     START --> U1
@@ -4045,27 +4015,27 @@ flowchart TD
 
 **Mô tả các bước luồng hoạt động:**
 - **Điểm bắt đầu:** Kế toán hoặc HR mở chi tiết một phiếu lương.
-- **Xử lý nghiệp vụ:** Hệ thống truy xuất đầy đủ 16 cột dữ liệu và phân rã từng chặng công nếu có chuyển đổi hợp đồng giữa tháng.
-- **Xử lý rẽ nhánh:** Hỗ trợ điều chỉnh tay các cột phụ cấp/ứng lương/phạt nếu kỳ lương còn `DRAFT`.
+- **Xử lý nghiệp vụ:** Hệ thống truy xuất đầy đủ thông tin theo 17 cột UI (`A–R`), phân rã từng chặng công và tách bạch BHXH, BHYT, BHTN, Công đoàn, Cột O tham chiếu.
+- **Xử lý rẽ nhánh:** Hỗ trợ điều chỉnh tay các khoản phụ cấp/ứng lương/phạt nếu kỳ lương còn `DRAFT`.
 - **Điểm kết thúc:** Phiếu lương chi tiết hiển thị minh bạch.
 
 ---
 
-### 21.6. Sơ đồ Hoạt động cho UC-PAY-01-06: Xuất file chi trả ngân hàng (CSV / Excel)
-> **Mục tiêu quy trình:** Kết xuất dữ liệu bảng lương gồm Số tài khoản, Tên chủ tài khoản, Ngân hàng và Số tiền Thực lĩnh để chuyển sang hệ thống Ngân hàng điện tử.  
-> **Tác nhân tham gia:** Quản trị viên (Admin) | **Sự kiện kích hoạt:** Nhấn "Xuất Excel / File chi trả".
+### 21.6. Sơ đồ Hoạt động cho UC-PAY-01-06: Xuất Bảng lương Excel LLA 24 cột (`.xlsx`)
+> **Mục tiêu quy trình:** Kết xuất toàn bộ bảng lương tháng chuẩn Công ty LLA ra tệp Excel 24 cột (`BANG_LUONG_LLA_THANG_*.xlsx`) bao gồm đầy đủ thông số lương cơ bản, thưởng, phụ cấp, 3 quỹ bảo hiểm, công đoàn, thực lĩnh và thông tin tài khoản ngân hàng của toàn bộ nhân sự trong kỳ.  
+> **Tác nhân tham gia:** Quản trị viên (Admin) | **Sự kiện kích hoạt:** Nhấn "Xuất Excel (.xlsx)" trên trang Bảng lương.
 
 ```mermaid
 flowchart TD
     subgraph USER ["👤 QUẢN TRỊ VIÊN (ADMIN)"]
         START((" "))
-        U1(["1. Chọn kỳ lương và nhấn 'Xuất bảng lương / File ngân hàng'"])
-        U2(["5. Tải tệp dữ liệu chi trả về máy tính"])
+        U1(["1. Chọn kỳ lương và nhấn 'Xuất Excel (.xlsx)'"])
+        U2(["5. Tải tệp BANG_LUONG_LLA_THANG_*.xlsx về máy tính"])
     end
     subgraph SYS ["⚙️ HỆ THỐNG HRM"]
-        S1(["2. Truy vấn danh sách Phiếu lương hợp lệ trong kỳ (loại trừ/đánh dấu các phiếu đang Tạm giữ chi trả)"])
-        S2(["3. Tổng hợp thông tin Tài khoản ngân hàng, Họ tên, Thực lĩnh Net"])
-        S3(["4. Kết xuất tệp bảng tính định dạng chuẩn và trả về cho trình duyệt tải xuống"])
+        S1(["2. Truy xuất toàn bộ danh sách Phiếu lương trong kỳ đang xem (bao gồm cả dòng đang tạm giữ)"])
+        S2(["3. Ánh xạ 24 cột chuẩn LLA (thu nhập, tách quỹ BH, công đoàn, Net, số tài khoản ngân hàng)"])
+        S3(["4. Tạo tệp .xlsx trực tiếp bằng thư viện Excel phía trình duyệt và tải xuống"])
         END_NODE(((" ")))
     end
     START --> U1
@@ -4080,10 +4050,10 @@ flowchart TD
 ```
 
 **Mô tả các bước luồng hoạt động:**
-- **Điểm bắt đầu:** Kế toán thực hiện xuất file chi trả lương.
-- **Xử lý nghiệp vụ:** Hệ thống trích xuất thông tin ngân hàng và số tiền Net của từng nhân sự trong kỳ lương (lưu ý trạng thái giữ lương).
-- **Xử lý rẽ nhánh:** Trả file về trình duyệt để phục vụ chuyển khoản hàng loạt.
-- **Điểm kết thúc:** Tệp chi trả ngân hàng được tải xuống hoàn tất.
+- **Điểm bắt đầu:** Kế toán hoặc HR bấm nút xuất Excel trên Bảng lương.
+- **Xử lý nghiệp vụ:** Hệ thống kết xuất toàn bộ danh sách phiếu lương trong kỳ ra tệp `BANG_LUONG_LLA_THANG_*.xlsx` đủ 24 cột chuẩn nghiệp vụ LLA.
+- **Xử lý rẽ nhánh:** Thực thi tạo file `.xlsx` ngay trên giao diện và trả về máy người dùng.
+- **Điểm kết thúc:** Tệp bảng lương Excel 24 cột được tải xuống hoàn tất.
 
 ---
 
@@ -4129,37 +4099,37 @@ flowchart TD
 
 ---
 
-### 22.2. Sơ đồ Hoạt động cho UC-AST-01-02: Lập Biên bản Bàn giao Onboarding (Biểu mẫu BM-01)
-> **Mục tiêu quy trình:** Cấp phát trọn bộ thiết bị làm việc cho nhân viên mới và xuất biên bản bàn giao pháp lý mẫu BM-01 (BBBG-LLA).  
-> **Tác nhân tham gia:** Quản trị viên (Admin) | **Sự kiện kích hoạt:** 
+### 22.2. Sơ đồ Hoạt động cho UC-AST-01-02: Cấp phát tài sản theo Combo Preset & Lập Biên bản BM-01
+> **Mục tiêu quy trình:** Cấp phát trang thiết bị làm việc cho nhân viên qua `POST /api/assets/assign` theo 3 gói Combo Preset (`FULL_WORKSTATION`, `BASIC_SINGLE_MONITOR`, `MONITORS_ONLY`) tách riêng Arm và Bàn phím/Chuột (hỗ trợ 1 hoặc 2 màn hình), khóa nguyên tử chống cấp phát trùng (`updateMany AVAILABLE`) và xuất biên bản bàn giao BM-01.  
+> **Tác nhân tham gia:** Quản trị viên (Admin) | **Sự kiện kích hoạt:** Nhấn "+ Cấp phát thiết bị" và chọn gói/thiết bị.
 
 ```mermaid
 flowchart TD
     subgraph USER ["👤 QUẢN TRỊ VIÊN (ADMIN)"]
         START((" "))
-        U1(["1. Nhấn nút mở tác vụ: Lập Biên bản Bàn giao Onboarding (Biểu mẫu BM-01)"])
-        U2(["3. Điền thông tin vào biểu mẫu và nhấn Xác nhận"])
-        U3(["4.3. Nhận thông báo lưu thành công"])
-        U4(["4.5. Sửa lại các trường dữ liệu bị báo lỗi"])
+        U1(["1. Nhấn '+ Cấp phát thiết bị'"])
+        U2(["3. Chọn Nhân viên, gói Combo Preset (FULL_WORKSTATION / BASIC_SINGLE_MONITOR / MONITORS_ONLY) & từng mã thiết bị (Case, 1-2 Màn hình, Arm, Bàn phím...)"])
+        U3(["4.3. Xem Biên bản Bàn giao BM-01 (BBBG-LLA) vừa tạo"])
+        U4(["4.5. Chọn lại thiết bị đang AVAILABLE khác"])
     end
     subgraph SYS ["⚙️ HỆ THỐNG HRM"]
-        S1(["2. Mở form biểu mẫu kèm giá trị mặc định"])
-        S2(["4. Kiểm tra quy tắc nghiệp vụ:<br/>• Dữ liệu bắt buộc không rỗng?<br/>• Định dạng và giá trị hợp lệ?<br/>• Mã định danh chưa từng tồn tại?"])
+        S1(["2. Tải danh sách tài sản đang sẵn sàng (AVAILABLE) theo từng nhóm chủng loại"])
+        S2(["4. Thực thi giao dịch cấp phát qua POST /api/assets/assign:<br/>• Điều kiện nguyên tử updateMany status = AVAILABLE -> ASSIGNED?<br/>• Không bị tranh chấp đồng thời?"])
         D1{" "}
-        S3(["4.1. Lưu bản ghi mới vào CSDL và đồng bộ dữ liệu"])
-        S4(["4.2. Gửi thông báo thành công và cập nhật lại bảng"])
-        S5(["4.4. Hiển thị cảnh báo lỗi vi phạm cụ thể trên form"])
+        S3(["4.1. Tạo các AssetAssignment (ACTIVE), gắn cờ trạng thái ASSIGNED & ghi Audit Log"])
+        S4(["4.2. Cập nhật bảng cấp phát và cho phép xuất/in Biên bản BM-01"])
+        S5(["4.4. Báo lỗi thiết bị vừa bị người khác cấp phát (hết AVAILABLE)"])
         END_NODE(((" ")))
     end
     START --> U1
     U1 --> S1
     S1 --> U2
     U2 --> S2
-    D1 -- "[Hợp lệ]" --> S3
+    D1 -- "[Thành công]" --> S3
     S3 --> S4
     S4 --> U3
     U3 --> END_NODE
-    D1 -- "[Vi phạm dữ liệu]" --> S5
+    D1 -- "[Xung đột AVAILABLE]" --> S5
     S5 --> U4
     U4 --> U2
     S2 --> D1
@@ -4176,35 +4146,36 @@ flowchart TD
 
 ---
 
-### 22.3. Sơ đồ Hoạt động cho UC-AST-01-03: Thu hồi Thiết bị khi Thôi việc (Biểu mẫu BM-02)
-> **Mục tiêu quy trình:** Thu hồi lại toàn bộ trang thiết bị khi nhân sự rời công ty để nhập lại kho.  
-> **Tác nhân tham gia:** Quản trị viên (Admin) | **Sự kiện kích hoạt:** 
+### 22.3. Sơ đồ Hoạt động cho UC-AST-01-03: Thu hồi Thiết bị lẻ hoặc Hàng loạt (Batch Return & BM-02)
+> **Mục tiêu quy trình:** Thu hồi từng thiết bị hoặc nhiều thiết bị cùng lúc (`POST /api/assets/assignments/batch-return`) khi nhân sự nghỉ việc hoặc thay đổi thiết bị, tự động cập nhật trạng thái thiết bị về kho và lập Biên bản Thu hồi BM-02.  
+> **Tác nhân tham gia:** Quản trị viên (Admin) | **Sự kiện kích hoạt:** Chọn 1 hoặc nhiều tài sản đang `ACTIVE` và nhấn "Thu hồi".
 
 ```mermaid
 flowchart TD
     subgraph USER ["👤 QUẢN TRỊ VIÊN (ADMIN)"]
         START((" "))
-        U1(["1. Chọn đối tượng và nhấn Thu hồi Thiết bị khi Thôi việc (Biểu mẫu BM-02)"])
-        U2(["4. Xác nhận lệnh phê duyệt nghiệp vụ"])
-        U3(["3.3. Xem trạng thái mới và kết quả xử lý tự động"])
+        U1(["1. Chọn 1 hoặc nhiều bản ghi cấp phát ACTIVE và nhấn 'Thu hồi'"])
+        U2(["2. Nhập tình trạng hoàn trả (nextAssetStatus), xác nhận Security Wipe và bấm Lưu"])
+        U3(["3.3. Nhận Biên bản Thu hồi BM-02 và danh sách thiết bị đã nhập kho"])
     end
     subgraph SYS ["⚙️ HỆ THỐNG HRM"]
-        S1(["2. Tiếp nhận lệnh phê duyệt và kiểm tra thẩm quyền"])
-        S2(["3. Kiểm tra điều kiện tiên quyết phê duyệt?"])
+        S1(["3. Tiếp nhận API thu hồi đơn lẻ hoặc POST /api/assets/assignments/batch-return"])
+        S2(["4. Các AssetAssignment chọn đều đang ở trạng thái ACTIVE?"])
         D1{" "}
-        S3(["3.1. Chuyển trạng thái ĐÃ DUYỆT và thực thi nghiệp vụ liên đới"])
-        S4(["3.2. Gửi email thông báo tự động và cập nhật Dashboard"])
-        S5(["3.4. Từ chối phê duyệt kèm lý do không đủ điều kiện"])
+        S3(["4.1. Chốt AssetAssignment -> RETURNED (hoặc DAMAGED/LOST), cập nhật Asset về AVAILABLE / MAINTENANCE / LOST"])
+        S4(["4.2. Ghi Audit Log thu hồi và giải phóng điều kiện nợ tài sản khi Offboarding"])
+        S5(["4.4. Báo lỗi nếu bản ghi cấp phát đã được thu hồi trước đó"])
         END_NODE(((" ")))
     end
     START --> U1
-    U1 --> S1
+    U1 --> U2
+    U2 --> S1
     S1 --> S2
-    D1 -- "[Đạt chuẩn]" --> S3
+    D1 -- "[Đang ACTIVE]" --> S3
     S3 --> S4
     S4 --> U3
     U3 --> END_NODE
-    D1 -- "[Không đạt]" --> S5
+    D1 -- "[Không hợp lệ]" --> S5
     S5 --> END_NODE
     S2 --> D1
 
@@ -4221,36 +4192,35 @@ flowchart TD
 ---
 
 ### 22.4. Sơ đồ Hoạt động cho UC-AST-01-04: Xử lý Bồi thường thiệt hại tài sản (Điều 129 BLLĐ)
-> **Mục tiêu quy trình:** Ghi nhận trách nhiệm vật chất đối với các thiết bị bị làm mất mát hoặc hư hỏng do lỗi chủ quan.  
-> **Tác nhân tham gia:** Quản trị viên (Admin) | **Sự kiện kích hoạt:** 
+> **Mục tiêu quy trình:** Ghi nhận mức bồi thường tài chính và chuyển trạng thái thiết bị (`nextAssetStatus`: `AVAILABLE` / `DAMAGED` / `LOST`) khi tài sản thu hồi bị hư hỏng hoặc mất mát do lỗi chủ quan.  
+> **Tác nhân tham gia:** Quản trị viên (Admin) | **Sự kiện kích hoạt:** Chọn trạng thái Hư hỏng/Mất mát và nhập mức bồi thường khi thu hồi thiết bị.
 
 ```mermaid
 flowchart TD
     subgraph USER ["👤 QUẢN TRỊ VIÊN (ADMIN)"]
         START((" "))
-        U1(["1. Chọn đối tượng và nhấn Xử lý Bồi thường thiệt hại tài sản (Điều 129 BLLĐ)"])
-        U2(["4. Xác nhận lệnh phê duyệt nghiệp vụ"])
-        U3(["3.3. Xem trạng thái mới và kết quả xử lý tự động"])
+        U1(["1. Mở hộp thoại Thu hồi thiết bị và chọn tình trạng Hỏng / Mất (DAMAGED / LOST)"])
+        U2(["2. Nhập số tiền bồi thường (compensationAmount), nextAssetStatus và ghi chú biên bản Điều 129"])
+        U3(["3.3. Xem cập nhật công nợ bồi thường & trạng thái thiết bị"])
     end
     subgraph SYS ["⚙️ HỆ THỐNG HRM"]
-        S1(["2. Tiếp nhận lệnh phê duyệt và kiểm tra thẩm quyền"])
-        S2(["3. Kiểm tra điều kiện tiên quyết phê duyệt?"])
+        S1(["3. Kiểm tra tính hợp lệ của mức bồi thường (>= 0) và nextAssetStatus?"])
         D1{" "}
-        S3(["3.1. Chuyển trạng thái ĐÃ DUYỆT và thực thi nghiệp vụ liên đới"])
-        S4(["3.2. Gửi email thông báo tự động và cập nhật Dashboard"])
-        S5(["3.4. Từ chối phê duyệt kèm lý do không đủ điều kiện"])
+        S3(["3.1. Lưu compensationAmount vào AssetAssignment (DAMAGED/LOST) & cập nhật Asset (DAMAGED/LOST)"])
+        S4(["3.2. Ghi Audit Log trách nhiệm vật chất Điều 129 BLLĐ và cập nhật kho"])
+        S5(["3.4. Báo lỗi số tiền bồi thường không hợp lệ"])
         END_NODE(((" ")))
     end
     START --> U1
-    U1 --> S1
-    S1 --> S2
-    D1 -- "[Đạt chuẩn]" --> S3
+    U1 --> U2
+    U2 --> S1
+    D1 -- "[Hợp lệ]" --> S3
     S3 --> S4
     S4 --> U3
     U3 --> END_NODE
-    D1 -- "[Không đạt]" --> S5
+    D1 -- "[Không hợp lệ]" --> S5
     S5 --> END_NODE
-    S2 --> D1
+    S1 --> D1
 
     style START fill:#000,stroke:#fff,stroke-width:2px
     style END_NODE fill:#000,stroke:#fff,stroke-width:3px
@@ -4346,37 +4316,37 @@ flowchart TD
 
 ---
 
-### 23.2. Sơ đồ Hoạt động cho UC-AST-02-02: Nhập mới thiết bị định danh theo Serial/Model
-> **Mục tiêu quy trình:** Nhập kho các lô máy móc thiết bị mới mua sắm, kiểm soát nghiêm ngặt theo số Serial duy nhất.  
-> **Tác nhân tham gia:** Quản trị viên (Admin) | **Sự kiện kích hoạt:** Nhấn nút "+ Thêm tài sản" và điền thông số.
+### 23.2. Sơ đồ Hoạt động cho UC-AST-02-02: Nhập mới / Nhập hàng loạt thiết bị định danh theo Mã tài sản & Danh mục SKU
+> **Mục tiêu quy trình:** Nhập kho thiết bị đơn lẻ (hỗ trợ nhập theo lô `quantity` tự sinh mã) hoặc nhập hàng loạt qua Excel (`POST /api/assets/bulk-import`), liên kết danh mục chuẩn SKU (`assetModelId`) và kiểm soát tính duy nhất của Mã tài sản (`code`).  
+> **Tác nhân tham gia:** Quản trị viên (Admin) | **Sự kiện kích hoạt:** Nhấn "+ Thêm tài sản" hoặc "Import Excel Tài sản".
 
 ```mermaid
 flowchart TD
     subgraph USER ["👤 QUẢN TRỊ VIÊN (ADMIN)"]
         START((" "))
-        U1(["1. Nhấn '+ Thêm tài sản'"])
-        U2(["3. Nhập Tên thiết bị, Hãng, Model, Số Serial, Ngày mua, Bảo hành, Giá mua"])
+        U1(["1. Nhấn '+ Thêm tài sản' hoặc 'Import Excel Tài sản'"])
+        U2(["3. Chọn Model/SKU hoặc nhập Tên, Mã tài sản (code), Chủng loại, Số lượng (quantity), Giá mua, Bảo hành"])
         U3(["4.3. Nhận thông báo nhập kho thành công"])
-        U4(["4.5. Kiểm tra lại số Serial trên thân máy và nhập lại"])
+        U4(["4.5. Điều chỉnh lại Mã tài sản (code) bị trùng"])
     end
     subgraph SYS ["⚙️ HỆ THỐNG HRM"]
-        S1(["2. Hiển thị biểu mẫu nhập kho thiết bị"])
-        S2(["4. Kiểm tra số Serial:<br/>• Số Serial chưa từng tồn tại trong CSDL?"])
+        S1(["2. Nạp danh mục chuẩn SKU (AssetModel) và mở biểu mẫu nhập kho"])
+        S2(["4. Kiểm tra tính duy nhất của Mã tài sản (code) & hợp lệ dòng dữ liệu (qua POST /api/assets hoặc /bulk-import)?"])
         D1{" "}
-        S3(["4.1. Tạo bản ghi mới trong bảng Asset ở trạng thái 'Sẵn sàng cấp phát'"])
-        S4(["4.2. Gửi thông báo thành công và cập nhật lại bảng danh mục kho"])
-        S5(["4.4. Báo lỗi số Serial đã tồn tại trên hệ thống (chống trùng lặp thiết bị vật lý)"])
+        S3(["4.1. Tạo 1 hoặc nhiều bản ghi Asset (theo quantity) ở trạng thái AVAILABLE"])
+        S4(["4.2. Ghi Audit Log và cập nhật lại danh mục kho"])
+        S5(["4.4. Báo lỗi Mã tài sản (code) đã tồn tại trong CSDL"])
         END_NODE(((" ")))
     end
     START --> U1
     U1 --> S1
     S1 --> U2
     U2 --> S2
-    D1 -- "[Serial hợp lệ]" --> S3
+    D1 -- "[Mã code hợp lệ]" --> S3
     S3 --> S4
     S4 --> U3
     U3 --> END_NODE
-    D1 -- "[Serial đã tồn tại]" --> S5
+    D1 -- "[Trùng Mã code]" --> S5
     S5 --> U4
     U4 --> U2
     S2 --> D1
@@ -4386,86 +4356,89 @@ flowchart TD
 ```
 
 **Mô tả các bước luồng hoạt động:**
-- **Điểm bắt đầu:** Cán bộ IT nhập thông số thiết bị mới.
-- **Xử lý nghiệp vụ:** Hệ thống xác thực số Serial là duy nhất trên toàn bộ cơ sở dữ liệu.
-- **Xử lý rẽ nhánh:** Nếu phát hiện trùng Serial, hệ thống từ chối lưu để bảo vệ tính toàn vẹn tài sản thực tế.
-- **Điểm kết thúc:** Thiết bị được nhập kho thành công ở trạng thái sẵn sàng bàn giao.
+- **Điểm bắt đầu:** Cán bộ IT nhập thông số thiết bị mới hoặc tải lên file Excel nhập kho hàng loạt.
+- **Xử lý nghiệp vụ:** Hệ thống kiểm tra tính duy nhất theo Mã tài sản (`code`), hỗ trợ sinh nhiều bản ghi theo số lượng lô (`quantity`) và gắn chuẩn danh mục SKU (`assetModelId`).
+- **Xử lý rẽ nhánh:** Nếu phát hiện trùng Mã tài sản `code`, hệ thống từ chối lưu để tránh xung đột mã quản lý.
+- **Điểm kết thúc:** Thiết bị được nhập kho thành công ở trạng thái `AVAILABLE`.
 
 ---
 
-### 23.3. Sơ đồ Hoạt động cho UC-AST-02-03: Cập nhật tình trạng kỹ thuật & Ghi nhận bảo dưỡng
-> **Mục tiêu quy trình:** Theo dõi lịch sử bảo trì, nâng cấp linh kiện (RAM, SSD) hoặc sửa chữa hỏng hóc.  
-> **Tác nhân tham gia:** Quản trị viên (Admin) | **Sự kiện kích hoạt:** Chọn thiết bị và nhấn Cập nhật bảo dưỡng.
+### 23.3. Sơ đồ Hoạt động cho UC-AST-02-03: Quy trình Bảo dưỡng thiết bị 2 bước (Đưa đi bảo dưỡng & Hoàn tất nhập kho)
+> **Mục tiêu quy trình:** Chuyển thiết bị sang trạng thái bảo dưỡng (`MAINTENANCE`, tự động đóng `AssetAssignment` đang giữ thành `DAMAGED` nếu thiết bị đang cấp phát) và hoàn tất bảo dưỡng (`POST /api/assets/:id/maintenance-complete`) ghi nhận chi phí sửa chữa `maintenanceCost` rồi đưa máy về `AVAILABLE`.  
+> **Tác nhân tham gia:** Quản trị viên (Admin) | **Sự kiện kích hoạt:** Chọn chuyển trạng thái Bảo dưỡng hoặc bấm "Hoàn tất bảo dưỡng".
 
 ```mermaid
 flowchart TD
     subgraph USER ["👤 QUẢN TRỊ VIÊN (ADMIN)"]
         START((" "))
-        U1(["1. Chọn thiết bị cần bảo trì trong kho"])
-        U2(["3. Chuyển trạng thái sang 'Đang bảo dưỡng/sửa chữa' và nhập nội dung kỹ thuật"])
-        U3(["7. Nhận thông báo cập nhật nhật ký bảo trì thành công"])
+        U1(["1. Chọn thao tác Bảo dưỡng (Bước 1: Đưa đi bảo dưỡng / Bước 2: Hoàn tất bảo dưỡng)?"])
+        D1{" "}
+        U2(["2.1. Chọn trạng thái MAINTENANCE & nhập lý do kỹ thuật"])
+        U3(["2.3. Nhấn 'Hoàn tất bảo dưỡng', nhập chi phí sửa chữa (maintenanceCost) & ghi chú"])
+        U4(["4. Xem trạng thái tài sản & nhật ký bảo dưỡng được cập nhật"])
     end
     subgraph SYS ["⚙️ HỆ THỐNG HRM"]
-        S1(["2. Hiển thị biểu mẫu ghi nhận kỹ thuật"])
-        S2(["4. Cập nhật trường Status = MAINTENANCE trong bảng Asset"])
-        S3(["5. Ghi nhận dòng lịch sử bảo trì vào bảng nhật ký kỹ thuật thiết bị"])
-        S4(["6. Đổi nhãn màu trạng thái thiết bị sang màu cam (Đang bảo dưỡng)"])
+        S1(["2.2. Đổi Asset -> MAINTENANCE; nếu thiết bị đang cấp phát (ACTIVE) thì tự động đóng AssetAssignment -> DAMAGED"])
+        S2(["2.4. Gọi POST /api/assets/:id/maintenance-complete -> Lưu maintenanceCost, cập nhật Asset về AVAILABLE"])
+        S3(["3. Ghi Audit Log kỹ thuật tài sản và làm mới bảng kho"])
         END_NODE(((" ")))
     end
     START --> U1
-    U1 --> S1
-    S1 --> U2
-    U2 --> S2
+    U1 --> D1
+    D1 -- "[Bước 1: Đưa đi sửa]" --> U2
+    U2 --> S1
+    S1 --> S3
+    D1 -- "[Bước 2: Sửa xong]" --> U3
+    U3 --> S2
     S2 --> S3
-    S3 --> S4
-    S4 --> U3
-    U3 --> END_NODE
+    S3 --> U4
+    U4 --> END_NODE
 
     style START fill:#000,stroke:#fff,stroke-width:2px
     style END_NODE fill:#000,stroke:#fff,stroke-width:3px
 ```
 
 **Mô tả các bước luồng hoạt động:**
-- **Điểm bắt đầu:** Cán bộ IT mở biểu mẫu bảo trì thiết bị.
-- **Xử lý nghiệp vụ:** Làn Hệ thống lưu lại vết xử lý kỹ thuật và đổi trạng thái máy sang bảo dưỡng.
-- **Xử lý rẽ nhánh:** Ngăn chặn việc cấp phát thiết bị khi đang ở trạng thái sửa chữa.
-- **Điểm kết thúc:** Nhật ký máy móc được cập nhật đầy đủ để theo dõi khấu hao.
+- **Điểm bắt đầu:** Cán bộ IT thao tác đưa thiết bị đi bảo dưỡng hoặc nghiệm thu sau sửa chữa.
+- **Xử lý nghiệp vụ:** Khi chuyển thiết bị đang cấp phát sang `MAINTENANCE`, hệ thống tự đóng phiên cấp phát hiện tại về `DAMAGED`. Khi hoàn tất bảo dưỡng qua API `/maintenance-complete`, hệ thống lưu chi phí sửa chữa `maintenanceCost` và chuyển thiết bị về `AVAILABLE`.
+- **Xử lý rẽ nhánh:** Tách rõ quy trình 2 bước chuyển đi sửa và nghiệm thu nhập lại kho.
+- **Điểm kết thúc:** Thiết bị sẵn sàng tái cấp phát kèm chi phí bảo dưỡng minh bạch.
 
 ---
 
-### 23.4. Sơ đồ Hoạt động cho UC-AST-02-04: Thanh lý / Loại bỏ thiết bị hư hỏng khỏi kho
-> **Mục tiêu quy trình:** Xóa sổ hoặc thanh lý các thiết bị đã hết khấu hao hoặc hư hỏng nặng không thể khắc phục.  
-> **Tác nhân tham gia:** Quản trị viên (Admin) | **Sự kiện kích hoạt:** Nhấn "Thanh lý tài sản" trên thiết bị hỏng.
+### 23.4. Sơ đồ Hoạt động cho UC-AST-02-04: Xóa mềm / Thanh lý thiết bị khỏi kho (`isDeleted` + `DISPOSED`)
+> **Mục tiêu quy trình:** Xóa mềm thiết bị đã hết khấu hao hoặc hư hỏng nặng qua `DELETE /api/assets/:id` (thiết lập `isDeleted = true` và `status = 'DISPOSED'`), chỉ chặn khi vẫn còn bản ghi cấp phát đang `ACTIVE`.  
+> **Tác nhân tham gia:** Quản trị viên (Admin) | **Sự kiện kích hoạt:** Nhấn "Xóa / Thanh lý tài sản" trên danh mục kho.
 
 ```mermaid
 flowchart TD
     subgraph USER ["👤 QUẢN TRỊ VIÊN (ADMIN)"]
         START((" "))
-        U1(["1. Chọn thiết bị hỏng và nhấn 'Thanh lý tài sản'"])
-        U2(["3. Nhập lý do thanh lý, số tiền thu hồi (nếu có) và xác nhận"])
+        U1(["1. Chọn thiết bị và nhấn 'Xóa / Thanh lý tài sản'"])
+        U2(["3. Xác nhận thao tác xóa mềm trong hộp thoại"])
         U3(["4.4. Nhận thông báo hoàn tất thanh lý tài sản"])
-        U4(["4.6. Làm thủ tục thu hồi thiết bị về kho trước khi thanh lý"])
+        U4(["4.6. Làm thủ tục thu hồi thiết bị đang cấp phát trước"])
     end
     subgraph SYS ["⚙️ HỆ THỐNG HRM"]
-        S1(["2. Hiển thị hộp thoại cảnh báo thanh lý tài sản"])
-        S2(["4. Kiểm tra hiện trạng thiết bị:<br/>• Thiết bị đã thu hồi về kho (không ai đang giữ)?"])
+        S1(["2. Hiển thị hộp thoại xác nhận thanh lý tài sản"])
+        S2(["4. Kiểm tra qua DELETE /api/assets/:id:<br/>• Thiết bị còn AssetAssignment ở trạng thái ACTIVE không?"])
         D1{" "}
-        S3(["4.1. Cập nhật trạng thái thiết bị sang 'DISPOSED' (Đã thanh lý)"])
-        S4(["4.2. Khóa tính năng cấp phát và loại khỏi danh mục kho thông thường"])
-        S5(["4.3. Gửi thông báo thành công và lưu vết kiểm toán"])
-        S6(["4.5. Từ chối thanh lý: Thiết bị vẫn đang do nhân viên giữ"])
+        S3(["4.1. Xóa mềm: Đặt isDeleted = true và status = 'DISPOSED' (bảo toàn lịch sử cấp phát)"])
+        S4(["4.2. Ẩn khỏi danh sách kho đang vận hành"])
+        S5(["4.3. Ghi Audit Log và thông báo thành công"])
+        S6(["4.5. Từ chối thao tác vì còn bản ghi cấp phát ACTIVE"])
         END_NODE(((" ")))
     end
     START --> U1
     U1 --> S1
     S1 --> U2
     U2 --> S2
-    D1 -- "[Đã thu hồi về kho]" --> S3
+    D1 -- "[Không còn ACTIVE]" --> S3
     S3 --> S4
     S4 --> S5
     S5 --> U3
     U3 --> END_NODE
-    D1 -- "[Chưa thu hồi]" --> S6
+    D1 -- "[Còn ACTIVE]" --> S6
     S6 --> U4
     U4 --> END_NODE
     S2 --> D1
@@ -4475,10 +4448,10 @@ flowchart TD
 ```
 
 **Mô tả các bước luồng hoạt động:**
-- **Điểm bắt đầu:** Cán bộ quản lý thực hiện thanh lý thiết bị cũ hỏng.
-- **Xử lý nghiệp vụ:** Hệ thống kiểm tra thiết bị đã thu hồi về kho, không còn người lao động nào đứng tên.
-- **Xử lý rẽ nhánh:** Nếu máy chưa thu hồi, hệ thống từ chối thanh lý để tránh thất thoát tài sản.
-- **Điểm kết thúc:** Trạng thái tài sản chuyển sang Đã thanh lý, rút khỏi luân chuyển sử dụng.
+- **Điểm bắt đầu:** Cán bộ quản lý thực hiện thanh lý/xóa mềm thiết bị cũ hỏng.
+- **Xử lý nghiệp vụ:** Hệ thống kiểm tra không còn lượt cấp phát `ACTIVE`, sau đó thực hiện xóa mềm (`isDeleted = true`, `status = 'DISPOSED'`) để giữ nguyên lịch sử tham chiếu.
+- **Xử lý rẽ nhánh:** Nếu thiết bị vẫn đang do nhân viên giữ (`ACTIVE`), hệ thống từ chối thanh lý.
+- **Điểm kết thúc:** Tài sản chuyển sang trạng thái `DISPOSED` và rút khỏi luân chuyển sử dụng.
 
 ---
 
@@ -4504,7 +4477,7 @@ flowchart TD
         S2(["3.1. Báo lỗi nhân sự đã nghỉ việc trước đó"])
         S3(["3.2. Cập nhật resignationDate, resignationReason trên hồ sơ Employee"])
         S4(["3.3. Tự động sinh 13 hạng mục checklist thuộc 4 nhóm: Công việc, IT, Hành chính, Nhân sự"])
-        S5(["3.4. Tính kiểm tra thời hạn báo trước Điều 35 BLLĐ (45/30/3 ngày) & số ngày phép dư"])
+        S5(["3.4. Chuyển sang chi tiết (GET /detail) để tự động tính báo trước Điều 35 & estimatedLeavePay"])
         END_NODE(((" ")))
     end
     START --> U1
@@ -4531,33 +4504,33 @@ flowchart TD
 
 ---
 
-### 24.2. Sơ đồ Hoạt động cho UC-OFFB-01-02: Chốt chặn bàn giao Công việc, Tài sản & Checklist 4 nhóm
-> **Mục tiêu quy trình:** Kiểm soát nhân sự hoàn tất bàn giao tài sản đang giữ (Biên bản thu hồi BM-02) và hoàn thành đủ checklist bàn giao trước khi cho phép chốt nghỉ việc.  
-> **Tác nhân tham gia:** Quản trị viên (Admin) | **Sự kiện kích hoạt:** Đánh dấu hoàn thành các hạng mục checklist Offboarding.
+### 24.2. Sơ đồ Hoạt động cho UC-OFFB-01-02: Chốt chặn bàn giao Tài sản & Tùy chọn `allowIncomplete` Checklist
+> **Mục tiêu quy trình:** Kiểm soát nhân sự hoàn tất bàn giao tài sản đang giữ (`activeAssets == 0` là chốt chặn cứng không thể bỏ qua) và xử lý các đầu việc checklist 4 nhóm (hỗ trợ `allowIncomplete: true` khi cần chốt ngoại lệ).  
+> **Tác nhân tham gia:** Quản trị viên (Admin) | **Sự kiện kích hoạt:** Đánh dấu hoàn thành checklist và nhấn "Hoàn tất thủ tục thôi việc (Finalize)".
 
 ```mermaid
 flowchart TD
     subgraph USER ["👤 QUẢN TRỊ VIÊN (ADMIN)"]
         START((" "))
         U1(["1. Mở chi tiết Offboarding, kiểm tra tài sản chưa thu hồi và đánh dấu hoàn thành đầu việc"])
-        U2(["3. Nhấn 'Hoàn tất thủ tục thôi việc (Finalize)'"])
-        U3(["5. Xem thông báo hoàn tất hoặc cảnh báo chưa đủ điều kiện"])
+        U2(["3. Nhấn 'Hoàn tất thủ tục thôi việc (Finalize)' (tùy chọn allowIncomplete nếu bỏ qua checklist chưa xong)"])
+        U3(["5. Xem thông báo hoàn tất hoặc lỗi chặn do còn nợ tài sản"])
     end
     subgraph SYS ["⚙️ HỆ THỐNG HRM"]
         S1(["2. Cập nhật trạng thái từng checklist item trong 4 nhóm"])
-        S2(["4. Kiểm tra điều kiện chốt chặn khi bấm Finalize:<br/>• Đã thu hồi hết tài sản (không còn AssetAssignment chưa trả)?<br/>• Đã hoàn tất các đầu việc bàn giao bắt buộc?"])
+        S2(["4. Kiểm tra chốt chặn tại POST /api/offboarding/:id/finalize:<br/>• Còn tài sản chưa thu hồi (activeAssets > 0)?"])
         D1{" "}
-        S3(["4.1. Chặn chốt nghỉ việc: Yêu cầu thu hồi hết tài sản/hoàn thành bàn giao trước"])
-        S4(["4.2. Cho phép chuyển sang bước khóa tài khoản & quyết toán"])
+        S3(["4.1. CHẶN CỨNG: Yêu cầu thu hồi hết toàn bộ tài sản trước khi chốt"])
+        S4(["4.2. Kiểm tra checklist hoàn tất (hoặc cờ allowIncomplete = true) -> Chuyển sang chốt khóa tài khoản"])
         END_NODE(((" ")))
     end
     START --> U1
     U1 --> S1
     S1 --> U2
     U2 --> S2
-    D1 -- "[Chưa đủ điều kiện]" --> S3
+    D1 -- "[Còn nợ tài sản (> 0)]" --> S3
     S3 --> U3
-    D1 -- "[Đạt chuẩn]" --> S4
+    D1 -- "[Đã trả hết tài sản]" --> S4
     S4 --> U3
     U3 --> END_NODE
     S2 --> D1
@@ -4568,36 +4541,36 @@ flowchart TD
 
 **Mô tả các bước luồng hoạt động:**
 - **Điểm bắt đầu:** Các phòng ban đánh dấu tiến độ bàn giao và HR nhấn Hoàn tất thủ tục.
-- **Xử lý nghiệp vụ:** Hệ thống kiểm soát chặt chẽ chốt chặn thu hồi tài sản và hoàn thành checklist trước khi cho phép chốt nghỉ việc.
-- **Xử lý rẽ nhánh:** Nếu nhân viên còn giữ thiết bị chưa trả, hệ thống chặn thao tác chốt nghỉ.
-- **Điểm kết thúc:** Đảm bảo không thất thoát tài sản và công việc trước khi nhân sự rời công ty.
+- **Xử lý nghiệp vụ:** Hệ thống đặt chốt chặn cứng đối với tài sản đang giữ (`activeAssets > 0` luôn bị từ chối); riêng phần checklist bàn giao hỗ trợ cờ `allowIncomplete` khi HR có lý do xác nhận ngoại lệ.
+- **Xử lý rẽ nhánh:** Còn tài sản chưa thu hồi sẽ chặn tuyệt đối thao tác chốt nghỉ.
+- **Điểm kết thúc:** Đảm bảo không thất thoát tài sản trước khi nhân sự rời công ty.
 
 ---
 
-### 24.3. Sơ đồ Hoạt động cho UC-OFFB-01-03: Khóa an ninh tài khoản khi Hoàn tất thôi việc
-> **Mục tiêu quy trình:** Thu hồi ngay lập tức quyền truy cập hệ thống (`Account.isActive = false`) khi hoàn tất chốt thủ tục thôi việc (hoặc qua tác vụ khóa hàng loạt tài khoản nghỉ việc).  
-> **Tác nhân tham gia:** Quản trị viên (Admin) | **Sự kiện kích hoạt:** Bấm "Hoàn tất thủ tục thôi việc (Finalize)" hoặc chạy tác vụ khóa tài khoản nghỉ việc.
+### 24.3. Sơ đồ Hoạt động cho UC-OFFB-01-03: Khóa an ninh tài khoản (Finalize, Cutoff thủ công & Cron 18:00 UTC+7)
+> **Mục tiêu quy trình:** Thu hồi quyền truy cập hệ thống (`Account.isActive = false`) ngay khi bấm Finalize, hoặc tự động qua **Cron 18:00 hàng ngày UTC+7 (`runDailySecurityCutoff('SYSTEM_18H_CRON')`)** / chạy tay (`POST /api/offboarding/trigger-daily-cutoff`) cho các nhân sự đã đến ngày nghỉ việc `resignationDate` (tự đóng hợp đồng & khóa tài khoản khi đã hết tài sản).  
+> **Tác nhân tham gia:** Quản trị viên (Admin) / Hệ thống Cron | **Sự kiện kích hoạt:** Bấm "Finalize", bấm "Khóa an ninh hàng loạt" hoặc Cron chạy lúc 18:00 (Asia/Ho_Chi_Minh).
 
 ```mermaid
 flowchart TD
-    subgraph USER ["👤 QUẢN TRỊ VIÊN (ADMIN)"]
+    subgraph USER ["👤 QUẢN TRỊ VIÊN (ADMIN) / CRON 18H"]
         START((" "))
-        U1(["1. Xác nhận 'Hoàn tất thôi việc (Finalize)' (hoặc kích hoạt khóa hàng loạt tài khoản đã nghỉ)"])
-        U2(["4. Xem trạng thái nhân sự chuyển sang RESIGNED và tài khoản đã bị vô hiệu hóa"])
+        U1(["1. Thực hiện: Bấm Finalize / Bấm Trigger Cutoff thủ công / Hệ thống Cron 18:00 UTC+7 tự chạy"])
+        U2(["4. Xem danh sách nhân sự chuyển RESIGNED và tài khoản đã bị vô hiệu hóa"])
     end
     subgraph SYS ["⚙️ HỆ THỐNG HRM"]
-        S1(["2. Kiểm tra tham số AUTO_LOCK_RESIGNED_ACCOUNTS = true?"])
+        S1(["2. Kiểm tra cờ AUTO_LOCK_RESIGNED_ACCOUNTS & danh sách nhân sự đến hạn (resignationDate <= hôm nay)?"])
         D1{" "}
-        S2(["2.1. Thực thi Transaction chốt thôi việc:<br/>- Chuyển Employee.status -> RESIGNED (giữ nguyên phòng ban/vị trí lịch sử)<br/>- Đóng các Hợp đồng đang hiệu lực -> TERMINATED<br/>- Khóa tài khoản đăng nhập ngay lập tức (Account.isActive = false)"])
-        S3(["2.2. Chỉ chuyển Employee -> RESIGNED và đóng Hợp đồng"])
-        S4(["3. Ghi Audit Log và thông báo hoàn tất"])
+        S2(["2.1. Thực thi Transaction khóa an ninh (Finalize / runDailySecurityCutoff):<br/>- Chuyển Employee.status -> RESIGNED<br/>- Đóng Hợp đồng -> TERMINATED<br/>- Đặt Account.isActive = false (khóa đăng nhập tức thì)"])
+        S3(["2.2. Chuyển Employee -> RESIGNED & đóng Hợp đồng (giữ Account nếu tắt cờ tự động khóa)"])
+        S4(["3. Ghi Audit Log (SYSTEM_18H_CRON / thủ công) và thông báo hoàn tất"])
         END_NODE(((" ")))
     end
     START --> U1
     U1 --> S1
-    D1 -- "[Có (Mặc định)]" --> S2
+    D1 -- "[AUTO_LOCK = true]" --> S2
     S2 --> S4
-    D1 -- "[Không]" --> S3
+    D1 -- "[AUTO_LOCK = false]" --> S3
     S3 --> S4
     S4 --> U2
     U2 --> END_NODE
@@ -4608,10 +4581,10 @@ flowchart TD
 ```
 
 **Mô tả các bước luồng hoạt động:**
-- **Điểm bắt đầu:** HR bấm Hoàn tất thôi việc (`Finalize`).
-- **Xử lý nghiệp vụ:** Hệ thống tự động chuyển nhân sự sang `RESIGNED` (bảo toàn thông tin phòng ban/vị trí cũ để báo cáo), thanh lý hợp đồng `TERMINATED` và khóa ngay tài khoản đăng nhập nếu bật cờ `AUTO_LOCK_RESIGNED_ACCOUNTS`.
-- **Xử lý rẽ nhánh:** Tùy theo tham số tự động khóa, đảm bảo an ninh dữ liệu công ty.
-- **Điểm kết thúc:** Nhân sự nghỉ việc không thể đăng nhập lại vào hệ thống.
+- **Điểm bắt đầu:** HR bấm Hoàn tất thôi việc (`Finalize`), kích hoạt quét thủ công `/trigger-daily-cutoff` hoặc tác vụ tự động lúc **18:00 UTC+7** (`OffboardingCutoffJob`).
+- **Xử lý nghiệp vụ:** Hệ thống chuyển nhân sự đến hạn sang `RESIGNED`, thanh lý hợp đồng `TERMINATED` và đặt `Account.isActive = false` nếu bật cờ `AUTO_LOCK_RESIGNED_ACCOUNTS`.
+- **Xử lý rẽ nhánh:** Tách xử lý theo tham số tự động khóa an ninh tài khoản.
+- **Điểm kết thúc:** Nhân sự nghỉ việc bị thu hồi quyền truy cập đúng thời hạn.
 
 ---
 
@@ -4659,30 +4632,28 @@ flowchart TD
 ## 25. SƠ ĐỒ HOẠT ĐỘNG PHÂN HỆ SYS-01
 ---
 
-### 25.1. Sơ đồ Hoạt động cho UC-SYS-01-01: Xem Dashboard Phân tích Nhân sự (HR Analytics)
-> **Mục tiêu quy trình:** Cung cấp các biểu đồ thống kê trực quan về tổng quân số, tỷ lệ biến động nhân sự, cơ cấu theo phòng ban, độ tuổi, giới tính và thâm niên.  
-> **Tác nhân tham gia:** Quản trị viên (Admin) | **Sự kiện kích hoạt:** 
+### 25.1. Sơ đồ Hoạt động cho UC-SYS-01-01: Xem Dashboard Tổng quan & Báo cáo Phân tích 7 Tab (HR Analytics & DSS)
+> **Mục tiêu quy trình:** Cung cấp màn hình Tổng quan điều hành (`Dashboard.jsx` qua `/api/dashboard/overview`) và Trung tâm Báo cáo Phân tích (`ReportsDashboard.jsx` qua `/api/reports/overview`) gồm **7 tab phân tích** (Định biên, Quỹ lương & Chi phí, Nhân khẩu & Cơ cấu, Tài sản, Tuyển dụng & Quyết định, Chuyên cần & Nghỉ phép, KPI) cùng chức năng xuất tệp **Excel 8 sheet** chuẩn DSS.  
+> **Tác nhân tham gia:** Quản trị viên (Admin) | **Sự kiện kích hoạt:** Mở trang Tổng quan hoặc Báo cáo tổng hợp.
 
 ```mermaid
 flowchart TD
     subgraph USER ["👤 QUẢN TRỊ VIÊN (ADMIN)"]
         START((" "))
-        U1(["1. Thao tác: Xem Dashboard Phân tích Nhân sự (HR Analytics)"])
-        U2(["6. Xem bảng dữ liệu và kết quả thống kê"])
+        U1(["1. Truy cập Tổng quan (/internal) hoặc Báo cáo Phân tích 7 Tab (/internal/reports)"])
+        U2(["5. Chuyển đổi qua 7 Tab báo cáo hoặc bấm 'Xuất Excel tổng hợp (8 sheets)'"])
     end
     subgraph SYS ["⚙️ HỆ THỐNG HRM"]
-        S1(["2. Tiếp nhận yêu cầu truy vấn dữ liệu"])
-        S2(["3. Kiểm tra quyền truy cập và phân trang dữ liệu"])
-        S3(["4. Truy vấn CSDL và tính toán các chỉ số tự động"])
-        S4(["5. Hiển thị dữ liệu trực quan lên giao diện"])
+        S1(["2. Tiếp nhận GET /api/dashboard/overview hoặc GET /api/reports/overview (kèm lọc tháng/năm nếu chọn)"])
+        S2(["3. Tổng hợp số liệu đa phân hệ: Định biên, Quỹ lương LLA (3 quỹ BH/Công đoàn/Net/Gross), Nhân khẩu, Tài sản, Tuyển dụng, Chấm công & KPI"])
+        S3(["4. Hiển thị biểu đồ & chỉ số trực quan trên 7 Tab (hoặc đóng gói Excel 8 sheets khi yêu cầu xuất)"])
         END_NODE(((" ")))
     end
     START --> U1
     U1 --> S1
     S1 --> S2
     S2 --> S3
-    S3 --> S4
-    S4 --> U2
+    S3 --> U2
     U2 --> END_NODE
 
     style START fill:#000,stroke:#fff,stroke-width:2px
@@ -4690,46 +4661,44 @@ flowchart TD
 ```
 
 **Mô tả các bước luồng hoạt động:**
-- **Điểm bắt đầu:** Người dùng khởi động tác vụ trên giao diện.
-- **Xử lý nghiệp vụ:** Làn Hệ thống tiếp nhận, thẩm định các quy tắc nghiệp vụ tại điểm rẽ nhánh hình thoi.
-- **Xử lý rẽ nhánh:** Nếu thỏa mãn điều kiện, hệ thống lưu trữ và hoàn tất; nếu vi phạm, hệ thống hiển thị cảnh báo hướng dẫn người dùng sửa đổi khép kín.
-- **Điểm kết thúc:** Quy trình hoàn tất và cập nhật trạng thái mới nhất lên toàn hệ thống.
+- **Điểm bắt đầu:** Quản trị viên mở Tổng quan hoặc Trung tâm Báo cáo DSS.
+- **Xử lý nghiệp vụ:** Hệ thống tổng hợp dữ liệu trực tiếp từ toàn bộ các phân hệ và trình bày trên 7 tab chuyên sâu kèm khả năng xuất trọn bộ Excel 8 sheet.
+- **Xử lý rẽ nhánh:** Người dùng có thể lọc kỳ tháng hoặc xuất toàn bộ báo cáo ra tệp `.xlsx`.
+- **Điểm kết thúc:** Lãnh đạo có bức tranh toàn diện hỗ trợ ra quyết định nhân sự.
 
 ---
 
-### 25.2. Sơ đồ Hoạt động cho UC-SYS-01-02: Điều chỉnh Tham số Nghiệp vụ Động (SystemSetting)
-> **Mục tiêu quy trình:** Cho phép quản trị viên điều chỉnh các tỷ lệ luật định (Tỷ lệ BHXH, Mức giảm trừ gia cảnh, Số công chuẩn) trực tiếp từ giao diện mà không phải sửa mã nguồn khi chính sách thay đổi.  
-> **Tác nhân tham gia:** Quản trị viên (Admin) | **Sự kiện kích hoạt:** 
+### 25.2. Sơ đồ Hoạt động cho UC-SYS-01-02: Điều chỉnh Tham số Nghiệp vụ Động (`SystemParameters.jsx`)
+> **Mục tiêu quy trình:** Cho phép quản trị viên cấu hình tập trung toàn bộ tham số định lượng thuộc **5 nhóm nghiệp vụ** (Lương & Bảo hiểm 3 quỹ + Công đoàn, Chấm công & OT, Hợp đồng & Nghỉ phép, Tuyển dụng & Thực tập, KPI) dưới 2 chế độ xem Lưới/Bảng, theo dõi biến đổi chưa lưu (`dirty tracking`), xem popup đối chiếu `Giá trị cũ -> Giá trị mới` khi sửa tham số lương nhạy cảm, hoặc khôi phục mặc định pháp luật.  
+> **Tác nhân tham gia:** Quản trị viên (Admin) | **Sự kiện kích hoạt:** Sửa tham số và bấm "Lưu cấu hình" hoặc "Mặc định pháp luật" tại `/internal/system/parameters`.
 
 ```mermaid
 flowchart TD
     subgraph USER ["👤 QUẢN TRỊ VIÊN (ADMIN)"]
         START((" "))
-        U1(["1. Chọn bản ghi và yêu cầu Điều chỉnh Tham số Nghiệp vụ Động (SystemSetting)"])
-        U2(["3. Chỉnh sửa thông tin trên form và nhấn Lưu thay đổi"])
-        U3(["4.3. Nhận thông báo cập nhật thành công"])
-        U4(["4.5. Chỉnh sửa lại các thông tin bị xung đột"])
+        U1(["1. Mở trang Cấu hình Tham số, lọc theo 5 nhóm / chế độ xem Lưới-Bảng & sửa giá trị"])
+        U2(["3. Bấm 'Lưu cấu hình' trên thanh hành động nổi (hoặc 'Mặc định pháp luật')"])
+        U3(["4.2. Kiểm tra popup Swal tóm tắt 'Giá trị cũ -> Giá trị mới' (nếu đổi tham số lương/BH) & xác nhận"])
+        U4(["5. Nhận thông báo cập nhật thành công"])
     end
     subgraph SYS ["⚙️ HỆ THỐNG HRM"]
-        S1(["2. Nạp dữ liệu hiện tại vào biểu mẫu chỉnh sửa"])
-        S2(["4. Kiểm tra tính hợp lệ và xung đột dữ liệu:<br/>• Ràng buộc giá trị hợp lệ?<br/>• Không xung đột liên kết cha-con?"])
+        S1(["2. Đánh dấu trạng thái 'Đã chỉnh sửa' (Dirty state) trên từng tham số thay đổi"])
+        S2(["4. Kiểm tra các tham số sửa đổi có chạm nhóm Lương / Bảo hiểm nhạy cảm?"])
         D1{" "}
-        S3(["4.1. Cập nhật bản ghi mới vào CSDL"])
-        S4(["4.2. Làm mới giao diện và gửi thông báo thành công"])
-        S5(["4.4. Báo lỗi xung đột nghiệp vụ và yêu cầu sửa"])
+        S3(["4.1. Hiển thị modal tóm tắt thay đổi để rà soát lần cuối"])
+        S4(["4.3. Gọi PUT /api/settings/bulk (hoặc POST /api/settings/reset) cập nhật SystemSetting & ghi Audit Log"])
         END_NODE(((" ")))
     end
     START --> U1
     U1 --> S1
     S1 --> U2
     U2 --> S2
-    D1 -- "[Hợp lệ]" --> S3
-    S3 --> S4
-    S4 --> U3
-    U3 --> END_NODE
-    D1 -- "[Xung đột lỗi]" --> S5
-    S5 --> U4
-    U4 --> U2
+    D1 -- "[Tham số nhạy cảm / Reset]" --> S3
+    S3 --> U3
+    U3 --> S4
+    D1 -- "[Tham số thường]" --> S4
+    S4 --> U4
+    U4 --> END_NODE
     S2 --> D1
 
     style START fill:#000,stroke:#fff,stroke-width:2px
@@ -4737,37 +4706,33 @@ flowchart TD
 ```
 
 **Mô tả các bước luồng hoạt động:**
-- **Điểm bắt đầu:** Người dùng khởi động tác vụ trên giao diện.
-- **Xử lý nghiệp vụ:** Làn Hệ thống tiếp nhận, thẩm định các quy tắc nghiệp vụ tại điểm rẽ nhánh hình thoi.
-- **Xử lý rẽ nhánh:** Nếu thỏa mãn điều kiện, hệ thống lưu trữ và hoàn tất; nếu vi phạm, hệ thống hiển thị cảnh báo hướng dẫn người dùng sửa đổi khép kín.
-- **Điểm kết thúc:** Quy trình hoàn tất và cập nhật trạng thái mới nhất lên toàn hệ thống.
+- **Điểm bắt đầu:** Quản trị viên thay đổi các tham số động trên giao diện 2 vùng (5 nhóm danh mục bên trái, danh sách Grid/Bảng bên phải).
+- **Xử lý nghiệp vụ:** Giao diện theo dõi trạng thái đã sửa (`dirty state`), yêu cầu xác nhận đối chiếu giá trị cũ/mới đối với nhóm lương/bảo hiểm nhạy cảm trước khi lưu qua `PUT /api/settings/bulk`.
+- **Xử lý rẽ nhánh:** Tách biệt luồng lưu thông thường và luồng xác nhận kép với tham số lương/BH hoặc đặt lại mặc định (`POST /api/settings/reset`).
+- **Điểm kết thúc:** Toàn bộ quy tắc động cơ nghiệp vụ áp dụng tham số mới tức thì.
 
 ---
 
-### 25.3. Sơ đồ Hoạt động cho UC-SYS-01-03: Tra cứu Nhật ký Kiểm toán Hệ thống (Audit Logs)
-> **Mục tiêu quy trình:** Giám sát và truy cứu trách nhiệm mọi hành vi nhạy cảm trên hệ thống (Thêm nhân viên, Sửa lương, Phê duyệt đơn, Xóa phòng ban, Khóa kỳ lương).  
-> **Tác nhân tham gia:** Quản trị viên (Admin) | **Sự kiện kích hoạt:** 
+### 25.3. Sơ đồ Hoạt động cho UC-SYS-01-03: Tra cứu, Ghi nhận & Xuất Nhật ký Kiểm toán (`AuditLogs.jsx`)
+> **Mục tiêu quy trình:** Giám sát nhật ký hệ thống phân chia theo **9 Tab phân hệ** (tách riêng Chấm công `ATTENDANCE` và Nghỉ phép `LEAVE`), **4 nhóm thao tác** (Thêm/Cấp, Sửa/Chuyển, Duyệt/Khóa, Xóa/Từ chối), khoảng ngày, hỗ trợ ghi log thủ công (`POST /api/settings/audit-logs`) và xuất Excel có bảo vệ chống công thức (`formula guard`, giới hạn 2.000 dòng).  
+> **Tác nhân tham gia:** Quản trị viên (Admin) | **Sự kiện kích hoạt:** Truy cập trang Nhật ký Kiểm toán `/internal/system/audit`.
 
 ```mermaid
 flowchart TD
     subgraph USER ["👤 QUẢN TRỊ VIÊN (ADMIN)"]
         START((" "))
-        U1(["1. Thao tác: Tra cứu Nhật ký Kiểm toán Hệ thống (Audit Logs)"])
-        U2(["6. Xem bảng dữ liệu và kết quả thống kê"])
+        U1(["1. Mở Nhật ký kiểm toán, chọn Tab phân hệ (9 Tab), Nhóm thao tác (4 nút), Khoảng ngày hoặc Từ khóa"])
+        U2(["4. Xem danh sách nhật ký tiếng Việt chuẩn hóa, xem chi tiết JSON hoặc bấm 'Xuất Excel'"])
     end
     subgraph SYS ["⚙️ HỆ THỐNG HRM"]
-        S1(["2. Tiếp nhận yêu cầu truy vấn dữ liệu"])
-        S2(["3. Kiểm tra quyền truy cập và phân trang dữ liệu"])
-        S3(["4. Truy vấn CSDL và tính toán các chỉ số tự động"])
-        S4(["5. Hiển thị dữ liệu trực quan lên giao diện"])
+        S1(["2. Kiểm tra quyền Admin & thực hiện lọc theo 9 Tab / 4 Nhóm thao tác / Khoảng ngày (giữ nguyên bộ lọc khi đổi Tab)"])
+        S2(["3. Nếu Xuất Excel: Giới hạn tối đa 2.000 dòng & vô hiệu hóa ký tự công thức (=,+,-,@) trước khi tạo tệp .xlsx"])
         END_NODE(((" ")))
     end
     START --> U1
     U1 --> S1
     S1 --> S2
-    S2 --> S3
-    S3 --> S4
-    S4 --> U2
+    S2 --> U2
     U2 --> END_NODE
 
     style START fill:#000,stroke:#fff,stroke-width:2px
@@ -4775,10 +4740,10 @@ flowchart TD
 ```
 
 **Mô tả các bước luồng hoạt động:**
-- **Điểm bắt đầu:** Người dùng khởi động tác vụ trên giao diện.
-- **Xử lý nghiệp vụ:** Làn Hệ thống tiếp nhận, thẩm định các quy tắc nghiệp vụ tại điểm rẽ nhánh hình thoi.
-- **Xử lý rẽ nhánh:** Nếu thỏa mãn điều kiện, hệ thống lưu trữ và hoàn tất; nếu vi phạm, hệ thống hiển thị cảnh báo hướng dẫn người dùng sửa đổi khép kín.
-- **Điểm kết thúc:** Quy trình hoàn tất và cập nhật trạng thái mới nhất lên toàn hệ thống.
+- **Điểm bắt đầu:** Quản trị viên mở màn hình Nhật ký hệ thống và lọc dữ liệu cần kiểm tra.
+- **Xử lý nghiệp vụ:** Hệ thống tổ chức log thành 9 tab phân hệ (tách riêng Chấm công và Nghỉ phép), 4 nhóm thao tác trực quan và cho phép xuất Excel an toàn (tối đa 2.000 dòng kèm bảo vệ công thức). Đồng thời các sự kiện client có thể ghi thêm qua `POST /api/settings/audit-logs`.
+- **Xử lý rẽ nhánh:** Lọc hiển thị trên giao diện hoặc xuất tệp đối soát kiểm toán.
+- **Điểm kết thúc:** Lịch sử truy vết bảo mật được kiểm soát minh bạch.
 
 ---
 
@@ -4874,7 +4839,7 @@ flowchart TD
     subgraph USER ["👤 NHÂN VIÊN"]
         START((" "))
         U1(["1. Nhấn 'Lập đơn giải trình quên chấm công'"])
-        U2(["3. Nhập Ngày quên quẹt, Giờ vào thực tế, Giờ ra thực tế và Lý do"])
+        U2(["3. Chọn Ngày giải trình, Phân loại (FORGOT_CHECKIN / CHECKOUT / BOTH) và nhập Lý do"])
         U3(["4.3. Nhận thông báo nộp đơn thành công và bấm 'In biên bản A4'"])
         U4(["4.4. In biên bản giấy trình Trưởng phòng ký duyệt"])
     end
@@ -4912,73 +4877,69 @@ flowchart TD
 
 ---
 
-### 26.4. Sơ đồ Hoạt động cho UC-ESS-01-04: Lập Đơn xin phép đi muộn (Hạn mức 3 lần/tháng miễn phạt)
-> **Mục tiêu quy trình:** Xin phép đến muộn từ 5 phút đến 1 tiếng theo đúng quy chuẩn Sổ tay vận hành LLA để được tính đủ ngày công và miễn phạt.  
-> **Tác nhân tham gia:** Nhân viên | **Sự kiện kích hoạt:** Nhấn "Làm Đơn xin đi muộn" và chọn ngày, số phút muộn.
+### 26.4. Sơ đồ Hoạt động cho UC-ESS-01-04: Lập Đơn xin phép đi muộn / về sớm (Hạn mức 3 lần/tháng miễn phạt)
+> **Mục tiêu quy trình:** Xin phép đến muộn (`LATE_PERMISSION`) hoặc về sớm (`EARLY_LEAVE_PERMISSION`) theo đúng quy chuẩn Sổ tay vận hành LLA; hiển thị cảnh báo đỏ trực tiếp trên form nếu đã đạt ngưỡng miễn phạt `MAX_LATE_PERMISSION_PER_MONTH = 3` lần/tháng.  
+> **Tác nhân tham gia:** Nhân viên | **Sự kiện kích hoạt:** Nhấn "Xin phép Đi muộn / Về sớm" và gửi đơn.
 
 ```mermaid
 flowchart TD
     subgraph USER ["👤 NHÂN VIÊN"]
         START((" "))
-        U1(["1. Nhấn 'Làm Đơn xin đi muộn'"])
-        U2(["3. Chọn ngày, khoảng thời gian xin muộn và nhập lý do"])
+        U1(["1. Chọn 'Xin phép Đi muộn (LATE_PERMISSION) / Về sớm (EARLY_LEAVE_PERMISSION)'"])
+        U2(["3. Chọn ngày, khoảng thời gian xin phép, nhập lý do và bấm Gửi đơn"])
         U3(["6. Nhận thông báo gửi đơn thành công (kèm số lượt miễn phạt còn lại)"])
-        U4(["4.3. Xác nhận đồng ý nộp đơn dù vượt hạn mức miễn phạt"])
     end
     subgraph SYS ["⚙️ HỆ THỐNG HRM"]
-        S1(["2. Mở biểu mẫu xin phép đi muộn"])
-        S2(["4. Kiểm tra số lần xin muộn trong tháng:<br/>• Đã dùng < 3 lần?"])
+        S1(["2. Mở form và kiểm tra số lượt đã dùng trong tháng so với MAX_LATE_PERMISSION_PER_MONTH (3)"])
         D1{" "}
-        S3(["4.1. Lưu đơn xin đi muộn với trạng thái Miễn phạt trong hạn mức"])
-        S4(["4.2. Ghi nhận đơn kèm cờ Vượt hạn mức (áp dụng chế tài quy chế)"])
+        S2(["2.1. Hiển thị banner cảnh báo đỏ trên form: Đã vượt hạn mức 3 lần/tháng"])
+        S3(["4. Kiểm tra kỳ lương tháng chưa KHÓA & lưu đơn AttendanceAdjustment (PENDING)"])
         S5(["5. Cập nhật số lượt đã dùng lên thẻ theo dõi cá nhân"])
         END_NODE(((" ")))
     end
     START --> U1
     U1 --> S1
-    S1 --> U2
-    U2 --> S2
-    D1 -- "[Còn hạn mức (< 3 lần)]" --> S3
+    S1 --> D1
+    D1 -- "[Đã dùng >= 3 lần]" --> S2
+    S2 --> U2
+    D1 -- "[Còn hạn mức (< 3 lần)]" --> U2
+    U2 --> S3
     S3 --> S5
-    D1 -- "[Hết hạn mức (>= 3 lần)]" --> S4
-    S4 --> U4
-    U4 --> S5
     S5 --> U3
     U3 --> END_NODE
-    S2 --> D1
 
     style START fill:#000,stroke:#fff,stroke-width:2px
     style END_NODE fill:#000,stroke:#fff,stroke-width:3px
 ```
 
 **Mô tả các bước luồng hoạt động:**
-- **Điểm bắt đầu:** Nhân viên lập đơn xin phép đến muộn.
-- **Xử lý nghiệp vụ:** Hệ thống đếm số lần xin muộn trong tháng theo hạn mức 3 lần của Sổ tay nhân sự.
-- **Xử lý rẽ nhánh:** Nếu vượt hạn mức 3 lần, cảnh báo trước khi nộp đơn để áp dụng quy chế trừ thưởng.
-- **Điểm kết thúc:** Đơn được ghi nhận chính xác vào cơ sở dữ liệu.
+- **Điểm bắt đầu:** Nhân viên lập đơn xin phép đến muộn hoặc về sớm.
+- **Xử lý nghiệp vụ:** Hệ thống đếm số lần xin phép trong tháng đối chiếu với `MAX_LATE_PERMISSION_PER_MONTH` (mặc định 3 lần) và hiển thị cảnh báo đỏ trực tiếp ngay trên biểu mẫu nếu đã chạm trần (không bật hộp thoại xác nhận phụ).
+- **Xử lý rẽ nhánh:** Lưu đơn ở trạng thái `PENDING` nếu kỳ lương tháng chưa khóa.
+- **Điểm kết thúc:** Đơn xin phép được ghi nhận vào hàng đợi duyệt của Quản lý.
 
 ---
 
-### 26.5. Sơ đồ Hoạt động cho UC-ESS-01-05: Đăng ký Làm thêm giờ OT (Tuân thủ 3 trần Điều 107 BLLĐ)
-> **Mục tiêu quy trình:** Đăng ký làm thêm giờ phục vụ tiến độ dự án (kiểm tra đủ 3 trần <= 4h/ngày, <= 40h/tháng, <= 200h/năm, không trùng ngày nghỉ phép và kỳ lương chưa khóa).  
-> **Tác nhân tham gia:** Nhân viên | **Sự kiện kích hoạt:** Nhấn "Đăng ký làm thêm (OT)" và điền số giờ làm.
+### 26.5. Sơ đồ Hoạt động cho UC-ESS-01-05: Đăng ký & Tự hủy Làm thêm giờ OT (Tuân thủ 3 trần Điều 107 BLLĐ)
+> **Mục tiêu quy trình:** Đăng ký làm thêm giờ (kiểm tra đủ 3 trần <= 4h/ngày, <= 40h/tháng, <= 200h/năm, cảnh báo khi đạt >= 80% trần tháng tức 32h, không trùng đơn nghỉ phép `PENDING`/`APPROVED`, và kỳ lương chưa khóa) hoặc tự hủy đơn OT còn `PENDING` qua `DELETE /api/ot/:id`.  
+> **Tác nhân tham gia:** Nhân viên | **Sự kiện kích hoạt:** Nhấn "Đăng ký làm thêm (OT)" hoặc bấm "Hủy đơn OT" đang chờ duyệt.
 
 ```mermaid
 flowchart TD
     subgraph USER ["👤 NHÂN VIÊN"]
         START((" "))
-        U1(["1. Nhấn 'Đăng ký làm thêm (OT)'"])
-        U2(["3. Nhập Ngày làm thêm, Số giờ OT (0.5h - 4h) và Nội dung công việc"])
-        U3(["4.3. Nhận thông báo đăng ký OT thành công"])
+        U1(["1. Nhấn 'Đăng ký làm thêm (OT)' (hoặc 'Hủy đơn' trên đơn PENDING)"])
+        U2(["3. Nhập Ngày OT, Số giờ OT (0.5h - 4h) & Lý do (hiển thị cảnh báo nếu chạm ngưỡng 80% = 32h/tháng)"])
+        U3(["4.3. Nhận thông báo đăng ký / hủy đơn OT thành công"])
         U4(["4.5. Điều chỉnh lại ngày hoặc số giờ OT"])
     end
     subgraph SYS ["⚙️ HỆ THỐNG HRM"]
-        S1(["2. Mở hộp thoại đăng ký OT"])
-        S2(["4. Kiểm tra quy tắc pháp lý & kỳ lương:<br/>• Nhân sự đang làm việc (không nghỉ việc/nghỉ dài hạn)?<br/>• Kỳ lương ngày OT chưa KHÓA (LOCKED)?<br/>• Ngày OT không trùng với đơn nghỉ phép đã duyệt?<br/>• <= 4h/ngày, <= 40h/tháng và <= 200h/năm?"])
+        S1(["2. Nạp số giờ OT tích lũy tháng/năm và mở hộp thoại"])
+        S2(["4. Nếu Đăng ký mới -> Kiểm tra:<br/>• Nhân sự đang làm việc & Kỳ lương ngày OT chưa KHÓA?<br/>• Không trùng đơn nghỉ phép PENDING hoặc APPROVED?<br/>• <= 4h/ngày, <= 40h/tháng và <= 200h/năm?<br/>Nếu Tự hủy PENDING -> Xóa qua DELETE /api/ot/:id?"])
         D1{" "}
-        S3(["4.1. Lưu bản ghi OTRequest ở trạng thái PENDING"])
-        S4(["4.2. Gửi thông báo thành công và chuyển vào hàng đợi phê duyệt"])
-        S5(["4.4. Cảnh báo vượt trần Điều 107 BLLĐ, trùng lịch nghỉ hoặc kỳ lương đã khóa"])
+        S3(["4.1. Lưu OTRequest (PENDING) hoặc Xóa đơn PENDING khi tự hủy"])
+        S4(["4.2. Cập nhật tổng giờ OT cá nhân và danh sách chờ duyệt"])
+        S5(["4.4. Cảnh báo vượt trần Điều 107 BLLĐ, trùng đơn phép PENDING/APPROVED hoặc kỳ lương đã khóa"])
         END_NODE(((" ")))
     end
     START --> U1
@@ -4999,10 +4960,10 @@ flowchart TD
 ```
 
 **Mô tả các bước luồng hoạt động:**
-- **Điểm bắt đầu:** Nhân viên đăng ký làm ngoài giờ.
-- **Xử lý nghiệp vụ:** Hệ thống kiểm tra trạng thái nhân viên, khóa kỳ lương, chống trùng đơn nghỉ phép và đủ 3 trần Điều 107 BLLĐ (4h/ngày, 40h/tháng, 200h/năm).
+- **Điểm bắt đầu:** Nhân viên đăng ký làm ngoài giờ hoặc hủy đơn OT đang chờ duyệt.
+- **Xử lý nghiệp vụ:** Hệ thống cảnh báo sớm khi đạt 80% trần tháng (32h/40h), kiểm tra khóa kỳ lương, chặn trùng ngày có đơn nghỉ phép `PENDING` hoặc `APPROVED`, kiểm tra đủ 3 trần Điều 107 BLLĐ (4h/ngày, 40h/tháng, 200h/năm), và hỗ trợ tự hủy đơn `PENDING` qua `DELETE /api/ot/:id`.
 - **Xử lý rẽ nhánh:** Chặn đăng ký nếu vi phạm bất kỳ quy tắc nào.
-- **Điểm kết thúc:** Đơn OT chuyển đến cấp quản lý xem xét.
+- **Điểm kết thúc:** Đơn OT chuyển đến cấp quản lý xem xét hoặc được gỡ bỏ sạch sẽ.
 
 ---
 
@@ -5023,8 +4984,8 @@ flowchart TD
     end
     subgraph SYS ["⚙️ HỆ THỐNG HRM"]
         S1(["2. Xác thực nhân viên từ token đăng nhập"])
-        S2(["3. Truy vấn CSDL bảng LeaveBalance (Phép chuẩn 12 ngày + Phép thâm niên)"])
-        S3(["4. Tính toán số dư khả dụng = Tổng quỹ - (Đã nghỉ + Đang tạm giữ Soft-lock)"])
+        S2(["3. Truy vấn CSDL bảng LeaveBalance (Phép chuẩn + Phép thâm niên + Phép chuyển năm trước carryForwardDays - carryForwardUsed theo quy tắc ngày 15)"])
+        S3(["4. Tính toán số dư khả dụng = Tổng quỹ (gồm phép chuyển còn hạn) - (Đã nghỉ + Đang tạm giữ Soft-lock)"])
         S4(["5. Hiển thị trực quan các thẻ quỹ phép và bảng lịch sử nghỉ"])
         END_NODE(((" ")))
     end
@@ -5063,10 +5024,10 @@ flowchart TD
     end
     subgraph SYS ["⚙️ HỆ THỐNG HRM"]
         S1(["2. Nạp danh mục Loại nghỉ phép đang hoạt động từ CSDL"])
-        S2(["4. Tính số ngày công nghỉ thực tế (loại trừ Thứ 7, Chủ Nhật và Lịch nghỉ lễ)"])
-        S3(["5. Kiểm tra bộ quy tắc hợp lệ:<br/>• Kỳ lương khoảng ngày nghỉ chưa KHÓA (LOCKED)?<br/>• Không trùng ngày với đơn PENDING/APPROVED khác?<br/>• Không vượt maxDaysPerOccasion (Điều 115)?<br/>• Nếu nghỉ > 2 ngày: Đã nhập Người bàn giao?<br/>• Nếu loại phép trừ phép năm: Đủ số dư khả dụng?"])
+        S2(["4. Tính số ngày công nghỉ thực tế (loại trừ Chủ Nhật, Thứ 7 nghỉ theo SATURDAY_WORK_MODE = ALTERNATING & Lịch nghỉ lễ)"])
+        S3(["5. Kiểm tra bộ quy tắc hợp lệ:<br/>• Kỳ lương khoảng ngày nghỉ chưa KHÓA (LOCKED)?<br/>• Không trùng ngày với đơn PENDING/APPROVED khác?<br/>• Không vượt maxDaysPerOccasion (Điều 115)?<br/>• Nếu nghỉ > LEAVE_APPROVAL_THRESHOLD ngày: Đã nhập Người bàn giao?<br/>• Nếu loại phép trừ phép năm: Đủ số dư khả dụng?"])
         D1{" "}
-        S4(["5.1. Tạo bản ghi LeaveRequest ở trạng thái PENDING (gắn tag BGĐ duyệt nếu > 2 ngày)"])
+        S4(["5.1. Tạo bản ghi LeaveRequest ở trạng thái PENDING (gắn tag BGĐ duyệt nếu > ngưỡng LEAVE_APPROVAL_THRESHOLD)"])
         S5(["5.2. Kích hoạt Soft-lock tạm giữ số ngày phép tương ứng nếu loại trừ phép năm"])
         S6(["5.4. Gửi thông báo lỗi chi tiết (trùng lịch, kỳ lương khóa, thiếu bàn giao hoặc vượt quỹ phép)"])
         END_NODE(((" ")))
@@ -5091,7 +5052,7 @@ flowchart TD
 
 **Mô tả các bước luồng hoạt động:**
 - **Điểm bắt đầu:** Nhân viên điền thông tin đơn xin nghỉ phép theo danh mục Loại phép.
-- **Xử lý nghiệp vụ:** Hệ thống kiểm tra liên hoàn: Khóa kỳ lương, Trùng lịch, Giới hạn tối đa/lần (Điều 115), Bắt buộc người bàn giao khi nghỉ > 2 ngày và Quỹ phép khả dụng.
+- **Xử lý nghiệp vụ:** Hệ thống kiểm tra liên hoàn: Khóa kỳ lương, Trùng lịch, Giới hạn tối đa/lần (Điều 115), Bắt buộc người bàn giao khi vượt ngưỡng `LEAVE_APPROVAL_THRESHOLD` và Quỹ phép khả dụng (loại trừ ngày nghỉ Thứ 7 luân phiên `ALTERNATING` và ngày Lễ).
 - **Xử lý rẽ nhánh:** Hợp lệ sẽ lưu `PENDING` và tạm giữ phép (Soft-lock); vi phạm sẽ báo lỗi cụ thể để nhân viên điều chỉnh.
 - **Điểm kết thúc:** Đơn được chuyển đến Quản lý trực tiếp / Ban Giám đốc phê duyệt.
 
@@ -5132,7 +5093,7 @@ flowchart TD
 **Mô tả các bước luồng hoạt động:**
 - **Điểm bắt đầu:** Nhân viên nộp đơn phép năm vượt số ngày còn lại.
 - **Xử lý nghiệp vụ:** Backend chặn lưu và báo lỗi vượt quỹ phép; nhân viên tự chuyển loại phép trên biểu mẫu sang Nghỉ không hưởng lương (`UNPAID`).
-- **Xử lý rẽ nhánh:** Đơn `UNPAID` không trừ phép năm và được theo dõi để miễn trích BHXH nếu nghỉ $\ge 14$ ngày công trong tháng.
+- **Xử lý rẽ nhánh:** Đơn `UNPAID` không trừ phép năm; khi chạy Bảng lương, hệ thống tính `unpaidAbsentDays = standardDays - totalWorkingDays` để tự động miễn trích BHXH nếu `>= 14` ngày trong tháng.
 - **Điểm kết thúc:** Đơn `UNPAID` được lưu ở trạng thái chờ duyệt.
 
 ---
@@ -5185,21 +5146,21 @@ flowchart TD
 ---
 
 ### 28.1. Sơ đồ Hoạt động cho UC-ESS-03-01: Xem danh sách phiếu lương các tháng
-> **Mục tiêu quy trình:** Người lao động theo dõi lịch sử thu nhập hàng tháng của bản thân.  
-> **Tác nhân tham gia:** Nhân viên | **Sự kiện kích hoạt:** 
+> **Mục tiêu quy trình:** Người lao động tra cứu danh sách phiếu lương hàng tháng của bản thân qua API `GET /api/payroll/employee/:id`.  
+> **Tác nhân tham gia:** Nhân viên | **Sự kiện kích hoạt:** Truy cập màn hình Phiếu lương điện tử trên cổng ESS.
 
 ```mermaid
 flowchart TD
     subgraph USER ["👤 NHÂN VIÊN"]
         START((" "))
-        U1(["1. Thao tác: Xem danh sách phiếu lương các tháng"])
-        U2(["6. Xem bảng dữ liệu và kết quả thống kê"])
+        U1(["1. Truy cập màn hình Phiếu lương cá nhân (Payslip.jsx)"])
+        U2(["6. Chọn kỳ lương trong danh sách để xem chi tiết thu nhập"])
     end
     subgraph SYS ["⚙️ HỆ THỐNG HRM"]
-        S1(["2. Tiếp nhận yêu cầu truy vấn dữ liệu"])
-        S2(["3. Kiểm tra quyền truy cập và phân trang dữ liệu"])
-        S3(["4. Truy vấn CSDL và tính toán các chỉ số tự động"])
-        S4(["5. Hiển thị dữ liệu trực quan lên giao diện"])
+        S1(["2. Gửi yêu cầu GET /api/payroll/employee/:id kèm JWT Token"])
+        S2(["3. Kiểm tra quyền sở hữu tài khoản & lấy danh sách Payslip kèm PayrollPeriod"])
+        S3(["4. Sắp xếp theo kỳ mới nhất và giải mã dữ liệu LLA_META"])
+        S4(["5. Hiển thị danh sách phiếu lương các tháng lên giao diện"])
         END_NODE(((" ")))
     end
     START --> U1
@@ -5215,75 +5176,78 @@ flowchart TD
 ```
 
 **Mô tả các bước luồng hoạt động:**
-- **Điểm bắt đầu:** Người dùng khởi động tác vụ trên giao diện.
-- **Xử lý nghiệp vụ:** Làn Hệ thống tiếp nhận, thẩm định các quy tắc nghiệp vụ tại điểm rẽ nhánh hình thoi.
-- **Xử lý rẽ nhánh:** Nếu thỏa mãn điều kiện, hệ thống lưu trữ và hoàn tất; nếu vi phạm, hệ thống hiển thị cảnh báo hướng dẫn người dùng sửa đổi khép kín.
-- **Điểm kết thúc:** Quy trình hoàn tất và cập nhật trạng thái mới nhất lên toàn hệ thống.
+- **Điểm bắt đầu:** Nhân viên mở màn hình Phiếu lương cá nhân.
+- **Xử lý nghiệp vụ:** Hệ thống xác thực JWT Token và truy vấn danh sách `Payslip` của đúng nhân sự đó qua `GET /api/payroll/employee/:id`.
+- **Xử lý rẽ nhánh:** Nếu chưa có kỳ lương nào được chạy, hiển thị thông báo trống.
+- **Điểm kết thúc:** Nhân viên chọn xem bất kỳ phiếu lương tháng nào trong lịch sử.
 
 ---
 
-### 28.2. Sơ đồ Hoạt động cho UC-ESS-03-02: Xác thực quyền riêng tư (Chống xem trộm dữ liệu)
-> **Mục tiêu quy trình:** Bảo vệ tính bí mật tiền lương trong doanh nghiệp, đảm bảo mỗi nhân viên chỉ nhìn thấy duy nhất phiếu lương của chính mình, tuyệt đối không thể xem trộm phiếu lương của người khác.  
-> **Tác nhân tham gia:** Nhân viên | **Sự kiện kích hoạt:** 
+### 28.2. Sơ đồ Hoạt động cho UC-ESS-03-02: Xác thực quyền riêng tư Anti-IDOR (`403 Forbidden`)
+> **Mục tiêu quy trình:** Bảo vệ tuyệt đối tính bí mật tiền lương trong doanh nghiệp, kiểm tra chéo `req.user.employeeId === :id` trên máy chủ và trả `403` nếu nhân viên cố truy cập phiếu lương của người khác.  
+> **Tác nhân tham gia:** Nhân viên | **Sự kiện kích hoạt:** Gọi API xem phiếu lương cá nhân.
 
 ```mermaid
 flowchart TD
     subgraph USER ["👤 NHÂN VIÊN"]
         START((" "))
-        U1(["1. Thao tác: Xác thực quyền riêng tư (Chống xem trộm dữ liệu)"])
-        U2(["6. Xem bảng dữ liệu và kết quả thống kê"])
+        U1(["1. Yêu cầu mở dữ liệu phiếu lương của mã nhân viên :id"])
+        U2(["4.1. Xem phiếu lương bảo mật của chính mình"])
+        U3(["4.2. Nhận cảnh báo 403 Forbidden từ chối truy cập trái phép"])
     end
     subgraph SYS ["⚙️ HỆ THỐNG HRM"]
-        S1(["2. Tiếp nhận yêu cầu truy vấn dữ liệu"])
-        S2(["3. Kiểm tra quyền truy cập và phân trang dữ liệu"])
-        S3(["4. Truy vấn CSDL và tính toán các chỉ số tự động"])
-        S4(["5. Hiển thị dữ liệu trực quan lên giao diện"])
+        S1(["2. Trích xuất userId, employeeId & role từ JWT Token"])
+        S2(["3. Kiểm tra Anti-IDOR: Vai trò EMPLOYEE & req.user.employeeId != :id?"])
+        D1{" "}
+        S3(["3.1. Chặn ngay và trả mã HTTP 403 Forbidden"])
+        S4(["3.2. Cho phép truy xuất duy nhất phiếu lương của chính chủ"])
         END_NODE(((" ")))
     end
     START --> U1
     U1 --> S1
     S1 --> S2
-    S2 --> S3
-    S3 --> S4
+    D1 -- "[Truy cập chéo ID khác]" --> S3
+    S3 --> U3
+    U3 --> END_NODE
+    D1 -- "[Đúng chính chủ / HR-Admin]" --> S4
     S4 --> U2
     U2 --> END_NODE
+    S2 --> D1
 
     style START fill:#000,stroke:#fff,stroke-width:2px
     style END_NODE fill:#000,stroke:#fff,stroke-width:3px
 ```
 
 **Mô tả các bước luồng hoạt động:**
-- **Điểm bắt đầu:** Người dùng khởi động tác vụ trên giao diện.
-- **Xử lý nghiệp vụ:** Làn Hệ thống tiếp nhận, thẩm định các quy tắc nghiệp vụ tại điểm rẽ nhánh hình thoi.
-- **Xử lý rẽ nhánh:** Nếu thỏa mãn điều kiện, hệ thống lưu trữ và hoàn tất; nếu vi phạm, hệ thống hiển thị cảnh báo hướng dẫn người dùng sửa đổi khép kín.
-- **Điểm kết thúc:** Quy trình hoàn tất và cập nhật trạng thái mới nhất lên toàn hệ thống.
+- **Điểm bắt đầu:** Yêu cầu truy vấn phiếu lương đi vào Backend.
+- **Xử lý nghiệp vụ:** Tầng bảo mật kiểm tra `role === 'EMPLOYEE'` bắt buộc phải trùng `employeeId` trong JWT Token.
+- **Xử lý rẽ nhánh:** Trả về `403` nếu cố tình thay đổi `:id` trên URL/API để xem trộm lương đồng nghiệp.
+- **Điểm kết thúc:** Bí mật thu nhập cá nhân được bảo vệ nghiêm ngặt.
 
 ---
 
-### 28.3. Sơ đồ Hoạt động cho UC-ESS-03-03: Xem chi tiết thu nhập và Ngày công thực tế
-> **Mục tiêu quy trình:** Minh bạch số ngày công thực tế và các khoản tiền làm thêm giờ.  
-> **Tác nhân tham gia:** Nhân viên | **Sự kiện kích hoạt:** 
+### 28.3. Sơ đồ Hoạt động cho UC-ESS-03-03: Xem chi tiết Thu nhập, Ngày công & Phân rã chặng lương
+> **Mục tiêu quy trình:** Minh bạch cơ cấu thu nhập: Lương theo ngày công (kèm bảng phân rã chặng `splitSegments` nếu đổi hợp đồng giữa tháng), Phụ cấp Điện thoại + Xăng xe + Ăn trưa (`500.000đ` mặc định khi công > 0), Công tác phí, Thưởng KPI, Lương OT (150%/200%/300%) và Tổng thu nhập Gross.  
+> **Tác nhân tham gia:** Nhân viên | **Sự kiện kích hoạt:** Xem chi tiết một kỳ phiếu lương trên ESS.
 
 ```mermaid
 flowchart TD
     subgraph USER ["👤 NHÂN VIÊN"]
         START((" "))
-        U1(["1. Thao tác: Xem chi tiết thu nhập và Ngày công thực tế"])
-        U2(["6. Xem bảng dữ liệu và kết quả thống kê"])
+        U1(["1. Chọn một kỳ phiếu lương cần đối soát thu nhập"])
+        U2(["5. Xem Ngày công chuẩn/thực tế, Chi tiết phân rã chặng (nếu có), Phụ cấp, Thưởng KPI, OT & Gross"])
     end
     subgraph SYS ["⚙️ HỆ THỐNG HRM"]
-        S1(["2. Tiếp nhận yêu cầu truy vấn dữ liệu"])
-        S2(["3. Kiểm tra quyền truy cập và phân trang dữ liệu"])
-        S3(["4. Truy vấn CSDL và tính toán các chỉ số tự động"])
-        S4(["5. Hiển thị dữ liệu trực quan lên giao diện"])
+        S1(["2. Giải mã chi tiết cột thu nhập và metadata splitSegments trong Payslip"])
+        S2(["3. Tổng hợp các nguồn thu nhập: Lương chính theo ngày công, Phụ cấp cố định, Thưởng KPI, Quyết định thưởng & Tiền OT"])
+        S3(["4. Hiển thị bảng bóc tách từng chặng công & tổng thu nhập Gross"])
         END_NODE(((" ")))
     end
     START --> U1
     U1 --> S1
     S1 --> S2
     S2 --> S3
-    S3 --> S4
-    S4 --> U2
+    S3 --> U2
     U2 --> END_NODE
 
     style START fill:#000,stroke:#fff,stroke-width:2px
@@ -5291,37 +5255,35 @@ flowchart TD
 ```
 
 **Mô tả các bước luồng hoạt động:**
-- **Điểm bắt đầu:** Người dùng khởi động tác vụ trên giao diện.
-- **Xử lý nghiệp vụ:** Làn Hệ thống tiếp nhận, thẩm định các quy tắc nghiệp vụ tại điểm rẽ nhánh hình thoi.
-- **Xử lý rẽ nhánh:** Nếu thỏa mãn điều kiện, hệ thống lưu trữ và hoàn tất; nếu vi phạm, hệ thống hiển thị cảnh báo hướng dẫn người dùng sửa đổi khép kín.
-- **Điểm kết thúc:** Quy trình hoàn tất và cập nhật trạng thái mới nhất lên toàn hệ thống.
+- **Điểm bắt đầu:** Nhân viên mở chi tiết phiếu lương của một tháng.
+- **Xử lý nghiệp vụ:** Giao diện hiển thị rõ ngày công chuẩn, ngày công thực tế, bóc tách từng chặng lương (nếu lên chính thức/chuyển bậc giữa tháng), phụ cấp cố định, thưởng KPI và lương OT.
+- **Xử lý rẽ nhánh:** Tự động ẩn/hiện phần phân rã chặng tùy theo nhân sự có đổi hợp đồng trong tháng hay không.
+- **Điểm kết thúc:** Người lao động đối soát chính xác mọi khoản thu nhập cấu thành Gross.
 
 ---
 
-### 28.4. Sơ đồ Hoạt động cho UC-ESS-03-04: Xem chi tiết trích đóng Bảo hiểm 10.5%
-> **Mục tiêu quy trình:** Người lao động nắm rõ các khoản bảo hiểm bắt buộc trích nộp theo luật.  
-> **Tác nhân tham gia:** Nhân viên | **Sự kiện kích hoạt:** 
+### 28.4. Sơ đồ Hoạt động cho UC-ESS-03-04: Xem chi tiết Khấu trừ 3 quỹ Bảo hiểm, Công đoàn & Cột O
+> **Mục tiêu quy trình:** Nhân viên nắm rõ 3 khoản bảo hiểm trích nộp riêng biệt (`BHXH 8%`, `BHYT 1.5%` trần 46.8tr; `BHTN 1%` trần 99.2tr; kèm giải thích quy tắc trễ 3 tháng / ngày 15 / nghỉ >= 14 ngày), **Quỹ Công đoàn (`100.000đ`)**, **Tạm ứng** và **Ghi chú Cột O** (chỉ ghi nhận tham chiếu số lần đi muộn > 3, không trừ vào lương Net).  
+> **Tác nhân tham gia:** Nhân viên | **Sự kiện kích hoạt:** Xem mục Các khoản khấu trừ trên Phiếu lương điện tử.
 
 ```mermaid
 flowchart TD
     subgraph USER ["👤 NHÂN VIÊN"]
         START((" "))
-        U1(["1. Thao tác: Xem chi tiết trích đóng Bảo hiểm 10.5%"])
-        U2(["6. Xem bảng dữ liệu và kết quả thống kê"])
+        U1(["1. Cuộn đến mục 'Các khoản khấu trừ & Ghi chú kỷ luật' trên Phiếu lương"])
+        U2(["5. Xem chi tiết từng dòng: BHXH (8%), BHYT (1.5%), BHTN (1%), Công đoàn (100k), Tạm ứng & Ghi chú Cột O"])
     end
     subgraph SYS ["⚙️ HỆ THỐNG HRM"]
-        S1(["2. Tiếp nhận yêu cầu truy vấn dữ liệu"])
-        S2(["3. Kiểm tra quyền truy cập và phân trang dữ liệu"])
-        S3(["4. Truy vấn CSDL và tính toán các chỉ số tự động"])
-        S4(["5. Hiển thị dữ liệu trực quan lên giao diện"])
+        S1(["2. Đọc chi tiết 3 quỹ bảo hiểm và Quỹ Công đoàn từ Payslip / LLA_META"])
+        S2(["3. Kiểm tra trạng thái miễn đóng BH (trễ 3 tháng, sau ngày 15 hoặc nghỉ >= 14 ngày) & trạng thái Công đoàn"])
+        S3(["4. Hiển thị từng dòng khấu trừ thực tế + dòng Ghi chú Cột O ('Chỉ ghi nhận, không trừ vào Thực lĩnh')"])
         END_NODE(((" ")))
     end
     START --> U1
     U1 --> S1
     S1 --> S2
     S2 --> S3
-    S3 --> S4
-    S4 --> U2
+    S3 --> U2
     U2 --> END_NODE
 
     style START fill:#000,stroke:#fff,stroke-width:2px
@@ -5329,75 +5291,77 @@ flowchart TD
 ```
 
 **Mô tả các bước luồng hoạt động:**
-- **Điểm bắt đầu:** Người dùng khởi động tác vụ trên giao diện.
-- **Xử lý nghiệp vụ:** Làn Hệ thống tiếp nhận, thẩm định các quy tắc nghiệp vụ tại điểm rẽ nhánh hình thoi.
-- **Xử lý rẽ nhánh:** Nếu thỏa mãn điều kiện, hệ thống lưu trữ và hoàn tất; nếu vi phạm, hệ thống hiển thị cảnh báo hướng dẫn người dùng sửa đổi khép kín.
-- **Điểm kết thúc:** Quy trình hoàn tất và cập nhật trạng thái mới nhất lên toàn hệ thống.
+- **Điểm bắt đầu:** Nhân viên kiểm tra phần khấu trừ trên phiếu lương.
+- **Xử lý nghiệp vụ:** Hệ thống bóc tách rõ 3 quỹ BHXH (`8%`), BHYT (`1.5%`), BHTN (`1%`), Quỹ Công đoàn (`100.000đ`), khoản Tạm ứng, đồng thời ghi chú rõ Cột O không trừ trực tiếp vào tiền lương Net (hệ thống không khấu trừ thuế TNCN).
+- **Xử lý rẽ nhánh:** Ghi rõ lý do miễn trích BH nếu tháng đó chưa đủ điều kiện đóng.
+- **Điểm kết thúc:** Người lao động hiểu rõ mọi khoản trích nộp và giảm trừ theo quy chế LLA.
 
 ---
 
-### 28.5. Sơ đồ Hoạt động cho UC-ESS-03-05: Xem chi tiết thuế TNCN đã khấu trừ
-> **Mục tiêu quy trình:** Hiểu rõ cách tính thuế thu nhập cá nhân của bản thân.  
-> **Tác nhân tham gia:** Nhân viên | **Sự kiện kích hoạt:** 
+### 28.5. Sơ đồ Hoạt động cho UC-ESS-03-05: In Phiếu lương A4, Ẩn/Hiện số tiền & Gửi thắc mắc lương
+> **Mục tiêu quy trình:** Hỗ trợ bảo mật màn hình tại nơi làm việc bằng nút **Ẩn/Hiện số tiền** (`****`), **In Phiếu lương chuẩn A4** (`window.print()`) và **Gửi thắc mắc lương** trực tiếp tới bộ phận C&B (`mailto:cb@lla.vn`).  
+> **Tác nhân tham gia:** Nhân viên | **Sự kiện kích hoạt:** Bấm nút "Ẩn/Hiện số tiền", "In Phiếu lương A4" hoặc "Thắc mắc lương".
 
 ```mermaid
 flowchart TD
     subgraph USER ["👤 NHÂN VIÊN"]
         START((" "))
-        U1(["1. Thao tác: Xem chi tiết thuế TNCN đã khấu trừ"])
-        U2(["6. Xem bảng dữ liệu và kết quả thống kê"])
+        U1(["1. Chọn tiện ích trên Phiếu lương?"])
+        D1{" "}
+        U2(["2.1. Bấm icon Con mắt (Ẩn/Hiện số tiền)"])
+        U3(["2.3. Bấm 'In Phiếu lương (A4)'"])
+        U4(["2.5. Bấm 'Gửi thắc mắc về lương'"])
     end
     subgraph SYS ["⚙️ HỆ THỐNG HRM"]
-        S1(["2. Tiếp nhận yêu cầu truy vấn dữ liệu"])
-        S2(["3. Kiểm tra quyền truy cập và phân trang dữ liệu"])
-        S3(["4. Truy vấn CSDL và tính toán các chỉ số tự động"])
-        S4(["5. Hiển thị dữ liệu trực quan lên giao diện"])
+        S1(["2.2. Đảo trạng thái che/hiện toàn bộ số liệu tiền tệ trên màn hình"])
+        S2(["2.4. Kích hoạt định dạng in CSS chuẩn A4 (window.print) để lưu PDF hoặc in giấy"])
+        S3(["2.6. Mở trình gửi thư (mailto:cb@lla.vn) điền sẵn tiêu đề mã nhân viên & kỳ lương"])
         END_NODE(((" ")))
     end
     START --> U1
-    U1 --> S1
-    S1 --> S2
-    S2 --> S3
-    S3 --> S4
-    S4 --> U2
-    U2 --> END_NODE
+    U1 --> D1
+    D1 -- "[Ẩn/Hiện số]" --> U2
+    U2 --> S1
+    S1 --> END_NODE
+    D1 -- "[In A4]" --> U3
+    U3 --> S2
+    S2 --> END_NODE
+    D1 -- "[Thắc mắc]" --> U4
+    U4 --> S3
+    S3 --> END_NODE
 
     style START fill:#000,stroke:#fff,stroke-width:2px
     style END_NODE fill:#000,stroke:#fff,stroke-width:3px
 ```
 
 **Mô tả các bước luồng hoạt động:**
-- **Điểm bắt đầu:** Người dùng khởi động tác vụ trên giao diện.
-- **Xử lý nghiệp vụ:** Làn Hệ thống tiếp nhận, thẩm định các quy tắc nghiệp vụ tại điểm rẽ nhánh hình thoi.
-- **Xử lý rẽ nhánh:** Nếu thỏa mãn điều kiện, hệ thống lưu trữ và hoàn tất; nếu vi phạm, hệ thống hiển thị cảnh báo hướng dẫn người dùng sửa đổi khép kín.
-- **Điểm kết thúc:** Quy trình hoàn tất và cập nhật trạng thái mới nhất lên toàn hệ thống.
+- **Điểm bắt đầu:** Nhân viên sử dụng các nút thao tác tiện ích trên trang Phiếu lương.
+- **Xử lý nghiệp vụ:** Thay thế hoàn toàn phần thuế TNCN trước đây bằng 3 tác vụ thực tế trên `Payslip.jsx`: che số liệu nhạy cảm nơi đông người, in phiếu lương A4 và gửi phản hồi tới C&B qua email `cb@lla.vn`.
+- **Xử lý rẽ nhánh:** Tách biệt 3 nhánh tương tác ngay trên giao diện client.
+- **Điểm kết thúc:** Trải nghiệm tra cứu lương bảo mật và thuận tiện phản hồi.
 
 ---
 
-### 28.6. Sơ đồ Hoạt động cho UC-ESS-03-06: Xem số tiền thực nhận (Net Salary)
-> **Mục tiêu quy trình:** Xác nhận số tiền thực nhận chuyển về tài khoản ngân hàng.  
-> **Tác nhân tham gia:** Nhân viên | **Sự kiện kích hoạt:** 
+### 28.6. Sơ đồ Hoạt động cho UC-ESS-03-06: Xem số tiền thực nhận (Net Salary) & Thông tin chuyển khoản
+> **Mục tiêu quy trình:** Xác nhận số tiền Thực lĩnh (`netSalary`), trạng thái kỳ lương (`DRAFT` dự kiến hay `LOCKED` đã chốt) / cờ Tạm giữ chi trả (nếu thiếu hồ sơ Onboarding) và thông tin số tài khoản ngân hàng nhận lương.  
+> **Tác nhân tham gia:** Nhân viên | **Sự kiện kích hoạt:** Xem thẻ Thực lĩnh Net trên Phiếu lương điện tử.
 
 ```mermaid
 flowchart TD
     subgraph USER ["👤 NHÂN VIÊN"]
         START((" "))
-        U1(["1. Thao tác: Xem số tiền thực nhận (Net Salary)"])
-        U2(["6. Xem bảng dữ liệu và kết quả thống kê"])
+        U1(["1. Xem khu vực tổng kết 'Thực lĩnh chuyển khoản (Net)' trên Phiếu lương"])
+        U2(["4. Kiểm tra Số tiền thực nhận, Tài khoản ngân hàng đích & Trạng thái chi trả"])
     end
     subgraph SYS ["⚙️ HỆ THỐNG HRM"]
-        S1(["2. Tiếp nhận yêu cầu truy vấn dữ liệu"])
-        S2(["3. Kiểm tra quyền truy cập và phân trang dữ liệu"])
-        S3(["4. Truy vấn CSDL và tính toán các chỉ số tự động"])
-        S4(["5. Hiển thị dữ liệu trực quan lên giao diện"])
+        S1(["2. Hiển thị Net Salary = Tổng thu nhập Gross - (BHXH + BHYT + BHTN) - Công đoàn - Tạm ứng"])
+        S2(["3. Hiển thị Số tài khoản / Ngân hàng nhận lương (Employee) & huy hiệu Trạng thái kỳ (DRAFT / LOCKED / Tạm giữ chi trả)"])
         END_NODE(((" ")))
     end
     START --> U1
     U1 --> S1
     S1 --> S2
-    S2 --> S3
-    S3 --> S4
-    S4 --> U2
+    S2 --> U2
     U2 --> END_NODE
 
     style START fill:#000,stroke:#fff,stroke-width:2px
@@ -5405,10 +5369,10 @@ flowchart TD
 ```
 
 **Mô tả các bước luồng hoạt động:**
-- **Điểm bắt đầu:** Người dùng khởi động tác vụ trên giao diện.
-- **Xử lý nghiệp vụ:** Làn Hệ thống tiếp nhận, thẩm định các quy tắc nghiệp vụ tại điểm rẽ nhánh hình thoi.
-- **Xử lý rẽ nhánh:** Nếu thỏa mãn điều kiện, hệ thống lưu trữ và hoàn tất; nếu vi phạm, hệ thống hiển thị cảnh báo hướng dẫn người dùng sửa đổi khép kín.
-- **Điểm kết thúc:** Quy trình hoàn tất và cập nhật trạng thái mới nhất lên toàn hệ thống.
+- **Điểm bắt đầu:** Nhân viên xem phần tổng kết cuối phiếu lương.
+- **Xử lý nghiệp vụ:** Hiển thị rõ công thức Net sau khi trừ 3 quỹ bảo hiểm, Công đoàn và Tạm ứng, kèm tài khoản ngân hàng thụ hưởng và cảnh báo nếu kỳ lương còn tạm tính (`DRAFT`) hoặc đang bị tạm giữ chi trả do thiếu hồ sơ.
+- **Xử lý rẽ nhánh:** Hiển thị minh bạch trạng thái chốt sổ của kỳ lương.
+- **Điểm kết thúc:** Nhân viên nắm chính xác số tiền sẽ chuyển về tài khoản ngân hàng.
 
 ---
 
@@ -5502,41 +5466,41 @@ flowchart TD
 
 ---
 
-### 29.3. Sơ đồ Hoạt động cho UC-ESS-04-03: Tự động tính điểm tự đánh giá theo trọng số (Self Score)
-> **Mục tiêu quy trình:** Minh bạch hóa điểm số năng lực cá nhân thời gian thực và đồng bộ sang màn hình chấm điểm của Quản lý.  
-> **Tác nhân tham gia:** Nhân viên | **Sự kiện kích hoạt:** Sau khi cập nhật giá trị Achieved thành công.
+### 29.3. Sơ đồ Hoạt động cho UC-ESS-04-03: Tính điểm tự động 3 hướng đo & Gửi Tự đánh giá (`self-review`)
+> **Mục tiêu quy trình:** Tính tiến độ từng tiêu chí theo 3 hướng đo (`calculateKpiProgress`: `HIGHER_IS_BETTER`, `LOWER_IS_BETTER` hỗ trợ `target = 0`, `BOOLEAN`, chặn trần 120%) và cho phép nhân viên chủ động bấm Gửi tự đánh giá (`PUT /api/kpi/reviews/:id/self-review`) chuyển sang `SELF_REVIEWED`.  
+> **Tác nhân tham gia:** Nhân viên | **Sự kiện kích hoạt:** Sau khi cập nhật `Achieved` và bấm "Gửi Tự đánh giá".
 
 ```mermaid
 flowchart TD
-    subgraph SYS ["⚙️ HỆ THỐNG HRM"]
+    subgraph USER ["👤 NHÂN VIÊN"]
         START((" "))
-        S1(["1. Kích hoạt sau khi cập nhật Achieved"])
-        S2(["2. Lấy danh sách các tiêu chí: Target_i, Achieved_i, Weight_i"])
-        S3(["3. Tính Tỷ lệ hoàn thành từng tiêu chí = (Achieved_i / Target_i)"])
-        S4(["4. Tính Điểm thành phần = Tỷ lệ * Weight_i"])
-        S5(["5. Tổng hợp Điểm tự chấm SelfScore = SUM(Điểm thành phần) (Thang điểm 100)"])
-        S6(["6. Lưu SelfScore vào bảng PerformanceReview trong CSDL"])
-        S7(["7. Đồng bộ ngay sang màn hình chấm điểm Quản lý (/internal/performance/reviews)"])
+        U1(["1. Cập nhật Achieved và bấm 'Gửi Tự đánh giá' kèm nhận xét cá nhân"])
+        U2(["6. Xem điểm tự tính & trạng thái phiếu chuyển SELF_REVIEWED"])
+    end
+    subgraph SYS ["⚙️ HỆ THỐNG HRM"]
+        S1(["2. Lấy danh sách KPI trong chu kỳ: Target_i, Achieved_i, Weight_i, MeasurementDirection_i"])
+        S2(["3. Gọi calculateKpiProgress() theo 3 hướng đo (HIGHER / LOWER hỗ trợ target=0 / BOOLEAN, trần 120%)"])
+        S3(["4. Tổng hợp Điểm KPI tự động (autoKpiScore) theo Trọng số"])
+        S4(["5. Thực thi PUT /api/kpi/reviews/:id/self-review -> Lưu selfComment & cập nhật status = SELF_REVIEWED"])
         END_NODE(((" ")))
     end
-    START --> S1
+    START --> U1
+    U1 --> S1
     S1 --> S2
     S2 --> S3
     S3 --> S4
-    S4 --> S5
-    S5 --> S6
-    S6 --> S7
-    S7 --> END_NODE
+    S4 --> U2
+    U2 --> END_NODE
 
     style START fill:#000,stroke:#fff,stroke-width:2px
     style END_NODE fill:#000,stroke:#fff,stroke-width:3px
 ```
 
 **Mô tả các bước luồng hoạt động:**
-- **Điểm bắt đầu:** Động cơ tính điểm tự động chạy ngầm sau khi nhân viên cập nhật sản lượng.
-- **Xử lý nghiệp vụ:** Tính toán tỷ lệ hoàn thành theo trọng số từng tiêu chí và tổng hợp điểm thang 100.
-- **Xử lý rẽ nhánh:** Xử lý ngoại lệ chia cho 0 an toàn.
-- **Điểm kết thúc:** Điểm số tự chấm được đồng bộ sang màn hình duyệt của Quản lý trực tiếp.
+- **Điểm bắt đầu:** Nhân viên hoàn tất cập nhật kết quả thực tế và bấm gửi tự đánh giá cuối kỳ.
+- **Xử lý nghiệp vụ:** Hàm `calculateKpiProgress` tính tỷ lệ hoàn thành chuẩn xác theo 3 hướng đo (kể cả tiêu chí `LOWER_IS_BETTER` với `target = 0`, giới hạn trần `120%`), sau đó nhân viên gọi tường minh API `PUT /api/kpi/reviews/:id/self-review` để lưu nhận xét và chuyển sang `SELF_REVIEWED`.
+- **Xử lý rẽ nhánh:** Xử lý an toàn ngoại lệ `target = 0` và hướng đo nghịch/boolean.
+- **Điểm kết thúc:** Phiếu tự đánh giá chuyển sang `SELF_REVIEWED` chờ Quản lý chấm điểm.
 
 ---
 
@@ -5587,8 +5551,8 @@ flowchart TD
 ## 30. SƠ ĐỒ HOẠT ĐỘNG PHÂN HỆ ESS-05 (HỒ SƠ CÁ NHÂN & BẢO MẬT - Profile.jsx)
 ---
 
-### 30.1. Sơ đồ Hoạt động cho UC-ESS-05-01: Xem chi tiết lý lịch 9 Tab thông tin
-> **Mục tiêu quy trình:** Người lao động tra cứu hồ sơ 360° của chính mình trong doanh nghiệp qua 9 phân khu dữ liệu.  
+### 30.1. Sơ đồ Hoạt động cho UC-ESS-05-01: Xem chi tiết lý lịch 10 Tab thông tin (`Profile.jsx`)
+> **Mục tiêu quy trình:** Người lao động tra cứu hồ sơ 360° của chính mình trong doanh nghiệp qua **10 phân khu dữ liệu** (thông tin chung, công việc, hợp đồng, bảo hiểm/ngân hàng, người thân, bằng cấp, tài sản, quyết định, hồ sơ đính kèm và **#10 Tài khoản & Bảo mật**).  
 > **Tác nhân tham gia:** Nhân viên | **Sự kiện kích hoạt:** Truy cập phân hệ Hồ sơ cá nhân.
 
 ```mermaid
@@ -5596,13 +5560,13 @@ flowchart TD
     subgraph USER ["👤 NHÂN VIÊN"]
         START((" "))
         U1(["1. Truy cập màn hình Hồ sơ cá nhân"])
-        U2(["6. Chuyển đổi giữa 9 Tab: Thông tin chung, Công việc, Hợp đồng, Thuế/BHXH, Người thân, Bằng cấp, Tài sản, Quyết định, Hồ sơ đính kèm"])
+        U2(["6. Chuyển đổi giữa 10 Tab (bao gồm Tab #10 Tài khoản & Bảo mật)"])
         U3(["7. Xem chi tiết từng phân khu hồ sơ"])
     end
     subgraph SYS ["⚙️ HỆ THỐNG HRM"]
         S1(["2. Xác thực token phiên làm việc của nhân viên (Anti-IDOR)"])
-        S2(["3. Truy vấn CSDL gom đủ dữ liệu từ 9 phân khu hồ sơ liên kết"])
-        S3(["4. Định dạng dữ liệu an toàn và trả về theo cấu trúc tab"])
+        S2(["3. Truy vấn CSDL gom đủ dữ liệu từ 10 phân khu hồ sơ & nhật ký đăng nhập"])
+        S3(["4. Định dạng dữ liệu an toàn và trả về theo cấu trúc 10 tab"])
         S4(["5. Hiển thị giao diện hồ sơ 360 độ trực quan"])
         END_NODE(((" ")))
     end
@@ -5621,32 +5585,75 @@ flowchart TD
 
 **Mô tả các bước luồng hoạt động:**
 - **Điểm bắt đầu:** Nhân viên mở trang Hồ sơ cá nhân.
-- **Xử lý nghiệp vụ:** Làn Hệ thống gom dữ liệu từ 8 phân khu hồ sơ cá nhân.
+- **Xử lý nghiệp vụ:** Làn Hệ thống gom đủ dữ liệu từ 10 phân khu hồ sơ cá nhân (kể cả lịch sử đăng nhập ở tab #10).
 - **Xử lý rẽ nhánh:** Đảm bảo nhân viên chỉ xem được hồ sơ của chính mình (chống rò rỉ IDOR).
-- **Điểm kết thúc:** Hồ sơ 360 độ hiển thị đầy đủ và an toàn.
+- **Điểm kết thúc:** Hồ sơ 360 độ 10 tab hiển thị đầy đủ và an toàn.
 
 ---
 
-### 30.2. Sơ đồ Hoạt động cho UC-ESS-05-02: Chỉnh sửa thông tin liên lạc & STK ngân hàng
-> **Mục tiêu quy trình:** Cập nhật thông tin khi thay đổi chỗ ở, số điện thoại hoặc tài khoản nhận lương.  
-> **Tác nhân tham gia:** Nhân viên | **Sự kiện kích hoạt:** Bật chế độ "Chỉnh sửa hồ sơ" và lưu thay đổi.
+### 30.2. Sơ đồ Hoạt động cho UC-ESS-05-02: Cập nhật thông tin liên hệ (Lưu ngay) vs Đề xuất sửa thông tin nhạy cảm (`ProfileChangeRequest`)
+> **Mục tiêu quy trình:** Phân tách 2 tầng cập nhật hồ sơ: thông tin liên hệ/chỗ ở hiện tại lưu trực tiếp qua `PUT /api/employees/:id`, còn **22+ trường nhạy cảm** (CCCD, Số tài khoản/Tên ngân hàng, Mã số thuế, Địa chỉ thường trú, Họ tên, Ngày sinh...) phải tạo yêu cầu `ProfileChangeRequest` chờ HR duyệt.  
+> **Tác nhân tham gia:** Nhân viên | **Sự kiện kích hoạt:** Nhấn "Chỉnh sửa thông tin" hoặc "Gửi yêu cầu thay đổi thông tin nhạy cảm".
 
 ```mermaid
 flowchart TD
     subgraph USER ["👤 NHÂN VIÊN"]
         START((" "))
-        U1(["1. Bật chế độ 'Chỉnh sửa thông tin'"])
-        U2(["3. Sửa Số điện thoại, Email cá nhân, Địa chỉ tạm trú, Tên ngân hàng, Số tài khoản"])
-        U3(["4.3. Nhận thông báo cập nhật hồ sơ thành công"])
-        U4(["4.5. Sửa lại trường dữ liệu bị báo lỗi định dạng"])
+        U1(["1. Chọn cập nhật SĐT/Email cá nhân/Địa chỉ hiện tại HOẶC 22+ trường nhạy cảm (STK ngân hàng, CCCD, Thường trú...)"])
+        U2(["2. Nhập thông tin mới (và lý do nếu là trường nhạy cảm) rồi bấm Lưu / Gửi duyệt"])
+        U3(["5. Nhận thông báo lưu trực tiếp hoặc đã tạo yêu cầu chờ HR duyệt"])
     end
     subgraph SYS ["⚙️ HỆ THỐNG HRM"]
-        S1(["2. Mở khóa các trường cho phép tự chỉnh sửa"])
-        S2(["4. Kiểm tra định dạng:<br/>• SĐT 10 chữ số hợp lệ?<br/>• STK ngân hàng không để trống?<br/>• Email đúng cú pháp?"])
+        S1(["3. Phân loại trường dữ liệu gửi lên?"])
         D1{" "}
-        S3(["4.1. Cập nhật bản ghi Employee trong CSDL"])
-        S4(["4.2. Gửi thông báo thành công và khóa lại biểu mẫu"])
-        S5(["4.4. Báo lỗi định dạng số điện thoại hoặc số tài khoản"])
+        S2(["3.1. Nhóm thông tin liên hệ: Lưu trực tiếp vào Employee (PUT /api/employees/:id)"])
+        S3(["3.2. Nhóm trường nhạy cảm (bankAccount, cccd, taxCode, permanentAddress...): Tạo ProfileChangeRequest ở trạng thái PENDING"])
+        S4(["4. Ghi Audit Log (giữ nguyên dữ liệu gốc nếu đang PENDING chờ HR duyệt)"])
+        END_NODE(((" ")))
+    end
+    START --> U1
+    U1 --> U2
+    U2 --> S1
+    S1 --> D1
+    D1 -- "[Thông tin liên hệ]" --> S2
+    S2 --> S4
+    D1 -- "[Thông tin nhạy cảm (22+ trường)]" --> S3
+    S3 --> S4
+    S4 --> U3
+    U3 --> END_NODE
+
+    style START fill:#000,stroke:#fff,stroke-width:2px
+    style END_NODE fill:#000,stroke:#fff,stroke-width:3px
+```
+
+**Mô tả các bước luồng hoạt động:**
+- **Điểm bắt đầu:** Nhân viên chỉnh sửa thông tin cá nhân trên trang Hồ sơ ESS.
+- **Xử lý nghiệp vụ:** Hệ thống tách 2 luồng kiểm soát: cho phép cập nhật ngay SĐT, email cá nhân, địa chỉ hiện tại; còn toàn bộ thông tin tài chính/định danh (STK ngân hàng, CCCD, MST, thường trú, họ tên, ngày sinh...) bắt buộc lập `ProfileChangeRequest` (`PENDING`) chờ HR phê duyệt.
+- **Xử lý rẽ nhánh:** Bảo vệ dữ liệu nhạy cảm không bị nhân viên tự ý sửa đổi không kiểm soát.
+- **Điểm kết thúc:** Dữ liệu được cập nhật hoặc đưa vào hàng đợi kiểm duyệt của HR.
+
+---
+
+### 30.3. Sơ đồ Hoạt động cho UC-ESS-05-03: Khai báo Thông tin Người thân & Liên hệ khẩn cấp (`Relative`)
+> **Mục tiêu quy trình:** Nhân viên tự khai báo thông tin thân nhân (Họ tên, Quan hệ, SĐT, Nghề nghiệp, cờ Liên hệ khẩn cấp `isEmergencyContact`) trong bảng `Relative` (phục vụ quản trị hồ sơ và liên hệ khẩn cấp; bảng lương LLA không áp dụng giảm trừ thuế TNCN).  
+> **Tác nhân tham gia:** Nhân viên | **Sự kiện kích hoạt:** Vào tab "Gia đình & Người thân", nhấn "+ Thêm người thân".
+
+```mermaid
+flowchart TD
+    subgraph USER ["👤 NHÂN VIÊN"]
+        START((" "))
+        U1(["1. Nhấn '+ Thêm người thân' trong tab Gia đình & Người thân"])
+        U2(["3. Nhập Họ tên, Quan hệ, SĐT, Ngày sinh, cờ Liên hệ khẩn cấp / Phụ thuộc"])
+        U3(["4.4. Nhận thông báo lưu thông tin thân nhân thành công"])
+        U4(["4.6. Bổ sung đầy đủ Họ tên và Mối quan hệ"])
+    end
+    subgraph SYS ["⚙️ HỆ THỐNG HRM"]
+        S1(["2. Hiển thị biểu mẫu khai báo người thân"])
+        S2(["4. Kiểm tra dữ liệu bắt buộc (Họ tên, Quan hệ)?"])
+        D1{" "}
+        S3(["4.1. Lưu bản ghi Relative gắn với employeeId vào CSDL"])
+        S4(["4.2. Gửi thông báo thành công và cập nhật danh sách người thân"])
+        S6(["4.5. Cảnh báo thiếu thông tin bắt buộc"])
         END_NODE(((" ")))
     end
     START --> U1
@@ -5657,56 +5664,7 @@ flowchart TD
     S3 --> S4
     S4 --> U3
     U3 --> END_NODE
-    D1 -- "[Sai định dạng]" --> S5
-    S5 --> U4
-    U4 --> U2
-    S2 --> D1
-
-    style START fill:#000,stroke:#fff,stroke-width:2px
-    style END_NODE fill:#000,stroke:#fff,stroke-width:3px
-```
-
-**Mô tả các bước luồng hoạt động:**
-- **Điểm bắt đầu:** Nhân viên cập nhật số điện thoại hoặc tài khoản ngân hàng.
-- **Xử lý nghiệp vụ:** Hệ thống kiểm tra định dạng dữ liệu liên lạc và tài chính.
-- **Xử lý rẽ nhánh:** Nếu sai định dạng, chặn lưu và hướng dẫn sửa lại.
-- **Điểm kết thúc:** Dữ liệu mới được cập nhật để phục vụ chi trả lương kỳ tiếp theo.
-
----
-
-### 30.3. Sơ đồ Hoạt động cho UC-ESS-05-03: Đăng ký Người phụ thuộc giảm trừ gia cảnh thuế TNCN
-> **Mục tiêu quy trình:** Đăng ký người thân (con nhỏ, cha mẹ già) để được giảm trừ 4.400.000 đ/người/tháng vào thu nhập tính thuế TNCN trên Bảng lương.  
-> **Tác nhân tham gia:** Nhân viên | **Sự kiện kích hoạt:** Vào tab "Người thân & Phụ thuộc", nhấn "+ Thêm người thân".
-
-```mermaid
-flowchart TD
-    subgraph USER ["👤 NHÂN VIÊN"]
-        START((" "))
-        U1(["1. Nhấn '+ Thêm người thân' trong tab Người thân & Phụ thuộc"])
-        U2(["3. Nhập Họ tên, Quan hệ, Ngày sinh, Số CCCD/Mã định danh, MST người phụ thuộc"])
-        U3(["4.4. Nhận thông báo đăng ký người phụ thuộc thành công"])
-        U4(["4.6. Bổ sung đầy đủ mã số định danh cá nhân"])
-    end
-    subgraph SYS ["⚙️ HỆ THỐNG HRM"]
-        S1(["2. Hiển thị biểu mẫu khai báo người thân"])
-        S2(["4. Kiểm tra tính pháp lý:<br/>• Số CCCD/Mã định danh không rỗng?<br/>• Ngày sinh hợp lệ?"])
-        D1{" "}
-        S3(["4.1. Lưu bản ghi Relative kèm cờ IsDependent = TRUE"])
-        S4(["4.2. Tự động cập nhật mức giảm trừ gia cảnh 4.400.000 đ/người vào công thức lương"])
-        S5(["4.3. Gửi thông báo thành công và cập nhật danh sách"])
-        S6(["4.5. Cảnh báo thiếu mã số định danh cá nhân hoặc sai thông tin"])
-        END_NODE(((" ")))
-    end
-    START --> U1
-    U1 --> S1
-    S1 --> U2
-    U2 --> S2
-    D1 -- "[Hợp lệ]" --> S3
-    S3 --> S4
-    S4 --> S5
-    S5 --> U3
-    U3 --> END_NODE
-    D1 -- "[Thiếu định danh]" --> S6
+    D1 -- "[Thiếu thông tin]" --> S6
     S6 --> U4
     U4 --> U2
     S2 --> D1
@@ -5716,10 +5674,10 @@ flowchart TD
 ```
 
 **Mô tả các bước luồng hoạt động:**
-- **Điểm bắt đầu:** Nhân viên khai báo thông tin người phụ thuộc.
-- **Xử lý nghiệp vụ:** Hệ thống kiểm tra căn cước công dân/mã định danh và lưu hồ sơ giảm trừ gia cảnh.
-- **Xử lý rẽ nhánh:** Nếu thiếu mã định danh, chặn lưu để đảm bảo tính pháp lý thuế.
-- **Điểm kết thúc:** Người phụ thuộc được tính giảm trừ tự động khi chạy bảng lương.
+- **Điểm bắt đầu:** Nhân viên khai báo thông tin người thân và liên hệ khẩn cấp trên cổng ESS.
+- **Xử lý nghiệp vụ:** Hệ thống kiểm tra các trường bắt buộc và lưu bản ghi `Relative` gắn với `employeeId` hiện tại.
+- **Xử lý rẽ nhánh:** Nếu thiếu họ tên hoặc quan hệ, chặn lưu để hoàn chỉnh thông tin.
+- **Điểm kết thúc:** Danh sách thân nhân hiển thị ngay trên hồ sơ cá nhân.
 
 ---
 
@@ -5785,16 +5743,16 @@ flowchart TD
     subgraph USER ["👤 ỨNG VIÊN"]
         START((" "))
         U1(["1. Tìm kiếm, lọc tin tuyển dụng theo phòng ban/cấp bậc/hình thức"])
-        U2(["3. Nhấn 'Nộp CV', nhập Họ tên, Email, SĐT, link/file CV và bấm Gửi"])
-        U3(["4.3. Nhận Mã tra cứu hồ sơ (LLA-APP-...) để theo dõi tiến độ"])
+        U2(["3. Nhấn 'Nộp CV', nhập Họ tên, Email, SĐT, tải file/link CV lên và bấm Gửi"])
+        U3(["4.3. Nhận Mã tra cứu hồ sơ (LLA-XXXXXXXX) để theo dõi tiến độ"])
         U4(["4.5. Sửa lại thông tin hoặc email bị trùng"])
     end
     subgraph SYS ["⚙️ HỆ THỐNG HRM"]
         S1(["2. Hiển thị danh sách tin Đang tuyển (PUBLISHED)"])
-        S2(["4. Kiểm tra quy tắc nộp hồ sơ:<br/>• Tin vẫn đang PUBLISHED và còn hạn?<br/>• Email chưa từng nộp vào vị trí này?"])
+        S2(["4. Kiểm tra quy tắc nộp hồ sơ:<br/>• Tin vẫn đang PUBLISHED và còn chỉ tiêu (assertJobHasOpenSlots)?<br/>• Email chưa từng nộp vào vị trí này?"])
         D1{" "}
-        S3(["4.1. Lưu hồ sơ Ứng viên (trạng thái cố định APPLIED)"])
-        S4(["4.2. Sinh Mã tra cứu hồ sơ duy nhất và trả về cho ứng viên"])
+        S3(["4.1. Lưu tệp CV tải lên & hồ sơ Ứng viên (trạng thái cố định APPLIED)"])
+        S4(["4.2. Sinh Mã tra cứu hồ sơ (LLA-XXXXXXXX từ trackingCode, fallback LLA-APP-...) và trả về ứng viên"])
         S5(["4.4. Báo lỗi đã nộp hồ sơ trước đó hoặc tin đã đóng"])
         END_NODE(((" ")))
     end
@@ -5817,8 +5775,8 @@ flowchart TD
 
 **Mô tả các bước luồng hoạt động:**
 - **Điểm bắt đầu:** Ứng viên truy cập cổng tuyển dụng công khai.
-- **Xử lý nghiệp vụ:** Hệ thống kiểm tra tin tuyển dụng còn đang mở và chống trùng lặp `Email + Vị trí tuyển dụng`.
-- **Xử lý rẽ nhánh:** Hợp lệ sẽ lưu hồ sơ ở trạng thái `APPLIED` và cấp mã tra cứu `LLA-APP-...`.
+- **Xử lý nghiệp vụ:** Hệ thống kiểm tra tin tuyển dụng còn đang mở & còn slot tuyển (`assertJobHasOpenSlots`), lưu tệp CV tải lên và chống trùng lặp `Email + Vị trí tuyển dụng`.
+- **Xử lý rẽ nhánh:** Hợp lệ sẽ lưu hồ sơ ở trạng thái `APPLIED` và cấp mã tra cứu `LLA-XXXXXXXX` (trên client dự phòng dạng `LLA-APP-...`).
 - **Điểm kết thúc:** Ứng viên nộp CV thành công không cần OTP.
 
 ---
@@ -5838,10 +5796,10 @@ flowchart TD
     end
     subgraph SYS ["⚙️ HỆ THỐNG HRM"]
         S1(["2. Kiểm tra Email chưa đăng ký tài khoản ứng viên"])
-        S2(["3. Sinh mã OTP 6 số, lưu thời hạn hiệu lực 5 phút (300 giây) và gửi Email"])
+        S2(["3. Kiểm tra cooldown 60s chống spam (trả 429 nếu gửi lại sớm) -> Sinh OTP 6 số hiệu lực 5 phút (300s) & gửi Email"])
         S3(["5. Kiểm tra mã OTP hợp lệ và còn hạn 5 phút?"])
         D1{" "}
-        S4(["5.1. Tạo tài khoản CandidateUser và đồng bộ lịch sử hồ sơ đã nộp theo Email"])
+        S4(["5.1. Tạo tài khoản CandidateUser & cấp JWT (hồ sơ được đối soát động theo email tại /my-applications)"])
         S5(["5.3. Báo lỗi mã OTP sai hoặc đã hết hạn"])
         END_NODE(((" ")))
     end
@@ -5864,9 +5822,9 @@ flowchart TD
 
 **Mô tả các bước luồng hoạt động:**
 - **Điểm bắt đầu:** Ứng viên đăng ký tài khoản trên Cổng Ứng viên.
-- **Xử lý nghiệp vụ:** Hệ thống sinh mã OTP 6 số có thời hạn 5 phút để xác minh email chính chủ trước khi tạo tài khoản.
-- **Xử lý rẽ nhánh:** Sai hoặc hết hạn OTP sẽ yêu cầu nhập lại hoặc gửi lại mã mới.
-- **Điểm kết thúc:** Tài khoản ứng viên được kích hoạt và tự động liên kết với các hồ sơ đã nộp trước đó.
+- **Xử lý nghiệp vụ:** Hệ thống áp dụng thời gian chờ gửi lại **60 giây** (`429 Too Many Requests`), sinh mã OTP 6 số có thời hạn 5 phút để xác minh email trước khi tạo tài khoản.
+- **Xử lý rẽ nhánh:** Sai hoặc hết hạn OTP sẽ yêu cầu nhập lại hoặc gửi lại mã mới sau 60s.
+- **Điểm kết thúc:** Tài khoản ứng viên được kích hoạt; khi mở `/my-applications`, hệ thống tự truy vấn động toàn bộ hồ sơ trùng khớp Email.
 
 ---
 
@@ -5883,10 +5841,10 @@ flowchart TD
         U3(["2.5. Xem kết quả xác nhận lịch phỏng vấn đã được ghi nhận"])
     end
     subgraph SYS ["⚙️ HỆ THỐNG HRM"]
-        S1(["2. Xác thực token Magic Link (chữ ký hợp lệ & còn hạn 24h)?"])
+        S1(["2. GET /magic-respond/:token (chỉ đọc hiển thị thông tin lịch PV): Token hợp lệ & còn hạn 24h?"])
         D1{" "}
         S2(["2.1. Báo lỗi liên kết đã hết hạn hoặc không hợp lệ"])
-        S3(["2.3. Ghi nhận phản hồi của ứng viên (CONFIRM / RESCHEDULE kèm đề xuất giờ mới / DECLINE)"])
+        S3(["2.3. POST /magic-respond/:token: Ghi nhận CONFIRM hoặc chuyển status -> DECLINED (nếu RESCHEDULE/DECLINE kèm prefix lý do)"])
         S4(["2.4. Cập nhật trạng thái vòng phỏng vấn và thông báo cho HR"])
         END_NODE(((" ")))
     end
@@ -5907,7 +5865,7 @@ flowchart TD
 
 **Mô tả các bước luồng hoạt động:**
 - **Điểm bắt đầu:** Ứng viên mở Magic Link từ Email hoặc tra cứu bằng cặp thông tin bảo mật.
-- **Xử lý nghiệp vụ:** Hệ thống xác thực chữ ký token và thời hạn 24 giờ của thư mời phỏng vấn, cho phép phản hồi 1 chạm không cần mật khẩu.
+- **Xử lý nghiệp vụ:** Bước mở trang (`GET /magic-respond/:token`) chỉ đọc để kiểm tra chữ ký & thời hạn 24h hiển thị thông tin; khi ứng viên nhấn chọn (`POST`), hệ thống mới ghi nhận phản hồi (`CONFIRM` hoặc chuyển `InterviewRound.status = 'DECLINED'` kèm tiền tố lý do cho cả `RESCHEDULE` và `DECLINE`).
 - **Xử lý rẽ nhánh:** Hỗ trợ 3 lựa chọn: Xác nhận tham gia, Xin dời lịch (nhập lý do/thời gian mới) hoặc Từ chối.
 - **Điểm kết thúc:** Phản hồi được đồng bộ ngay về bảng điều khiển của HR.
 
@@ -6005,7 +5963,7 @@ flowchart TD
         S5(["10. Lưu JobOffer = ACCEPTED & PreOnboardingProfile trong Transaction"])
         S6(["10.1. Cập nhật Offer & Candidate -> REJECTED"])
         F1[" "]
-        S7(["12.1. Tạo Employee (ONBOARDING), Contract, Account EMPLOYEE & Checklist"])
+        S7(["12.1. Tạo Employee (ONBOARDING), Contract, Account EMPLOYEE (Checklist sinh khi vào OnboardingMgmt)"])
         S8(["12.2. Tự động đóng Tin tuyển dụng nếu đủ chỉ tiêu HIRED"])
         J1[" "]
         S9(["13. Gửi Email chào mừng kèm thông tin đăng nhập nội bộ"])
@@ -6199,8 +6157,8 @@ flowchart TD
 
 ---
 
-### 32.5. Quy trình Liên hoàn: Tính lương 16 cột (Tách chặng) -> Khóa sổ -> Xem Phiếu lương điện tử
-> **Mục tiêu quy trình:** Thể hiện quy trình từ lúc `Quản trị viên (Admin)` chạy tính lương tháng, khóa sổ kỳ lương cho tới khi `Nhân viên` tra cứu Phiếu lương bảo mật Anti-IDOR trên ESS.  
+### 32.5. Quy trình Liên hoàn: Tính lương LLA (17 cột UI / 24 cột Excel, Tách chặng) -> Khóa sổ -> Phiếu lương ESS
+> **Mục tiêu quy trình:** Thể hiện quy trình từ lúc `Quản trị viên (Admin)` chạy tính lương tháng theo chuẩn Công ty LLA (tách 3 quỹ BHXH 8% / BHYT 1.5% / BHTN 1%, Công đoàn 100k, phụ cấp 500k, Cột O chỉ ghi nhận, không thuế TNCN), khóa sổ kỳ lương cho tới khi `Nhân viên` tra cứu Phiếu lương bảo mật Anti-IDOR trên ESS.  
 > **Tác nhân tham gia:** Quản trị viên (Admin), Nhân viên | **Sự kiện kích hoạt:** Admin chạy tính lương kỳ mới.
 
 ```mermaid
@@ -6208,14 +6166,14 @@ flowchart TD
     subgraph ADM ["👤 QUẢN TRỊ VIÊN (ADMIN)"]
         START((" "))
         A1(["1. Tạo kỳ lương & nhấn 'Tính toán / Tạo bảng lương'"])
-        A2(["4. Đối soát 16 cột (xử lý Tạm giữ lương nếu thiếu hồ sơ) & nhấn 'Khóa kỳ lương'"])
+        A2(["4. Đối soát 17 cột UI (xử lý Tạm giữ lương > 7 ngày lịch) & nhấn 'Khóa kỳ lương' / Xuất Excel 24 cột"])
     end
     subgraph EMP ["👤 NHÂN VIÊN"]
-        E1(["6. Đăng nhập ESS mở mục Phiếu lương điện tử & kiểm tra thu nhập Net"])
+        E1(["6. Đăng nhập ESS mở mục Phiếu lương điện tử (In A4 / Ẩn-Hiện số) & kiểm tra thu nhập Net"])
     end
     subgraph SYS ["⚙️ HỆ THỐNG HRM"]
-        S1(["2. Tính Công chuẩn động, Tách chặng lương giữa tháng, KPI, OT & Phạt muộn"])
-        S2(["3. Áp dụng luật BHXH (ngày 15 & nghỉ >=14 ngày), miễn thuế ăn trưa 730k & Thuế TNCN 7 bậc"])
+        S1(["2. Tính Công chuẩn động, Tách chặng lương giữa tháng, Phụ cấp 500k, KPI (Cột G), OT & ghi nhận Cột O (ko trừ)"])
+        S2(["3. Áp dụng 3 quỹ BHXH/BHYT/BHTN (trễ 3 tháng, ngày 15, >= 14 ngày), Công đoàn 100k (taxDeduction = 0)"])
         S3(["5. Chuyển kỳ lương -> LOCKED (khóa liên đới Chấm công, Nghỉ phép, OT & Sửa lương)"])
         S4(["7. Kiểm tra Anti-IDOR (chỉ trả dữ liệu của chính EmployeeId trong Token)"])
         END_NODE(((" ")))
@@ -6235,7 +6193,7 @@ flowchart TD
 
 **Mô tả các bước luồng hoạt động:**
 - **Điểm bắt đầu:** Admin chạy bảng lương tháng ở trạng thái `DRAFT`.
-- **Xử lý nghiệp vụ:** Hệ thống xử lý toàn bộ công thức 16 cột (tách chặng giữa tháng, BHXH 14 ngày/mốc ngày 15, thuế TNCN 7 bậc miễn ăn trưa 730k), sau đó Admin khóa sổ `LOCKED`.
+- **Xử lý nghiệp vụ:** Hệ thống xử lý toàn bộ công thức chuẩn LLA 17 cột UI / 24 cột Excel (tách chặng giữa tháng, tách riêng BHXH 8% / BHYT 1.5% / BHTN 1% kèm độ trễ 3 tháng + ngày 15 + nghỉ >= 14 ngày, Công đoàn 100.000đ, Cột O chỉ ghi nhận không trừ Net, `taxDeduction = 0`), sau đó Admin khóa sổ `LOCKED`.
 - **Xử lý rẽ nhánh:** Khi nhân viên truy cập ESS, hệ thống thực thi Anti-IDOR để đảm bảo mỗi người chỉ xem được phiếu lương của riêng mình.
 - **Điểm kết thúc:** Phiếu lương minh bạch đến tay người lao động.
 
@@ -6245,32 +6203,32 @@ flowchart TD
 ## 33. SƠ ĐỒ HOẠT ĐỘNG CÁC CHỨC NĂNG BỔ SUNG ĐỒNG BỘ MÃ NGUỒN
 ---
 
-### 33.1. Sơ đồ Hoạt động: Đăng nhập hệ thống nội bộ & Kiểm tra khóa tài khoản
-> **Mục tiêu quy trình:** Xác thực tài khoản đăng nhập cho `Quản trị viên (Admin)` hoặc `Nhân viên`, tự động chặn truy cập nếu tài khoản đã bị vô hiệu hóa do thôi việc hoặc rớt thử việc.  
-> **Tác nhân tham gia:** Quản trị viên (Admin), Nhân viên | **Sự kiện kích hoạt:** Nhập tên đăng nhập và mật khẩu tại màn hình Đăng nhập.
+### 33.1. Sơ đồ Hoạt động: Đăng nhập theo Cổng (`ADMIN` / `EMPLOYEE`), Kiểm tra khóa & Đổi mật khẩu lần đầu
+> **Mục tiêu quy trình:** Xác thực tài khoản đăng nhập cho `Quản trị viên (Admin)` hoặc `Nhân viên` đúng cổng (`portal`), tự động chặn tài khoản bị khóa (`isActive = false`) và bắt buộc điều hướng đổi mật khẩu nếu bật cờ `mustChangePassword`.  
+> **Tác nhân tham gia:** Quản trị viên (Admin), Nhân viên | **Sự kiện kích hoạt:** Nhập tên đăng nhập và mật khẩu tại màn hình Đăng nhập cổng tương ứng.
 
 ```mermaid
 flowchart TD
     subgraph USER ["👤 NGƯỜI DÙNG (ADMIN / NHÂN VIÊN)"]
         START((" "))
-        U1(["1. Nhập Username & Mật khẩu và nhấn 'Đăng nhập'"])
-        U2(["4.1. Vào thẳng Dashboard tương ứng (Admin Portal hoặc ESS)"])
-        U3(["4.2. Nhận thông báo sai thông tin hoặc tài khoản đã bị khóa"])
+        U1(["1. Nhập Username, Mật khẩu & chọn Cổng đăng nhập (portal: ADMIN / EMPLOYEE)"])
+        U2(["4.1. Vào Dashboard tương ứng hoặc chuyển trang Đổi mật khẩu lần đầu (nếu mustChangePassword = true)"])
+        U3(["4.2. Nhận thông báo sai thông tin, sai cổng (portal) hoặc tài khoản đã bị khóa"])
     end
     subgraph SYS ["⚙️ HỆ THỐNG HRM"]
-        S1(["2. Truy vấn Account theo username & đối chiếu mật khẩu băm"])
+        S1(["2. Đối chiếu username, mật khẩu băm & kiểm tra khớp Role với Cổng portal (ADMIN vs EMPLOYEE)"])
         D1{" "}
         S2(["3. Kiểm tra trạng thái hoạt động (isActive = true)?"])
         D2{" "}
-        S3(["3.1. Cấp JWT Token kèm Role & ghi Audit Log đăng nhập"])
-        S4(["3.2. Từ chối đăng nhập (tài khoản bị vô hiệu hóa / sai mật khẩu)"])
+        S3(["3.1. Cấp JWT Token (kèm cờ mustChangePassword nếu lần đầu) & ghi Audit Log đăng nhập"])
+        S4(["3.2. Từ chối đăng nhập (sai mật khẩu, sai cổng hoặc isActive = false)"])
         END_NODE(((" ")))
     end
     START --> U1
     U1 --> S1
     S1 --> D1
-    D1 -- "[Sai tài khoản/mật khẩu]" --> S4
-    D1 -- "[Đúng mật khẩu]" --> S2
+    D1 -- "[Sai MK / Sai cổng]" --> S4
+    D1 -- "[Hợp lệ]" --> S2
     S2 --> D2
     D2 -- "[Đang khóa (isActive=false)]" --> S4
     S4 --> U3
@@ -6284,31 +6242,31 @@ flowchart TD
 ```
 
 **Mô tả các bước luồng hoạt động:**
-- **Điểm bắt đầu:** Người dùng nhập thông tin đăng nhập.
-- **Xử lý nghiệp vụ:** Hệ thống kiểm tra mật khẩu và trạng thái `isActive` (chặn tài khoản nhân sự đã thôi việc hoặc rớt thử việc).
-- **Xử lý rẽ nhánh:** Hợp lệ sẽ cấp JWT Token điều hướng đúng cổng Admin hoặc ESS.
-- **Điểm kết thúc:** Người dùng truy cập an toàn vào phân hệ được cấp phép.
+- **Điểm bắt đầu:** Người dùng nhập thông tin đăng nhập tại cổng Admin hoặc ESS.
+- **Xử lý nghiệp vụ:** Hệ thống kiểm tra mật khẩu, xác thực khớp quyền hạn với cổng (`portal`: ADMIN vs EMPLOYEE), kiểm tra `isActive` và chuyển hướng ép đổi mật khẩu nếu `mustChangePassword = true`.
+- **Xử lý rẽ nhánh:** Hợp lệ sẽ cấp JWT Token điều hướng đúng cổng hoặc trang đổi mật khẩu lần đầu.
+- **Điểm kết thúc:** Người dùng truy cập an toàn đúng cổng được cấp phép.
 
 ---
 
-### 33.2. Sơ đồ Hoạt động: Đổi mật khẩu cá nhân
-> **Mục tiêu quy trình:** Cho phép `Quản trị viên (Admin)` hoặc `Nhân viên` tự thay đổi mật khẩu đăng nhập từ menu tài khoản trên thanh tiêu đề.  
-> **Tác nhân tham gia:** Quản trị viên (Admin), Nhân viên | **Sự kiện kích hoạt:** Chọn "Đổi mật khẩu" tại góc trên bên phải giao diện.
+### 33.2. Sơ đồ Hoạt động: Đổi mật khẩu lần đầu (`/first-time-change-password`) & Đổi mật khẩu cá nhân
+> **Mục tiêu quy trình:** Phân tách 2 luồng: (1) Đổi mật khẩu bắt buộc lần đầu qua `/first-time-change-password` (cấm đặt lại `'123456'`, tắt cờ `mustChangePassword` và cấp lại JWT mới); (2) Chủ động đổi mật khẩu từ menu Avatar qua `/change-password`.  
+> **Tác nhân tham gia:** Quản trị viên (Admin), Nhân viên | **Sự kiện kích hoạt:** Bị chuyển hướng khi `mustChangePassword = true` hoặc chọn "Đổi mật khẩu" tại góc trên bên phải.
 
 ```mermaid
 flowchart TD
     subgraph USER ["👤 NGƯỜI DÙNG (ADMIN / NHÂN VIÊN)"]
         START((" "))
-        U1(["1. Mở hộp thoại Đổi mật khẩu từ menu Avatar"])
-        U2(["2. Nhập Mật khẩu cũ, Mật khẩu mới & Xác nhận mật khẩu"])
-        U3(["5. Nhận thông báo đổi mật khẩu thành công"])
-        U4(["4.2. Nhập lại mật khẩu đúng yêu cầu"])
+        U1(["1. Mở Đổi mật khẩu lần đầu (/first-time-change-password) hoặc từ menu Avatar (/change-password)"])
+        U2(["2. Nhập Mật khẩu mới >= 6 ký tự (và Mật khẩu cũ nếu đổi từ menu Avatar)"])
+        U3(["5. Nhận thông báo đổi mật khẩu thành công (được vào Portal)"])
+        U4(["4.2. Nhập lại mật khẩu đúng quy tắc"])
     end
     subgraph SYS ["⚙️ HỆ THỐNG HRM"]
-        S1(["3. Kiểm tra mật khẩu cũ khớp CSDL & mật khẩu mới hợp lệ (>= 6 ký tự)"])
+        S1(["3. Kiểm tra quy tắc theo luồng:<br/>• Lần đầu: Mật khẩu mới != '123456' & >= 6 ký tự?<br/>• Thông thường: Mật khẩu cũ khớp & mật khẩu mới >= 6 ký tự?"])
         D1{" "}
-        S2(["4.1. Băm mật khẩu mới, cập nhật Account & ghi Audit Log"])
-        S3(["4.3. Báo lỗi mật khẩu cũ không đúng hoặc xác nhận không khớp"])
+        S2(["4.1. Băm mật khẩu mới, đặt mustChangePassword = false & cấp lại JWT mới (nếu lần đầu), ghi Audit Log"])
+        S3(["4.3. Báo lỗi mật khẩu cũ sai, trùng '123456' hoặc xác nhận không khớp"])
         END_NODE(((" ")))
     end
     START --> U1
@@ -6327,10 +6285,10 @@ flowchart TD
 ```
 
 **Mô tả các bước luồng hoạt động:**
-- **Điểm bắt đầu:** Người dùng mở popup Đổi mật khẩu từ menu cá nhân.
-- **Xử lý nghiệp vụ:** Hệ thống xác thực mật khẩu hiện tại trước khi băm và lưu mật khẩu mới.
-- **Xử lý rẽ nhánh:** Sai mật khẩu cũ hoặc xác nhận không khớp sẽ yêu cầu nhập lại.
-- **Điểm kết thúc:** Mật khẩu mới có hiệu lực cho các phiên đăng nhập sau.
+- **Điểm bắt đầu:** Người dùng đổi mật khẩu bắt buộc lần đầu hoặc chủ động đổi mật khẩu cá nhân.
+- **Xử lý nghiệp vụ:** Luồng `/first-time-change-password` cấm đặt lại mật khẩu mặc định `'123456'`, cập nhật `mustChangePassword = false` và cấp JWT mới; luồng `/change-password` yêu cầu xác thực mật khẩu cũ trước khi cập nhật.
+- **Xử lý rẽ nhánh:** Sai mật khẩu cũ, đặt `'123456'` hoặc xác nhận không khớp sẽ yêu cầu nhập lại.
+- **Điểm kết thúc:** Mật khẩu mới có hiệu lực an toàn.
 
 ---
 
@@ -6419,28 +6377,28 @@ flowchart TD
 ---
 
 ### 33.5. Sơ đồ Hoạt động: Khai báo & Quản lý Lịch nghỉ Lễ, Tết (Điều 112 BLLĐ)
-> **Mục tiêu quy trình:** Khai báo danh sách các ngày nghỉ Lễ, Tết hưởng nguyên lương trong năm để hệ thống tự loại trừ khi tính phép năm, tự chấm 1.0 công Lễ và nhân x300% lương OT.  
+> **Mục tiêu quy trình:** Khai báo/Xóa danh sách các ngày nghỉ Lễ, Tết hưởng nguyên lương (`POST` / `DELETE /api/holidays`, kiểm tra `isPayrollPeriodLocked`) để hệ thống tự loại trừ khi tính phép năm, ghi `1.0` công `HOLIDAY` khi chạy quét công ngày (`/daily-sweep`) hoặc đồng bộ tháng (`/sync-month`), và nhân x300% lương OT.  
 > **Tác nhân tham gia:** Quản trị viên (Admin) | **Sự kiện kích hoạt:** Nhấn "+ Thêm Ngày lễ" hoặc "Xóa" tại trang Lịch nghỉ lễ.
 
 ```mermaid
 flowchart TD
     subgraph USER ["👤 QUẢN TRỊ VIÊN (ADMIN)"]
         START((" "))
-        U1(["1. Nhấn '+ Thêm Ngày lễ', nhập Tên kỳ nghỉ & Ngày áp dụng"])
+        U1(["1. Nhấn '+ Thêm Ngày lễ' (nhập Tên kỳ nghỉ & Ngày áp dụng) hoặc 'Xóa'"])
         U2(["4. Xem ngày lễ hiển thị trong danh mục hưởng lương"])
-        U3(["3.2. Chọn ngày khác nếu bị trùng"])
+        U3(["3.2. Chọn ngày khác hoặc mở khóa kỳ lương nếu bị chặn"])
     end
     subgraph SYS ["⚙️ HỆ THỐNG HRM"]
-        S1(["2. Kiểm tra ngày áp dụng chưa tồn tại kỳ nghỉ lễ khác trong CSDL"])
+        S1(["2. Kiểm tra kỳ lương tháng đó chưa KHÓA (isPayrollPeriodLocked) & ngày áp dụng chưa bị trùng?"])
         D1{" "}
-        S2(["3.1. Lưu bản ghi Holiday, ghi Audit Log & kích hoạt tự động trong Leave/Payroll"])
-        S3(["3.3. Báo lỗi đã tồn tại ngày lễ vào ngày này"])
+        S2(["3.1. Lưu/Xóa bản ghi Holiday & ghi Audit Log (tự động áp dụng khi tính phép, OT 300% & khi chạy /daily-sweep, /sync-month)"])
+        S3(["3.3. Báo lỗi trùng ngày lễ hoặc kỳ lương đã khóa sổ"])
         END_NODE(((" ")))
     end
     START --> U1
     U1 --> S1
     S1 --> D1
-    D1 -- "[Trùng ngày]" --> S3
+    D1 -- "[Vi phạm]" --> S3
     S3 --> U3
     U3 --> U1
     D1 -- "[Hợp lệ]" --> S2
@@ -6452,9 +6410,9 @@ flowchart TD
 ```
 
 **Mô tả các bước luồng hoạt động:**
-- **Điểm bắt đầu:** Admin khai báo ngày nghỉ lễ mới trong năm.
-- **Xử lý nghiệp vụ:** Hệ thống chống trùng ngày lễ và tự động áp dụng ngày lễ vừa tạo vào công thức trừ phép năm (không trừ phép khi dính ngày lễ) và hệ số OT 300%.
-- **Xử lý rẽ nhánh:** Nếu ngày đã khai báo trước đó, hệ thống cảnh báo tránh trùng lặp.
+- **Điểm bắt đầu:** Admin thêm mới hoặc xóa ngày nghỉ lễ trong năm.
+- **Xử lý nghiệp vụ:** Hệ thống kiểm tra khóa kỳ lương (`isPayrollPeriodLocked`) và chống trùng ngày; khi tạo xong, ngày lễ tự động tham gia tính trừ phép năm, OT 300% và được ghi nhận `1.0` công `HOLIDAY` trong `Attendance` mỗi khi chạy `/daily-sweep` hoặc `/sync-month`.
+- **Xử lý rẽ nhánh:** Nếu trùng ngày hoặc kỳ lương đã khóa, hệ thống cảnh báo chặn thao tác.
 - **Điểm kết thúc:** Lịch nghỉ lễ được áp dụng đồng bộ trên toàn hệ thống.
 
 ---

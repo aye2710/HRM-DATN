@@ -19,8 +19,8 @@
 ## 1. SƠ ĐỒ TUẦN TỰ PHÂN HỆ ORG-01
 ---
 
-### 1.1. 1. 1. 1. Sơ đồ Tuần tự cho UC-ORG-01-01: Xem danh sách phòng ban
-> **Mục tiêu ca sử dụng:** Theo dõi toàn bộ cơ cấu các phòng ban hiện hữu, người đứng đầu phụ trách và tỷ lệ lấp đầy định biên nhân sự.  
+### 1.1. Sơ đồ Tuần tự cho UC-ORG-01-01: Xem danh sách phòng ban
+> **Mục tiêu ca sử dụng:** Theo dõi toàn bộ cơ cấu các phòng ban hiện hữu, người đứng đầu phụ trách và tỷ lệ lấp đầy định biên nhân sự thực tế.  
 > **Tác nhân tương tác:** Quản trị viên (Admin). | **Sự kiện kích hoạt:** Chọn chức năng "Phòng ban" trong menu Cơ cấu Tổ chức.
 
 ```mermaid
@@ -29,27 +29,26 @@ sequenceDiagram
     actor User as Quản trị viên (Admin)
     participant UI as Giao diện Phòng ban
     participant Ctrl as Bộ điều khiển Tổ chức
-    participant DB as CSDL Phòng ban
+    participant DB as CSDL Phòng ban & Nhân sự
 
-    User->>UI: Yêu cầu Xem danh sách phòng ban
-    UI->>Ctrl: Gửi yêu cầu nạp dữ liệu kèm bộ lọc
-    Ctrl->>DB: Thực thi truy vấn danh mục và kiểm tra phân quyền
-    DB-->>Ctrl: Trả về tập dữ liệu bản ghi
-    Ctrl->>Ctrl: Xử lý định dạng dữ liệu, tính toán chỉ số và phân trang
-    Ctrl-->>UI: Phản hồi tập dữ liệu kết quả
+    User->>UI: Chọn mục Phòng ban trong Cơ cấu Tổ chức
+    UI->>Ctrl: Yêu cầu tải danh sách phòng ban kèm thống kê nhân sự
+    Ctrl->>DB: Truy vấn danh mục Department, Trưởng phòng và đếm nhân sự đang làm việc
+    DB-->>Ctrl: Trả về danh sách phòng ban và số lượng nhân sự hiện có
+    Ctrl->>Ctrl: Tính tỷ lệ lấp đầy so với chỉ tiêu định biên (quota)
+    Ctrl-->>UI: Phản hồi danh sách phòng ban kèm chỉ số định biên
     UI->>UI: Hiển thị bảng dữ liệu trực quan trên màn hình
 ```
 
 **Mô tả các bước tương tác trong biểu đồ tuần tự:**
-- **Khởi đầu:** Chọn chức năng "Phòng ban" trong menu Cơ cấu Tổ chức.
-- **Xử lý nghiệp vụ:** Lớp Điều khiển (Controller) xác thực thông tin và kiểm tra tính hợp lệ trước khi thao tác xuống Cơ sở dữ liệu.
-- **Xử lý ngoại lệ / Rẽ nhánh:** Nếu vi phạm các ràng buộc nghiệp vụ (trùng mã, sai định dạng, thiếu điều kiện), hệ thống kích hoạt khối `else`, gửi thông báo cảnh báo và bảo toàn dữ liệu.
-- **Kết thúc:** Hệ thống phản hồi trạng thái hoàn tất thành công lên giao diện người dùng.
+- **Khởi đầu:** Quản trị viên truy cập màn hình Phòng ban.
+- **Xử lý nghiệp vụ:** Hệ thống truy xuất danh sách phòng ban và đếm nhân sự thực tế để tính tỷ lệ lấp đầy định biên (`headCount / quota`).
+- **Kết thúc:** Bảng phòng ban hiển thị đầy đủ thông tin đơn vị và cảnh báo định biên.
 
 ---
 
-### 1.2. 2. 2. 2. Sơ đồ Tuần tự cho UC-ORG-01-02: Tìm kiếm và Lọc phòng ban
-> **Mục tiêu ca sử dụng:** Tra cứu nhanh chóng phòng ban theo tên gọi, mã viết tắt hoặc trạng thái mà không phải tìm qua nhiều trang.  
+### 1.2. Sơ đồ Tuần tự cho UC-ORG-01-02: Tìm kiếm và Lọc phòng ban
+> **Mục tiêu ca sử dụng:** Tra cứu nhanh chóng phòng ban theo tên gọi, mã viết tắt hoặc trạng thái hoạt động ngay trên giao diện.  
 > **Tác nhân tương tác:** Quản trị viên (Admin). | **Sự kiện kích hoạt:** Người dùng nhập từ khóa vào ô tìm kiếm hoặc chọn lọc trạng thái.
 
 ```mermaid
@@ -57,28 +56,25 @@ sequenceDiagram
     autonumber
     actor User as Quản trị viên (Admin)
     participant UI as Giao diện Phòng ban
-    participant Ctrl as Bộ điều khiển Tổ chức
-    participant DB as CSDL Phòng ban
 
-    User->>UI: Yêu cầu Tìm kiếm và Lọc phòng ban
-    UI->>Ctrl: Gửi yêu cầu nạp dữ liệu kèm bộ lọc
-    Ctrl->>DB: Thực thi truy vấn danh mục và kiểm tra phân quyền
-    DB-->>Ctrl: Trả về tập dữ liệu bản ghi
-    Ctrl->>Ctrl: Xử lý định dạng dữ liệu, tính toán chỉ số và phân trang
-    Ctrl-->>UI: Phản hồi tập dữ liệu kết quả
-    UI->>UI: Hiển thị bảng dữ liệu trực quan trên màn hình
+    User->>UI: Nhập từ khóa (Tên / Mã phòng ban) hoặc chọn bộ lọc Trạng thái (ACTIVE / INACTIVE)
+    UI->>UI: Lọc tức thì trên danh sách phòng ban đang nạp tại trình duyệt
+    alt Có kết quả khớp tiêu chí
+        UI->>UI: Hiển thị các phòng ban thỏa mãn kèm phân trang
+    else Không tìm thấy bản ghi phù hợp
+        UI->>UI: Hiển thị trạng thái danh sách trống kèm gợi ý xóa bộ lọc
+    end
 ```
 
 **Mô tả các bước tương tác trong biểu đồ tuần tự:**
-- **Khởi đầu:** Người dùng nhập từ khóa vào ô tìm kiếm hoặc chọn lọc trạng thái.
-- **Xử lý nghiệp vụ:** Lớp Điều khiển (Controller) xác thực thông tin và kiểm tra tính hợp lệ trước khi thao tác xuống Cơ sở dữ liệu.
-- **Xử lý ngoại lệ / Rẽ nhánh:** Nếu vi phạm các ràng buộc nghiệp vụ (trùng mã, sai định dạng, thiếu điều kiện), hệ thống kích hoạt khối `else`, gửi thông báo cảnh báo và bảo toàn dữ liệu.
-- **Kết thúc:** Hệ thống phản hồi trạng thái hoàn tất thành công lên giao diện người dùng.
+- **Khởi đầu:** Người dùng nhập từ khóa hoặc chọn bộ lọc trạng thái phòng ban.
+- **Xử lý nghiệp vụ:** Giao diện lọc client-side danh sách đã tải về không phân biệt chữ hoa/thường.
+- **Kết thúc:** Kết quả tìm kiếm cập nhật tức thì trên bảng.
 
 ---
 
-### 1.3. 3. 3. 3. Sơ đồ Tuần tự cho UC-ORG-01-03: Thêm mới phòng ban và Gán định biên
-> **Mục tiêu ca sử dụng:** Khởi tạo đơn vị mới vào sơ đồ cây tổ chức và ấn định chỉ tiêu định biên nhân sự tối đa (quota).  
+### 1.3. Sơ đồ Tuần tự cho UC-ORG-01-03: Thêm mới phòng ban và Gán định biên
+> **Mục tiêu ca sử dụng:** Khởi tạo đơn vị mới vào sơ đồ cây tổ chức, gán phòng ban cha và ấn định chỉ tiêu định biên nhân sự tối đa (`quota`).  
 > **Tác nhân tương tác:** Quản trị viên (Admin). | **Sự kiện kích hoạt:** Người dùng nhấn nút "+ Thêm phòng ban".
 
 ```mermaid
@@ -89,33 +85,30 @@ sequenceDiagram
     participant Ctrl as Bộ điều khiển Tổ chức
     participant DB as CSDL Phòng ban
 
-    User->>UI: Yêu cầu mở biểu mẫu Thêm mới phòng ban và Gán định biên
-    UI->>UI: Hiển thị form nhập liệu kèm giá trị mặc định
-    User->>UI: Điền thông tin hợp lệ và nhấn nút Xác nhận Lưu
-    UI->>Ctrl: Chuyển tiếp gói dữ liệu khởi tạo
-    Ctrl->>DB: Kiểm tra ràng buộc duy nhất và điều kiện tiên quyết
+    User->>UI: Nhấn "+ Thêm phòng ban", nhập Mã, Tên, Phòng ban cha, Trưởng phòng & Định biên (quota)
+    UI->>Ctrl: Gửi thông tin khởi tạo phòng ban mới
+    Ctrl->>DB: Kiểm tra Mã phòng ban duy nhất & phòng ban cha hợp lệ
     DB-->>Ctrl: Kết quả kiểm tra dữ liệu
-    alt Dữ liệu hợp lệ và thỏa mãn quy tắc nghiệp vụ
-        Ctrl->>DB: Lưu bản ghi mới vào hệ thống
+    alt Dữ liệu hợp lệ và không trùng mã
+        Ctrl->>DB: Lưu bản ghi phòng ban mới (trạng thái ACTIVE) & ghi Audit Log
         DB-->>Ctrl: Xác nhận lưu bản ghi thành công
-        Ctrl-->>UI: Phản hồi kết quả thành công
-        UI->>UI: Thông báo thành công và cập nhật lại danh sách
-    else Dữ liệu không hợp lệ hoặc trùng lặp
+        Ctrl-->>UI: Phản hồi tạo phòng ban thành công
+        UI->>UI: Đóng hộp thoại và làm mới danh sách phòng ban
+    else Trùng mã phòng ban hoặc thiếu thông tin bắt buộc
         Ctrl-->>UI: Trả về thông báo lỗi nghiệp vụ chi tiết
-        UI->>UI: Cảnh báo lỗi trên giao diện để người dùng sửa đổi
+        UI->>UI: Cảnh báo lỗi trên biểu mẫu để người dùng sửa đổi
     end
 ```
 
 **Mô tả các bước tương tác trong biểu đồ tuần tự:**
-- **Khởi đầu:** Người dùng nhấn nút "+ Thêm phòng ban".
-- **Xử lý nghiệp vụ:** Lớp Điều khiển (Controller) xác thực thông tin và kiểm tra tính hợp lệ trước khi thao tác xuống Cơ sở dữ liệu.
-- **Xử lý ngoại lệ / Rẽ nhánh:** Nếu vi phạm các ràng buộc nghiệp vụ (trùng mã, sai định dạng, thiếu điều kiện), hệ thống kích hoạt khối `else`, gửi thông báo cảnh báo và bảo toàn dữ liệu.
-- **Kết thúc:** Hệ thống phản hồi trạng thái hoàn tất thành công lên giao diện người dùng.
+- **Khởi đầu:** Quản trị viên nhấn "+ Thêm phòng ban" và điền thông tin đơn vị mới.
+- **Xử lý nghiệp vụ:** Bộ điều khiển xác thực tính duy nhất của mã phòng ban và tính hợp lệ của đơn vị cấp trên trước khi lưu.
+- **Kết thúc:** Phòng ban mới được lưu kèm nhật ký kiểm toán.
 
 ---
 
-### 1.4. 4. 4. 4. Sơ đồ Tuần tự cho UC-ORG-01-04: Cập nhật thông tin phòng ban
-> **Mục tiêu ca sử dụng:** Điều chỉnh tên đơn vị, Trưởng phòng, nâng hoặc hạ định biên hoặc luân chuyển đơn vị cấp trên trực tiếp.  
+### 1.4. Sơ đồ Tuần tự cho UC-ORG-01-04: Cập nhật thông tin phòng ban
+> **Mục tiêu ca sử dụng:** Điều chỉnh tên đơn vị, Trưởng phòng, nâng/hạ định biên (`quota`) hoặc thay đổi đơn vị cấp trên trực tiếp (kiểm tra chống tham chiếu vòng).  
 > **Tác nhân tương tác:** Quản trị viên (Admin). | **Sự kiện kích hoạt:** Người dùng nhấn biểu tượng "Chỉnh sửa" tại dòng phòng ban.
 
 ```mermaid
@@ -126,34 +119,31 @@ sequenceDiagram
     participant Ctrl as Bộ điều khiển Tổ chức
     participant DB as CSDL Phòng ban
 
-    User->>UI: Chọn bản ghi và yêu cầu Cập nhật thông tin phòng ban
-    UI->>Ctrl: Yêu cầu nạp chi tiết bản ghi hiện tại
-    Ctrl->>DB: Truy vấn thông tin bản ghi
-    DB-->>Ctrl: Trả về thông tin gốc
-    Ctrl-->>UI: Đổ dữ liệu vào biểu mẫu chỉnh sửa
-    User->>UI: Hiệu chỉnh dữ liệu và nhấn Lưu thay đổi
-    UI->>Ctrl: Gửi thông tin hiệu chỉnh
-    Ctrl->>Ctrl: Kiểm tra tính toàn vẹn và quy tắc ràng buộc
-    alt Dữ liệu cập nhật hợp lệ
-        Ctrl->>DB: Cập nhật bản ghi vào CSDL
+    User->>UI: Chọn "Chỉnh sửa" tại dòng phòng ban
+    UI->>UI: Đổ dữ liệu hiện tại của phòng ban vào biểu mẫu chỉnh sửa
+    User->>UI: Hiệu chỉnh Tên, Trưởng phòng, Định biên hoặc Phòng ban cha và nhấn Lưu
+    UI->>Ctrl: Gửi thông tin cập nhật phòng ban
+    Ctrl->>DB: Kiểm tra không chọn chính nó làm phòng ban cha & không trùng mã phòng ban
+    DB-->>Ctrl: Trả về kết quả kiểm tra ràng buộc
+    alt Dữ liệu cập nhật hợp lệ và không tạo vòng lặp phân cấp
+        Ctrl->>DB: Cập nhật bản ghi Department vào CSDL & ghi Audit Log
         DB-->>Ctrl: Xác nhận cập nhật thành công
-        Ctrl-->>UI: Báo cập nhật thành công
-        UI->>UI: Làm mới giao diện với thông tin mới
-    else Phát hiện xung đột hoặc lỗi logic nghiệp vụ
-        Ctrl-->>UI: Báo lỗi logic nghiệp vụ
-        UI->>UI: Giữ nguyên màn hình và hiển thị hướng dẫn
+        Ctrl-->>UI: Báo cập nhật phòng ban thành công
+        UI->>UI: Làm mới danh sách và sơ đồ tổ chức
+    else Phát hiện trùng mã hoặc vòng lặp phòng ban cha-con
+        Ctrl-->>UI: Báo lỗi xung đột phân cấp / trùng mã
+        UI->>UI: Giữ nguyên biểu mẫu và hiển thị hướng dẫn
     end
 ```
 
 **Mô tả các bước tương tác trong biểu đồ tuần tự:**
-- **Khởi đầu:** Người dùng nhấn biểu tượng "Chỉnh sửa" tại dòng phòng ban.
-- **Xử lý nghiệp vụ:** Lớp Điều khiển (Controller) xác thực thông tin và kiểm tra tính hợp lệ trước khi thao tác xuống Cơ sở dữ liệu.
-- **Xử lý ngoại lệ / Rẽ nhánh:** Nếu vi phạm các ràng buộc nghiệp vụ (trùng mã, sai định dạng, thiếu điều kiện), hệ thống kích hoạt khối `else`, gửi thông báo cảnh báo và bảo toàn dữ liệu.
-- **Kết thúc:** Hệ thống phản hồi trạng thái hoàn tất thành công lên giao diện người dùng.
+- **Khởi đầu:** Người dùng chọn chỉnh sửa thông tin phòng ban.
+- **Xử lý nghiệp vụ:** Bộ điều khiển kiểm tra tránh vòng lặp cha-con trên cây tổ chức và tính duy nhất của mã phòng ban.
+- **Kết thúc:** Thông tin phòng ban mới được đồng bộ toàn hệ thống.
 
 ---
 
-### 1.5. 5. 5. 5. Sơ đồ Tuần tự cho UC-ORG-01-05: Khóa  hoặc  Đóng băng phòng ban (Block  hoặc  Inactive)
+### 1.5. Sơ đồ Tuần tự cho UC-ORG-01-05: Khóa hoặc Mở khóa phòng ban (`ACTIVE <-> INACTIVE`)
 > **Mục tiêu ca sử dụng:** Tạm dừng hoạt động hoặc giải thể mềm phòng ban mà không xóa dữ liệu, bảo toàn 100% lịch sử nhân sự cũ.  
 > **Tác nhân tương tác:** Quản trị viên (Admin). | **Sự kiện kích hoạt:** Người dùng nhấn biểu tượng Ổ khóa tại cột thao tác.
 
@@ -190,7 +180,7 @@ sequenceDiagram
 
 ---
 
-### 1.6. 6. 6. 6. Sơ đồ Tuần tự cho UC-ORG-01-06: Xóa phòng ban (Hard Delete)
+### 1.6. Sơ đồ Tuần tự cho UC-ORG-01-06: Xóa phòng ban (Hard Delete)
 > **Mục tiêu ca sử dụng:** Xóa vĩnh viễn các phòng ban tạo nhầm hoặc phòng ban trống không còn nhu cầu sử dụng.  
 > **Tác nhân tương tác:** Quản trị viên (Admin). | **Sự kiện kích hoạt:** Người dùng nhấn biểu tượng Thùng rác đỏ.
 
@@ -231,9 +221,9 @@ sequenceDiagram
 ## 2. SƠ ĐỒ TUẦN TỰ PHÂN HỆ ORG-02
 ---
 
-### 2.1. 1. 1. 1. Sơ đồ Tuần tự cho UC-ORG-02-01: Xem danh mục vị trí chức danh
-> **Mục tiêu ca sử dụng:** Theo dõi danh mục các vị trí công tác, cấp bậc chuyên môn và khung dải lương quy định.  
-> **Tác nhân tương tác:** Quản trị viên (Admin). | **Sự kiện kích hoạt:** 
+### 2.1. Sơ đồ Tuần tự cho UC-ORG-02-01: Xem danh mục vị trí chức danh
+> **Mục tiêu ca sử dụng:** Theo dõi danh mục các vị trí công tác, cấp bậc chuyên môn, phòng ban trực thuộc và khung dải lương quy định.  
+> **Tác nhân tương tác:** Quản trị viên (Admin). | **Sự kiện kích hoạt:** Chọn mục "Vị trí chức danh" trong Cơ cấu Tổ chức.
 
 ```mermaid
 sequenceDiagram
@@ -243,26 +233,24 @@ sequenceDiagram
     participant Ctrl as Bộ điều khiển Tổ chức
     participant DB as CSDL Vị trí Chức danh
 
-    User->>UI: Yêu cầu Xem danh mục vị trí chức danh
-    UI->>Ctrl: Gửi yêu cầu nạp dữ liệu kèm bộ lọc
-    Ctrl->>DB: Thực thi truy vấn danh mục và kiểm tra phân quyền
-    DB-->>Ctrl: Trả về tập dữ liệu bản ghi
-    Ctrl->>Ctrl: Xử lý định dạng dữ liệu, tính toán chỉ số và phân trang
-    Ctrl-->>UI: Phản hồi tập dữ liệu kết quả
-    UI->>UI: Hiển thị bảng dữ liệu trực quan trên màn hình
+    User->>UI: Truy cập màn hình Vị trí chức danh
+    UI->>Ctrl: Yêu cầu nạp danh mục vị trí kèm thống kê nhân sự & phòng ban
+    Ctrl->>DB: Truy vấn bảng Position liên kết Department và đếm nhân sự giữ chức danh
+    DB-->>Ctrl: Trả về danh mục vị trí chức danh
+    Ctrl-->>UI: Phản hồi danh sách chức danh cùng khung lương
+    UI->>UI: Hiển thị bảng chức danh và bộ lọc tìm kiếm
 ```
 
 **Mô tả các bước tương tác trong biểu đồ tuần tự:**
-- **Khởi đầu:** Người dùng thao tác trên màn hình.
-- **Xử lý nghiệp vụ:** Lớp Điều khiển (Controller) xác thực thông tin và kiểm tra tính hợp lệ trước khi thao tác xuống Cơ sở dữ liệu.
-- **Xử lý ngoại lệ / Rẽ nhánh:** Nếu vi phạm các ràng buộc nghiệp vụ (trùng mã, sai định dạng, thiếu điều kiện), hệ thống kích hoạt khối `else`, gửi thông báo cảnh báo và bảo toàn dữ liệu.
-- **Kết thúc:** Hệ thống phản hồi trạng thái hoàn tất thành công lên giao diện người dùng.
+- **Khởi đầu:** Quản trị viên mở màn hình Vị trí chức danh.
+- **Xử lý nghiệp vụ:** Hệ thống truy vấn danh mục vị trí kèm thông tin phòng ban và quân số hiện giữ chức danh.
+- **Kết thúc:** Bảng vị trí chức danh hiển thị rõ ràng cấp bậc và khung lương.
 
 ---
 
-### 2.2. 2. 2. 2. Sơ đồ Tuần tự cho UC-ORG-02-02: Thêm mới vị trí và Khung dải lương
-> **Mục tiêu ca sử dụng:** Thiết lập chức danh mới, cấp bậc và ấn định khung dải lương tuyển dụng (minSalary - maxSalary).  
-> **Tác nhân tương tác:** Quản trị viên (Admin). | **Sự kiện kích hoạt:** 
+### 2.2. Sơ đồ Tuần tự cho UC-ORG-02-02: Thêm mới vị trí và Khung dải lương
+> **Mục tiêu ca sử dụng:** Thiết lập chức danh mới, cấp bậc, phòng ban trực thuộc và ấn định khung dải lương (`minSalary <= maxSalary`).  
+> **Tác nhân tương tác:** Quản trị viên (Admin). | **Sự kiện kích hoạt:** Nhấn nút "+ Thêm vị trí mới".
 
 ```mermaid
 sequenceDiagram
@@ -272,34 +260,32 @@ sequenceDiagram
     participant Ctrl as Bộ điều khiển Tổ chức
     participant DB as CSDL Vị trí Chức danh
 
-    User->>UI: Yêu cầu mở biểu mẫu Thêm mới vị trí và Khung dải lương
-    UI->>UI: Hiển thị form nhập liệu kèm giá trị mặc định
-    User->>UI: Điền thông tin hợp lệ và nhấn nút Xác nhận Lưu
-    UI->>Ctrl: Chuyển tiếp gói dữ liệu khởi tạo
-    Ctrl->>DB: Kiểm tra ràng buộc duy nhất và điều kiện tiên quyết
-    DB-->>Ctrl: Kết quả kiểm tra dữ liệu
-    alt Dữ liệu hợp lệ và thỏa mãn quy tắc nghiệp vụ
-        Ctrl->>DB: Lưu bản ghi mới vào hệ thống
+    User->>UI: Nhấn "+ Thêm vị trí mới", nhập Mã, Tên, Cấp bậc, Phòng ban & Dải lương (min-max)
+    UI->>Ctrl: Gửi thông tin khởi tạo vị trí chức danh
+    Ctrl->>Ctrl: Kiểm tra tính hợp lệ dải lương (minSalary <= maxSalary)
+    Ctrl->>DB: Kiểm tra Mã vị trí chưa từng tồn tại trong CSDL
+    DB-->>Ctrl: Kết quả kiểm tra mã vị trí
+    alt Dữ liệu hợp lệ và không trùng mã
+        Ctrl->>DB: Lưu bản ghi Position mới (trạng thái ACTIVE) & ghi Audit Log
         DB-->>Ctrl: Xác nhận lưu bản ghi thành công
-        Ctrl-->>UI: Phản hồi kết quả thành công
-        UI->>UI: Thông báo thành công và cập nhật lại danh sách
-    else Dữ liệu không hợp lệ hoặc trùng lặp
+        Ctrl-->>UI: Phản hồi tạo vị trí chức danh thành công
+        UI->>UI: Đóng biểu mẫu và làm mới danh mục chức danh
+    else Dữ liệu không hợp lệ, dải lương ngược hoặc trùng mã
         Ctrl-->>UI: Trả về thông báo lỗi nghiệp vụ chi tiết
         UI->>UI: Cảnh báo lỗi trên giao diện để người dùng sửa đổi
     end
 ```
 
 **Mô tả các bước tương tác trong biểu đồ tuần tự:**
-- **Khởi đầu:** Người dùng thao tác trên màn hình.
-- **Xử lý nghiệp vụ:** Lớp Điều khiển (Controller) xác thực thông tin và kiểm tra tính hợp lệ trước khi thao tác xuống Cơ sở dữ liệu.
-- **Xử lý ngoại lệ / Rẽ nhánh:** Nếu vi phạm các ràng buộc nghiệp vụ (trùng mã, sai định dạng, thiếu điều kiện), hệ thống kích hoạt khối `else`, gửi thông báo cảnh báo và bảo toàn dữ liệu.
-- **Kết thúc:** Hệ thống phản hồi trạng thái hoàn tất thành công lên giao diện người dùng.
+- **Khởi đầu:** Người dùng nhấn "+ Thêm vị trí mới".
+- **Xử lý nghiệp vụ:** Bộ điều khiển xác thực dải lương `minSalary <= maxSalary` và tính duy nhất của mã vị trí.
+- **Kết thúc:** Chức danh mới được lưu trữ phục vụ bổ nhiệm và tuyển dụng.
 
 ---
 
-### 2.3. 3. 3. 3. Sơ đồ Tuần tự cho UC-ORG-02-03: Cập nhật vị trí chức danh
-> **Mục tiêu ca sử dụng:** Điều chỉnh tên chức danh, sửa dải lương hoặc thay đổi cấp bậc chuyên môn.  
-> **Tác nhân tương tác:** Quản trị viên (Admin). | **Sự kiện kích hoạt:** 
+### 2.3. Sơ đồ Tuần tự cho UC-ORG-02-03: Cập nhật vị trí chức danh
+> **Mục tiêu ca sử dụng:** Điều chỉnh tên chức danh, sửa dải lương hoặc thay đổi cấp bậc chuyên môn và phòng ban liên kết.  
+> **Tác nhân tương tác:** Quản trị viên (Admin). | **Sự kiện kích hoạt:** Nhấn biểu tượng "Chỉnh sửa" tại dòng vị trí.
 
 ```mermaid
 sequenceDiagram
@@ -309,36 +295,33 @@ sequenceDiagram
     participant Ctrl as Bộ điều khiển Tổ chức
     participant DB as CSDL Vị trí Chức danh
 
-    User->>UI: Chọn bản ghi và yêu cầu Cập nhật vị trí chức danh
-    UI->>Ctrl: Yêu cầu nạp chi tiết bản ghi hiện tại
-    Ctrl->>DB: Truy vấn thông tin bản ghi
-    DB-->>Ctrl: Trả về thông tin gốc
-    Ctrl-->>UI: Đổ dữ liệu vào biểu mẫu chỉnh sửa
-    User->>UI: Hiệu chỉnh dữ liệu và nhấn Lưu thay đổi
-    UI->>Ctrl: Gửi thông tin hiệu chỉnh
-    Ctrl->>Ctrl: Kiểm tra tính toàn vẹn và quy tắc ràng buộc
+    User->>UI: Chọn vị trí cần sửa và bấm biểu tượng "Chỉnh sửa"
+    UI->>UI: Hiển thị biểu mẫu với thông số hiện tại của chức danh
+    User->>UI: Điều chỉnh Tên, Cấp bậc, Phòng ban hoặc Khung lương và nhấn Lưu
+    UI->>Ctrl: Gửi thông tin hiệu chỉnh vị trí chức danh
+    Ctrl->>DB: Kiểm tra mã không trùng lặp & dải lương min <= max
+    DB-->>Ctrl: Kết quả kiểm tra dữ liệu
     alt Dữ liệu cập nhật hợp lệ
-        Ctrl->>DB: Cập nhật bản ghi vào CSDL
+        Ctrl->>DB: Cập nhật bản ghi Position vào CSDL & ghi Audit Log
         DB-->>Ctrl: Xác nhận cập nhật thành công
-        Ctrl-->>UI: Báo cập nhật thành công
-        UI->>UI: Làm mới giao diện với thông tin mới
-    else Phát hiện xung đột hoặc lỗi logic nghiệp vụ
-        Ctrl-->>UI: Báo lỗi logic nghiệp vụ
+        Ctrl-->>UI: Báo cập nhật vị trí thành công
+        UI->>UI: Làm mới danh sách chức danh
+    else Trùng mã hoặc khung lương không hợp lệ
+        Ctrl-->>UI: Báo lỗi ràng buộc dữ liệu
         UI->>UI: Giữ nguyên màn hình và hiển thị hướng dẫn
     end
 ```
 
 **Mô tả các bước tương tác trong biểu đồ tuần tự:**
-- **Khởi đầu:** Người dùng thao tác trên màn hình.
-- **Xử lý nghiệp vụ:** Lớp Điều khiển (Controller) xác thực thông tin và kiểm tra tính hợp lệ trước khi thao tác xuống Cơ sở dữ liệu.
-- **Xử lý ngoại lệ / Rẽ nhánh:** Nếu vi phạm các ràng buộc nghiệp vụ (trùng mã, sai định dạng, thiếu điều kiện), hệ thống kích hoạt khối `else`, gửi thông báo cảnh báo và bảo toàn dữ liệu.
-- **Kết thúc:** Hệ thống phản hồi trạng thái hoàn tất thành công lên giao diện người dùng.
+- **Khởi đầu:** Quản trị viên chỉnh sửa thông số vị trí chức danh.
+- **Xử lý nghiệp vụ:** Bộ điều khiển kiểm tra khung lương và mã vị trí trước khi cập nhật CSDL.
+- **Kết thúc:** Dữ liệu vị trí chức danh được cập nhật an toàn.
 
 ---
 
-### 2.4. 4. 4. 4. Sơ đồ Tuần tự cho UC-ORG-02-04: Khóa  hoặc  Đóng băng vị trí chức danh
-> **Mục tiêu ca sử dụng:** Ngừng mở tuyển dụng hoặc ngừng bổ nhiệm vào vị trí chức danh cũ mà vẫn giữ nguyên hợp đồng của nhân sự đang nắm giữ vị trí này.  
-> **Tác nhân tương tác:** Quản trị viên (Admin). | **Sự kiện kích hoạt:** 
+### 2.4. Sơ đồ Tuần tự cho UC-ORG-02-04: Bật hoặc Tắt trạng thái vị trí chức danh (`ACTIVE <-> INACTIVE`)
+> **Mục tiêu ca sử dụng:** Ngừng mở tuyển dụng/bổ nhiệm hoặc kích hoạt lại vị trí chức danh mà vẫn giữ nguyên hồ sơ nhân sự đang nắm giữ.  
+> **Tác nhân tương tác:** Quản trị viên (Admin). | **Sự kiện kích hoạt:** Nhấn biểu tượng Khóa / Mở khóa tại dòng vị trí.
 
 ```mermaid
 sequenceDiagram
@@ -348,34 +331,33 @@ sequenceDiagram
     participant Ctrl as Bộ điều khiển Tổ chức
     participant DB as CSDL Vị trí Chức danh
 
-    User->>UI: Nhấn thao tác Khóa hoặc Khóa  hoặc  Đóng băng vị trí chức danh
-    UI->>UI: Hiển thị hộp thoại cảnh báo rủi ro và yêu cầu xác nhận
-    User->>UI: Xác nhận thực hiện hành động
-    UI->>Ctrl: Gửi yêu cầu chuyển đổi trạng thái
-    Ctrl->>DB: Kiểm tra dữ liệu liên đới đang hoạt động
-    DB-->>Ctrl: Trả về tình trạng phụ thuộc dữ liệu
-    alt Đủ điều kiện chuyển trạng thái
-        Ctrl->>DB: Đổi cờ trạng thái thành Ngừng hoạt động
+    User->>UI: Nhấn thao tác Khóa hoặc Mở khóa vị trí chức danh
+    UI->>UI: Hiển thị hộp thoại xác nhận chuyển đổi trạng thái
+    User->>UI: Xác nhận thực hiện chuyển đổi
+    UI->>Ctrl: Gửi yêu cầu đảo trạng thái hoạt động của vị trí (ACTIVE <-> INACTIVE)
+    Ctrl->>DB: Kiểm tra vị trí tồn tại trong CSDL
+    DB-->>Ctrl: Trả về bản ghi vị trí
+    alt Tìm thấy vị trí hợp lệ
+        Ctrl->>DB: Cập nhật trạng thái mới (ACTIVE <-> INACTIVE) & ghi Audit Log
         DB-->>Ctrl: Xác nhận lưu trạng thái mới
         Ctrl-->>UI: Thông báo chuyển trạng thái thành công
-        UI->>UI: Đổi huy hiệu trạng thái sang màu xám
-    else Còn dữ liệu phụ thuộc ràng buộc
-        Ctrl-->>UI: Cảnh báo còn dữ liệu phụ thuộc không thể đóng băng
-        UI->>UI: Hướng dẫn xử lý dữ liệu con trước khi khóa
+        UI->>UI: Cập nhật huy hiệu trạng thái trên bảng danh sách
+    else Không tìm thấy vị trí
+        Ctrl-->>UI: Báo lỗi bản ghi không tồn tại
+        UI->>UI: Hiển thị thông báo lỗi
     end
 ```
 
 **Mô tả các bước tương tác trong biểu đồ tuần tự:**
-- **Khởi đầu:** Người dùng thao tác trên màn hình.
-- **Xử lý nghiệp vụ:** Lớp Điều khiển (Controller) xác thực thông tin và kiểm tra tính hợp lệ trước khi thao tác xuống Cơ sở dữ liệu.
-- **Xử lý ngoại lệ / Rẽ nhánh:** Nếu vi phạm các ràng buộc nghiệp vụ (trùng mã, sai định dạng, thiếu điều kiện), hệ thống kích hoạt khối `else`, gửi thông báo cảnh báo và bảo toàn dữ liệu.
-- **Kết thúc:** Hệ thống phản hồi trạng thái hoàn tất thành công lên giao diện người dùng.
+- **Khởi đầu:** Người dùng nhấn đổi trạng thái vị trí chức danh.
+- **Xử lý nghiệp vụ:** Hệ thống cho phép bật/tắt trực tiếp cờ trạng thái của vị trí (không làm gián đoạn hợp đồng của nhân sự đang giữ chức danh cũ).
+- **Kết thúc:** Trạng thái chức danh cập nhật tức thì trên danh mục.
 
 ---
 
-### 2.5. 5. 5. 5. Sơ đồ Tuần tự cho UC-ORG-02-05: Xóa vị trí chức danh
-> **Mục tiêu ca sử dụng:** Xóa vị trí chức danh không còn tồn tại trong doanh nghiệp.  
-> **Tác nhân tương tác:** Quản trị viên (Admin). | **Sự kiện kích hoạt:** 
+### 2.5. Sơ đồ Tuần tự cho UC-ORG-02-05: Xóa vị trí chức danh
+> **Mục tiêu ca sử dụng:** Xóa vị trí chức danh tạo nhầm khi chưa phát sinh nhân sự hoặc tin tuyển dụng ràng buộc.  
+> **Tác nhân tương tác:** Quản trị viên (Admin). | **Sự kiện kích hoạt:** Nhấn biểu tượng Thùng rác tại dòng vị trí.
 
 ```mermaid
 sequenceDiagram
@@ -385,28 +367,27 @@ sequenceDiagram
     participant Ctrl as Bộ điều khiển Tổ chức
     participant DB as CSDL Vị trí Chức danh
 
-    User->>UI: Chọn bản ghi và nhấn biểu tượng Xóa dữ liệu
-    UI->>UI: Cảnh báo hành động không thể khôi phục và yêu cầu xác nhận
-    User->>UI: Người dùng xác nhận xóa vĩnh viễn
-    UI->>Ctrl: Yêu cầu xóa bản ghi khỏi hệ thống
-    Ctrl->>DB: Quét khóa ngoại và liên kết dữ liệu lịch sử
-    DB-->>Ctrl: Kết quả kiểm tra ràng buộc toàn vẹn
+    User->>UI: Chọn vị trí và nhấn biểu tượng Xóa
+    UI->>UI: Yêu cầu xác nhận xóa vị trí chức danh
+    User->>UI: Xác nhận xóa
+    UI->>Ctrl: Yêu cầu xóa bản ghi vị trí khỏi hệ thống
+    Ctrl->>DB: Quét nhân sự & tin tuyển dụng đang gắn với vị trí này
+    DB-->>Ctrl: Kết quả kiểm tra ràng buộc khóa ngoại
     alt Không có dữ liệu phụ thuộc ràng buộc
-        Ctrl->>DB: Xóa hoàn toàn bản ghi khỏi CSDL
+        Ctrl->>DB: Xóa hoàn toàn bản ghi khỏi CSDL & ghi Audit Log
         DB-->>Ctrl: Xác nhận xóa hoàn tất
-        Ctrl-->>UI: Báo xóa thành công
+        Ctrl-->>UI: Báo xóa vị trí thành công
         UI->>UI: Loại bỏ dòng bản ghi khỏi bảng hiển thị
-    else Có dữ liệu ràng buộc khóa ngoại
-        Ctrl-->>UI: Từ chối xóa do vi phạm ràng buộc dữ liệu
-        UI->>UI: Yêu cầu sử dụng chức năng Đóng băng thay thế
+    else Có nhân sự hoặc tin tuyển dụng đang tham chiếu
+        Ctrl-->>UI: Từ chối xóa do còn dữ liệu liên kết
+        UI->>UI: Khuyến nghị sử dụng chức năng Khóa (INACTIVE) thay thế
     end
 ```
 
 **Mô tả các bước tương tác trong biểu đồ tuần tự:**
-- **Khởi đầu:** Người dùng thao tác trên màn hình.
-- **Xử lý nghiệp vụ:** Lớp Điều khiển (Controller) xác thực thông tin và kiểm tra tính hợp lệ trước khi thao tác xuống Cơ sở dữ liệu.
-- **Xử lý ngoại lệ / Rẽ nhánh:** Nếu vi phạm các ràng buộc nghiệp vụ (trùng mã, sai định dạng, thiếu điều kiện), hệ thống kích hoạt khối `else`, gửi thông báo cảnh báo và bảo toàn dữ liệu.
-- **Kết thúc:** Hệ thống phản hồi trạng thái hoàn tất thành công lên giao diện người dùng.
+- **Khởi đầu:** Quản trị viên yêu cầu xóa một vị trí chức danh.
+- **Xử lý nghiệp vụ:** Bộ điều khiển quét toàn vẹn tham chiếu trước khi cho phép xóa vĩnh viễn.
+- **Kết thúc:** Chức danh trống được xóa sạch hoặc bảo toàn nếu đang sử dụng.
 
 ---
 
@@ -414,9 +395,9 @@ sequenceDiagram
 ## 3. SƠ ĐỒ TUẦN TỰ PHÂN HỆ ORG-03
 ---
 
-### 3.1. 1. 1. 1. Sơ đồ Tuần tự cho UC-ORG-03-01: Xem biểu đồ phân cấp tổ chức hình cây
-> **Mục tiêu ca sử dụng:** Trực quan hóa toàn bộ mô hình phân cấp tổ chức doanh nghiệp (Ban Giám Đốc  ->  Khối  ->  Phòng ban  ->  Bộ phận con).  
-> **Tác nhân tương tác:** Quản trị viên (Admin). | **Sự kiện kích hoạt:** 
+### 3.1. Sơ đồ Tuần tự cho UC-ORG-03-01: Xem biểu đồ phân cấp tổ chức hình cây
+> **Mục tiêu ca sử dụng:** Trực quan hóa toàn bộ mô hình phân cấp tổ chức doanh nghiệp (Ban Giám Đốc -> Khối -> Phòng ban -> Bộ phận con) kèm chỉ số định biên.  
+> **Tác nhân tương tác:** Quản trị viên (Admin). | **Sự kiện kích hoạt:** Truy cập màn hình "Sơ đồ Tổ chức".
 
 ```mermaid
 sequenceDiagram
@@ -424,109 +405,99 @@ sequenceDiagram
     actor User as Quản trị viên (Admin)
     participant UI as Giao diện Sơ đồ Cây
     participant Ctrl as Bộ điều khiển Tổ chức
-    participant DB as CSDL Cây Phân cấp
+    participant DB as CSDL Phòng ban & Nhân sự
 
-    User->>UI: Yêu cầu Xem biểu đồ phân cấp tổ chức hình cây
-    UI->>Ctrl: Gửi yêu cầu nạp dữ liệu kèm bộ lọc
-    Ctrl->>DB: Thực thi truy vấn danh mục và kiểm tra phân quyền
-    DB-->>Ctrl: Trả về tập dữ liệu bản ghi
-    Ctrl->>Ctrl: Xử lý định dạng dữ liệu, tính toán chỉ số và phân trang
-    Ctrl-->>UI: Phản hồi tập dữ liệu kết quả
-    UI->>UI: Hiển thị bảng dữ liệu trực quan trên màn hình
+    User->>UI: Truy cập màn hình Sơ đồ Tổ chức
+    UI->>Ctrl: Yêu cầu nạp cấu trúc cây phòng ban và quân số hiện tại
+    Ctrl->>DB: Truy vấn toàn bộ Department kèm quan hệ cha-con, Trưởng phòng & headCount
+    DB-->>Ctrl: Trả về danh sách nút tổ chức
+    Ctrl-->>UI: Phản hồi dữ liệu cấu trúc phân cấp
+    UI->>UI: Dựng sơ đồ cây tổ chức trực quan từ cấp gốc đến đơn vị con
 ```
 
 **Mô tả các bước tương tác trong biểu đồ tuần tự:**
-- **Khởi đầu:** Người dùng thao tác trên màn hình.
-- **Xử lý nghiệp vụ:** Lớp Điều khiển (Controller) xác thực thông tin và kiểm tra tính hợp lệ trước khi thao tác xuống Cơ sở dữ liệu.
-- **Xử lý ngoại lệ / Rẽ nhánh:** Nếu vi phạm các ràng buộc nghiệp vụ (trùng mã, sai định dạng, thiếu điều kiện), hệ thống kích hoạt khối `else`, gửi thông báo cảnh báo và bảo toàn dữ liệu.
-- **Kết thúc:** Hệ thống phản hồi trạng thái hoàn tất thành công lên giao diện người dùng.
+- **Khởi đầu:** Người dùng truy cập giao diện Sơ đồ Tổ chức.
+- **Xử lý nghiệp vụ:** Hệ thống dựng cây phân cấp cha-con kèm Trưởng phòng và quân số từng khối.
+- **Kết thúc:** Toàn cảnh cơ cấu công ty hiển thị dưới dạng sơ đồ cây trực quan.
 
 ---
 
-### 3.2. 2. 2. 2. Sơ đồ Tuần tự cho UC-ORG-03-02: Thu gọn  hoặc  Mở rộng nhánh cây tổ chức
-> **Mục tiêu ca sử dụng:** Cho phép người dùng tùy biến tầm nhìn sơ đồ cây bằng cách thu gọn các phòng ban cấp dưới hoặc mở rộng toàn bộ cấu trúc.  
-> **Tác nhân tương tác:** Quản trị viên (Admin). | **Sự kiện kích hoạt:** 
+### 3.2. Sơ đồ Tuần tự cho UC-ORG-03-02: Thu gọn hoặc Mở rộng nhánh cây tổ chức
+> **Mục tiêu ca sử dụng:** Tùy biến tầm nhìn sơ đồ cây ngay trên trình duyệt bằng cách thu gọn hoặc mở rộng các nhánh phòng ban cấp dưới.  
+> **Tác nhân tương tác:** Quản trị viên (Admin). | **Sự kiện kích hoạt:** Nhấn nút `+ / -` trên một nút phòng ban.
 
 ```mermaid
 sequenceDiagram
     autonumber
     actor User as Quản trị viên (Admin)
     participant UI as Giao diện Sơ đồ Cây
-    participant Ctrl as Bộ điều khiển Tổ chức
-    participant DB as CSDL Cây Phân cấp
 
-    User->>UI: Yêu cầu Thu gọn  hoặc  Mở rộng nhánh cây tổ chức
-    UI->>Ctrl: Gửi yêu cầu nạp dữ liệu kèm bộ lọc
-    Ctrl->>DB: Thực thi truy vấn danh mục và kiểm tra phân quyền
-    DB-->>Ctrl: Trả về tập dữ liệu bản ghi
-    Ctrl->>Ctrl: Xử lý định dạng dữ liệu, tính toán chỉ số và phân trang
-    Ctrl-->>UI: Phản hồi tập dữ liệu kết quả
-    UI->>UI: Hiển thị bảng dữ liệu trực quan trên màn hình
+    User->>UI: Nhấn nút Mở rộng / Thu gọn trên nút phòng ban cha
+    UI->>UI: Đảo trạng thái mở/đóng cục bộ của nhánh cây trên trình duyệt
+    alt Nhánh đang mở rộng
+        UI->>UI: Ẩn các đơn vị trực thuộc con để thu gọn tầm nhìn
+    else Nhánh đang thu gọn
+        UI->>UI: Hiển thị các phòng ban / tổ đội con bên dưới
+    end
 ```
 
 **Mô tả các bước tương tác trong biểu đồ tuần tự:**
-- **Khởi đầu:** Người dùng thao tác trên màn hình.
-- **Xử lý nghiệp vụ:** Lớp Điều khiển (Controller) xác thực thông tin và kiểm tra tính hợp lệ trước khi thao tác xuống Cơ sở dữ liệu.
-- **Xử lý ngoại lệ / Rẽ nhánh:** Nếu vi phạm các ràng buộc nghiệp vụ (trùng mã, sai định dạng, thiếu điều kiện), hệ thống kích hoạt khối `else`, gửi thông báo cảnh báo và bảo toàn dữ liệu.
-- **Kết thúc:** Hệ thống phản hồi trạng thái hoàn tất thành công lên giao diện người dùng.
+- **Khởi đầu:** Người dùng tương tác trực tiếp trên nút thu gọn/mở rộng của sơ đồ cây.
+- **Xử lý nghiệp vụ:** Thao tác xử lý tức thì trên UI không cần truy vấn lại máy chủ.
+- **Kết thúc:** Sơ đồ cây co giãn theo góc nhìn người dùng.
 
 ---
 
-### 3.3. 3. 3. 3. Sơ đồ Tuần tự cho UC-ORG-03-03: Xem tỷ lệ lấp đầy định biên trên sơ đồ
-> **Mục tiêu ca sử dụng:** Giúp lãnh đạo nhận diện nhanh các phòng ban đang thừa hoặc thiếu nhân sự so với chỉ tiêu được duyệt.  
-> **Tác nhân tương tác:** Quản trị viên (Admin). | **Sự kiện kích hoạt:** 
+### 3.3. Sơ đồ Tuần tự cho UC-ORG-03-03: Xem tỷ lệ lấp đầy định biên trên sơ đồ
+> **Mục tiêu ca sử dụng:** Giúp lãnh đạo nhận diện nhanh các phòng ban đang đủ, thiếu hoặc vượt chỉ tiêu định biên (`headCount / quota`) ngay trên từng thẻ sơ đồ.  
+> **Tác nhân tương tác:** Quản trị viên (Admin). | **Sự kiện kích hoạt:** Hiển thị sơ đồ cây tổ chức.
 
 ```mermaid
 sequenceDiagram
     autonumber
     actor User as Quản trị viên (Admin)
     participant UI as Giao diện Sơ đồ Cây
-    participant Ctrl as Bộ điều khiển Tổ chức
-    participant DB as CSDL Cây Phân cấp
 
-    User->>UI: Yêu cầu Xem tỷ lệ lấp đầy định biên trên sơ đồ
-    UI->>Ctrl: Gửi yêu cầu nạp dữ liệu kèm bộ lọc
-    Ctrl->>DB: Thực thi truy vấn danh mục và kiểm tra phân quyền
-    DB-->>Ctrl: Trả về tập dữ liệu bản ghi
-    Ctrl->>Ctrl: Xử lý định dạng dữ liệu, tính toán chỉ số và phân trang
-    Ctrl-->>UI: Phản hồi tập dữ liệu kết quả
-    UI->>UI: Hiển thị bảng dữ liệu trực quan trên màn hình
+    User->>UI: Quan sát các thẻ đơn vị trên Sơ đồ Tổ chức
+    UI->>UI: Tính toán phần trăm lấp đầy định biên (Quân số thực tế / Định biên quota) cho từng nút
+    alt Vượt hoặc đạt 100% định biên
+        UI->>UI: Gắn nhãn cảnh báo đầy/vượt chỉ tiêu định biên
+    else Còn trống định biên
+        UI->>UI: Hiển thị thanh tiến độ và số vị trí còn thiếu cần tuyển
+    end
 ```
 
 **Mô tả các bước tương tác trong biểu đồ tuần tự:**
-- **Khởi đầu:** Người dùng thao tác trên màn hình.
-- **Xử lý nghiệp vụ:** Lớp Điều khiển (Controller) xác thực thông tin và kiểm tra tính hợp lệ trước khi thao tác xuống Cơ sở dữ liệu.
-- **Xử lý ngoại lệ / Rẽ nhánh:** Nếu vi phạm các ràng buộc nghiệp vụ (trùng mã, sai định dạng, thiếu điều kiện), hệ thống kích hoạt khối `else`, gửi thông báo cảnh báo và bảo toàn dữ liệu.
-- **Kết thúc:** Hệ thống phản hồi trạng thái hoàn tất thành công lên giao diện người dùng.
+- **Khởi đầu:** Sơ đồ cây nạp hoàn tất dữ liệu quân số và định biên từng đơn vị.
+- **Xử lý nghiệp vụ:** Giao diện tính toán và tô màu trực quan tỷ lệ lấp đầy định biên trên mỗi khối.
+- **Kết thúc:** Nhà quản trị nắm bắt ngay đơn vị nào cần bổ sung nhân sự.
 
 ---
 
-### 3.4. 4. 4. 4. Sơ đồ Tuần tự cho UC-ORG-03-04: Xem danh sách nhân sự trực thuộc phòng ban
-> **Mục tiêu ca sử dụng:** Bấm vào một khối phòng ban để tra cứu nhanh danh sách các nhân viên đang làm việc tại đơn vị đó.  
-> **Tác nhân tương tác:** Quản trị viên (Admin). | **Sự kiện kích hoạt:** 
+### 3.4. Sơ đồ Tuần tự cho UC-ORG-03-04: Xem danh sách nhân sự trực thuộc phòng ban
+> **Mục tiêu ca sử dụng:** Nhấp vào một khối phòng ban trên sơ đồ để xem nhanh danh sách nhân sự đang làm việc tại đơn vị đó.  
+> **Tác nhân tương tác:** Quản trị viên (Admin). | **Sự kiện kích hoạt:** Nhấp chọn một phòng ban trên sơ đồ cây.
 
 ```mermaid
 sequenceDiagram
     autonumber
     actor User as Quản trị viên (Admin)
     participant UI as Giao diện Sơ đồ Cây
-    participant Ctrl as Bộ điều khiển Tổ chức
-    participant DB as CSDL Cây Phân cấp
+    participant Ctrl as Bộ điều khiển Nhân sự
+    participant DB as CSDL Nhân sự
 
-    User->>UI: Yêu cầu Xem danh sách nhân sự trực thuộc phòng ban
-    UI->>Ctrl: Gửi yêu cầu nạp dữ liệu kèm bộ lọc
-    Ctrl->>DB: Thực thi truy vấn danh mục và kiểm tra phân quyền
-    DB-->>Ctrl: Trả về tập dữ liệu bản ghi
-    Ctrl->>Ctrl: Xử lý định dạng dữ liệu, tính toán chỉ số và phân trang
-    Ctrl-->>UI: Phản hồi tập dữ liệu kết quả
-    UI->>UI: Hiển thị bảng dữ liệu trực quan trên màn hình
+    User->>UI: Nhấp chọn khối phòng ban trên sơ đồ để xem nhân sự trực thuộc
+    UI->>Ctrl: Gửi yêu cầu lấy danh sách nhân sự theo mã phòng ban
+    Ctrl->>DB: Truy vấn danh sách Employee thuộc phòng ban đó (trạng thái làm việc & chức danh)
+    DB-->>Ctrl: Trả về danh sách nhân viên trực thuộc
+    Ctrl-->>UI: Phản hồi danh sách nhân sự của phòng ban
+    UI->>UI: Mở ngăn chi tiết hiển thị danh sách thành viên thuộc đơn vị
 ```
 
 **Mô tả các bước tương tác trong biểu đồ tuần tự:**
-- **Khởi đầu:** Người dùng thao tác trên màn hình.
-- **Xử lý nghiệp vụ:** Lớp Điều khiển (Controller) xác thực thông tin và kiểm tra tính hợp lệ trước khi thao tác xuống Cơ sở dữ liệu.
-- **Xử lý ngoại lệ / Rẽ nhánh:** Nếu vi phạm các ràng buộc nghiệp vụ (trùng mã, sai định dạng, thiếu điều kiện), hệ thống kích hoạt khối `else`, gửi thông báo cảnh báo và bảo toàn dữ liệu.
-- **Kết thúc:** Hệ thống phản hồi trạng thái hoàn tất thành công lên giao diện người dùng.
+- **Khởi đầu:** Người dùng nhấp chọn một nút phòng ban trên sơ đồ tổ chức.
+- **Xử lý nghiệp vụ:** Hệ thống truy xuất và hiển thị danh sách nhân sự thuộc đơn vị đã chọn.
+- **Kết thúc:** Danh sách nhân viên của phòng ban hiển thị chi tiết.
 
 ---
 
@@ -534,9 +505,9 @@ sequenceDiagram
 ## 4. SƠ ĐỒ TUẦN TỰ PHÂN HỆ REC-01
 ---
 
-### 4.1. 1. 1. 1. Sơ đồ Tuần tự cho UC-REC-01-01: Xem danh sách yêu cầu tuyển dụng
-> **Mục tiêu ca sử dụng:** Theo dõi tình trạng các vị trí đang cần tuyển dụng, số lượng chỉ tiêu và tiến độ tuyển thực tế.  
-> **Tác nhân tương tác:** Quản trị viên (Admin). | **Sự kiện kích hoạt:** 
+### 4.1. Sơ đồ Tuần tự cho UC-REC-01-01: Xem danh sách yêu cầu tuyển dụng
+> **Mục tiêu ca sử dụng:** Theo dõi danh sách tin tuyển dụng (`DRAFT`, `PUBLISHED`, `CLOSED`), số lượng chỉ tiêu và tiến độ hồ sơ đã tiếp nhận/trúng tuyển.  
+> **Tác nhân tương tác:** Quản trị viên (Admin). | **Sự kiện kích hoạt:** Mở mục Tin tuyển dụng.
 
 ```mermaid
 sequenceDiagram
@@ -546,24 +517,22 @@ sequenceDiagram
     participant Ctrl as Bộ điều khiển Tuyển dụng
     participant DB as CSDL Đợt Tuyển dụng
 
-    User->>UI: Yêu cầu Xem danh sách yêu cầu tuyển dụng
-    UI->>Ctrl: Gửi yêu cầu nạp dữ liệu kèm bộ lọc
-    Ctrl->>DB: Thực thi truy vấn danh mục và kiểm tra phân quyền
-    DB-->>Ctrl: Trả về tập dữ liệu bản ghi
-    Ctrl->>Ctrl: Xử lý định dạng dữ liệu, tính toán chỉ số và phân trang
-    Ctrl-->>UI: Phản hồi tập dữ liệu kết quả
-    UI->>UI: Hiển thị bảng dữ liệu trực quan trên màn hình
+    User->>UI: Truy cập màn hình Quản lý Tin tuyển dụng
+    UI->>Ctrl: Gửi yêu cầu nạp danh sách tin tuyển dụng kèm số liệu ứng viên
+    Ctrl->>DB: Truy vấn JobPosting liên kết Phòng ban, Vị trí và đếm số lượng Candidate
+    DB-->>Ctrl: Trả về danh sách tin tuyển dụng và tiến độ tuyển
+    Ctrl-->>UI: Phản hồi dữ liệu danh sách kèm bộ lọc trạng thái (DRAFT/PUBLISHED/CLOSED)
+    UI->>UI: Hiển thị bảng tin tuyển dụng trực quan kèm tiến độ tuyển thực tế
 ```
 
 **Mô tả các bước tương tác trong biểu đồ tuần tự:**
-- **Khởi đầu:** Người dùng thao tác trên màn hình.
-- **Xử lý nghiệp vụ:** Lớp Điều khiển (Controller) xác thực thông tin và kiểm tra tính hợp lệ trước khi thao tác xuống Cơ sở dữ liệu.
-- **Xử lý ngoại lệ / Rẽ nhánh:** Nếu vi phạm các ràng buộc nghiệp vụ (trùng mã, sai định dạng, thiếu điều kiện), hệ thống kích hoạt khối `else`, gửi thông báo cảnh báo và bảo toàn dữ liệu.
-- **Kết thúc:** Hệ thống phản hồi trạng thái hoàn tất thành công lên giao diện người dùng.
+- **Khởi đầu:** Quản trị viên mở phân hệ quản lý tin tuyển dụng.
+- **Xử lý nghiệp vụ:** Bộ điều khiển truy vấn toàn bộ tin tuyển dụng kèm phòng ban, vị trí và số hồ sơ đã nhận.
+- **Kết thúc:** Bảng tin tuyển dụng hiển thị rõ ràng trạng thái và số lượng ứng viên.
 
 ---
 
-### 4.2. 2. 2. 2. Sơ đồ Tuần tự cho UC-REC-01-02: Lập yêu cầu tuyển dụng và Kiểm tra định biên
+### 4.2. Sơ đồ Tuần tự cho UC-REC-01-02: Lập yêu cầu tuyển dụng và Kiểm tra định biên
 > **Mục tiêu ca sử dụng:** Tạo tin tuyển dụng mới và kiểm tra trần định biên phòng ban (`currentEmployees + requestedAmount <= quota`).  
 > **Tác nhân tương tác:** Quản trị viên (Admin). | **Sự kiện kích hoạt:** Nhấn "+ Tạo tin tuyển dụng".
 
@@ -600,7 +569,7 @@ sequenceDiagram
 
 ---
 
-### 4.3. 3. 3. 3. Sơ đồ Tuần tự cho UC-REC-01-03: Chỉnh sửa yêu cầu tuyển dụng (Khóa trường khi PUBLISHED)
+### 4.3. Sơ đồ Tuần tự cho UC-REC-01-03: Chỉnh sửa yêu cầu tuyển dụng (Khóa trường khi PUBLISHED)
 > **Mục tiêu ca sử dụng:** Cập nhật số lượng, hạn nộp hoặc nội dung tin theo quy tắc khóa các trường cốt lõi khi tin đã xuất bản (`PUBLISHED`) hoặc đã có ứng viên.  
 > **Tác nhân tương tác:** Quản trị viên (Admin). | **Sự kiện kích hoạt:** Chọn "Chỉnh sửa" tin tuyển dụng.
 
@@ -639,7 +608,7 @@ sequenceDiagram
 
 ---
 
-### 4.4. 4. 4. 4. Sơ đồ Tuần tự cho UC-REC-01-04: Xuất bản tin ra Cổng Tuyển dụng Công khai
+### 4.4. Sơ đồ Tuần tự cho UC-REC-01-04: Xuất bản tin ra Cổng Tuyển dụng Công khai
 > **Mục tiêu ca sử dụng:** Chuyển tin tuyển dụng từ Nháp (`DRAFT`) sang Đang tuyển (`PUBLISHED`) để hiển thị công khai cho ứng viên nộp CV.  
 > **Tác nhân tương tác:** Quản trị viên (Admin). | **Sự kiện kích hoạt:** Nhấn "Xuất bản" trên tin tuyển dụng.
 
@@ -674,7 +643,7 @@ sequenceDiagram
 
 ---
 
-### 4.5. 5. 5. 5. Sơ đồ Tuần tự cho UC-REC-01-05: Đóng nhận hồ sơ tuyển dụng (Thủ công & Tự động)
+### 4.5. Sơ đồ Tuần tự cho UC-REC-01-05: Đóng nhận hồ sơ tuyển dụng (Thủ công & Tự động)
 > **Mục tiêu ca sử dụng:** Ngừng nhận hồ sơ khi đóng tin thủ công hoặc hệ thống tự động đóng tin khi đã tuyển đủ chỉ tiêu `HIRED`.  
 > **Tác nhân tương tác:** Quản trị viên (Admin). | **Sự kiện kích hoạt:** Nhấn "Đóng tin" hoặc ứng viên thứ N chuyển sang `HIRED`.
 
@@ -712,38 +681,37 @@ sequenceDiagram
 ## 5. SƠ ĐỒ TUẦN TỰ PHÂN HỆ REC-02
 ---
 
-### 5.1. 1. 1. 1. Sơ đồ Tuần tự cho UC-REC-02-01: Xem bảng Kanban phân loại 6 cột
-> **Mục tiêu ca sử dụng:** Theo dõi phễu ứng viên qua 6 cột quy trình: Tiếp nhận (Sourced/Applied) -> Sơ loại (Screening) -> Phỏng vấn (Interview) -> Đề nghị việc (Offer) -> Tiếp nhận (Hired) -> Từ chối (Rejected).  
+### 5.1. Sơ đồ Tuần tự cho UC-REC-02-01: Xem bảng Kanban 6 cột & Chế độ Bảng / Xuất CSV
+> **Mục tiêu ca sử dụng:** Theo dõi phễu ứng viên qua **6 cột Kanban** (Tiếp nhận `SOURCED/APPLIED` -> Sơ loại `SCREENING` -> Phỏng vấn `INTERVIEW` -> Đề nghị việc `OFFER` -> Tiếp nhận `HIRED` -> Từ chối `REJECTED`), chuyển đổi sang **Chế độ Bảng (Table)** và **Xuất CSV** danh sách ứng viên.  
 > **Tác nhân tương tác:** Quản trị viên (Admin). | **Sự kiện kích hoạt:** Mở màn hình ATS Kanban.
 
 ```mermaid
 sequenceDiagram
     autonumber
     actor User as Quản trị viên (Admin)
-    participant UI as Bảng ATS Kanban
+    participant UI as Bảng ATS Kanban / Table
     participant Ctrl as Bộ điều khiển Phễu Tuyển dụng
     participant DB as CSDL Hồ sơ Ứng viên
 
-    User->>UI: Truy cập màn hình ATS Kanban (có thể lọc theo tin tuyển dụng)
+    User->>UI: Truy cập màn hình ATS (có thể lọc theo tin tuyển dụng)
     UI->>Ctrl: Yêu cầu nạp danh sách ứng viên kèm lịch PV & Offer
     Ctrl->>DB: Truy vấn Candidate, InterviewRound và JobOffer
     DB-->>Ctrl: Trả về tập dữ liệu ứng viên
     Ctrl->>Ctrl: Gom nhóm SOURCED & APPLIED vào cột đầu thành 6 cột Kanban chuẩn
-    Ctrl-->>UI: Phản hồi dữ liệu 6 cột Kanban
-    UI->>UI: Hiển thị bảng Kanban trực quan theo từng giai đoạn
+    Ctrl-->>UI: Phản hồi dữ liệu ứng viên
+    UI->>UI: Hiển thị dạng Kanban 6 cột (hoặc Bảng Table & hỗ trợ Xuất CSV)
 ```
 
 **Mô tả các bước tương tác trong biểu đồ tuần tự:**
-- **Khởi đầu:** Admin mở màn hình ATS Kanban.
-- **Xử lý nghiệp vụ:** Bộ điều khiển truy vấn toàn bộ ứng viên và phân nhóm vào 6 cột chuẩn.
-- **Xử lý ngoại lệ / Rẽ nhánh:** Nếu bộ lọc rỗng sẽ hiển thị cột trống.
-- **Kết thúc:** Bảng Kanban hiển thị đầy đủ thẻ ứng viên.
+- **Khởi đầu:** Admin mở màn hình ATS.
+- **Xử lý nghiệp vụ:** Bộ điều khiển gom nhóm thành 6 cột Kanban chuẩn và hỗ trợ chuyển đổi sang Bảng dữ liệu hoặc Xuất CSV trên giao diện.
+- **Kết thúc:** Bảng Kanban/Table hiển thị đầy đủ thẻ ứng viên.
 
 ---
 
-### 5.2. 2. 2. 2. Sơ đồ Tuần tự cho UC-REC-02-02: Kéo thả chuyển trạng thái ứng viên (Theo ma trận hợp lệ)
-> **Mục tiêu ca sử dụng:** Cập nhật tiến độ ứng viên theo ma trận `validTransitions` (`HIRED` khóa cứng, `REJECTED` cho khôi phục) và tự tạo hồ sơ Nhân viên khi chuyển sang `HIRED`.  
-> **Tác nhân tương tác:** Quản trị viên (Admin). | **Sự kiện kích hoạt:** Kéo thả thẻ ứng viên sang cột trạng thái mới.
+### 5.2. Sơ đồ Tuần tự cho UC-REC-02-02: Chuyển trạng thái ứng viên (Theo ma trận `validTransitions` & Bảo vệ chỉ tiêu)
+> **Mục tiêu ca sử dụng:** Cập nhật tiến độ ứng viên theo ma trận `validTransitions` (`HIRED` khóa cứng không kéo lùi, `REJECTED` cho phép khôi phục), kiểm tra chỉ tiêu tuyển dụng còn trống và tự động đóng tin nếu đạt đủ `HIRED`. (Lưu ý: tạo Employee/Contract/Account được xử lý tập trung qua Pre-Onboarding Hub).  
+> **Tác nhân tương tác:** Quản trị viên (Admin). | **Sự kiện kích hoạt:** Kéo thả thẻ ứng viên hoặc chọn chuyển trạng thái trên ATS.
 
 ```mermaid
 sequenceDiagram
@@ -751,26 +719,23 @@ sequenceDiagram
     actor User as Quản trị viên (Admin)
     participant UI as Bảng ATS Kanban
     participant Ctrl as Bộ điều khiển Phễu Tuyển dụng
-    participant DB as CSDL Ứng viên & Nhân sự
+    participant DB as CSDL Ứng viên & Tin Tuyển dụng
 
     User->>UI: Kéo thả thẻ ứng viên sang cột trạng thái mới
     UI->>Ctrl: Gửi yêu cầu chuyển trạng thái ứng viên
-    Ctrl->>DB: Lấy trạng thái hiện tại của ứng viên
-    DB-->>Ctrl: Trả về trạng thái gốc
-    Ctrl->>Ctrl: Kiểm tra ma trận chuyển trạng thái hợp lệ (validTransitions)
-    alt Chuyển trạng thái hợp lệ
-        alt Đích là Đã tiếp nhận (HIRED)
-            Ctrl->>DB: Transaction: Cập nhật HIRED, tạo Employee (ONBOARDING), Contract & EmploymentHistory
-            Ctrl->>DB: Kiểm tra tự động đóng Tin tuyển dụng nếu đủ chỉ tiêu
-            DB-->>Ctrl: Xác nhận hoàn tất giao dịch tiếp nhận
-        else Bước trung gian (SCREENING / INTERVIEW / OFFER)
-            Ctrl->>DB: Cập nhật trạng thái mới cho ứng viên
-            DB-->>Ctrl: Xác nhận cập nhật thành công
+    Ctrl->>DB: Lấy trạng thái hiện tại của ứng viên và chỉ tiêu tin tuyển dụng
+    DB-->>Ctrl: Trả về trạng thái gốc và số chỉ tiêu còn trống
+    Ctrl->>Ctrl: Kiểm tra ma trận validTransitions & kiểm tra chỉ tiêu nếu chuyển sang HIRED
+    alt Chuyển trạng thái hợp lệ và còn chỉ tiêu
+        Ctrl->>DB: Cập nhật trạng thái mới cho Candidate
+        opt Đích là HIRED và đạt đủ chỉ tiêu tin tuyển dụng
+            Ctrl->>DB: Tự động chuyển JobPosting -> CLOSED
         end
+        DB-->>Ctrl: Xác nhận lưu cập nhật thành công
         Ctrl-->>UI: Phản hồi chuyển trạng thái thành công
         UI->>UI: Cập nhật vị trí thẻ ứng viên trên Kanban
-    else Bước chuyển không hợp lệ (VD: kéo lùi từ HIRED)
-        Ctrl-->>UI: Báo lỗi vi phạm quy trình chuyển trạng thái
+    else Bước chuyển không hợp lệ hoặc tin tuyển dụng đã đủ chỉ tiêu HIRED
+        Ctrl-->>UI: Báo lỗi vi phạm quy trình chuyển trạng thái hoặc hết chỉ tiêu
         UI->>UI: Giữ thẻ ở cột cũ và hiển thị cảnh báo
     end
 ```
@@ -783,7 +748,7 @@ sequenceDiagram
 
 ---
 
-### 5.3. 3. 3. 3. Sơ đồ Tuần tự cho UC-REC-02-03: Xem chi tiết CV và Đánh giá
+### 5.3. Sơ đồ Tuần tự cho UC-REC-02-03: Xem chi tiết CV và Đánh giá
 > **Mục tiêu ca sử dụng:** Xem trực tiếp hồ sơ CV, các vòng phỏng vấn, điểm số và thông tin Offer của ứng viên.  
 > **Tác nhân tương tác:** Quản trị viên (Admin). | **Sự kiện kích hoạt:** Nhấp vào thẻ ứng viên trên Kanban.
 
@@ -811,7 +776,7 @@ sequenceDiagram
 
 ---
 
-### 5.4. 4. 4. 4. Sơ đồ Tuần tự cho UC-REC-02-04: Loại bỏ hoặc Từ chối hồ sơ (Reject)
+### 5.4. Sơ đồ Tuần tự cho UC-REC-02-04: Loại bỏ hoặc Từ chối hồ sơ (Reject)
 > **Mục tiêu ca sử dụng:** Chuyển ứng viên không đạt yêu cầu sang trạng thái `REJECTED` (cho phép khôi phục lại về `SOURCED`/`APPLIED`/`SCREENING` khi cần).  
 > **Tác nhân tương tác:** Quản trị viên (Admin). | **Sự kiện kích hoạt:** Kéo thẻ ứng viên sang cột Từ chối.
 
@@ -850,7 +815,7 @@ sequenceDiagram
 ## 6. SƠ ĐỒ TUẦN TỰ PHÂN HỆ REC-03
 ---
 
-### 6.1. 1. 1. 1. Sơ đồ Tuần tự cho UC-REC-03-01: Xem lịch phỏng vấn
+### 6.1. Sơ đồ Tuần tự cho UC-REC-03-01: Xem lịch phỏng vấn
 > **Mục tiêu ca sử dụng:** Theo dõi danh sách các buổi phỏng vấn, trạng thái xác nhận Magic Link của ứng viên và kết quả đánh giá.  
 > **Tác nhân tương tác:** Quản trị viên (Admin). | **Sự kiện kích hoạt:** Mở mục Phỏng vấn.
 
@@ -878,8 +843,8 @@ sequenceDiagram
 
 ---
 
-### 6.2. 2. 2. 2. Sơ đồ Tuần tự cho UC-REC-03-02: Tạo lịch phỏng vấn & Gửi Magic Link xác nhận tự động
-> **Mục tiêu ca sử dụng:** Xếp lịch phỏng vấn, tự động đặt hạn phản hồi 24 giờ, sinh JWT Magic Link và gửi email mời ngay lập tức.  
+### 6.2. Sơ đồ Tuần tự cho UC-REC-03-02: Tạo lịch phỏng vấn (Hội đồng nhiều người) & Gửi Magic Link
+> **Mục tiêu ca sử dụng:** Xếp lịch phỏng vấn (cho phép chọn nhiều người phỏng vấn), tự động đặt hạn phản hồi 24 giờ, sinh Magic Link và gửi email mời ngay lập tức.  
 > **Tác nhân tương tác:** Quản trị viên (Admin). | **Sự kiện kích hoạt:** Nhấn "+ Lên lịch phỏng vấn".
 
 ```mermaid
@@ -891,13 +856,13 @@ sequenceDiagram
     participant DB as CSDL Lịch và Ứng viên
     participant Mail as Dịch vụ Email
 
-    User->>UI: Nhấn "+ Lên lịch phỏng vấn", điền Ứng viên, Vòng, Thời gian, Địa điểm
+    User->>UI: Nhấn "+ Lên lịch phỏng vấn", chọn Ứng viên, Vòng, Thời gian, Địa điểm & Danh sách Người phỏng vấn
     UI->>Ctrl: Gửi thông tin khởi tạo lịch phỏng vấn
     Ctrl->>Ctrl: Kiểm tra tính hợp lệ của dữ liệu đầu vào
     alt Dữ liệu hợp lệ
-        Ctrl->>DB: Lưu InterviewRound (đặt hạn expiresAt = +24 giờ) & nâng Candidate -> INTERVIEW
+        Ctrl->>DB: Lưu InterviewRound (gắn danh sách người phỏng vấn, hạn +24 giờ) & nâng Candidate -> INTERVIEW
         DB-->>Ctrl: Xác nhận lưu thành công
-        Ctrl->>Mail: Sinh JWT Magic Link 24h & gửi email mời phỏng vấn cho ứng viên
+        Ctrl->>Mail: Sinh liên kết Magic Link 24h & gửi email mời phỏng vấn cho ứng viên
         Mail-->>Ctrl: Xác nhận gửi email thành công
         Ctrl-->>UI: Phản hồi xếp lịch & gửi email thành công
         UI->>UI: Cập nhật bảng lịch phỏng vấn
@@ -908,15 +873,14 @@ sequenceDiagram
 ```
 
 **Mô tả các bước tương tác trong biểu đồ tuần tự:**
-- **Khởi đầu:** Admin lên lịch phỏng vấn mới cho ứng viên.
+- **Khởi đầu:** Admin lên lịch phỏng vấn mới kèm hội đồng nhiều người phỏng vấn cho ứng viên.
 - **Xử lý nghiệp vụ:** Lưu lịch với thời hạn 24h, tự động chuyển ứng viên sang `INTERVIEW` và gửi email đính kèm Magic Link 1-chạm.
-- **Xử lý ngoại lệ / Rẽ nhánh:** Thiếu trường bắt buộc sẽ báo lỗi ngay trên form.
 - **Kết thúc:** Lịch phỏng vấn được tạo và thư mời đã gửi tới ứng viên.
 
 ---
 
-### 6.3. 3. 3. 3. Sơ đồ Tuần tự cho UC-REC-03-03: Đánh dấu Ứng viên Vắng mặt không lý do (No-show)
-> **Mục tiêu ca sử dụng:** Ghi nhận trạng thái `NO_SHOW` khi ứng viên không tham gia buổi phỏng vấn đúng hẹn (kèm tùy chọn loại hồ sơ).  
+### 6.3. Sơ đồ Tuần tự cho UC-REC-03-03: Đánh dấu Ứng viên Vắng mặt không lý do (No-show -> `CANCELLED`)
+> **Mục tiêu ca sử dụng:** Ghi nhận ứng viên vắng mặt không lý do bằng cách chuyển `InterviewRound` sang `CANCELLED` kèm tiền tố `[NO_SHOW]` trong ghi chú (kèm tùy chọn loại hồ sơ ứng viên sang `REJECTED`).  
 > **Tác nhân tương tác:** Quản trị viên (Admin). | **Sự kiện kích hoạt:** Nhấn "Đánh dấu No-show" trên lịch phỏng vấn.
 
 ```mermaid
@@ -929,26 +893,25 @@ sequenceDiagram
 
     User->>UI: Chọn lịch phỏng vấn và nhấn "Đánh dấu No-show"
     UI->>Ctrl: Gửi yêu cầu ghi nhận ứng viên vắng mặt
-    Ctrl->>DB: Cập nhật trạng thái InterviewRound -> NO_SHOW
+    Ctrl->>DB: Cập nhật InterviewRound -> CANCELLED kèm ghi chú bắt đầu bằng [NO_SHOW]
     opt Có chọn tự động loại hồ sơ
         Ctrl->>DB: Cập nhật trạng thái Candidate -> REJECTED
     end
     Ctrl->>DB: Ghi Audit Log sự kiện No-show
     DB-->>Ctrl: Xác nhận hoàn tất cập nhật
     Ctrl-->>UI: Phản hồi cập nhật thành công
-    UI->>UI: Hiển thị huy hiệu NO_SHOW trên lịch phỏng vấn
+    UI->>UI: Hiển thị nhãn Vắng mặt (No-show) trên lịch phỏng vấn
 ```
 
 **Mô tả các bước tương tác trong biểu đồ tuần tự:**
 - **Khởi đầu:** Admin báo ứng viên vắng mặt không lý do.
-- **Xử lý nghiệp vụ:** Đổi trạng thái vòng phỏng vấn sang `NO_SHOW`, tùy chọn chuyển ứng viên sang `REJECTED` và lưu Audit Log.
-- **Xử lý ngoại lệ / Rẽ nhánh:** Khối `opt` xử lý khi Admin chọn từ chối hồ sơ luôn.
+- **Xử lý nghiệp vụ:** Đổi trạng thái vòng phỏng vấn sang `CANCELLED` kèm tiền tố ghi chú `[NO_SHOW]`, tùy chọn chuyển ứng viên sang `REJECTED` và lưu Audit Log.
 - **Kết thúc:** Kết quả vắng mặt được lưu vết minh bạch.
 
 ---
 
-### 6.4. 4. 4. 4. Sơ đồ Tuần tự cho UC-REC-03-04: Nhập điểm và Nhận xét đánh giá (Thang 1–10)
-> **Mục tiêu ca sử dụng:** Ghi nhận kết quả chấm điểm năng lực theo thang điểm nguyên 1–10 và nhận xét chuyên môn.  
+### 6.4. Sơ đồ Tuần tự cho UC-REC-03-04: Nhập điểm (1–10), Hoàn tất (`COMPLETED`) & Đề xuất Offer nhanh
+> **Mục tiêu ca sử dụng:** Ghi nhận kết quả chấm điểm năng lực theo thang điểm nguyên 1–10 và nhận xét chuyên môn; chuyển lịch sang `COMPLETED` để mở nút tạo Thư mời Offer nhanh.  
 > **Tác nhân tương tác:** Quản trị viên (Admin). | **Sự kiện kích hoạt:** Mở form đánh giá trên vòng phỏng vấn.
 
 ```mermaid
@@ -959,14 +922,14 @@ sequenceDiagram
     participant Ctrl as Bộ điều khiển Phỏng vấn
     participant DB as CSDL Phiếu điểm
 
-    User->>UI: Chọn vòng phỏng vấn, nhập Điểm (1–10) & Nhận xét
+    User->>UI: Chọn vòng phỏng vấn, nhập Điểm (1–10), Kết luận & Nhận xét
     UI->>Ctrl: Gửi dữ liệu chấm điểm đánh giá
     Ctrl->>Ctrl: Kiểm tra điểm là số nguyên từ 1 đến 10 & nhận xét không rỗng
     alt Điểm số 1–10 và nhận xét hợp lệ
-        Ctrl->>DB: Lưu bản ghi CandidateFeedback vào CSDL
+        Ctrl->>DB: Lưu CandidateFeedback và chuyển InterviewRound -> COMPLETED
         DB-->>Ctrl: Xác nhận lưu đánh giá thành công
         Ctrl-->>UI: Báo lưu đánh giá thành công
-        UI->>UI: Hiển thị điểm & nhận xét trên hồ sơ ứng viên
+        UI->>UI: Hiển thị điểm, trạng thái COMPLETED & nút Gửi Offer nhanh (nếu Đạt)
     else Điểm ngoài thang 1–10 hoặc thiếu nhận xét
         Ctrl-->>UI: Báo lỗi thang điểm bắt buộc từ 1 đến 10
         UI->>UI: Yêu cầu nhập lại điểm hợp lệ
@@ -981,7 +944,7 @@ sequenceDiagram
 
 ---
 
-### 6.5. 5. 5. 5. Sơ đồ Tuần tự cho UC-REC-03-05: Hủy hoặc Đổi thời gian phỏng vấn
+### 6.5. Sơ đồ Tuần tự cho UC-REC-03-05: Hủy hoặc Đổi thời gian phỏng vấn
 > **Mục tiêu ca sử dụng:** Cập nhật thời gian mới (reset hạn 24h và gửi lại email Magic Link) hoặc hủy bỏ vòng phỏng vấn trong Transaction.  
 > **Tác nhân tương tác:** Quản trị viên (Admin). | **Sự kiện kích hoạt:** Chọn "Đổi lịch" hoặc "Hủy lịch" phỏng vấn.
 
@@ -1025,7 +988,7 @@ sequenceDiagram
 ## 7. SƠ ĐỒ TUẦN TỰ PHÂN HỆ REC-04
 ---
 
-### 7.1. 1. 1. 1. Sơ đồ Tuần tự cho UC-REC-04-01: Xem danh sách Thư mời nhận việc
+### 7.1. Sơ đồ Tuần tự cho UC-REC-04-01: Xem danh sách Thư mời nhận việc
 > **Mục tiêu ca sử dụng:** Theo dõi tình trạng các thư mời nhận việc đã phát hành, hạn phản hồi và trạng thái Pre-Onboarding.  
 > **Tác nhân tương tác:** Quản trị viên (Admin). | **Sự kiện kích hoạt:** Mở màn hình Quản lý Offer.
 
@@ -1042,19 +1005,18 @@ sequenceDiagram
     Ctrl->>DB: Truy vấn JobOffer kèm thông tin Candidate & PreOnboardingProfile
     DB-->>Ctrl: Trả về danh sách Offer
     Ctrl->>Ctrl: Đối chiếu hạn phản hồi expiresAt với thời điểm hiện tại
-    Ctrl-->>UI: Phản hồi danh sách kèm trạng thái (PENDING/ACCEPTED/REJECTED/EXPIRED)
-    UI->>UI: Hiển thị bảng danh sách Offer trực quan
+    Ctrl-->>UI: Phản hồi danh sách kèm trạng thái thực (PENDING/ACCEPTED/REJECTED) & nhãn quá hạn
+    UI->>UI: Hiển thị bảng danh sách Offer trực quan (gắn nhãn Quá hạn nếu vượt expiresAt)
 ```
 
 **Mô tả các bước tương tác trong biểu đồ tuần tự:**
 - **Khởi đầu:** Admin truy cập màn hình Offer.
-- **Xử lý nghiệp vụ:** Truy vấn Offer kèm hồ sơ Pre-Onboarding và kiểm tra trạng thái quá hạn.
-- **Xử lý ngoại lệ / Rẽ nhánh:** Tự động nhận diện Offer đã quá hạn phản hồi.
+- **Xử lý nghiệp vụ:** Truy vấn Offer kèm hồ sơ Pre-Onboarding và kiểm tra trạng thái quá hạn hiển thị trên giao diện.
 - **Kết thúc:** Bảng quản lý Offer hiển thị đầy đủ.
 
 ---
 
-### 7.2. 2. 2. 2. Sơ đồ Tuần tự cho UC-REC-04-02: Soạn thảo và Gửi Thư mời Offer (Tuân thủ BLLĐ)
+### 7.2. Sơ đồ Tuần tự cho UC-REC-04-02: Soạn thảo và Gửi Thư mời Offer (Tuân thủ BLLĐ)
 > **Mục tiêu ca sử dụng:** Tạo Offer với tỷ lệ lương thử việc >= 85% (Điều 26 BLLĐ), hạn phản hồi theo `OFFER_EXPIRY_DAYS` (mặc định 3 ngày) và tự động gửi email kèm Magic Link.  
 > **Tác nhân tương tác:** Quản trị viên (Admin). | **Sự kiện kích hoạt:** Nhấn "+ Tạo Thư mời Offer".
 
@@ -1075,7 +1037,7 @@ sequenceDiagram
     alt Hợp lệ theo BLLĐ
         Ctrl->>DB: Lưu JobOffer (PENDING, tính expiresAt = +OFFER_EXPIRY_DAYS) & nâng Candidate -> OFFER
         DB-->>Ctrl: Xác nhận lưu Offer thành công
-        Ctrl->>Mail: Sinh JWT Magic Link & gửi Email Thư mời nhận việc cho ứng viên
+        Ctrl->>Mail: Sinh liên kết Magic Link & gửi Email Thư mời nhận việc cho ứng viên
         Mail-->>Ctrl: Xác nhận gửi email thành công
         Ctrl-->>UI: Phản hồi tạo và gửi Offer thành công
         UI->>UI: Cập nhật danh sách Offer
@@ -1088,14 +1050,13 @@ sequenceDiagram
 **Mô tả các bước tương tác trong biểu đồ tuần tự:**
 - **Khởi đầu:** Admin soạn thảo và phát hành Thư mời nhận việc.
 - **Xử lý nghiệp vụ:** Đọc tham số động `PROBATION_SALARY_PERCENT` (85%) và `OFFER_EXPIRY_DAYS` (3 ngày), lưu Offer và gửi email Magic Link.
-- **Xử lý ngoại lệ / Rẽ nhánh:** Chặn ngay nếu tỷ lệ lương thử việc nhỏ hơn 85%.
 - **Kết thúc:** Offer được phát hành và gửi tới ứng viên.
 
 ---
 
-### 7.3. 3. 3. 3. Sơ đồ Tuần tự cho UC-REC-04-03: Theo dõi & Xử lý Offer Quá hạn
-> **Mục tiêu ca sử dụng:** Giám sát thời hạn phản hồi Offer theo tham số `OFFER_EXPIRY_DAYS` (mặc định 3 ngày) và chặn phản hồi nếu đã quá hạn.  
-> **Tác nhân tương tác:** Quản trị viên (Admin). | **Sự kiện kích hoạt:** Kiểm tra hiệu lực Offer.
+### 7.3. Sơ đồ Tuần tự cho UC-REC-04-03: Theo dõi & Xử lý Offer Quá hạn (`REJECTED`)
+> **Mục tiêu ca sử dụng:** Giám sát thời hạn phản hồi Offer theo tham số `OFFER_EXPIRY_DAYS` (mặc định 3 ngày); nếu ứng viên phản hồi khi đã quá hạn `expiresAt`, hệ thống tự chuyển trạng thái Offer sang `REJECTED` kèm lý do quá hạn và từ chối tiếp nhận.  
+> **Tác nhân tương tác:** Quản trị viên (Admin) / Hệ thống. | **Sự kiện kích hoạt:** Kiểm tra hiệu lực Offer.
 
 ```mermaid
 sequenceDiagram
@@ -1110,9 +1071,9 @@ sequenceDiagram
     Ctrl->>DB: Truy vấn danh sách Offer và mốc expiresAt
     DB-->>Ctrl: Trả về dữ liệu Offer
     alt Thời gian hiện tại > expiresAt và vẫn PENDING
-        Ctrl->>DB: Đánh dấu trạng thái quá hạn (EXPIRED)
+        Ctrl->>DB: Đánh dấu Offer -> REJECTED (ghi nhận quá hạn phản hồi)
         DB-->>Ctrl: Xác nhận cập nhật trạng thái
-        Ctrl-->>UI: Hiển thị trạng thái Quá hạn (EXPIRED)
+        Ctrl-->>UI: Hiển thị nhãn Quá hạn / REJECTED trên danh sách
     else Vẫn còn trong hạn phản hồi
         Ctrl-->>UI: Giữ nguyên trạng thái Chờ phản hồi (PENDING)
     end
@@ -1121,14 +1082,13 @@ sequenceDiagram
 
 **Mô tả các bước tương tác trong biểu đồ tuần tự:**
 - **Khởi đầu:** Kiểm tra hạn hiệu lực của Offer.
-- **Xử lý nghiệp vụ:** So sánh thời gian hiện tại với `expiresAt` (tính theo `OFFER_EXPIRY_DAYS`).
-- **Xử lý ngoại lệ / Rẽ nhánh:** Quá hạn sẽ đánh dấu `EXPIRED`.
+- **Xử lý nghiệp vụ:** So sánh thời gian hiện tại với `expiresAt` (tính theo `OFFER_EXPIRY_DAYS`); quá hạn sẽ khóa phản hồi và chuyển về `REJECTED`.
 - **Kết thúc:** Trạng thái hiệu lực Offer được phản ánh chính xác.
 
 ---
 
-### 7.4. 4. 4. 4. Sơ đồ Tuần tự cho UC-REC-04-04: Duyệt tiếp nhận Pre-Onboarding & Chuyển đổi thành Nhân viên
-> **Mục tiêu ca sử dụng:** Admin kiểm tra hồ sơ Pre-Onboarding do ứng viên đã khai báo và bấm duyệt tiếp nhận để tự động sinh Nhân viên, Hợp đồng, Tài khoản `EMPLOYEE` & gửi email chào mừng.  
+### 7.4. Sơ đồ Tuần tự cho UC-REC-04-04: Duyệt tiếp nhận Pre-Onboarding & Chuyển đổi thành Nhân viên
+> **Mục tiêu ca sử dụng:** Admin kiểm tra hồ sơ Pre-Onboarding do ứng viên đã khai báo và bấm duyệt tiếp nhận để tự động sinh Nhân viên, Hợp đồng, Lịch sử công tác, Tài khoản `EMPLOYEE` & gửi email chào mừng (Checklist Onboarding sẽ được khởi tạo khi mở phân hệ `OnboardingMgmt`).  
 > **Tác nhân tương tác:** Quản trị viên (Admin). | **Sự kiện kích hoạt:** Nhấn "Xác nhận Tiếp nhận" tại Pre-Onboarding Hub.
 
 ```mermaid
@@ -1145,8 +1105,8 @@ sequenceDiagram
     Ctrl->>DB: Kiểm tra Offer đã ACCEPTED và đã có PreOnboardingProfile
     DB-->>Ctrl: Trả về dữ liệu Offer & Pre-Onboarding
     alt Đủ điều kiện tiếp nhận
-        Ctrl->>DB: Transaction: Tạo Employee (ONBOARDING), Contract, EmploymentHistory, Account EMPLOYEE & Checklist
-        Ctrl->>DB: Cập nhật Candidate -> HIRED & kiểm tra tự động đóng Tin tuyển dụng
+        Ctrl->>DB: Transaction: Tạo Employee (ONBOARDING), Contract, EmploymentHistory & Account EMPLOYEE
+        Ctrl->>DB: Cập nhật Candidate -> HIRED & tự động đóng Tin tuyển dụng nếu đủ chỉ tiêu
         DB-->>Ctrl: Xác nhận hoàn tất giao dịch tạo nhân sự
         Ctrl->>Mail: Gửi email chào mừng kèm Username & Mật khẩu đăng nhập ESS
         Mail-->>Ctrl: Xác nhận gửi email thành công
@@ -1160,17 +1120,16 @@ sequenceDiagram
 
 **Mô tả các bước tương tác trong biểu đồ tuần tự:**
 - **Khởi đầu:** Admin kiểm tra hồ sơ ứng viên đã khai báo Pre-Onboarding và bấm duyệt tiếp nhận.
-- **Xử lý nghiệp vụ:** Thực thi Transaction đồng bộ tạo Employee, Hợp đồng, Tài khoản `EMPLOYEE`, Checklist Onboarding và đóng tin tuyển dụng nếu đủ chỉ tiêu.
-- **Xử lý ngoại lệ / Rẽ nhánh:** Chặn nếu ứng viên chưa hoàn tất Pre-Onboarding.
+- **Xử lý nghiệp vụ:** Thực thi Transaction đồng bộ tạo Employee, Hợp đồng, Lịch sử công tác, Tài khoản `EMPLOYEE` (`mustChangePassword = true`) và đóng tin tuyển dụng nếu đủ chỉ tiêu (Checklist Onboarding được khởi tạo khi mở màn hình Quản lý Hội nhập).
 - **Kết thúc:** Nhân sự mới được cấp tài khoản và nhận email chào mừng.
 
 
 ## 8. SƠ ĐỒ TUẦN TỰ PHÂN HỆ ONB-01
 ---
 
-### 8.1. 1. 1. 1. Sơ đồ Tuần tự cho UC-ONB-01-01: Xem hồ sơ ứng viên tự kê khai
-> **Mục tiêu ca sử dụng:** Kiểm tra các thông tin cá nhân, CCCD, số tài khoản ngân hàng và người thân do ứng viên trúng tuyển tự khai trực tuyến trước ngày đi làm.  
-> **Tác nhân tương tác:** Quản trị viên (Admin). | **Sự kiện kích hoạt:** 
+### 8.1. Sơ đồ Tuần tự cho UC-ONB-01-01: Xem hồ sơ ứng viên tự kê khai
+> **Mục tiêu ca sử dụng:** Kiểm tra các thông tin cá nhân, CCCD 12 số, số tài khoản ngân hàng, mã số thuế và liên hệ khẩn cấp do ứng viên trúng tuyển tự kê khai qua Magic Link Offer.  
+> **Tác nhân tương tác:** Quản trị viên (Admin). | **Sự kiện kích hoạt:** Mở màn hình Pre-Onboarding Hub.
 
 ```mermaid
 sequenceDiagram
@@ -1178,28 +1137,26 @@ sequenceDiagram
     actor User as Quản trị viên (Admin)
     participant UI as Giao diện Duyệt Pre-Onboarding
     participant Ctrl as Bộ điều khiển Hội nhập
-    participant DB as CSDL Hồ sơ Tự kê khai
+    participant DB as CSDL Offer & PreOnboarding
 
-    User->>UI: Yêu cầu Xem hồ sơ ứng viên tự kê khai
-    UI->>Ctrl: Gửi yêu cầu nạp dữ liệu kèm bộ lọc
-    Ctrl->>DB: Thực thi truy vấn danh mục và kiểm tra phân quyền
-    DB-->>Ctrl: Trả về tập dữ liệu bản ghi
-    Ctrl->>Ctrl: Xử lý định dạng dữ liệu, tính toán chỉ số và phân trang
-    Ctrl-->>UI: Phản hồi tập dữ liệu kết quả
-    UI->>UI: Hiển thị bảng dữ liệu trực quan trên màn hình
+    User->>UI: Truy cập màn hình Pre-Onboarding Hub
+    UI->>Ctrl: Yêu cầu tải danh sách các Offer đã ACCEPTED kèm hồ sơ Pre-Onboarding
+    Ctrl->>DB: Truy vấn JobOffer (ACCEPTED) liên kết Candidate & PreOnboardingProfile
+    DB-->>Ctrl: Trả về danh sách hồ sơ tự kê khai trước ngày nhận việc
+    Ctrl-->>UI: Phản hồi danh sách hồ sơ kèm trạng thái đối soát
+    UI->>UI: Hiển thị bảng hồ sơ ứng viên chờ tiếp nhận
 ```
 
 **Mô tả các bước tương tác trong biểu đồ tuần tự:**
-- **Khởi đầu:** Người dùng thao tác trên màn hình.
-- **Xử lý nghiệp vụ:** Lớp Điều khiển (Controller) xác thực thông tin và kiểm tra tính hợp lệ trước khi thao tác xuống Cơ sở dữ liệu.
-- **Xử lý ngoại lệ / Rẽ nhánh:** Nếu vi phạm các ràng buộc nghiệp vụ (trùng mã, sai định dạng, thiếu điều kiện), hệ thống kích hoạt khối `else`, gửi thông báo cảnh báo và bảo toàn dữ liệu.
-- **Kết thúc:** Hệ thống phản hồi trạng thái hoàn tất thành công lên giao diện người dùng.
+- **Khởi đầu:** Quản trị viên mở màn hình Pre-Onboarding Hub.
+- **Xử lý nghiệp vụ:** Bộ điều khiển truy vấn các Offer đã chấp thuận kèm dữ liệu tự kê khai của ứng viên.
+- **Kết thúc:** Danh sách ứng viên sẵn sàng để HR kiểm tra và tiếp nhận.
 
 ---
 
-### 8.2. 2. 2. 2. Sơ đồ Tuần tự cho UC-ONB-01-02: Đối soát thông tin CCCD và Tài khoản Ngân hàng
-> **Mục tiêu ca sử dụng:** Đảm bảo thông tin số định danh cá nhân và số tài khoản ngân hàng chi trả lương là chính xác và khớp với chứng từ.  
-> **Tác nhân tương tác:** Quản trị viên (Admin). | **Sự kiện kích hoạt:** 
+### 8.2. Sơ đồ Tuần tự cho UC-ONB-01-02: Đối soát thông tin CCCD 12 số và Tài khoản Ngân hàng
+> **Mục tiêu ca sử dụng:** Kiểm tra tính đầy đủ, chính xác của số CCCD 12 chữ số, tài khoản ngân hàng nhận lương, mã số thuế và liên hệ khẩn cấp trước khi duyệt tiếp nhận chính thức.  
+> **Tác nhân tương tác:** Quản trị viên (Admin). | **Sự kiện kích hoạt:** Mở ngăn chi tiết Pre-Onboarding của 1 ứng viên.
 
 ```mermaid
 sequenceDiagram
@@ -1209,34 +1166,61 @@ sequenceDiagram
     participant Ctrl as Bộ điều khiển Hội nhập
     participant DB as CSDL Hồ sơ Tự kê khai
 
-    User->>UI: Chọn đối tượng và nhấn Đối soát thông tin CCCD và Tài khoản Ngân hàng
-    UI->>Ctrl: Gửi lệnh phê duyệt nghiệp vụ
-    Ctrl->>DB: Truy xuất hồ sơ và kiểm tra điều kiện duyệt
-    DB-->>Ctrl: Trả về thông tin phê duyệt
-    Ctrl->>Ctrl: Áp dụng quy tắc nghiệp vụ tự động
-    alt Đạt chuẩn phê duyệt
-        Ctrl->>DB: Ghi nhận trạng thái Đã duyệt và lưu biến động
-        DB-->>Ctrl: Xác nhận hoàn tất cập nhật
-        Ctrl->>Ctrl: Kích hoạt thông báo hệ thống tự động
-        Ctrl-->>UI: Phản hồi phê duyệt thành công
-        UI->>UI: Cập nhật trạng thái duyệt lên màn hình
-    else Không đủ điều kiện phê duyệt
-        Ctrl-->>UI: Trả về nguyên nhân không đủ điều kiện
-        UI->>UI: Hiển thị thông báo từ chối phê duyệt kèm lý do
+    User->>UI: Nhấp chọn hồ sơ ứng viên để mở ngăn kiểm tra chi tiết
+    UI->>Ctrl: Lấy thông tin PreOnboardingProfile và JobOffer tương ứng
+    Ctrl->>DB: Truy vấn CCCD, Ngân hàng, Ngày sinh, Địa chỉ & Liên hệ khẩn cấp
+    DB-->>Ctrl: Trả về hồ sơ chi tiết của ứng viên
+    Ctrl-->>UI: Hiển thị đầy đủ dữ liệu kê khai để HR đối chiếu
+    UI->>UI: Kiểm tra trực quan các trường định danh & tài chính
+```
+
+**Mô tả các bước tương tác trong biểu đồ tuần tự:**
+- **Khởi đầu:** Quản trị viên mở hồ sơ kê khai chi tiết của ứng viên trúng tuyển.
+- **Xử lý nghiệp vụ:** Hiển thị đầy đủ dữ liệu định danh (CCCD 12 số) và ngân hàng để đối soát trước bước tạo hợp đồng.
+- **Kết thúc:** HR xác nhận thông tin khớp với hồ sơ tuyển dụng.
+
+---
+
+### 8.3. Sơ đồ Tuần tự cho UC-ONB-01-03: Phê duyệt 1-chạm: Tự động tạo Nhân viên, Cấp tài khoản và Hợp đồng
+> **Mục tiêu ca sử dụng:** Chuyển đổi ứng viên thành nhân viên chính thức (`ONBOARDING`) chỉ bằng 1 thao tác duyệt tiếp nhận, tự động sinh Mã nhân viên, Hợp đồng lao động, Tài khoản ESS và gửi Email thông báo.  
+> **Tác nhân tương tác:** Quản trị viên (Admin). | **Sự kiện kích hoạt:** Nhấn nút "Duyệt tiếp nhận (Accept & Onboard)".
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor User as Quản trị viên (Admin)
+    participant UI as Giao diện Duyệt Pre-Onboarding
+    participant Ctrl as Bộ điều khiển Hội nhập
+    participant DB as CSDL Nhân sự, HĐ & Tài khoản
+    participant Mail as Dịch vụ Email
+
+    User->>UI: Kiểm tra đủ điều kiện và nhấn "Duyệt tiếp nhận (Accept & Onboard)"
+    UI->>Ctrl: Gửi lệnh duyệt tiếp nhận nhân sự mới
+    Ctrl->>DB: Kiểm tra Offer đang ACCEPTED, chưa có Employee trùng lặp & Tin còn chỉ tiêu
+    DB-->>Ctrl: Trả về kết quả kiểm tra điều kiện
+    alt Đủ điều kiện chuyển đổi
+        Ctrl->>DB: Transaction: Tạo Employee, Contract (theo loại Offer), EmploymentHistory & Account EMPLOYEE
+        Ctrl->>DB: Chuyển Candidate -> HIRED & đóng Tin tuyển dụng nếu đủ quota
+        DB-->>Ctrl: Xác nhận hoàn tất giao dịch 1-chạm
+        Ctrl->>Mail: Gửi email chào mừng kèm tên đăng nhập & mật khẩu khởi tạo
+        Ctrl-->>UI: Thông báo chuyển đổi thành Nhân viên thành công
+        UI->>UI: Cập nhật trạng thái Đã tiếp nhận trên Hub
+    else Đã được tiếp nhận trước đó hoặc hết chỉ tiêu tuyển
+        Ctrl-->>UI: Báo lỗi xung đột hoặc đã hoàn tất tiếp nhận
+        UI->>UI: Hiển thị cảnh báo trên giao diện
     end
 ```
 
 **Mô tả các bước tương tác trong biểu đồ tuần tự:**
-- **Khởi đầu:** Người dùng thao tác trên màn hình.
-- **Xử lý nghiệp vụ:** Lớp Điều khiển (Controller) xác thực thông tin và kiểm tra tính hợp lệ trước khi thao tác xuống Cơ sở dữ liệu.
-- **Xử lý ngoại lệ / Rẽ nhánh:** Nếu vi phạm các ràng buộc nghiệp vụ (trùng mã, sai định dạng, thiếu điều kiện), hệ thống kích hoạt khối `else`, gửi thông báo cảnh báo và bảo toàn dữ liệu.
-- **Kết thúc:** Hệ thống phản hồi trạng thái hoàn tất thành công lên giao diện người dùng.
+- **Khởi đầu:** Quản trị viên bấm nút duyệt tiếp nhận 1-chạm trên Pre-Onboarding Hub.
+- **Xử lý nghiệp vụ:** Hệ thống thực hiện giao dịch nguyên tử tạo đồng thời Employee, Hợp đồng, Lịch sử công tác và Tài khoản ESS, đồng thời gửi email thông tin đăng nhập.
+- **Kết thúc:** Ứng viên chính thức gia nhập công ty không cần nhập lại tay.
 
 ---
 
-### 8.3. 3. 3. 3. Sơ đồ Tuần tự cho UC-ONB-01-03: Phê duyệt 1-chạm: Tự động tạo Nhân viên, Cấp tài khoản và Hợp đồng
-> **Mục tiêu ca sử dụng:** Chuyển đổi ứng viên thành nhân viên chính thức chỉ bằng 1 thao tác phê duyệt, xóa bỏ hoàn toàn việc nhập tay trùng lặp.  
-> **Tác nhân tương tác:** Quản trị viên (Admin). | **Sự kiện kích hoạt:** 
+### 8.4. Sơ đồ Tuần tự cho UC-ONB-01-04: Cập nhật / Hiệu chỉnh thông tin hồ sơ Pre-Onboarding
+> **Mục tiêu ca sử dụng:** Cho phép HR chỉnh sửa bổ sung các trường thông tin kê khai sai sót hoặc cập nhật ngày nhận việc chính thức trước khi bấm Duyệt tiếp nhận.  
+> **Tác nhân tương tác:** Quản trị viên (Admin). | **Sự kiện kích hoạt:** Sửa thông tin Pre-Onboarding và bấm Lưu trước khi tiếp nhận.
 
 ```mermaid
 sequenceDiagram
@@ -1246,67 +1230,26 @@ sequenceDiagram
     participant Ctrl as Bộ điều khiển Hội nhập
     participant DB as CSDL Hồ sơ Tự kê khai
 
-    User->>UI: Yêu cầu mở biểu mẫu Phê duyệt 1-chạm: Tự động tạo Nhân viên, Cấp tài khoản và Hợp đồng
-    UI->>UI: Hiển thị form nhập liệu kèm giá trị mặc định
-    User->>UI: Điền thông tin hợp lệ và nhấn nút Xác nhận Lưu
-    UI->>Ctrl: Chuyển tiếp gói dữ liệu khởi tạo
-    Ctrl->>DB: Kiểm tra ràng buộc duy nhất và điều kiện tiên quyết
-    DB-->>Ctrl: Kết quả kiểm tra dữ liệu
-    alt Dữ liệu hợp lệ và thỏa mãn quy tắc nghiệp vụ
-        Ctrl->>DB: Lưu bản ghi mới vào hệ thống
-        DB-->>Ctrl: Xác nhận lưu bản ghi thành công
-        Ctrl-->>UI: Phản hồi kết quả thành công
-        UI->>UI: Thông báo thành công và cập nhật lại danh sách
-    else Dữ liệu không hợp lệ hoặc trùng lặp
-        Ctrl-->>UI: Trả về thông báo lỗi nghiệp vụ chi tiết
-        UI->>UI: Cảnh báo lỗi trên giao diện để người dùng sửa đổi
-    end
-```
-
-**Mô tả các bước tương tác trong biểu đồ tuần tự:**
-- **Khởi đầu:** Người dùng thao tác trên màn hình.
-- **Xử lý nghiệp vụ:** Lớp Điều khiển (Controller) xác thực thông tin và kiểm tra tính hợp lệ trước khi thao tác xuống Cơ sở dữ liệu.
-- **Xử lý ngoại lệ / Rẽ nhánh:** Nếu vi phạm các ràng buộc nghiệp vụ (trùng mã, sai định dạng, thiếu điều kiện), hệ thống kích hoạt khối `else`, gửi thông báo cảnh báo và bảo toàn dữ liệu.
-- **Kết thúc:** Hệ thống phản hồi trạng thái hoàn tất thành công lên giao diện người dùng.
-
----
-
-### 8.4. 4. 4. 4. Sơ đồ Tuần tự cho UC-ONB-01-04: Yêu cầu bổ sung  hoặc  chỉnh sửa thông tin
-> **Mục tiêu ca sử dụng:** Trả lại hồ sơ yêu cầu ứng viên kê khai lại khi phát hiện sai sót (ví dụ mờ ảnh CCCD hoặc sai số tài khoản).  
-> **Tác nhân tương tác:** Quản trị viên (Admin). | **Sự kiện kích hoạt:** 
-
-```mermaid
-sequenceDiagram
-    autonumber
-    actor User as Quản trị viên (Admin)
-    participant UI as Giao diện Duyệt Pre-Onboarding
-    participant Ctrl as Bộ điều khiển Hội nhập
-    participant DB as CSDL Hồ sơ Tự kê khai
-
-    User->>UI: Chọn bản ghi và yêu cầu Yêu cầu bổ sung  hoặc  chỉnh sửa thông tin
-    UI->>Ctrl: Yêu cầu nạp chi tiết bản ghi hiện tại
-    Ctrl->>DB: Truy vấn thông tin bản ghi
-    DB-->>Ctrl: Trả về thông tin gốc
-    Ctrl-->>UI: Đổ dữ liệu vào biểu mẫu chỉnh sửa
-    User->>UI: Hiệu chỉnh dữ liệu và nhấn Lưu thay đổi
-    UI->>Ctrl: Gửi thông tin hiệu chỉnh
-    Ctrl->>Ctrl: Kiểm tra tính toàn vẹn và quy tắc ràng buộc
+    User->>UI: Chọn hồ sơ Pre-Onboarding cần bổ sung / điều chỉnh thông tin
+    UI->>UI: Mở biểu mẫu chỉnh sửa các trường định danh / ngân hàng / liên hệ
+    User->>UI: Cập nhật giá trị đúng (CCCD 12 số, STK...) và nhấn Lưu thay đổi
+    UI->>Ctrl: Gửi thông tin hiệu chỉnh PreOnboardingProfile
+    Ctrl->>Ctrl: Kiểm tra định dạng CCCD 12 số, STK ngân hàng & ngày sinh hợp lệ
     alt Dữ liệu cập nhật hợp lệ
-        Ctrl->>DB: Cập nhật bản ghi vào CSDL
-        DB-->>Ctrl: Xác nhận cập nhật thành công
-        Ctrl-->>UI: Báo cập nhật thành công
-        UI->>UI: Làm mới giao diện với thông tin mới
-    else Phát hiện xung đột hoặc lỗi logic nghiệp vụ
-        Ctrl-->>UI: Báo lỗi logic nghiệp vụ
-        UI->>UI: Giữ nguyên màn hình và hiển thị hướng dẫn
+        Ctrl->>DB: Cập nhật bản ghi PreOnboardingProfile vào CSDL
+        DB-->>Ctrl: Xác nhận lưu thành công
+        Ctrl-->>UI: Báo cập nhật thông tin Pre-Onboarding thành công
+        UI->>UI: Làm mới dữ liệu sẵn sàng cho bước Duyệt tiếp nhận
+    else Dữ liệu sai định dạng bắt buộc
+        Ctrl-->>UI: Báo lỗi định dạng CCCD hoặc thiếu thông tin
+        UI->>UI: Giữ nguyên biểu mẫu và hiển thị hướng dẫn
     end
 ```
 
 **Mô tả các bước tương tác trong biểu đồ tuần tự:**
-- **Khởi đầu:** Người dùng thao tác trên màn hình.
-- **Xử lý nghiệp vụ:** Lớp Điều khiển (Controller) xác thực thông tin và kiểm tra tính hợp lệ trước khi thao tác xuống Cơ sở dữ liệu.
-- **Xử lý ngoại lệ / Rẽ nhánh:** Nếu vi phạm các ràng buộc nghiệp vụ (trùng mã, sai định dạng, thiếu điều kiện), hệ thống kích hoạt khối `else`, gửi thông báo cảnh báo và bảo toàn dữ liệu.
-- **Kết thúc:** Hệ thống phản hồi trạng thái hoàn tất thành công lên giao diện người dùng.
+- **Khởi đầu:** HR chỉnh sửa trực tiếp các sai sót trong hồ sơ ứng viên tự kê khai trước khi duyệt tiếp nhận.
+- **Xử lý nghiệp vụ:** Kiểm tra định dạng CCCD 12 số và trường tài chính rồi cập nhật vào `PreOnboardingProfile`.
+- **Kết thúc:** Hồ sơ được chuẩn hóa trước khi sinh Hợp đồng lao động.
 
 ---
 
@@ -1314,9 +1257,9 @@ sequenceDiagram
 ## 9. SƠ ĐỒ TUẦN TỰ PHÂN HỆ ONB-02
 ---
 
-### 9.1. 1. 1. 1. Sơ đồ Tuần tự cho UC-ONB-02-01: Giám sát tiến độ hội nhập qua 4 giai đoạn liên phòng ban
-> **Mục tiêu ca sử dụng:** Theo dõi tiến độ hoàn thành checklist hội nhập của nhân sự mới theo 4 nhóm trách nhiệm liên phòng ban (`IT`, `Hành chính`, `Nhân sự`, `Quản lý trực tiếp`) và 4 mốc thời gian.  
-> **Tác nhân tương tác:** Quản trị viên (Admin). | **Sự kiện kích hoạt:** Chọn nhân sự mới trên bảng theo dõi Hội nhập.
+### 9.1. Sơ đồ Tuần tự cho UC-ONB-02-01: Giám sát tiến độ hội nhập qua 4 nhóm liên phòng ban
+> **Mục tiêu ca sử dụng:** Theo dõi tiến độ hoàn thành checklist hội nhập của nhân sự mới (tự động khởi tạo checklist lần đầu khi mở màn hình nếu chưa có) và kiểm tra cảnh báo quá hạn **7 ngày lịch** thiếu hồ sơ.  
+> **Tác nhân tương tác:** Quản trị viên (Admin). | **Sự kiện kích hoạt:** Chọn nhân sự mới trên bảng theo dõi Hội nhập (`OnboardingMgmt`).
 
 ```mermaid
 sequenceDiagram
@@ -1328,45 +1271,48 @@ sequenceDiagram
 
     User->>UI: Chọn nhân sự mới cần giám sát tiến độ hội nhập
     UI->>Ctrl: Yêu cầu tải danh sách hạng mục và tiến độ hội nhập
-    Ctrl->>DB: Truy vấn checklist theo 4 nhóm (IT, Hành chính, Nhân sự, Quản lý)
-    DB-->>Ctrl: Trả về danh sách đầu việc, người phụ trách và trạng thái
-    Ctrl->>Ctrl: Tính toán tỷ lệ hoàn thành (%) và kiểm tra cảnh báo quá hạn (> 7 ngày)
-    opt Chưa hoàn tất hồ sơ bắt buộc quá 7 ngày làm việc
+    Ctrl->>DB: Truy vấn checklist theo 4 nhóm (Hồ sơ nhân sự, IT, Hành chính, Đào tạo)
+    opt Chưa có Checklist Onboarding
+        Ctrl->>DB: Tự động khởi tạo danh sách đầu việc hội nhập chuẩn
+    end
+    DB-->>Ctrl: Trả về danh sách đầu việc, trạng thái và ngày vào làm (joinDate)
+    Ctrl->>Ctrl: Tính tỷ lệ hoàn thành (%) và đếm số ngày lịch từ joinDate (> 7 ngày lịch)
+    opt Chưa hoàn tất hồ sơ bắt buộc quá 7 ngày lịch
         Ctrl->>Ctrl: Gắn cờ cảnh báo Tạm giữ chi trả lương kỳ tới
     end
     Ctrl-->>UI: Phản hồi chi tiết tiến độ hội nhập
-    UI->>UI: Hiển thị thanh tiến độ, bảng checklist 4 nhóm và cảnh báo (nếu có)
+    UI->>UI: Hiển thị thanh tiến độ, checklist 4 nhóm và cảnh báo (nếu có)
 ```
 
 **Mô tả các bước tương tác trong biểu đồ tuần tự:**
 - **Khởi đầu:** Quản trị viên chọn hồ sơ hội nhập của nhân viên mới.
-- **Xử lý nghiệp vụ:** Bộ điều khiển tổng hợp trạng thái các đầu việc thuộc 4 nhóm phòng ban và kiểm tra ngưỡng cảnh báo chậm hồ sơ quá 7 ngày.
-- **Kết thúc:** Giao diện hiển thị trực quan phần trăm hoàn tất và các hạng mục còn tồn đọng.
+- **Xử lý nghiệp vụ:** Bộ điều khiển khởi tạo (nếu chưa có) và tổng hợp checklist thuộc 4 nhóm phòng ban, đồng thời kiểm tra ngưỡng cảnh báo chậm hồ sơ quá 7 ngày lịch.
+- **Kết thúc:** Giao diện hiển thị phần trăm hoàn tất và các hạng mục còn tồn đọng.
 
 ---
 
-### 9.2. 2. 2. 2. Sơ đồ Tuần tự cho UC-ONB-02-02: Đánh dấu hoàn thành các hạng mục nhận việc & BOD Override
-> **Mục tiêu ca sử dụng:** Cập nhật trạng thái hoàn tất từng đầu việc hội nhập hoặc thực hiện ngoại lệ mở khóa giữ lương (BOD Override) khi nhân sự quá hạn bổ sung hồ sơ.  
+### 9.2. Sơ đồ Tuần tự cho UC-ONB-02-02: Đánh dấu hoàn thành các hạng mục nhận việc & BOD Override
+> **Mục tiêu ca sử dụng:** Cập nhật trạng thái hoàn tất từng đầu việc hội nhập trên `OnboardingMgmt` hoặc thực hiện ngoại lệ mở khóa giữ lương (`BOD Override` từ màn hình Bảng lương/Hội nhập) khi nhân sự quá hạn 7 ngày lịch bổ sung hồ sơ.  
 > **Tác nhân tương tác:** Quản trị viên (Admin). | **Sự kiện kích hoạt:** Tích chọn hoàn thành hạng mục hoặc nhấn "Mở khóa giữ lương (BOD Override)".
 
 ```mermaid
 sequenceDiagram
     autonumber
     actor User as Quản trị viên (Admin)
-    participant UI as Giao diện Checklist Hội nhập
-    participant Ctrl as Bộ điều khiển Hội nhập
+    participant UI as Giao diện Hội nhập / Bảng lương
+    participant Ctrl as Bộ điều khiển Hội nhập & Lương
     participant DB as CSDL Checklist & Hồ sơ
 
-    User->>UI: Chọn thao tác (Đánh dấu hoàn thành hạng mục hoặc BOD Override)
+    User->>UI: Chọn thao tác (Đánh dấu hoàn thành hạng mục hoặc BOD Override mở khóa giữ lương)
     UI->>Ctrl: Gửi yêu cầu cập nhật trạng thái hội nhập
     alt Đánh dấu hoàn thành hạng mục
-        Ctrl->>DB: Cập nhật trạng thái hạng mục thành Hoàn tất và lưu thời gian
+        Ctrl->>DB: Cập nhật trạng thái hạng mục OnboardingTask thành Hoàn tất
         DB-->>Ctrl: Xác nhận lưu thành công
         Ctrl->>Ctrl: Tính lại tỷ lệ hoàn thành tổng thể
         Ctrl-->>UI: Phản hồi cập nhật hạng mục thành công
         UI->>UI: Cập nhật tiến độ mới lên màn hình
-    else Thực hiện BOD Override (Mở khóa giữ lương)
-        Ctrl->>DB: Ghi nhận cờ phê duyệt ngoại lệ và lý do mở khóa của Ban Giám đốc
+    else Thực hiện BOD Override (Mở khóa giữ lương từ Bảng lương)
+        Ctrl->>DB: Ghi nhận cờ ngoại lệ bodPaymentOverride và lý do mở khóa của Ban Giám đốc
         DB-->>Ctrl: Xác nhận mở khóa giữ lương thành công
         Ctrl-->>UI: Thông báo đã gỡ trạng thái tạm giữ lương
         UI->>UI: Hiển thị trạng thái cho phép tính và chi trả lương kỳ tới
@@ -1374,46 +1320,49 @@ sequenceDiagram
 ```
 
 **Mô tả các bước tương tác trong biểu đồ tuần tự:**
-- **Khởi đầu:** Quản trị viên cập nhật tiến độ đầu việc hoặc xử lý trường hợp bị tạm giữ lương do thiếu hồ sơ quá 7 ngày.
-- **Xử lý nghiệp vụ:** Hệ thống cập nhật trạng thái checklist hoặc ghi nhận phê duyệt ngoại lệ từ Ban Giám đốc để giải phóng quyền nhận lương.
+- **Khởi đầu:** Quản trị viên cập nhật tiến độ đầu việc hoặc xử lý trường hợp bị tạm giữ lương do thiếu hồ sơ quá 7 ngày lịch.
+- **Xử lý nghiệp vụ:** Hệ thống cập nhật trạng thái checklist hoặc ghi nhận phê duyệt ngoại lệ `BOD Override` từ Ban Giám đốc để giải phóng chi trả lương.
 - **Kết thúc:** Trạng thái hội nhập và quyền chi trả lương được cập nhật tức thì.
 
 ---
 
-### 9.3. 3. 3. 3. Sơ đồ Tuần tự cho UC-ONB-02-03: Đánh giá kết thúc Thử việc / Thực tập (Đạt hoặc Không đạt)
-> **Mục tiêu ca sử dụng:** Chốt kết quả đánh giá cuối kỳ thử việc/thực tập: chuyển chính thức nếu Đạt, hoặc tự động thanh lý hợp đồng, chuyển trạng thái nghỉ việc và khóa tài khoản nếu Không đạt.  
-> **Tác nhân tương tác:** Quản trị viên (Admin). | **Sự kiện kích hoạt:** Nhấn "Đánh giá thử việc" và chọn kết quả (Đạt / Không đạt).
+### 9.3. Sơ đồ Tuần tự cho UC-ONB-02-03: Đánh giá kết thúc Thử việc (Chuyển sang Phân hệ Hợp đồng `Contracts`)
+> **Mục tiêu ca sử dụng:** Chốt kết quả đánh giá cuối kỳ thử việc (`PASSED` / `FAILED`) ngay tại phân hệ **Hợp đồng lao động (`Contracts`)**: sẵn sàng ký HĐ chính thức nếu Đạt, hoặc kiểm tra thu hồi sạch tài sản (`activeAssetsCount == 0`) rồi thanh lý hợp đồng `TERMINATED`, chuyển `Employee -> RESIGNED` và khóa tài khoản nếu Không đạt.  
+> **Tác nhân tương tác:** Quản trị viên (Admin). | **Sự kiện kích hoạt:** Chọn "Đánh giá Thử việc (PASSED / FAILED)" trên màn hình Hợp đồng lao động.
 
 ```mermaid
 sequenceDiagram
     autonumber
     actor User as Quản trị viên (Admin)
-    participant UI as Giao diện Đánh giá Thử việc
-    participant Ctrl as Bộ điều khiển Hội nhập
-    participant DB as CSDL Nhân sự, HĐ & Tài khoản
+    participant UI as Giao diện Hợp đồng Lao động
+    participant Ctrl as Bộ điều khiển Hợp đồng
+    participant DB as CSDL Nhân sự, HĐ, Tài sản & Tài khoản
 
-    User->>UI: Nhập nhận xét và chọn kết quả đánh giá (Đạt / Không đạt)
+    User->>UI: Mở hợp đồng thử việc và chọn kết quả đánh giá (PASSED / FAILED) kèm nhận xét
     UI->>Ctrl: Gửi kết quả đánh giá kết thúc thử việc
-    Ctrl->>DB: Kiểm tra hồ sơ nhân sự và hợp đồng hiện hành
-    DB-->>Ctrl: Trả về thông tin hợp đồng và tài khoản
+    Ctrl->>DB: Kiểm tra hợp đồng hiện hành và đếm số tài sản nhân viên đang giữ (activeAssetsCount)
+    DB-->>Ctrl: Trả về thông tin hợp đồng và tình trạng tài sản
     alt Kết quả Đạt (PASSED)
-        Ctrl->>DB: Cập nhật kết quả Đạt và lưu lịch sử đánh giá
-        DB-->>Ctrl: Xác nhận lưu đánh giá thành công
-        Ctrl-->>UI: Thông báo Đạt thử việc (sẵn sàng chuyển/ký hợp đồng chính thức)
-        UI->>UI: Hiển thị trạng thái Đạt trên hồ sơ nhân sự
+        Ctrl->>DB: Ghi nhận kết quả Đạt thử việc & lưu Audit Log
+        DB-->>Ctrl: Xác nhận lưu thành công
+        Ctrl-->>UI: Thông báo Đạt thử việc (sẵn sàng chuyển ký hợp đồng chính thức)
+        UI->>UI: Hiển thị trạng thái Đạt trên hồ sơ hợp đồng
     else Kết quả Không đạt (FAILED)
-        Ctrl->>DB: Thanh lý chấm dứt các hợp đồng đang hiệu lực
-        Ctrl->>DB: Chuyển trạng thái nhân viên thành Đã nghỉ việc (RESIGNED)
-        Ctrl->>DB: Vô hiệu hóa tài khoản đăng nhập hệ thống
-        DB-->>Ctrl: Xác nhận hoàn tất giao dịch xử lý Không đạt
-        Ctrl-->>UI: Thông báo đã chốt Không đạt, chấm dứt hợp đồng và khóa tài khoản
-        UI->>UI: Cập nhật trạng thái nhân sự thành Đã nghỉ việc
+        alt Còn giữ tài sản công ty (activeAssetsCount > 0)
+            Ctrl-->>UI: CHẶN THAO TÁC: Yêu cầu thu hồi hết tài sản trước khi kết thúc thử việc FAILED
+            UI->>UI: Hiển thị cảnh báo nợ tài sản cần bàn giao
+        else Đã thu hồi sạch tài sản (activeAssetsCount = 0)
+            Ctrl->>DB: Transaction: Đóng HĐ -> TERMINATED, chuyển Employee -> RESIGNED & khóa Tài khoản
+            DB-->>Ctrl: Xác nhận hoàn tất giao dịch xử lý Không đạt
+            Ctrl-->>UI: Thông báo đã chốt Không đạt, chấm dứt hợp đồng và khóa tài khoản
+            UI->>UI: Cập nhật trạng thái nhân sự thành Đã nghỉ việc
+        end
     end
 ```
 
 **Mô tả các bước tương tác trong biểu đồ tuần tự:**
-- **Khởi đầu:** Quản trị viên nhập kết quả đánh giá kết thúc giai đoạn thử việc hoặc thực tập.
-- **Xử lý ngoại lệ / Rẽ nhánh:** Nếu kết quả là `Không đạt`, hệ thống tự động thực hiện chuỗi giao dịch thanh lý hợp đồng, chuyển trạng thái `Đã nghỉ việc` và khóa tài khoản đăng nhập.
+- **Khởi đầu:** Quản trị viên nhập kết quả đánh giá thử việc tại phân hệ Hợp đồng lao động.
+- **Xử lý ngoại lệ / Rẽ nhánh:** Nếu kết quả là `FAILED`, hệ thống bắt buộc kiểm tra đã trả hết tài sản (`activeAssetsCount = 0`) trước khi thanh lý hợp đồng, chuyển nhân sự sang `RESIGNED` và khóa tài khoản.
 - **Kết thúc:** Trạng thái nhân sự và hợp đồng phản ánh chính xác quyết định đánh giá.
 
 ---
@@ -1422,9 +1371,9 @@ sequenceDiagram
 ## 10. SƠ ĐỒ TUẦN TỰ PHÂN HỆ CORE-01
 ---
 
-### 10.1. 1. 1. 1. Sơ đồ Tuần tự cho UC-CORE-01-01: Xem danh sách và Lọc nhân sự đa tiêu chí
-> **Mục tiêu ca sử dụng:** Quản lý toàn bộ danh sách nhân viên trong công ty, lọc theo phòng ban, trạng thái (Chính thức, Thử việc, Đã thôi việc).  
-> **Tác nhân tương tác:** Quản trị viên (Admin). | **Sự kiện kích hoạt:** 
+### 10.1. Sơ đồ Tuần tự cho UC-CORE-01-01: Xem danh sách và Lọc nhân sự đa tiêu chí
+> **Mục tiêu ca sử dụng:** Quản lý toàn bộ danh sách nhân viên trong công ty, lọc theo phòng ban, loại hợp đồng và trạng thái công tác (`ACTIVE`, `UNPAID_LEAVE`, `MATERNITY_LEAVE`, `SUSPENDED`, `RESIGNED`).  
+> **Tác nhân tương tác:** Quản trị viên (Admin). | **Sự kiện kích hoạt:** Mở danh sách Nhân sự.
 
 ```mermaid
 sequenceDiagram
@@ -1432,57 +1381,54 @@ sequenceDiagram
     actor User as Quản trị viên (Admin)
     participant UI as Giao diện Hồ sơ Nhân sự 360
     participant Ctrl as Bộ điều khiển Nhân sự Core
-    participant DB as CSDL Hồ sơ và Thân nhân
+    participant DB as CSDL Nhân sự & Hợp đồng
 
-    User->>UI: Yêu cầu Xem danh sách và Lọc nhân sự đa tiêu chí
-    UI->>Ctrl: Gửi yêu cầu nạp dữ liệu kèm bộ lọc
-    Ctrl->>DB: Thực thi truy vấn danh mục và kiểm tra phân quyền
-    DB-->>Ctrl: Trả về tập dữ liệu bản ghi
-    Ctrl->>Ctrl: Xử lý định dạng dữ liệu, tính toán chỉ số và phân trang
-    Ctrl-->>UI: Phản hồi tập dữ liệu kết quả
-    UI->>UI: Hiển thị bảng dữ liệu trực quan trên màn hình
+    User->>UI: Truy cập danh sách Nhân sự và chọn bộ lọc (Phòng ban / Trạng thái / Từ khóa)
+    UI->>Ctrl: Gửi yêu cầu lấy danh sách nhân sự
+    Ctrl->>DB: Truy vấn danh sách Employee kèm Phòng ban, Vị trí và Hợp đồng hiện hành
+    DB-->>Ctrl: Trả về tập dữ liệu nhân sự
+    Ctrl-->>UI: Phản hồi danh sách nhân sự kèm thông số thống kê
+    UI->>UI: Hiển thị bảng danh sách nhân sự với huy hiệu trạng thái & bộ lọc
 ```
 
 **Mô tả các bước tương tác trong biểu đồ tuần tự:**
-- **Khởi đầu:** Người dùng thao tác trên màn hình.
-- **Xử lý nghiệp vụ:** Lớp Điều khiển (Controller) xác thực thông tin và kiểm tra tính hợp lệ trước khi thao tác xuống Cơ sở dữ liệu.
-- **Xử lý ngoại lệ / Rẽ nhánh:** Nếu vi phạm các ràng buộc nghiệp vụ (trùng mã, sai định dạng, thiếu điều kiện), hệ thống kích hoạt khối `else`, gửi thông báo cảnh báo và bảo toàn dữ liệu.
-- **Kết thúc:** Hệ thống phản hồi trạng thái hoàn tất thành công lên giao diện người dùng.
+- **Khởi đầu:** Quản trị viên mở danh sách nhân sự công ty.
+- **Xử lý nghiệp vụ:** Hệ thống truy xuất nhân sự kèm phòng ban, chức danh và hợp đồng hiệu lực để lọc theo nhiều tiêu chí.
+- **Kết thúc:** Danh sách nhân sự hiển thị đầy đủ trên màn hình.
 
 ---
 
-### 10.2. 2. 2. 2. Sơ đồ Tuần tự cho UC-CORE-01-02: Xem chi tiết hồ sơ 14 Tab chuyên sâu
-> **Mục tiêu ca sử dụng:** Nắm bắt trọn vẹn lý lịch 360° của người lao động qua 14 tab thông tin.  
-> **Tác nhân tương tác:** Quản trị viên (Admin). | **Sự kiện kích hoạt:** 
+### 10.2. Sơ đồ Tuần tự cho UC-CORE-01-02: Xem chi tiết hồ sơ 15 mục chuyên sâu (`EmployeeDetail`)
+> **Mục tiêu ca sử dụng:** Nắm bắt trọn vẹn lý lịch 360° của người lao động qua sidebar **15 mục (`navItems`)**, từ Định danh, Hợp đồng, Quá trình công tác, Bằng cấp/Chứng chỉ, Thân nhân, Tài sản đến **#15 Tài khoản & Bảo mật** (nhật ký đăng nhập & khóa/mở tài khoản).  
+> **Tác nhân tương tác:** Quản trị viên (Admin). | **Sự kiện kích hoạt:** Chọn 1 nhân viên trong danh sách.
 
 ```mermaid
 sequenceDiagram
     autonumber
     actor User as Quản trị viên (Admin)
-    participant UI as Giao diện Hồ sơ Nhân sự 360
+    participant UI as Giao diện Hồ sơ Nhân sự 15 mục
     participant Ctrl as Bộ điều khiển Nhân sự Core
-    participant DB as CSDL Hồ sơ và Thân nhân
+    participant DB as CSDL Hồ sơ, Nhật ký & Liên quan
 
-    User->>UI: Yêu cầu Xem chi tiết hồ sơ 14 Tab chuyên sâu
-    UI->>Ctrl: Gửi yêu cầu nạp dữ liệu kèm bộ lọc
-    Ctrl->>DB: Thực thi truy vấn danh mục và kiểm tra phân quyền
-    DB-->>Ctrl: Trả về tập dữ liệu bản ghi
-    Ctrl->>Ctrl: Xử lý định dạng dữ liệu, tính toán chỉ số và phân trang
-    Ctrl-->>UI: Phản hồi tập dữ liệu kết quả
-    UI->>UI: Hiển thị bảng dữ liệu trực quan trên màn hình
+    User->>UI: Nhấp chọn xem chi tiết 1 hồ sơ nhân sự
+    UI->>Ctrl: Yêu cầu tải hồ sơ 360° và nhật ký đăng nhập tài khoản
+    Ctrl->>DB: Truy vấn Employee kèm 15 nhóm dữ liệu (HĐ, Lịch sử, Bằng cấp, Thân nhân, Tài sản, Quyết định...)
+    Ctrl->>DB: Truy vấn nhật ký AuditLog đăng nhập của tài khoản nhân viên
+    DB-->>Ctrl: Trả về toàn bộ hồ sơ chi tiết và nhật ký bảo mật
+    Ctrl-->>UI: Phản hồi trọn bộ dữ liệu hồ sơ 15 mục
+    UI->>UI: Hiển thị sidebar 15 mục điều hướng (chuyển đổi tức thì trên giao diện)
 ```
 
 **Mô tả các bước tương tác trong biểu đồ tuần tự:**
-- **Khởi đầu:** Người dùng thao tác trên màn hình.
-- **Xử lý nghiệp vụ:** Lớp Điều khiển (Controller) xác thực thông tin và kiểm tra tính hợp lệ trước khi thao tác xuống Cơ sở dữ liệu.
-- **Xử lý ngoại lệ / Rẽ nhánh:** Nếu vi phạm các ràng buộc nghiệp vụ (trùng mã, sai định dạng, thiếu điều kiện), hệ thống kích hoạt khối `else`, gửi thông báo cảnh báo và bảo toàn dữ liệu.
-- **Kết thúc:** Hệ thống phản hồi trạng thái hoàn tất thành công lên giao diện người dùng.
+- **Khởi đầu:** Quản trị viên mở hồ sơ chi tiết của một nhân sự.
+- **Xử lý nghiệp vụ:** Hệ thống tải đầy đủ thông tin từ 15 nhóm dữ liệu chuyên sâu bao gồm cả mục #15 Tài khoản & Bảo mật.
+- **Kết thúc:** Hồ sơ 360° hiển thị trọn vẹn phục vụ tra cứu và điều chỉnh.
 
 ---
 
-### 10.3. 3. 3. 3. Sơ đồ Tuần tự cho UC-CORE-01-03: Cập nhật thông tin định danh cá nhân
-> **Mục tiêu ca sử dụng:** Điều chỉnh số CCCD, địa chỉ thường trú, tạm trú, số tài khoản ngân hàng chi trả lương khi có biến động.  
-> **Tác nhân tương tác:** Quản trị viên (Admin). | **Sự kiện kích hoạt:** 
+### 10.3. Sơ đồ Tuần tự cho UC-CORE-01-03: Cập nhật thông tin định danh cá nhân (Admin sửa trực tiếp)
+> **Mục tiêu ca sử dụng:** Điều chỉnh thông tin định danh (CCCD, email, điện thoại, địa chỉ thường trú/tạm trú, số tài khoản ngân hàng, tệp đính kèm `attachedFiles`) trực tiếp trên hồ sơ nhân sự.  
+> **Tác nhân tương tác:** Quản trị viên (Admin). | **Sự kiện kích hoạt:** Nhấn "Chỉnh sửa" trên từng mục tại `EmployeeDetail`.
 
 ```mermaid
 sequenceDiagram
@@ -1490,38 +1436,35 @@ sequenceDiagram
     actor User as Quản trị viên (Admin)
     participant UI as Giao diện Hồ sơ Nhân sự 360
     participant Ctrl as Bộ điều khiển Nhân sự Core
-    participant DB as CSDL Hồ sơ và Thân nhân
+    participant DB as CSDL Nhân sự
 
-    User->>UI: Chọn bản ghi và yêu cầu Cập nhật thông tin định danh cá nhân
-    UI->>Ctrl: Yêu cầu nạp chi tiết bản ghi hiện tại
-    Ctrl->>DB: Truy vấn thông tin bản ghi
-    DB-->>Ctrl: Trả về thông tin gốc
-    Ctrl-->>UI: Đổ dữ liệu vào biểu mẫu chỉnh sửa
-    User->>UI: Hiệu chỉnh dữ liệu và nhấn Lưu thay đổi
-    UI->>Ctrl: Gửi thông tin hiệu chỉnh
-    Ctrl->>Ctrl: Kiểm tra tính toàn vẹn và quy tắc ràng buộc
-    alt Dữ liệu cập nhật hợp lệ
-        Ctrl->>DB: Cập nhật bản ghi vào CSDL
+    User->>UI: Chọn mục thông tin định danh cần sửa và nhấn "Chỉnh sửa"
+    UI->>UI: Đổ dữ liệu hiện tại của nhân viên vào biểu mẫu chỉnh sửa
+    User->>UI: Hiệu chỉnh CCCD, Email, SĐT, STK ngân hàng hoặc đính kèm tệp và nhấn Lưu
+    UI->>Ctrl: Gửi thông tin cập nhật hồ sơ
+    Ctrl->>DB: Kiểm tra CCCD và Email không trùng với nhân sự khác trong hệ thống
+    DB-->>Ctrl: Kết quả kiểm tra duy nhất
+    alt Dữ liệu hợp lệ và không trùng CCCD / Email
+        Ctrl->>DB: Cập nhật bản ghi Employee (kèm attachedFiles) & ghi Audit Log
         DB-->>Ctrl: Xác nhận cập nhật thành công
-        Ctrl-->>UI: Báo cập nhật thành công
-        UI->>UI: Làm mới giao diện với thông tin mới
-    else Phát hiện xung đột hoặc lỗi logic nghiệp vụ
-        Ctrl-->>UI: Báo lỗi logic nghiệp vụ
+        Ctrl-->>UI: Báo cập nhật thông tin định danh thành công
+        UI->>UI: Làm mới giao diện chi tiết hồ sơ
+    else Trùng CCCD hoặc Email đã tồn tại
+        Ctrl-->>UI: Báo lỗi trùng số CCCD hoặc Email
         UI->>UI: Giữ nguyên màn hình và hiển thị hướng dẫn
     end
 ```
 
 **Mô tả các bước tương tác trong biểu đồ tuần tự:**
-- **Khởi đầu:** Người dùng thao tác trên màn hình.
-- **Xử lý nghiệp vụ:** Lớp Điều khiển (Controller) xác thực thông tin và kiểm tra tính hợp lệ trước khi thao tác xuống Cơ sở dữ liệu.
-- **Xử lý ngoại lệ / Rẽ nhánh:** Nếu vi phạm các ràng buộc nghiệp vụ (trùng mã, sai định dạng, thiếu điều kiện), hệ thống kích hoạt khối `else`, gửi thông báo cảnh báo và bảo toàn dữ liệu.
-- **Kết thúc:** Hệ thống phản hồi trạng thái hoàn tất thành công lên giao diện người dùng.
+- **Khởi đầu:** Quản trị viên chỉnh sửa thông tin định danh trực tiếp trên hồ sơ chi tiết.
+- **Xử lý nghiệp vụ:** Bộ điều khiển xác thực tính duy nhất của số CCCD và Email rồi lưu thẳng vào bảng `Employee`.
+- **Kết thúc:** Thông tin hồ sơ và tệp đính kèm được cập nhật tức thì.
 
 ---
 
-### 10.4. 4. 4. 4. Sơ đồ Tuần tự cho UC-CORE-01-04: Đăng ký Người thân và Giảm trừ gia cảnh thuế TNCN
-> **Mục tiêu ca sử dụng:** Ghi nhận thông tin thân nhân (Bố, Mẹ, Vợ, Con) và đăng ký người phụ thuộc để giảm trừ 4.400.000 VNĐ hoặc tháng khi tính thuế TNCN.  
-> **Tác nhân tương tác:** Quản trị viên (Admin). | **Sự kiện kích hoạt:** 
+### 10.4. Sơ đồ Tuần tự cho UC-CORE-01-04: Quản lý Thông tin Gia đình & Người thân
+> **Mục tiêu ca sử dụng:** Ghi nhận thông tin thân nhân (Bố, Mẹ, Vợ/Chồng, Con, liên hệ khẩn cấp `isEmergencyContact`) trong bảng `Relative` phục vụ quản trị nhân sự (bảng lương LLA hiện không áp dụng giảm trừ thuế TNCN).  
+> **Tác nhân tương tác:** Quản trị viên (Admin). | **Sự kiện kích hoạt:** Nhấn "+ Thêm người thân" trong hồ sơ nhân sự.
 
 ```mermaid
 sequenceDiagram
@@ -1529,36 +1472,34 @@ sequenceDiagram
     actor User as Quản trị viên (Admin)
     participant UI as Giao diện Hồ sơ Nhân sự 360
     participant Ctrl as Bộ điều khiển Nhân sự Core
-    participant DB as CSDL Hồ sơ và Thân nhân
+    participant DB as CSDL Người thân (Relative)
 
-    User->>UI: Yêu cầu mở biểu mẫu Đăng ký Người thân và Giảm trừ gia cảnh thuế TNCN
-    UI->>UI: Hiển thị form nhập liệu kèm giá trị mặc định
-    User->>UI: Điền thông tin hợp lệ và nhấn nút Xác nhận Lưu
-    UI->>Ctrl: Chuyển tiếp gói dữ liệu khởi tạo
-    Ctrl->>DB: Kiểm tra ràng buộc duy nhất và điều kiện tiên quyết
-    DB-->>Ctrl: Kết quả kiểm tra dữ liệu
-    alt Dữ liệu hợp lệ và thỏa mãn quy tắc nghiệp vụ
-        Ctrl->>DB: Lưu bản ghi mới vào hệ thống
+    User->>UI: Mở mục Người thân và nhấn "+ Thêm người thân"
+    UI->>UI: Hiển thị form nhập liệu thông tin người thân
+    User->>UI: Nhập Họ tên, Mối quan hệ, SĐT, Nghề nghiệp, cờ Liên hệ khẩn cấp và nhấn Lưu
+    UI->>Ctrl: Chuyển tiếp thông tin người thân
+    Ctrl->>Ctrl: Kiểm tra Họ tên và Mối quan hệ đầy đủ
+    alt Dữ liệu hợp lệ
+        Ctrl->>DB: Lưu bản ghi Relative gắn với Employee & ghi Audit Log
         DB-->>Ctrl: Xác nhận lưu bản ghi thành công
-        Ctrl-->>UI: Phản hồi kết quả thành công
-        UI->>UI: Thông báo thành công và cập nhật lại danh sách
-    else Dữ liệu không hợp lệ hoặc trùng lặp
-        Ctrl-->>UI: Trả về thông báo lỗi nghiệp vụ chi tiết
-        UI->>UI: Cảnh báo lỗi trên giao diện để người dùng sửa đổi
+        Ctrl-->>UI: Phản hồi thêm người thân thành công
+        UI->>UI: Cập nhật danh sách thân nhân trên hồ sơ
+    else Thiếu thông tin bắt buộc
+        Ctrl-->>UI: Trả về thông báo lỗi thiếu họ tên hoặc mối quan hệ
+        UI->>UI: Cảnh báo lỗi trên biểu mẫu
     end
 ```
 
 **Mô tả các bước tương tác trong biểu đồ tuần tự:**
-- **Khởi đầu:** Người dùng thao tác trên màn hình.
-- **Xử lý nghiệp vụ:** Lớp Điều khiển (Controller) xác thực thông tin và kiểm tra tính hợp lệ trước khi thao tác xuống Cơ sở dữ liệu.
-- **Xử lý ngoại lệ / Rẽ nhánh:** Nếu vi phạm các ràng buộc nghiệp vụ (trùng mã, sai định dạng, thiếu điều kiện), hệ thống kích hoạt khối `else`, gửi thông báo cảnh báo và bảo toàn dữ liệu.
-- **Kết thúc:** Hệ thống phản hồi trạng thái hoàn tất thành công lên giao diện người dùng.
+- **Khởi đầu:** Quản trị viên thêm thông tin người thân vào hồ sơ nhân viên.
+- **Xử lý nghiệp vụ:** Lưu trữ thông tin gia đình và đầu mối liên hệ khẩn cấp trong bảng `Relative`.
+- **Kết thúc:** Danh sách thân nhân cập nhật trực tiếp trên hồ sơ.
 
 ---
 
-### 10.5. 5. 5. 5. Sơ đồ Tuần tự cho UC-CORE-01-05: Quản lý Bằng cấp và Chứng chỉ chuyên môn
-> **Mục tiêu ca sử dụng:** Lưu trữ trình độ học vấn (Đại học, Thạc sĩ) và các chứng chỉ nghề nghiệp quốc tế (AWS, PMP, CPA) phục vụ nâng lương và bổ nhiệm.  
-> **Tác nhân tương tác:** Quản trị viên (Admin). | **Sự kiện kích hoạt:** 
+### 10.5. Sơ đồ Tuần tự cho UC-CORE-01-05: Quản lý Bằng cấp và Chứng chỉ chuyên môn
+> **Mục tiêu ca sử dụng:** Thêm hoặc xóa trực tiếp thông tin bằng cấp (`Degree`) và chứng chỉ (`Certificate`) trong hồ sơ nhân sự mà không qua quy trình phê duyệt trung gian.  
+> **Tác nhân tương tác:** Quản trị viên (Admin). | **Sự kiện kích hoạt:** Thêm mới hoặc xóa Bằng cấp / Chứng chỉ tại `EmployeeDetail`.
 
 ```mermaid
 sequenceDiagram
@@ -1566,36 +1507,32 @@ sequenceDiagram
     actor User as Quản trị viên (Admin)
     participant UI as Giao diện Hồ sơ Nhân sự 360
     participant Ctrl as Bộ điều khiển Nhân sự Core
-    participant DB as CSDL Hồ sơ và Thân nhân
+    participant DB as CSDL Bằng cấp & Chứng chỉ
 
-    User->>UI: Chọn đối tượng và nhấn Quản lý Bằng cấp và Chứng chỉ chuyên môn
-    UI->>Ctrl: Gửi lệnh phê duyệt nghiệp vụ
-    Ctrl->>DB: Truy xuất hồ sơ và kiểm tra điều kiện duyệt
-    DB-->>Ctrl: Trả về thông tin phê duyệt
-    Ctrl->>Ctrl: Áp dụng quy tắc nghiệp vụ tự động
-    alt Đạt chuẩn phê duyệt
-        Ctrl->>DB: Ghi nhận trạng thái Đã duyệt và lưu biến động
+    User->>UI: Chọn Thêm mới hoặc Xóa Bằng cấp / Chứng chỉ trên hồ sơ
+    UI->>Ctrl: Gửi yêu cầu lưu mới hoặc xóa bản ghi Degree / Certificate
+    Ctrl->>Ctrl: Kiểm tra quyền HR/Admin và thông tin trường, bằng cấp hợp lệ
+    alt Thao tác hợp lệ
+        Ctrl->>DB: Lưu mới hoặc xóa bản ghi Degree / Certificate trực tiếp trong CSDL & ghi Audit Log
         DB-->>Ctrl: Xác nhận hoàn tất cập nhật
-        Ctrl->>Ctrl: Kích hoạt thông báo hệ thống tự động
-        Ctrl-->>UI: Phản hồi phê duyệt thành công
-        UI->>UI: Cập nhật trạng thái duyệt lên màn hình
-    else Không đủ điều kiện phê duyệt
-        Ctrl-->>UI: Trả về nguyên nhân không đủ điều kiện
-        UI->>UI: Hiển thị thông báo từ chối phê duyệt kèm lý do
+        Ctrl-->>UI: Phản hồi cập nhật danh mục bằng cấp / chứng chỉ thành công
+        UI->>UI: Làm mới danh sách hiển thị trên mục Học vấn
+    else Thiếu thông tin bắt buộc hoặc không đủ quyền
+        Ctrl-->>UI: Trả về thông báo lỗi dữ liệu
+        UI->>UI: Hiển thị cảnh báo trên giao diện
     end
 ```
 
 **Mô tả các bước tương tác trong biểu đồ tuần tự:**
-- **Khởi đầu:** Người dùng thao tác trên màn hình.
-- **Xử lý nghiệp vụ:** Lớp Điều khiển (Controller) xác thực thông tin và kiểm tra tính hợp lệ trước khi thao tác xuống Cơ sở dữ liệu.
-- **Xử lý ngoại lệ / Rẽ nhánh:** Nếu vi phạm các ràng buộc nghiệp vụ (trùng mã, sai định dạng, thiếu điều kiện), hệ thống kích hoạt khối `else`, gửi thông báo cảnh báo và bảo toàn dữ liệu.
-- **Kết thúc:** Hệ thống phản hồi trạng thái hoàn tất thành công lên giao diện người dùng.
+- **Khởi đầu:** Quản trị viên thêm mới hoặc xóa bằng cấp/chứng chỉ trên hồ sơ nhân sự.
+- **Xử lý nghiệp vụ:** Thao tác cập nhật trực tiếp vào CSDL và ghi nhật ký kiểm toán (không cần bước phê duyệt hay gửi email).
+- **Kết thúc:** Thông tin học vấn chuyên môn được lưu trữ đầy đủ.
 
 ---
 
-### 10.6. 6. 6. 6. Sơ đồ Tuần tự cho UC-CORE-01-06: Đóng băng hồ sơ nhân sự (Inactive)
-> **Mục tiêu ca sử dụng:** Tạm hoãn hợp đồng lao động hoặc chuyển nhân viên sang diện nghỉ không lương mà không xóa dữ liệu.  
-> **Tác nhân tương tác:** Quản trị viên (Admin). | **Sự kiện kích hoạt:** 
+### 10.6. Sơ đồ Tuần tự cho UC-CORE-01-06: Cập nhật Trạng thái làm việc & Khóa/Mở khóa Tài khoản
+> **Mục tiêu ca sử dụng:** Chuyển đổi trạng thái công tác của nhân sự (`ACTIVE`, `UNPAID_LEAVE`, `MATERNITY_LEAVE`, `SUSPENDED`, `RESIGNED`) và khóa/mở khóa tài khoản đăng nhập tại mục #15 mà vẫn bảo toàn 100% lịch sử.  
+> **Tác nhân tương tác:** Quản trị viên (Admin). | **Sự kiện kích hoạt:** Đổi trạng thái làm việc hoặc bấm Khóa/Mở khóa tài khoản ở mục #15.
 
 ```mermaid
 sequenceDiagram
@@ -1603,30 +1540,29 @@ sequenceDiagram
     actor User as Quản trị viên (Admin)
     participant UI as Giao diện Hồ sơ Nhân sự 360
     participant Ctrl as Bộ điều khiển Nhân sự Core
-    participant DB as CSDL Hồ sơ và Thân nhân
+    participant DB as CSDL Nhân sự & Tài khoản
 
-    User->>UI: Nhấn thao tác Khóa hoặc Đóng băng hồ sơ nhân sự (Inactive)
-    UI->>UI: Hiển thị hộp thoại cảnh báo rủi ro và yêu cầu xác nhận
+    User->>UI: Chọn đổi Trạng thái công tác hoặc nhấn Khóa / Mở khóa tài khoản ở mục #15
+    UI->>UI: Hiển thị hộp thoại xác nhận thay đổi trạng thái
     User->>UI: Xác nhận thực hiện hành động
-    UI->>Ctrl: Gửi yêu cầu chuyển đổi trạng thái
-    Ctrl->>DB: Kiểm tra dữ liệu liên đới đang hoạt động
-    DB-->>Ctrl: Trả về tình trạng phụ thuộc dữ liệu
-    alt Đủ điều kiện chuyển trạng thái
-        Ctrl->>DB: Đổi cờ trạng thái thành Ngừng hoạt động
+    UI->>Ctrl: Gửi yêu cầu cập nhật Employee.status hoặc Account.isActive
+    Ctrl->>DB: Kiểm tra sự tồn tại của hồ sơ / tài khoản và quyền thao tác
+    DB-->>Ctrl: Trả về dữ liệu hiện tại
+    alt Đủ điều kiện cập nhật
+        Ctrl->>DB: Lưu trạng thái công tác mới (UNPAID_LEAVE / MATERNITY_LEAVE / SUSPENDED / RESIGNED) hoặc đảo isActive & ghi Audit Log
         DB-->>Ctrl: Xác nhận lưu trạng thái mới
-        Ctrl-->>UI: Thông báo chuyển trạng thái thành công
-        UI->>UI: Đổi huy hiệu trạng thái sang màu xám
-    else Còn dữ liệu phụ thuộc ràng buộc
-        Ctrl-->>UI: Cảnh báo còn dữ liệu phụ thuộc không thể đóng băng
-        UI->>UI: Hướng dẫn xử lý dữ liệu con trước khi khóa
+        Ctrl-->>UI: Thông báo cập nhật thành công
+        UI->>UI: Cập nhật huy hiệu trạng thái công tác / tài khoản
+    else Lỗi quyền hạn hoặc bản ghi không tồn tại
+        Ctrl-->>UI: Trả về thông báo lỗi thao tác
+        UI->>UI: Giữ nguyên trạng thái cũ
     end
 ```
 
 **Mô tả các bước tương tác trong biểu đồ tuần tự:**
-- **Khởi đầu:** Người dùng thao tác trên màn hình.
-- **Xử lý nghiệp vụ:** Lớp Điều khiển (Controller) xác thực thông tin và kiểm tra tính hợp lệ trước khi thao tác xuống Cơ sở dữ liệu.
-- **Xử lý ngoại lệ / Rẽ nhánh:** Nếu vi phạm các ràng buộc nghiệp vụ (trùng mã, sai định dạng, thiếu điều kiện), hệ thống kích hoạt khối `else`, gửi thông báo cảnh báo và bảo toàn dữ liệu.
-- **Kết thúc:** Hệ thống phản hồi trạng thái hoàn tất thành công lên giao diện người dùng.
+- **Khởi đầu:** Quản trị viên chuyển trạng thái làm việc hoặc khóa/mở tài khoản nhân sự.
+- **Xử lý nghiệp vụ:** Hỗ trợ đầy đủ các trạng thái nhân sự đặc thù (nghỉ không lương, thai sản, tạm đình chỉ, thôi việc) và đóng/mở quyền đăng nhập.
+- **Kết thúc:** Trạng thái hồ sơ và quyền truy cập cập nhật tức thì.
 
 ---
 
@@ -1634,9 +1570,9 @@ sequenceDiagram
 ## 11. SƠ ĐỒ TUẦN TỰ PHÂN HỆ CORE-02
 ---
 
-### 11.1. 1. 1. 1. Sơ đồ Tuần tự cho UC-CORE-02-01: Xem danh mục văn bản quyết định
-> **Mục tiêu ca sử dụng:** Tra cứu toàn bộ các văn bản quyết định nhân sự đã ban hành trong doanh nghiệp.  
-> **Tác nhân tương tác:** Quản trị viên (Admin). | **Sự kiện kích hoạt:** 
+### 11.1. Sơ đồ Tuần tự cho UC-CORE-02-01: Xem danh mục văn bản quyết định
+> **Mục tiêu ca sử dụng:** Tra cứu toàn bộ các văn bản quyết định nhân sự đã ban hành (`DRAFT`, `PENDING`, `APPROVED`, `CANCELLED`) kèm bộ lọc theo loại quyết định và trạng thái.  
+> **Tác nhân tương tác:** Quản trị viên (Admin). | **Sự kiện kích hoạt:** Truy cập mục Quyết định Nhân sự.
 
 ```mermaid
 sequenceDiagram
@@ -1646,26 +1582,24 @@ sequenceDiagram
     participant Ctrl as Bộ điều khiển Quyết định
     participant DB as CSDL Quyết định Nhân sự
 
-    User->>UI: Yêu cầu Xem danh mục văn bản quyết định
-    UI->>Ctrl: Gửi yêu cầu nạp dữ liệu kèm bộ lọc
-    Ctrl->>DB: Thực thi truy vấn danh mục và kiểm tra phân quyền
-    DB-->>Ctrl: Trả về tập dữ liệu bản ghi
-    Ctrl->>Ctrl: Xử lý định dạng dữ liệu, tính toán chỉ số và phân trang
-    Ctrl-->>UI: Phản hồi tập dữ liệu kết quả
-    UI->>UI: Hiển thị bảng dữ liệu trực quan trên màn hình
+    User->>UI: Truy cập danh mục Quyết định Nhân sự và chọn bộ lọc (Loại / Trạng thái / Từ khóa)
+    UI->>Ctrl: Gửi yêu cầu nạp danh sách văn bản quyết định
+    Ctrl->>DB: Truy vấn bảng Decision kèm thông tin Nhân viên, Phòng ban & Vị trí liên quan
+    DB-->>Ctrl: Trả về tập dữ liệu quyết định
+    Ctrl-->>UI: Phản hồi danh sách quyết định kèm số hiệu (QĐ-YYYY/NNN/LLA)
+    UI->>UI: Hiển thị bảng văn bản quyết định với huy hiệu trạng thái trực quan
 ```
 
 **Mô tả các bước tương tác trong biểu đồ tuần tự:**
-- **Khởi đầu:** Người dùng thao tác trên màn hình.
-- **Xử lý nghiệp vụ:** Lớp Điều khiển (Controller) xác thực thông tin và kiểm tra tính hợp lệ trước khi thao tác xuống Cơ sở dữ liệu.
-- **Xử lý ngoại lệ / Rẽ nhánh:** Nếu vi phạm các ràng buộc nghiệp vụ (trùng mã, sai định dạng, thiếu điều kiện), hệ thống kích hoạt khối `else`, gửi thông báo cảnh báo và bảo toàn dữ liệu.
-- **Kết thúc:** Hệ thống phản hồi trạng thái hoàn tất thành công lên giao diện người dùng.
+- **Khởi đầu:** Quản trị viên truy cập danh mục Quyết định Nhân sự.
+- **Xử lý nghiệp vụ:** Hệ thống truy xuất các văn bản quyết định kèm số hiệu, nhân sự liên quan và trạng thái duyệt.
+- **Kết thúc:** Danh mục quyết định hiển thị rõ ràng hỗ trợ tra cứu và xử lý.
 
 ---
 
-### 11.2. 2. 2. 2. Sơ đồ Tuần tự cho UC-CORE-02-02: Khởi tạo dự thảo Quyết định (Bao gồm Điều chuyển & 7 loại trên giao diện)
-> **Mục tiêu ca sử dụng:** Đảm bảo mọi biến động lương, phụ cấp, chức danh, khen thưởng, kỷ luật hoặc điều chuyển phòng ban đều phải lập qua dự thảo Quyết định và kiểm tra định biên nếu là Điều chuyển.  
-> **Tác nhân tương tác:** Quản trị viên (Admin). | **Sự kiện kích hoạt:** Nhấn nút "+ Tạo quyết định mới" hoặc "+ Lập lệnh điều chuyển".
+### 11.2. Sơ đồ Tuần tự cho UC-CORE-02-02: Khởi tạo dự thảo Quyết định (7 loại trên UI / 8 enum Backend)
+> **Mục tiêu ca sử dụng:** Mọi biến động lương, phụ cấp, chức danh, khen thưởng, kỷ luật hoặc điều chuyển phòng ban phải lập qua Quyết định (7 loại trên giao diện; Backend hỗ trợ 8 giá trị enum gồm cả `RECRUITMENT`), tự sinh số hiệu `QĐ-YYYY/NNN/LLA` ngay khi tạo, kiểm tra định biên phòng ban đích đối với `TRANSFER`/`PROMOTION`/`DEMOTION` và kiểm tra báo trước Điều 35 đối với `TERMINATION`/`DISCIPLINE`.  
+> **Tác nhân tương tác:** Quản trị viên (Admin). | **Sự kiện kích hoạt:** Nhấn nút "+ Tạo quyết định mới".
 
 ```mermaid
 sequenceDiagram
@@ -1675,21 +1609,24 @@ sequenceDiagram
     participant Ctrl as Bộ điều khiển Quyết định
     participant DB as CSDL Quyết định & Định biên
 
-    User->>UI: Mở biểu mẫu tạo dự thảo Quyết định (chọn 1 trong 7 loại nghiệp vụ)
-    UI->>UI: Hiển thị các trường tương ứng (Lương mới, Phòng ban/Chức danh mới, Ngày hiệu lực)
-    User->>UI: Nhập thông tin và nhấn Lưu dự thảo
+    User->>UI: Mở biểu mẫu tạo Quyết định (chọn loại & trạng thái lưu DRAFT hoặc PENDING)
+    UI->>UI: Hiển thị các trường tương ứng (Lương mới, Phòng ban/Chức danh mới, Ngày hiệu lực, Lý do)
+    User->>UI: Nhập thông tin và nhấn Lưu Quyết định
     UI->>Ctrl: Gửi gói dữ liệu dự thảo Quyết định
-    Ctrl->>DB: Kiểm tra hồ sơ nhân viên và loại quyết định
-    alt Loại quyết định là Điều chuyển công tác (TRANSFER)
-        Ctrl->>DB: Kiểm tra chỉ tiêu định biên phòng ban tiếp nhận
-        DB-->>Ctrl: Trả về số lượng nhân sự hiện tại và định biên tối đa
+    Ctrl->>DB: Kiểm tra hồ sơ nhân viên & loại quyết định
+    opt Loại TRANSFER / PROMOTION / DEMOTION có đổi phòng ban đích
+        Ctrl->>DB: Kiểm tra chỉ tiêu định biên (quota) phòng ban tiếp nhận
+        DB-->>Ctrl: Trả về số nhân sự hiện có và định biên tối đa
     end
-    alt Dữ liệu hợp lệ và không vượt trần định biên
-        Ctrl->>DB: Lưu dự thảo Quyết định ở trạng thái Chờ duyệt (PENDING)
+    opt Loại TERMINATION / DISCIPLINE
+        Ctrl->>Ctrl: Kiểm tra điều kiện thời hạn báo trước theo Điều 35 BLLĐ
+    end
+    alt Dữ liệu hợp lệ, không vượt định biên và đạt điều kiện báo trước
+        Ctrl->>DB: Tự sinh số hiệu QĐ-YYYY/NNN/LLA & lưu Decision (DRAFT hoặc PENDING)
         DB-->>Ctrl: Xác nhận lưu bản ghi thành công
-        Ctrl-->>UI: Phản hồi tạo dự thảo thành công
-        UI->>UI: Thông báo thành công và hiển thị trong danh sách chờ duyệt
-    else Phòng ban tiếp nhận hết định biên hoặc thiếu dữ liệu bắt buộc
+        Ctrl-->>UI: Phản hồi tạo quyết định thành công kèm số hiệu văn bản
+        UI->>UI: Thông báo thành công và hiển thị trong danh sách
+    else Phòng ban tiếp nhận hết định biên hoặc vi phạm quy tắc nghiệp vụ
         Ctrl-->>UI: Trả về thông báo lỗi nghiệp vụ chi tiết
         UI->>UI: Cảnh báo lỗi trên giao diện để người dùng điều chỉnh
     end
@@ -1697,13 +1634,13 @@ sequenceDiagram
 
 **Mô tả các bước tương tác trong biểu đồ tuần tự:**
 - **Khởi đầu:** Quản trị viên khởi tạo dự thảo quyết định thay vì sửa trực tiếp lương hay phòng ban trên hồ sơ.
-- **Xử lý nghiệp vụ:** Với quyết định Điều chuyển, hệ thống kiểm tra tự động trần định biên của phòng ban đích trước khi cho phép lưu dự thảo.
-- **Kết thúc:** Dự thảo quyết định được lưu ở trạng thái chờ phê duyệt.
+- **Xử lý nghiệp vụ:** Hệ thống tự động sinh số hiệu `QĐ-YYYY/NNN/LLA` ngay khi lưu `DRAFT`/`PENDING`, kiểm tra định biên phòng ban đích (`TRANSFER`, `PROMOTION`, `DEMOTION`) và báo trước Điều 35 (`TERMINATION`, `DISCIPLINE`).
+- **Kết thúc:** Dự thảo quyết định được lưu kèm số hiệu văn bản duy nhất.
 
 ---
 
-### 11.3. 3. 3. 3. Sơ đồ Tuần tự cho UC-CORE-02-03 & 02-04 & 02-05: Phê duyệt / Thu hồi Quyết định & Đồng bộ Hồ sơ - Phụ lục HĐ
-> **Mục tiêu ca sử dụng:** Thực thi giao dịch nguyên tử khi duyệt quyết định (cập nhật Lương/Phòng ban/Chức danh, ghi Lịch sử công tác và tự động sinh Phụ lục HĐLĐ), hoặc Thu hồi quyết định để hoàn tác nguyên trạng.  
+### 11.3. Sơ đồ Tuần tự cho UC-CORE-02-03 & 02-04 & 02-05: Phê duyệt / Thu hồi Quyết định (`CANCELLED`) & Đồng bộ Hồ sơ - Phụ lục - Offboarding
+> **Mục tiêu ca sử dụng:** Thực thi giao dịch nguyên tử khi duyệt quyết định (`APPROVED`: cập nhật Lương/Phòng ban/Chức danh, ghi Lịch sử công tác, tự động sinh Phụ lục HĐLĐ hoặc ghi `resignationDate` và khởi tạo 13 đầu việc Offboarding nếu `TERMINATION` / `DISCIPLINE Sa thải`), hoặc Thu hồi (`CANCELLED`) để hoàn tác nguyên trạng khi chưa hoàn tất thôi việc.  
 > **Tác nhân tương tác:** Quản trị viên (Admin). | **Sự kiện kích hoạt:** Nhấn nút "Phê duyệt" hoặc "Thu hồi quyết định".
 
 ```mermaid
@@ -1712,36 +1649,39 @@ sequenceDiagram
     actor User as Quản trị viên (Admin)
     participant UI as Giao diện Quyết định Nhân sự
     participant Ctrl as Bộ điều khiển Quyết định
-    participant DB as CSDL Nhân sự, Lịch sử & Phụ lục
+    participant DB as CSDL Nhân sự, HĐ & Offboarding
 
-    User->>UI: Chọn quyết định và nhấn Phê duyệt hoặc Thu hồi
+    User->>UI: Chọn quyết định và nhấn Phê duyệt hoặc Thu hồi (Revoke)
     UI->>Ctrl: Gửi yêu cầu xử lý quyết định
     Ctrl->>DB: Truy xuất chi tiết quyết định và hồ sơ nhân viên
     DB-->>Ctrl: Trả về trạng thái quyết định và thông số gốc
-    alt Thực hiện Phê duyệt quyết định
+    alt Thực hiện Phê duyệt quyết định (DRAFT / PENDING -> APPROVED)
         Ctrl->>DB: Bắt đầu giao dịch nguyên tử (Atomic Transaction)
-        Ctrl->>DB: Chuyển trạng thái Đã duyệt và sinh số hiệu văn bản
+        Ctrl->>DB: Chuyển trạng thái -> APPROVED
         Ctrl->>DB: Cập nhật Lương, Phòng ban hoặc Chức danh mới vào Hồ sơ nhân viên
         Ctrl->>DB: Ghi nhận biến động vào Lịch sử công tác (EmploymentHistory)
         opt Quyết định làm thay đổi lương hoặc chức danh/đơn vị
-            Ctrl->>DB: Tự động sinh Phụ lục Hợp đồng lao động đính kèm
+            Ctrl->>DB: Tự động sinh Phụ lục Hợp đồng lao động (ContractAppendix)
+        end
+        opt Quyết định TERMINATION hoặc DISCIPLINE (Sa thải)
+            Ctrl->>DB: Ghi nhận resignationDate & tự động tạo 13 đầu việc Offboarding
         end
         DB-->>Ctrl: Xác nhận hoàn tất toàn bộ giao dịch
         Ctrl-->>UI: Phản hồi phê duyệt và đồng bộ thành công
-        UI->>UI: Cập nhật trạng thái Đã duyệt và số quyết định
-    else Thực hiện Thu hồi quyết định (Rollback)
-        Ctrl->>DB: Khôi phục Lương, Phòng ban và Chức danh cũ cho nhân viên
-        Ctrl->>DB: Hủy bỏ Phụ lục Hợp đồng liên kết (nếu có)
-        Ctrl->>DB: Chuyển trạng thái quyết định sang Đã thu hồi kèm lý do
+        UI->>UI: Cập nhật trạng thái Đã duyệt
+    else Thực hiện Thu hồi quyết định (APPROVED -> CANCELLED)
+        Ctrl->>DB: Kiểm tra nhân sự chưa hoàn tất chốt Offboarding
+        Ctrl->>DB: Khôi phục Lương, Hợp đồng, Phòng ban, Chức danh cũ & gỡ Lịch sử / Phụ lục phát sinh
+        Ctrl->>DB: Chuyển trạng thái quyết định sang CANCELLED kèm lý do
         DB-->>Ctrl: Xác nhận hoàn tác nguyên trạng thành công
         Ctrl-->>UI: Phản hồi thu hồi thành công
-        UI->>UI: Cập nhật trạng thái Đã thu hồi trên màn hình
+        UI->>UI: Cập nhật trạng thái Đã thu hồi (CANCELLED) trên màn hình
     end
 ```
 
 **Mô tả các bước tương tác trong biểu đồ tuần tự:**
 - **Khởi đầu:** Quản trị viên thực hiện phê duyệt hoặc thu hồi một quyết định nhân sự.
-- **Xử lý nghiệp vụ:** Khi phê duyệt, hệ thống chạy giao dịch nguyên tử để đồng bộ đồng thời hồ sơ nhân viên, lịch sử công tác và phụ lục hợp đồng. Khi thu hồi, hệ thống hoàn tác chính xác về thông số trước khi duyệt.
+- **Xử lý nghiệp vụ:** Khi phê duyệt, hệ thống chạy giao dịch nguyên tử đồng bộ hồ sơ nhân viên, lịch sử công tác, phụ lục hợp đồng và tự động khởi tạo 13 tác vụ Offboarding (nếu chấm dứt/sa thải). Khi thu hồi (`CANCELLED`), hệ thống kiểm tra chưa chốt Offboarding rồi hoàn tác nguyên trạng trước đó.
 - **Kết thúc:** Dữ liệu hồ sơ và hợp đồng luôn nhất quán tuyệt đối.
 
 ---
@@ -1750,7 +1690,7 @@ sequenceDiagram
 ## 12. SƠ ĐỒ TUẦN TỰ PHÂN HỆ CORE-03
 ---
 
-### 12.1. 1. 1. 1. Sơ đồ Tuần tự cho UC-CORE-03-01: Xem danh sách hợp đồng (Có kiểm soát Anti-IDOR)
+### 12.1. Sơ đồ Tuần tự cho UC-CORE-03-01: Xem danh sách hợp đồng (Có kiểm soát Anti-IDOR)
 > **Mục tiêu ca sử dụng:** Theo dõi danh sách hợp đồng lao động với cơ chế bảo mật chống xem trộm (Anti-IDOR), chỉ cho phép nhân viên xem hợp đồng của chính mình nếu truy cập cá nhân.  
 > **Tác nhân tương tác:** Quản trị viên (Admin). | **Sự kiện kích hoạt:** Truy cập phân hệ Hợp đồng lao động.
 
@@ -1783,9 +1723,9 @@ sequenceDiagram
 
 ---
 
-### 12.2. 2. 2. 2. Sơ đồ Tuần tự cho UC-CORE-03-02: Ký mới / Gia hạn Hợp đồng lao động (Tuân thủ BLLĐ 2019)
-> **Mục tiêu ca sử dụng:** Thiết lập hợp đồng lao động mới hoặc gia hạn, kiểm soát giới hạn thực tập tối đa 93 ngày và Điều 20 BLLĐ (tối đa 2 lần hợp đồng xác định thời hạn liên tiếp).  
-> **Tác nhân tương tác:** Quản trị viên (Admin). | **Sự kiện kích hoạt:** Nhấn "+ Tạo hợp đồng mới" hoặc "Gia hạn hợp đồng".
+### 12.2. Sơ đồ Tuần tự cho UC-CORE-03-02: Ký mới / Gia hạn / Đánh giá kết quả Thử việc (Tuân thủ BLLĐ 2019)
+> **Mục tiêu ca sử dụng:** Thiết lập hợp đồng mới, tái ký hoặc đánh giá thử việc (`PASSED`/`FAILED`), kiểm soát giới hạn thực tập `<= 93` ngày, thử việc `<= 60` ngày (hoặc `30` ngày), Điều 20 BLLĐ (`<= 2` lần HĐ xác định thời hạn liên tiếp), tự đóng hợp đồng `ACTIVE` cũ sang `EXPIRED` khi hợp đồng mới hiệu lực ngay, và kiểm tra thu hồi tài sản trước khi chốt thử việc `FAILED`.  
+> **Tác nhân tương tác:** Quản trị viên (Admin). | **Sự kiện kích hoạt:** Nhấn "+ Tạo hợp đồng mới", "Gia hạn" hoặc "Đánh giá thử việc".
 
 ```mermaid
 sequenceDiagram
@@ -1793,32 +1733,37 @@ sequenceDiagram
     actor User as Quản trị viên (Admin)
     participant UI as Giao diện Hợp đồng Lao động
     participant Ctrl as Bộ điều khiển Hợp đồng
-    participant DB as CSDL Hợp đồng và Nhân sự
+    participant DB as CSDL Hợp đồng, Tài sản & Nhân sự
 
-    User->>UI: Nhập loại hợp đồng, thời hạn, mức lương và nhấn Lưu
-    UI->>Ctrl: Gửi thông tin khởi tạo hợp đồng
-    Ctrl->>DB: Truy xuất lịch sử các hợp đồng trước đó của nhân viên
-    DB-->>Ctrl: Trả về danh sách hợp đồng cũ
-    Ctrl->>Ctrl: Kiểm tra quy tắc BLLĐ (Thực tập <= 93 ngày; HĐ xác định thời hạn <= 2 lần liên tiếp)
-    alt Tuân thủ quy định Bộ luật Lao động 2019
-        Ctrl->>DB: Lưu hợp đồng mới và cập nhật trạng thái hiệu lực
+    User->>UI: Nhập thông tin ký mới / gia hạn hợp đồng (hoặc chọn Đánh giá Thử việc PASSED/FAILED)
+    UI->>Ctrl: Gửi thông tin xử lý hợp đồng
+    Ctrl->>DB: Truy xuất lịch sử hợp đồng cũ & số lượng tài sản đang giữ của nhân viên
+    DB-->>Ctrl: Trả về danh sách hợp đồng và tình trạng tài sản
+    Ctrl->>Ctrl: Kiểm tra quy tắc BLLĐ (Thực tập <= 93 ngày, Thử việc <= 60/30 ngày, Điều 20 BLLĐ <= 2 lần XĐTH)
+    alt Thao tác ký mới / gia hạn hợp lệ
+        opt Có hợp đồng ACTIVE cũ và ngày bắt đầu HĐ mới <= hiện tại
+            Ctrl->>DB: Tự động chuyển HĐ ACTIVE cũ -> EXPIRED
+        end
+        Ctrl->>DB: Lưu hợp đồng mới (ACTIVE) & cập nhật trạng thái hợp đồng nhân sự
         DB-->>Ctrl: Xác nhận lưu hợp đồng thành công
         Ctrl-->>UI: Phản hồi ký kết hợp đồng thành công
-        UI->>UI: Thông báo thành công và hiển thị hợp đồng mới
-    else Vi phạm trần thời hạn thực tập hoặc Điều 20 BLLĐ
-        Ctrl-->>UI: Trả về cảnh báo vi phạm quy định pháp lý
-        UI->>UI: Yêu cầu chuyển sang hợp đồng không xác định thời hạn hoặc chỉnh ngày
+    else Thao tác đánh giá Thử việc FAILED (không nợ tài sản)
+        Ctrl->>DB: Chuyển HĐ -> TERMINATED, chuyển Employee -> RESIGNED & khóa Tài khoản
+        Ctrl-->>UI: Phản hồi chốt kết quả không đạt thử việc
+    else Vi phạm quy tắc BLLĐ hoặc còn giữ tài sản khi đánh giá FAILED
+        Ctrl-->>UI: Trả về cảnh báo vi phạm luật định hoặc còn tài sản chưa thu hồi
+        UI->>UI: Yêu cầu điều chỉnh loại hợp đồng, ngày hoặc thu hồi tài sản
     end
 ```
 
 **Mô tả các bước tương tác trong biểu đồ tuần tự:**
-- **Khởi đầu:** Quản trị viên nhập thông tin ký mới hoặc gia hạn hợp đồng.
-- **Xử lý nghiệp vụ:** Bộ điều khiển kiểm tra tổng thời gian thực tập (tối đa 93 ngày) và số lần ký hợp đồng xác định thời hạn liên tiếp theo Điều 20 BLLĐ 2019.
-- **Kết thúc:** Hợp đồng chỉ được lưu khi thỏa mãn các ràng buộc pháp lý.
+- **Khởi đầu:** Quản trị viên tạo hợp đồng mới, gia hạn hoặc đánh giá thử việc.
+- **Xử lý nghiệp vụ:** Bộ điều khiển kiểm tra trần ngày thực tập (`<= 93`), trần ngày thử việc (`<= 60` hoặc `30`), Điều 20 BLLĐ và kiểm tra sạch nợ tài sản khi kết thúc thử việc `FAILED`.
+- **Kết thúc:** Hợp đồng và trạng thái nhân sự luôn tuân thủ luật lao động.
 
 ---
 
-### 12.3. 3. 3. 3. Sơ đồ Tuần tự cho UC-CORE-03-03 & 03-04: Quản lý Phụ lục & Cảnh báo Hợp đồng sắp hết hạn (30 ngày)
+### 12.3. Sơ đồ Tuần tự cho UC-CORE-03-03 & 03-04: Quản lý Phụ lục & Cảnh báo Hợp đồng sắp hết hạn (30 ngày)
 > **Mục tiêu ca sử dụng:** Theo dõi phụ lục hợp đồng gắn liền hợp đồng gốc và tự động rà soát cảnh báo các hợp đồng sắp hết hạn trong vòng 30 ngày.  
 > **Tác nhân tương tác:** Quản trị viên (Admin). | **Sự kiện kích hoạt:** Xem chi tiết hợp đồng hoặc mở danh sách cảnh báo hết hạn.
 
@@ -1850,9 +1795,9 @@ sequenceDiagram
 
 ---
 
-### 12.4. 4. 4. 4. Sơ đồ Tuần tự cho UC-CORE-03-05: Thanh lý / Chấm dứt hợp đồng lao động (Chuyển trạng thái, Không xóa cứng)
-> **Mục tiêu ca sử dụng:** Chấm dứt hiệu lực hợp đồng khi nhân viên thôi việc hoặc kết thúc hợp tác bằng cách cập nhật trạng thái `TERMINATED`, bảo toàn dữ liệu lịch sử.  
-> **Tác nhân tương tác:** Quản trị viên (Admin). | **Sự kiện kích hoạt:** Nhấn "Chấm dứt hợp đồng" trên dòng hợp đồng đang hiệu lực.
+### 12.4. Sơ đồ Tuần tự cho UC-CORE-03-05: Thanh lý / Chấm dứt hoặc Xóa hợp đồng lao động
+> **Mục tiêu ca sử dụng:** Chấm dứt hiệu lực hợp đồng bằng cách cập nhật `TERMINATED` (bảo toàn lịch sử phiếu lương cũ), đồng thời chỉ cho phép xóa bản ghi nhập nhầm chưa phát sinh bảng lương khi không ở trạng thái `ACTIVE`.  
+> **Tác nhân tương tác:** Quản trị viên (Admin). | **Sự kiện kích hoạt:** Nhấn "Chấm dứt hợp đồng" hoặc "Xóa hợp đồng".
 
 ```mermaid
 sequenceDiagram
@@ -1860,38 +1805,39 @@ sequenceDiagram
     actor User as Quản trị viên (Admin)
     participant UI as Giao diện Hợp đồng Lao động
     participant Ctrl as Bộ điều khiển Hợp đồng
-    participant DB as CSDL Hợp đồng và Phụ lục
+    participant DB as CSDL Hợp đồng và Bảng lương
 
-    User->>UI: Chọn hợp đồng và nhấn Chấm dứt / Thanh lý hợp đồng
-    UI->>UI: Yêu cầu nhập lý do và xác nhận chấm dứt hiệu lực
-    User->>UI: Xác nhận thanh lý hợp đồng
-    UI->>Ctrl: Gửi yêu cầu chấm dứt hợp đồng
-    Ctrl->>DB: Kiểm tra trạng thái hợp đồng hiện tại
-    DB-->>Ctrl: Trả về thông tin hợp đồng
-    alt Hợp đồng đang ở trạng thái Hiệu lực
-        Ctrl->>DB: Chuyển trạng thái hợp đồng thành Đã chấm dứt (TERMINATED) và lưu ngày thanh lý
-        DB-->>Ctrl: Xác nhận cập nhật trạng thái thành công
+    User->>UI: Chọn hợp đồng và nhấn Chấm dứt (TERMINATED) hoặc Xóa bản ghi nhập nhầm
+    UI->>UI: Yêu cầu xác nhận thao tác
+    User->>UI: Xác nhận thực hiện
+    UI->>Ctrl: Gửi yêu cầu chấm dứt hoặc xóa hợp đồng
+    Ctrl->>DB: Kiểm tra trạng thái hợp đồng & phiếu lương liên quan
+    DB-->>Ctrl: Trả về trạng thái hợp đồng và dữ liệu tham chiếu lương
+    alt Chấm dứt hợp đồng đang ACTIVE
+        Ctrl->>DB: Chuyển trạng thái -> TERMINATED (giữ nguyên bản ghi phục vụ đối soát lương)
+        DB-->>Ctrl: Xác nhận cập nhật thành công
         Ctrl-->>UI: Thông báo chấm dứt hợp đồng thành công
-        UI->>UI: Cập nhật huy hiệu Đã chấm dứt trên bảng (giữ nguyên dữ liệu lưu trữ)
-    else Hợp đồng đã chấm dứt hoặc không hợp lệ
-        Ctrl-->>UI: Báo lỗi trạng thái hợp đồng không thể thanh lý
-        UI->>UI: Giữ nguyên trạng thái và hiển thị thông báo
+    else Xóa hợp đồng không ACTIVE & chưa phát sinh phiếu lương
+        Ctrl->>DB: Xóa bản ghi hợp đồng khỏi CSDL & ghi Audit Log
+        Ctrl-->>UI: Thông báo xóa hợp đồng thành công
+    else Đã chấm dứt trước đó hoặc đang có phiếu lương ràng buộc
+        Ctrl-->>UI: Từ chối thao tác và giải thích lý do bảo toàn dữ liệu
     end
 ```
 
 **Mô tả các bước tương tác trong biểu đồ tuần tự:**
-- **Khởi đầu:** Quản trị viên chọn thao tác thanh lý hợp đồng đang có hiệu lực.
-- **Xử lý nghiệp vụ:** Hệ thống chuyển cờ trạng thái sang `Đã chấm dứt (TERMINATED)` thay vì xóa cứng bản ghi để bảo toàn lịch sử pháp lý và tính lương.
-- **Kết thúc:** Hợp đồng chuyển sang trạng thái đã chấm dứt và được lưu trữ an toàn.
+- **Khởi đầu:** Quản trị viên chọn thanh lý hợp đồng đang có hiệu lực hoặc xóa bản ghi tạo nhầm.
+- **Xử lý nghiệp vụ:** Thao tác chấm dứt chuyển sang `TERMINATED` để giữ nguyên dữ liệu lịch sử tính lương; xóa chỉ áp dụng cho bản ghi chưa phát sinh bảng lương và không đang hiệu lực.
+- **Kết thúc:** Hợp đồng được thanh lý hoặc dọn dẹp an toàn.
 
 ---
 
 ## 13. SƠ ĐỒ TUẦN TỰ PHÂN HỆ ATT-01
 ---
 
-### 13.1. 1. 1. 1. Sơ đồ Tuần tự cho UC-ATT-01-01: Xem bảng công toàn công ty theo tháng
-> **Mục tiêu ca sử dụng:** Theo dõi tình hình đi làm thực tế của toàn bộ nhân viên trong tháng được chọn.  
-> **Tác nhân tương tác:** Quản trị viên (Admin). | **Sự kiện kích hoạt:** 
+### 13.1. Sơ đồ Tuần tự cho UC-ATT-01-01: Xem ma trận bảng công toàn công ty theo tháng
+> **Mục tiêu ca sử dụng:** Theo dõi tình hình đi làm thực tế của toàn bộ nhân viên theo tháng bằng ma trận ký hiệu (`X`, `V`, `P`, `L`, `T`, `S`) hoặc danh sách từng ngày.  
+> **Tác nhân tương tác:** Quản trị viên (Admin). | **Sự kiện kích hoạt:** Mở màn hình Chấm công Tổng hợp.
 
 ```mermaid
 sequenceDiagram
@@ -1901,92 +1847,51 @@ sequenceDiagram
     participant Ctrl as Bộ điều khiển Chấm công
     participant DB as CSDL Dữ liệu Điểm danh
 
-    User->>UI: Yêu cầu Xem bảng công toàn công ty theo tháng
-    UI->>Ctrl: Gửi yêu cầu nạp dữ liệu kèm bộ lọc
-    Ctrl->>DB: Thực thi truy vấn danh mục và kiểm tra phân quyền
-    DB-->>Ctrl: Trả về tập dữ liệu bản ghi
-    Ctrl->>Ctrl: Xử lý định dạng dữ liệu, tính toán chỉ số và phân trang
-    Ctrl-->>UI: Phản hồi tập dữ liệu kết quả
-    UI->>UI: Hiển thị bảng dữ liệu trực quan trên màn hình
+    User->>UI: Chọn Tháng/Năm và chế độ xem (Tổng hợp tháng / Theo ngày)
+    UI->>Ctrl: Gửi yêu cầu tải dữ liệu chấm công toàn công ty
+    Ctrl->>DB: Truy vấn bảng Attendance theo tháng cùng Ca làm việc & Lịch nghỉ Lễ
+    DB-->>Ctrl: Trả về tập bản ghi công từng ngày
+    Ctrl->>Ctrl: Quy đổi ký hiệu ma trận (X / V / P / L / T / S) & tổng hợp số công tháng
+    Ctrl-->>UI: Phản hồi bảng ma trận công và thống kê chi tiết
+    UI->>UI: Hiển thị ma trận bảng công trực quan theo từng ngày trong tháng
 ```
 
 **Mô tả các bước tương tác trong biểu đồ tuần tự:**
-- **Khởi đầu:** Người dùng thao tác trên màn hình.
-- **Xử lý nghiệp vụ:** Lớp Điều khiển (Controller) xác thực thông tin và kiểm tra tính hợp lệ trước khi thao tác xuống Cơ sở dữ liệu.
-- **Xử lý ngoại lệ / Rẽ nhánh:** Nếu vi phạm các ràng buộc nghiệp vụ (trùng mã, sai định dạng, thiếu điều kiện), hệ thống kích hoạt khối `else`, gửi thông báo cảnh báo và bảo toàn dữ liệu.
-- **Kết thúc:** Hệ thống phản hồi trạng thái hoàn tất thành công lên giao diện người dùng.
+- **Khởi đầu:** Quản trị viên chọn kỳ tháng trên màn hình Chấm công.
+- **Xử lý nghiệp vụ:** Hệ thống tổng hợp trạng thái điểm danh từng ngày sang ký hiệu ma trận chuẩn (`X`, `V`, `P`, `L`, `T`, `S`).
+- **Kết thúc:** Ma trận bảng công toàn công ty hiển thị minh bạch.
 
 ---
 
-### 13.2. 2. 2. 2. Sơ đồ Tuần tự cho UC-ATT-01-02: Lọc bảng công theo phòng ban và Trạng thái
-> **Mục tiêu ca sử dụng:** Giúp quản lý chỉ theo dõi bảng công thuộc phòng ban mình phụ trách hoặc lọc các nhân sự đi trễ hoặc vắng mặt.  
-> **Tác nhân tương tác:** Quản trị viên (Admin). | **Sự kiện kích hoạt:** 
+### 13.2. Sơ đồ Tuần tự cho UC-ATT-01-02: Lọc bảng công theo phòng ban và Trạng thái
+> **Mục tiêu ca sử dụng:** Lọc bảng công theo Phòng ban phụ trách, Từ khóa nhân viên hoặc Trạng thái đi muộn/vắng mặt/nghỉ phép.  
+> **Tác nhân tương tác:** Quản trị viên (Admin). | **Sự kiện kích hoạt:** Chọn Phòng ban, Trạng thái hoặc nhập Từ khóa tìm kiếm.
 
 ```mermaid
 sequenceDiagram
     autonumber
     actor User as Quản trị viên (Admin)
     participant UI as Bảng Chấm công Tổng hợp
-    participant Ctrl as Bộ điều khiển Chấm công
-    participant DB as CSDL Dữ liệu Điểm danh
 
-    User->>UI: Yêu cầu Lọc bảng công theo phòng ban và Trạng thái
-    UI->>Ctrl: Gửi yêu cầu nạp dữ liệu kèm bộ lọc
-    Ctrl->>DB: Thực thi truy vấn danh mục và kiểm tra phân quyền
-    DB-->>Ctrl: Trả về tập dữ liệu bản ghi
-    Ctrl->>Ctrl: Xử lý định dạng dữ liệu, tính toán chỉ số và phân trang
-    Ctrl-->>UI: Phản hồi tập dữ liệu kết quả
-    UI->>UI: Hiển thị bảng dữ liệu trực quan trên màn hình
-```
-
-**Mô tả các bước tương tác trong biểu đồ tuần tự:**
-- **Khởi đầu:** Người dùng thao tác trên màn hình.
-- **Xử lý nghiệp vụ:** Lớp Điều khiển (Controller) xác thực thông tin và kiểm tra tính hợp lệ trước khi thao tác xuống Cơ sở dữ liệu.
-- **Xử lý ngoại lệ / Rẽ nhánh:** Nếu vi phạm các ràng buộc nghiệp vụ (trùng mã, sai định dạng, thiếu điều kiện), hệ thống kích hoạt khối `else`, gửi thông báo cảnh báo và bảo toàn dữ liệu.
-- **Kết thúc:** Hệ thống phản hồi trạng thái hoàn tất thành công lên giao diện người dùng.
-
----
-
-### 13.3. 3. 3. 3. Sơ đồ Tuần tự cho UC-ATT-01-03: Quét chốt công và Tự động tính ngày công chuẩn
-> **Mục tiêu ca sử dụng:** Tự động so khớp thời gian check-in hoặc out thực tế với ca làm việc để quy đổi thành số ngày công (1.0 công, 0.5 công).  
-> **Tác nhân tương tác:** Quản trị viên (Admin). | **Sự kiện kích hoạt:** 
-
-```mermaid
-sequenceDiagram
-    autonumber
-    actor User as Quản trị viên (Admin)
-    participant UI as Bảng Chấm công Tổng hợp
-    participant Ctrl as Bộ điều khiển Chấm công
-    participant DB as CSDL Dữ liệu Điểm danh
-
-    User->>UI: Chọn đối tượng và nhấn Quét chốt công và Tự động tính ngày công chuẩn
-    UI->>Ctrl: Gửi lệnh phê duyệt nghiệp vụ
-    Ctrl->>DB: Truy xuất hồ sơ và kiểm tra điều kiện duyệt
-    DB-->>Ctrl: Trả về thông tin phê duyệt
-    Ctrl->>Ctrl: Áp dụng quy tắc nghiệp vụ tự động
-    alt Đạt chuẩn phê duyệt
-        Ctrl->>DB: Ghi nhận trạng thái Đã duyệt và lưu biến động
-        DB-->>Ctrl: Xác nhận hoàn tất cập nhật
-        Ctrl->>Ctrl: Kích hoạt thông báo hệ thống tự động
-        Ctrl-->>UI: Phản hồi phê duyệt thành công
-        UI->>UI: Cập nhật trạng thái duyệt lên màn hình
-    else Không đủ điều kiện phê duyệt
-        Ctrl-->>UI: Trả về nguyên nhân không đủ điều kiện
-        UI->>UI: Hiển thị thông báo từ chối phê duyệt kèm lý do
+    User->>UI: Chọn bộ lọc Phòng ban, Trạng thái công hoặc nhập Tên / Mã nhân viên
+    UI->>UI: Lọc tức thì trên dữ liệu chấm công đã nạp của kỳ đang xem
+    alt Có bản ghi phù hợp
+        UI->>UI: Cập nhật bảng chấm công và tổng số công theo tập lọc
+    else Không có dữ liệu khớp
+        UI->>UI: Hiển thị thông báo không tìm thấy bản ghi phù hợp
     end
 ```
 
 **Mô tả các bước tương tác trong biểu đồ tuần tự:**
-- **Khởi đầu:** Người dùng thao tác trên màn hình.
-- **Xử lý nghiệp vụ:** Lớp Điều khiển (Controller) xác thực thông tin và kiểm tra tính hợp lệ trước khi thao tác xuống Cơ sở dữ liệu.
-- **Xử lý ngoại lệ / Rẽ nhánh:** Nếu vi phạm các ràng buộc nghiệp vụ (trùng mã, sai định dạng, thiếu điều kiện), hệ thống kích hoạt khối `else`, gửi thông báo cảnh báo và bảo toàn dữ liệu.
-- **Kết thúc:** Hệ thống phản hồi trạng thái hoàn tất thành công lên giao diện người dùng.
+- **Khởi đầu:** Người dùng chọn tiêu chí lọc trên màn hình Chấm công.
+- **Xử lý nghiệp vụ:** Giao diện lọc chính xác theo phòng ban, từ khóa nhân sự và trạng thái chuyên cần.
+- **Kết thúc:** Kết quả lọc hiển thị ngay trên ma trận hoặc bảng ngày.
 
 ---
 
-### 13.4. 4. 4. 4. Sơ đồ Tuần tự cho UC-ATT-01-04: Tự động ghi nhận công Nghỉ Lễ theo Điều 112 BLLĐ
-> **Mục tiêu ca sử dụng:** Đảm bảo quyền lợi hưởng nguyên lương ngày lễ tết theo đúng Bộ luật Lao động Việt Nam.  
-> **Tác nhân tương tác:** Quản trị viên (Admin). | **Sự kiện kích hoạt:** 
+### 13.3. Sơ đồ Tuần tự cho UC-ATT-01-03: Đồng bộ tháng, Import máy chấm công & Hiệu chỉnh công tay
+> **Mục tiêu ca sử dụng:** Quy đổi log quẹt thẻ từ file máy chấm công (`.xlsx/.xls/.csv` theo múi giờ UTC+7, hỗ trợ ca đêm), đồng bộ công toàn tháng và cho phép HR hiệu chỉnh trực tiếp từng ô công tay (kiểm tra khóa kỳ lương & ghi Audit Log).  
+> **Tác nhân tương tác:** Quản trị viên (Admin). | **Sự kiện kích hoạt:** Nhấn "Import máy chấm công", "Đồng bộ tháng" hoặc nhấp ô công để sửa tay.
 
 ```mermaid
 sequenceDiagram
@@ -1994,77 +1899,102 @@ sequenceDiagram
     actor User as Quản trị viên (Admin)
     participant UI as Bảng Chấm công Tổng hợp
     participant Ctrl as Bộ điều khiển Chấm công
-    participant DB as CSDL Dữ liệu Điểm danh
+    participant DB as CSDL Chấm công, Ca & Kỳ lương
 
-    User->>UI: Chọn đối tượng và nhấn Tự động ghi nhận công Nghỉ Lễ theo Điều 112 BLLĐ
-    UI->>Ctrl: Gửi lệnh phê duyệt nghiệp vụ
-    Ctrl->>DB: Truy xuất hồ sơ và kiểm tra điều kiện duyệt
-    DB-->>Ctrl: Trả về thông tin phê duyệt
-    Ctrl->>Ctrl: Áp dụng quy tắc nghiệp vụ tự động
-    alt Đạt chuẩn phê duyệt
-        Ctrl->>DB: Ghi nhận trạng thái Đã duyệt và lưu biến động
-        DB-->>Ctrl: Xác nhận hoàn tất cập nhật
-        Ctrl->>Ctrl: Kích hoạt thông báo hệ thống tự động
-        Ctrl-->>UI: Phản hồi phê duyệt thành công
-        UI->>UI: Cập nhật trạng thái duyệt lên màn hình
-    else Không đủ điều kiện phê duyệt
-        Ctrl-->>UI: Trả về nguyên nhân không đủ điều kiện
-        UI->>UI: Hiển thị thông báo từ chối phê duyệt kèm lý do
+    User->>UI: Thực hiện Import log (.xlsx/.xls/.csv), Đồng bộ tháng hoặc Chỉnh ô công tay
+    UI->>Ctrl: Gửi yêu cầu xử lý dữ liệu chấm công tháng chọn
+    Ctrl->>DB: Kiểm tra trạng thái khóa sổ kỳ lương tháng đó
+    DB-->>Ctrl: Trả về trạng thái kỳ lương
+    alt Kỳ lương chưa bị khóa (chưa LOCKED)
+        alt Import máy chấm công
+            Ctrl->>Ctrl: Chuẩn hóa giờ quẹt theo múi giờ UTC+7 & ghép ca (hỗ trợ ca đêm)
+            Ctrl->>DB: Bỏ qua ngày RESIGNED / HOLIDAY / ON_LEAVE cả ngày & cập nhật ngày công thực tế
+        else Đồng bộ tháng
+            Ctrl->>DB: Tổng hợp công chuẩn, đơn nghỉ phép đã duyệt & ngày nghỉ Lễ trong tháng
+        else Chỉnh sửa ô công tay
+            Ctrl->>DB: Cập nhật checkIn/checkOut, workingDay, status & ghi Audit Log chi tiết
+        end
+        DB-->>Ctrl: Xác nhận lưu dữ liệu chấm công thành công
+        Ctrl-->>UI: Thông báo cập nhật thành công và làm mới ma trận công
+    else Kỳ lương đã khóa sổ (LOCKED)
+        Ctrl-->>UI: CHẶN THAO TÁC: Kỳ lương đã khóa không thể thay đổi chấm công
+        UI->>UI: Hiển thị cảnh báo cần mở khóa kỳ lương trước
     end
 ```
 
 **Mô tả các bước tương tác trong biểu đồ tuần tự:**
-- **Khởi đầu:** Người dùng thao tác trên màn hình.
-- **Xử lý nghiệp vụ:** Lớp Điều khiển (Controller) xác thực thông tin và kiểm tra tính hợp lệ trước khi thao tác xuống Cơ sở dữ liệu.
-- **Xử lý ngoại lệ / Rẽ nhánh:** Nếu vi phạm các ràng buộc nghiệp vụ (trùng mã, sai định dạng, thiếu điều kiện), hệ thống kích hoạt khối `else`, gửi thông báo cảnh báo và bảo toàn dữ liệu.
-- **Kết thúc:** Hệ thống phản hồi trạng thái hoàn tất thành công lên giao diện người dùng.
+- **Khởi đầu:** Quản trị viên import dữ liệu máy chấm công, đồng bộ tháng hoặc chỉnh sửa công trực tiếp.
+- **Xử lý nghiệp vụ:** Mọi thao tác thay đổi công đều kiểm tra kỳ lương chưa khóa (`LOCKED`); quá trình import chuẩn hóa múi giờ UTC+7, hỗ trợ ca đêm và không ghi đè ngày nghỉ Lễ, ngày nghỉ phép cả ngày hay nhân sự đã nghỉ việc.
+- **Kết thúc:** Bảng chấm công cập nhật chính xác kèm vết kiểm toán.
 
 ---
 
-### 13.5. 5. 5. 5. Sơ đồ Tuần tự cho UC-ATT-01-05: Xuất bảng chấm công sang file Excel
-> **Mục tiêu ca sử dụng:** Xuất bảng công dạng bảng tính để đối soát hoặc lưu trữ hồ sơ thanh tra lao động.  
-> **Tác nhân tương tác:** Quản trị viên (Admin). | **Sự kiện kích hoạt:** 
+### 13.4. Sơ đồ Tuần tự cho UC-ATT-01-04: Tự động ghi nhận công Nghỉ Lễ theo Điều 112 BLLĐ
+> **Mục tiêu ca sử dụng:** Tự động ghi nhận `1.0` công hưởng nguyên lương (`HOLIDAY`) cho ngày nghỉ Lễ đã khai báo khi chạy quét công ngày hoặc đồng bộ tháng, đồng thời bảo vệ khỏi ghi đè khi import log chấm công.  
+> **Tác nhân tương tác:** Quản trị viên (Admin) / Hệ thống. | **Sự kiện kích hoạt:** Chạy Đồng bộ tháng, Quét công ngày hoặc Import máy chấm công.
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor User as Quản trị viên (Admin) / Hệ thống
+    participant UI as Bảng Chấm công Tổng hợp
+    participant Ctrl as Bộ điều khiển Chấm công
+    participant DB as CSDL Chấm công & Lịch Lễ
+
+    User->>UI: Kích hoạt Đồng bộ tháng / Quét công ngày (hoặc Import log)
+    UI->>Ctrl: Gửi yêu cầu quét và tính công theo ngày
+    Ctrl->>DB: Truy vấn danh mục Holiday trong tháng & danh sách nhân sự (loại trừ RESIGNED)
+    DB-->>Ctrl: Trả về danh sách ngày nghỉ Lễ hiệu lực
+    loop Với từng ngày làm việc của nhân sự đang làm việc
+        alt Trùng ngày nghỉ Lễ (Holiday)
+            Ctrl->>DB: Ghi nhận status = HOLIDAY, workingDay = 1.0 (và bỏ qua ghi đè khi import log)
+        else Ngày bình thường
+            Ctrl->>DB: Tính công theo log quẹt thẻ / ca làm việc / đơn nghỉ phép
+        end
+    end
+    Ctrl-->>UI: Phản hồi kết quả cập nhật công ngày Lễ (1.0 công)
+    UI->>UI: Hiển thị ký hiệu Nghỉ Lễ (L) trên ma trận bảng công
+```
+
+**Mô tả các bước tương tác trong biểu đồ tuần tự:**
+- **Khởi đầu:** Chạy quét công ngày hoặc đồng bộ công tháng.
+- **Xử lý nghiệp vụ:** Đối chiếu từng ngày với bảng `Holiday` để ghi nhận `1.0` công hưởng nguyên lương (trừ nhân sự đã `RESIGNED`) và giữ nguyên khi import log.
+- **Kết thúc:** Quyền lợi ngày Lễ theo Điều 112 BLLĐ được tự động bảo đảm.
+
+---
+
+### 13.5. Sơ đồ Tuần tự cho UC-ATT-01-05: Xuất dữ liệu bảng chấm công sang file CSV
+> **Mục tiêu ca sử dụng:** Kết xuất trực tiếp dữ liệu bảng công chi tiết ngày (`Bang_Cong_Ngay_*.csv`) hoặc tổng hợp công tháng (`Tong_Hop_Cong_Thang_*.csv`) ngay trên giao diện client.  
+> **Tác nhân tương tác:** Quản trị viên (Admin). | **Sự kiện kích hoạt:** Nhấn nút "Xuất CSV" trên màn hình Chấm công.
 
 ```mermaid
 sequenceDiagram
     autonumber
     actor User as Quản trị viên (Admin)
     participant UI as Bảng Chấm công Tổng hợp
-    participant Ctrl as Bộ điều khiển Chấm công
-    participant DB as CSDL Dữ liệu Điểm danh
 
-    User->>UI: Chọn đối tượng và nhấn Xuất bảng chấm công sang file Excel
-    UI->>Ctrl: Gửi lệnh phê duyệt nghiệp vụ
-    Ctrl->>DB: Truy xuất hồ sơ và kiểm tra điều kiện duyệt
-    DB-->>Ctrl: Trả về thông tin phê duyệt
-    Ctrl->>Ctrl: Áp dụng quy tắc nghiệp vụ tự động
-    alt Đạt chuẩn phê duyệt
-        Ctrl->>DB: Ghi nhận trạng thái Đã duyệt và lưu biến động
-        DB-->>Ctrl: Xác nhận hoàn tất cập nhật
-        Ctrl->>Ctrl: Kích hoạt thông báo hệ thống tự động
-        Ctrl-->>UI: Phản hồi phê duyệt thành công
-        UI->>UI: Cập nhật trạng thái duyệt lên màn hình
-    else Không đủ điều kiện phê duyệt
-        Ctrl-->>UI: Trả về nguyên nhân không đủ điều kiện
-        UI->>UI: Hiển thị thông báo từ chối phê duyệt kèm lý do
+    User->>UI: Chọn tab Theo ngày / Tổng hợp tháng và nhấn "Xuất CSV"
+    UI->>UI: Kiểm tra tập dữ liệu chấm công đang hiển thị có bản ghi không
+    alt Có dữ liệu để xuất
+        UI->>UI: Đóng gói dữ liệu bảng sang định dạng CSV kèm mã UTF-8 tiếng Việt
+        UI->>UI: Tải xuống tệp Bang_Cong_Ngay_*.csv hoặc Tong_Hop_Cong_Thang_*.csv
+    else Bảng dữ liệu đang trống
+        UI->>UI: Hiển thị thông báo không có dữ liệu chấm công để xuất
     end
 ```
 
 **Mô tả các bước tương tác trong biểu đồ tuần tự:**
-- **Khởi đầu:** Người dùng thao tác trên màn hình.
-- **Xử lý nghiệp vụ:** Lớp Điều khiển (Controller) xác thực thông tin và kiểm tra tính hợp lệ trước khi thao tác xuống Cơ sở dữ liệu.
-- **Xử lý ngoại lệ / Rẽ nhánh:** Nếu vi phạm các ràng buộc nghiệp vụ (trùng mã, sai định dạng, thiếu điều kiện), hệ thống kích hoạt khối `else`, gửi thông báo cảnh báo và bảo toàn dữ liệu.
-- **Kết thúc:** Hệ thống phản hồi trạng thái hoàn tất thành công lên giao diện người dùng.
-
----
+- **Khởi đầu:** Quản trị viên nhấn nút Xuất CSV trên bảng chấm công.
+- **Xử lý nghiệp vụ:** Trình duyệt tạo trực tiếp tệp CSV từ dữ liệu đang lọc và kích hoạt tải xuống.
+- **Kết thúc:** Tệp CSV chấm công sẵn sàng phục vụ đối soát và lưu trữ.
 
 
 ## 14. SƠ ĐỒ TUẦN TỰ PHÂN HỆ ATT-02
 ---
 
-### 14.1. 1. 1. 1. Sơ đồ Tuần tự cho UC-ATT-02-01: Xem danh sách đơn giải trình chấm công
-> **Mục tiêu ca sử dụng:** Cấp quản lý xem các đề xuất bù giờ vào hoặc ra do nhân viên quên chấm công hoặc lỗi máy quét.  
-> **Tác nhân tương tác:** Quản trị viên (Admin). | **Sự kiện kích hoạt:** 
+### 14.1. Sơ đồ Tuần tự cho UC-ATT-02-01: Xem danh sách đơn giải trình chấm công
+> **Mục tiêu ca sử dụng:** Quản lý/HR xem tập trung các đơn giải trình quên chấm công, xin phép đi muộn hoặc về sớm của nhân viên kèm bộ lọc trạng thái.  
+> **Tác nhân tương tác:** Quản trị viên (Admin). | **Sự kiện kích hoạt:** Mở màn hình Giải trình Chấm công.
 
 ```mermaid
 sequenceDiagram
@@ -2074,26 +2004,24 @@ sequenceDiagram
     participant Ctrl as Bộ điều khiển Chấm công
     participant DB as CSDL Đơn Giải trình
 
-    User->>UI: Yêu cầu Xem danh sách đơn giải trình chấm công
-    UI->>Ctrl: Gửi yêu cầu nạp dữ liệu kèm bộ lọc
-    Ctrl->>DB: Thực thi truy vấn danh mục và kiểm tra phân quyền
-    DB-->>Ctrl: Trả về tập dữ liệu bản ghi
-    Ctrl->>Ctrl: Xử lý định dạng dữ liệu, tính toán chỉ số và phân trang
-    Ctrl-->>UI: Phản hồi tập dữ liệu kết quả
-    UI->>UI: Hiển thị bảng dữ liệu trực quan trên màn hình
+    User->>UI: Truy cập màn hình Danh sách Đơn Giải trình Chấm công
+    UI->>Ctrl: Yêu cầu tải danh sách đơn giải trình kèm bộ lọc (Trạng thái / Phân loại)
+    Ctrl->>DB: Truy vấn bảng AttendanceAdjustment liên kết Nhân viên & Phòng ban
+    DB-->>Ctrl: Trả về danh sách đơn giải trình (Quên chấm / Đi muộn / Về sớm)
+    Ctrl-->>UI: Phản hồi danh sách đơn chờ duyệt và lịch sử xử lý
+    UI->>UI: Hiển thị bảng đơn giải trình với số lượt miễn phạt đã dùng trong tháng
 ```
 
 **Mô tả các bước tương tác trong biểu đồ tuần tự:**
-- **Khởi đầu:** Người dùng thao tác trên màn hình.
-- **Xử lý nghiệp vụ:** Lớp Điều khiển (Controller) xác thực thông tin và kiểm tra tính hợp lệ trước khi thao tác xuống Cơ sở dữ liệu.
-- **Xử lý ngoại lệ / Rẽ nhánh:** Nếu vi phạm các ràng buộc nghiệp vụ (trùng mã, sai định dạng, thiếu điều kiện), hệ thống kích hoạt khối `else`, gửi thông báo cảnh báo và bảo toàn dữ liệu.
-- **Kết thúc:** Hệ thống phản hồi trạng thái hoàn tất thành công lên giao diện người dùng.
+- **Khởi đầu:** Quản lý/HR mở màn hình duyệt giải trình chấm công.
+- **Xử lý nghiệp vụ:** Bộ điều khiển truy vấn toàn bộ đơn giải trình kèm thông tin nhân sự và loại đơn.
+- **Kết thúc:** Danh sách đơn giải trình hiển thị đầy đủ sẵn sàng xét duyệt.
 
 ---
 
-### 14.2. 2. 2. 2. Sơ đồ Tuần tự cho UC-ATT-02-02: Phê duyệt đơn và Tự động bù ngày công
-> **Mục tiêu ca sử dụng:** Chấp thuận lý do giải trình hợp lệ và tự động cập nhật lại ngày công trên bảng chấm công.  
-> **Tác nhân tương tác:** Quản trị viên (Admin). | **Sự kiện kích hoạt:** 
+### 14.2. Sơ đồ Tuần tự cho UC-ATT-02-02: Phê duyệt đơn giải trình & Tự động cập nhật công
+> **Mục tiêu ca sử dụng:** Chấp thuận đơn giải trình (kiểm tra chặn tự duyệt và kỳ lương chưa khóa), đối soát hạn mức xin phép đi muộn/về sớm (`MAX_LATE_PERMISSION_PER_MONTH = 3` lần/tháng) và tự động cập nhật lại ngày công trong `Attendance`.  
+> **Tác nhân tương tác:** Quản trị viên (Admin). | **Sự kiện kích hoạt:** Nhấn "Phê duyệt" trên đơn giải trình `PENDING`.
 
 ```mermaid
 sequenceDiagram
@@ -2101,36 +2029,35 @@ sequenceDiagram
     actor User as Quản trị viên (Admin)
     participant UI as Giao diện Điều chỉnh Công
     participant Ctrl as Bộ điều khiển Chấm công
-    participant DB as CSDL Đơn Giải trình
+    participant DB as CSDL Giải trình, Công & Kỳ lương
 
-    User->>UI: Chọn đối tượng và nhấn Phê duyệt đơn và Tự động bù ngày công
-    UI->>Ctrl: Gửi lệnh phê duyệt nghiệp vụ
-    Ctrl->>DB: Truy xuất hồ sơ và kiểm tra điều kiện duyệt
-    DB-->>Ctrl: Trả về thông tin phê duyệt
-    Ctrl->>Ctrl: Áp dụng quy tắc nghiệp vụ tự động
-    alt Đạt chuẩn phê duyệt
-        Ctrl->>DB: Ghi nhận trạng thái Đã duyệt và lưu biến động
+    User->>UI: Chọn đơn giải trình PENDING và nhấn "Phê duyệt"
+    UI->>Ctrl: Gửi lệnh phê duyệt đơn giải trình
+    Ctrl->>DB: Kiểm tra kỳ lương tháng đó chưa KHÓA & không tự duyệt đơn của chính mình
+    DB-->>Ctrl: Trả về kết quả kiểm tra điều kiện
+    alt Kỳ lương chưa khóa và hợp lệ quyền duyệt
+        Ctrl->>DB: Đếm lại số lượt đi muộn/về sớm đã dùng trong tháng (so với ngưỡng 3 lần/tháng)
+        Ctrl->>DB: Cập nhật trạng thái đơn -> APPROVED & tính bù ngày công/trạng thái vào Attendance
+        Ctrl->>DB: Ghi Audit Log phê duyệt giải trình
         DB-->>Ctrl: Xác nhận hoàn tất cập nhật
-        Ctrl->>Ctrl: Kích hoạt thông báo hệ thống tự động
-        Ctrl-->>UI: Phản hồi phê duyệt thành công
-        UI->>UI: Cập nhật trạng thái duyệt lên màn hình
-    else Không đủ điều kiện phê duyệt
-        Ctrl-->>UI: Trả về nguyên nhân không đủ điều kiện
-        UI->>UI: Hiển thị thông báo từ chối phê duyệt kèm lý do
+        Ctrl-->>UI: Phản hồi phê duyệt và bù công thành công
+        UI->>UI: Cập nhật trạng thái Đã duyệt trên bảng đơn
+    else Kỳ lương đã khóa hoặc vi phạm tự duyệt
+        Ctrl-->>UI: Từ chối duyệt và báo rõ lý do vi phạm
+        UI->>UI: Hiển thị cảnh báo trên màn hình
     end
 ```
 
 **Mô tả các bước tương tác trong biểu đồ tuần tự:**
-- **Khởi đầu:** Người dùng thao tác trên màn hình.
-- **Xử lý nghiệp vụ:** Lớp Điều khiển (Controller) xác thực thông tin và kiểm tra tính hợp lệ trước khi thao tác xuống Cơ sở dữ liệu.
-- **Xử lý ngoại lệ / Rẽ nhánh:** Nếu vi phạm các ràng buộc nghiệp vụ (trùng mã, sai định dạng, thiếu điều kiện), hệ thống kích hoạt khối `else`, gửi thông báo cảnh báo và bảo toàn dữ liệu.
-- **Kết thúc:** Hệ thống phản hồi trạng thái hoàn tất thành công lên giao diện người dùng.
+- **Khởi đầu:** Quản lý/HR bấm Phê duyệt đơn giải trình chấm công.
+- **Xử lý nghiệp vụ:** Hệ thống chặn tự duyệt và chặn nếu kỳ lương đã khóa, đếm lại số lượt miễn phạt trong tháng (so với trần 3 lần) rồi tự động cập nhật bản ghi `Attendance`.
+- **Kết thúc:** Đơn chuyển sang `APPROVED` và ngày công được bù chính xác.
 
 ---
 
-### 14.3. 3. 3. 3. Sơ đồ Tuần tự cho UC-ATT-02-03: Từ chối đơn giải trình kèm lý do
-> **Mục tiêu ca sử dụng:** Không chấp thuận các giải trình không có căn cứ hoặc vi phạm nội quy.  
-> **Tác nhân tương tác:** Quản trị viên (Admin). | **Sự kiện kích hoạt:** 
+### 14.3. Sơ đồ Tuần tự cho UC-ATT-02-03: Từ chối đơn giải trình kèm lý do
+> **Mục tiêu ca sử dụng:** Không chấp thuận đơn giải trình (`REJECTED`) khi chưa hợp lệ, giữ nguyên trạng thái bảng công gốc và chặn xử lý nếu kỳ lương đã khóa.  
+> **Tác nhân tương tác:** Quản trị viên (Admin). | **Sự kiện kích hoạt:** Nhấn "Từ chối" trên đơn giải trình `PENDING`.
 
 ```mermaid
 sequenceDiagram
@@ -2138,30 +2065,28 @@ sequenceDiagram
     actor User as Quản trị viên (Admin)
     participant UI as Giao diện Điều chỉnh Công
     participant Ctrl as Bộ điều khiển Chấm công
-    participant DB as CSDL Đơn Giải trình
+    participant DB as CSDL Giải trình & Kỳ lương
 
-    User->>UI: Nhấn thao tác Khóa hoặc Từ chối đơn giải trình kèm lý do
-    UI->>UI: Hiển thị hộp thoại cảnh báo rủi ro và yêu cầu xác nhận
-    User->>UI: Xác nhận thực hiện hành động
-    UI->>Ctrl: Gửi yêu cầu chuyển đổi trạng thái
-    Ctrl->>DB: Kiểm tra dữ liệu liên đới đang hoạt động
-    DB-->>Ctrl: Trả về tình trạng phụ thuộc dữ liệu
-    alt Đủ điều kiện chuyển trạng thái
-        Ctrl->>DB: Đổi cờ trạng thái thành Ngừng hoạt động
-        DB-->>Ctrl: Xác nhận lưu trạng thái mới
-        Ctrl-->>UI: Thông báo chuyển trạng thái thành công
-        UI->>UI: Đổi huy hiệu trạng thái sang màu xám
-    else Còn dữ liệu phụ thuộc ràng buộc
-        Ctrl-->>UI: Cảnh báo còn dữ liệu phụ thuộc không thể đóng băng
-        UI->>UI: Hướng dẫn xử lý dữ liệu con trước khi khóa
+    User->>UI: Chọn đơn giải trình PENDING, nhấn "Từ chối" và nhập lý do
+    UI->>Ctrl: Gửi yêu cầu từ chối đơn giải trình
+    Ctrl->>DB: Kiểm tra kỳ lương tháng phát sinh đơn đã KHÓA chưa
+    DB-->>Ctrl: Trả về trạng thái khóa sổ kỳ lương
+    alt Kỳ lương chưa bị khóa
+        Ctrl->>DB: Cập nhật AttendanceAdjustment -> REJECTED kèm lý do (giữ nguyên Attendance)
+        Ctrl->>DB: Ghi Audit Log từ chối giải trình
+        DB-->>Ctrl: Xác nhận lưu thành công
+        Ctrl-->>UI: Thông báo từ chối đơn thành công
+        UI->>UI: Đổi huy hiệu trạng thái đơn sang Từ chối (REJECTED)
+    else Kỳ lương đã khóa sổ (LOCKED)
+        Ctrl-->>UI: Báo lỗi kỳ lương đã khóa, không thể thay đổi trạng thái đơn
+        UI->>UI: Giữ nguyên trạng thái đơn và hiển thị cảnh báo
     end
 ```
 
 **Mô tả các bước tương tác trong biểu đồ tuần tự:**
-- **Khởi đầu:** Người dùng thao tác trên màn hình.
-- **Xử lý nghiệp vụ:** Lớp Điều khiển (Controller) xác thực thông tin và kiểm tra tính hợp lệ trước khi thao tác xuống Cơ sở dữ liệu.
-- **Xử lý ngoại lệ / Rẽ nhánh:** Nếu vi phạm các ràng buộc nghiệp vụ (trùng mã, sai định dạng, thiếu điều kiện), hệ thống kích hoạt khối `else`, gửi thông báo cảnh báo và bảo toàn dữ liệu.
-- **Kết thúc:** Hệ thống phản hồi trạng thái hoàn tất thành công lên giao diện người dùng.
+- **Khởi đầu:** Quản lý/HR bấm Từ chối đơn giải trình và nhập lý do.
+- **Xử lý nghiệp vụ:** Hệ thống kiểm tra kỳ lương chưa khóa, cập nhật đơn sang `REJECTED` mà không làm thay đổi dữ liệu chấm công hiện tại.
+- **Kết thúc:** Đơn giải trình bị từ chối và lưu vết lý do.
 
 ---
 
@@ -2169,7 +2094,7 @@ sequenceDiagram
 ## 15. SƠ ĐỒ TUẦN TỰ PHÂN HỆ ATT-03 (CA LÀM VIỆC - Shifts.jsx)
 ---
 
-### 15.1. 1. 1. 1. Sơ đồ Tuần tự cho UC-ATT-03-01: Xem danh mục ca làm việc
+### 15.1. Sơ đồ Tuần tự cho UC-ATT-03-01: Xem danh mục ca làm việc
 > **Mục tiêu ca sử dụng:** Quản trị các ca làm việc đang áp dụng trong doanh nghiệp (Ca hành chính 08:00 - 17:30, Ca sáng, Ca chiều).  
 > **Tác nhân tương tác:** Quản trị viên (Admin). | **Sự kiện kích hoạt:** Truy cập phân hệ Quản lý Ca làm việc.
 
@@ -2196,8 +2121,8 @@ sequenceDiagram
 
 ---
 
-### 15.2. 2. 2. 2. Sơ đồ Tuần tự cho UC-ATT-03-02: Thiết lập khung giờ ca & Nghỉ giữa ca
-> **Mục tiêu ca sử dụng:** Thêm mới hoặc điều chỉnh khung giờ làm việc và thời gian nghỉ giữa ca theo quy chế công ty.  
+### 15.2. Sơ đồ Tuần tự cho UC-ATT-03-02: Thiết lập khung giờ ca & Nghỉ giữa ca
+> **Mục tiêu ca sử dụng:** Thêm mới hoặc điều chỉnh khung giờ làm việc và thời gian nghỉ giữa ca theo quy chế công ty (hỗ trợ cả ca đêm qua ngày).  
 > **Tác nhân tương tác:** Quản trị viên (Admin). | **Sự kiện kích hoạt:** Nhấn nút "+ Thêm ca làm việc" hoặc Sửa ca.
 
 ```mermaid
@@ -2208,15 +2133,15 @@ sequenceDiagram
     participant Ctrl as Bộ điều khiển Ca làm việc
     participant DB as CSDL Ca làm việc
 
-    User->>UI: Nhập thông tin ca (Tên ca, Giờ bắt đầu, Giờ kết thúc, Thời gian nghỉ giữa ca)
+    User->>UI: Nhập Tên ca, Giờ bắt đầu, Giờ kết thúc (hỗ trợ ca đêm), Giờ nghỉ giữa ca & Hệ số công
     UI->>Ctrl: Gửi yêu cầu lưu thông tin cấu hình ca làm việc
-    Ctrl->>Ctrl: Kiểm tra hợp lệ khung giờ (Giờ kết thúc, Giờ bắt đầu, Nghỉ giữa ca)
-    alt Thông tin khung giờ hợp lệ
-        Ctrl->>DB: Lưu bản ghi ca làm việc mới hoặc cập nhật ca hiện tại
+    Ctrl->>DB: Kiểm tra tên ca và các trường bắt buộc đầy đủ
+    alt Thông tin hợp lệ và không trùng tên ca
+        Ctrl->>DB: Lưu bản ghi ca làm việc mới hoặc cập nhật ca hiện tại & ghi Audit Log
         DB-->>Ctrl: Xác nhận lưu ca làm việc thành công
         Ctrl-->>UI: Phản hồi thông báo lưu ca làm việc thành công
         UI->>UI: Cập nhật danh sách ca làm việc trên bảng hiển thị
-    else Khung giờ không hợp lệ hoặc thiếu tên ca
+    else Thiếu thông tin bắt buộc hoặc trùng tên ca
         Ctrl-->>UI: Cảnh báo lỗi thông tin ca làm việc
         UI->>UI: Giữ lại biểu mẫu và thông báo lỗi chi tiết
     end
@@ -2224,28 +2149,29 @@ sequenceDiagram
 
 **Mô tả các bước tương tác trong biểu đồ tuần tự:**
 - **Khởi đầu:** Quản trị viên mở biểu mẫu thêm/sửa ca và điền các thông số giờ làm việc, giờ nghỉ giữa ca.
-- **Xử lý nghiệp vụ:** Bộ điều khiển xác thực tính hợp lệ của khung giờ và lưu cấu hình ca.
+- **Xử lý nghiệp vụ:** Bộ điều khiển xác thực tên ca duy nhất và trường bắt buộc (hỗ trợ ca đêm qua ngày không bó buộc giờ ra > giờ vào).
 - **Kết thúc:** Bản ghi ca làm việc được lưu vào CSDL và bảng danh sách được làm mới.
 
 ---
 
-### 15.3. 3. 3. 3. Sơ đồ Tuần tự cho UC-ATT-03-03: Cấu hình thời gian ân hạn đi muộn toàn cục (Grace Period)
-> **Mục tiêu ca sử dụng:** Thiết lập tham số số phút ân hạn đi muộn toàn cục (`LATE_GRACE_PERIOD_MINUTES`) áp dụng chung cho toàn hệ thống.  
-> **Tác nhân tương tác:** Quản trị viên (Admin). | **Sự kiện kích hoạt:** Chỉnh sửa tham số ân hạn đi muộn toàn cục.
+### 15.3. Sơ đồ Tuần tự cho UC-ATT-03-03: Cấu hình thời gian ân hạn đi muộn toàn cục (Grace Period)
+> **Mục tiêu ca sử dụng:** Tham số số phút ân hạn đi muộn toàn cục (`LATE_GRACE_PERIOD_MINUTES`, mặc định **5 phút**) được cấu hình tại trang **Tham số Nghiệp vụ Động** (`/internal/system/parameters`), còn màn hình Ca làm việc hiển thị giá trị này ở chế độ chỉ đọc kèm liên kết điều hướng.  
+> **Tác nhân tương tác:** Quản trị viên (Admin). | **Sự kiện kích hoạt:** Xem giá trị ân hạn trên Ca làm việc và cập nhật tại Tham số Nghiệp vụ.
 
 ```mermaid
 sequenceDiagram
     autonumber
     actor User as Quản trị viên (Admin)
-    participant UI as Giao diện Ca làm việc
+    participant UI as Giao diện Ca làm việc / Tham số
     participant Ctrl as Bộ điều khiển Cấu hình
     participant DB as CSDL Tham số Hệ thống
 
-    User->>UI: Nhập số phút ân hạn đi muộn toàn cục (Grace Period)
+    User->>UI: Xem mức ân hạn hiện tại (mặc định 5 phút) trên Ca làm việc & mở Tham số Nghiệp vụ
+    User->>UI: Nhập giá trị LATE_GRACE_PERIOD_MINUTES mới và nhấn Lưu cấu hình
     UI->>Ctrl: Gửi yêu cầu cập nhật tham số ân hạn toàn cục
     Ctrl->>Ctrl: Kiểm tra giá trị số phút hợp lệ (>= 0)
     alt Tham số hợp lệ
-        Ctrl->>DB: Cập nhật cấu hình ân hạn đi muộn toàn cục (SystemSetting)
+        Ctrl->>DB: Cập nhật cấu hình LATE_GRACE_PERIOD_MINUTES trong SystemSetting & ghi Audit Log
         DB-->>Ctrl: Xác nhận lưu cấu hình thành công
         Ctrl-->>UI: Thông báo đã áp dụng thời gian ân hạn toàn cục mới
         UI->>UI: Hiển thị mốc thời gian ân hạn mới trên giao diện
@@ -2256,15 +2182,15 @@ sequenceDiagram
 ```
 
 **Mô tả các bước tương tác trong biểu đồ tuần tự:**
-- **Khởi đầu:** Quản trị viên thiết lập số phút ân hạn đi muộn áp dụng chung toàn công ty.
-- **Xử lý nghiệp vụ:** Bộ điều khiển xác thực và lưu vào bảng Tham số Hệ thống (`SystemSetting`) thay vì gắn riêng lẻ từng ca.
-- **Kết thúc:** Thông số ân hạn được áp dụng cho động cơ tính công khi nhân viên chấm công muộn.
+- **Khởi đầu:** Quản trị viên điều chỉnh số phút ân hạn đi muộn tại Tham số Nghiệp vụ (liên kết trực tiếp từ màn hình Ca làm việc).
+- **Xử lý nghiệp vụ:** Bộ điều khiển xác thực và lưu vào bảng `SystemSetting` (giá trị mặc định là 5 phút).
+- **Kết thúc:** Thông số ân hạn được áp dụng cho động cơ tính công khi đồng bộ và import chấm công.
 
 ---
 
-### 15.4. 4. 4. 4. Sơ đồ Tuần tự cho UC-ATT-03-04: Kích hoạt / Tạm dừng ca làm việc
-> **Mục tiêu ca sử dụng:** Chuyển đổi trạng thái hoạt động (`Active`/`Inactive`) của ca làm việc mà không làm mất lịch sử chấm công cũ.  
-> **Tác nhân tương tác:** Quản trị viên (Admin). | **Sự kiện kích hoạt:** Gạt công tắc chuyển trạng thái ca làm việc.
+### 15.4. Sơ đồ Tuần tự cho UC-ATT-03-04: Kích hoạt / Tạm dừng & Xóa ca làm việc
+> **Mục tiêu ca sử dụng:** Chuyển đổi trạng thái hoạt động (`isActive`) hoặc xóa ca làm việc không còn sử dụng.  
+> **Tác nhân tương tác:** Quản trị viên (Admin). | **Sự kiện kích hoạt:** Gạt công tắc trạng thái hoặc nhấn Xóa ca làm việc.
 
 ```mermaid
 sequenceDiagram
@@ -2274,15 +2200,19 @@ sequenceDiagram
     participant Ctrl as Bộ điều khiển Ca làm việc
     participant DB as CSDL Ca làm việc
 
-    User->>UI: Nhấn chuyển đổi trạng thái hoạt động của ca làm việc
-    UI->>Ctrl: Gửi yêu cầu cập nhật trạng thái ca (Kích hoạt / Tạm dừng)
+    User->>UI: Nhấn chuyển đổi trạng thái isActive hoặc nhấn Xóa ca làm việc
+    UI->>Ctrl: Gửi yêu cầu cập nhật trạng thái hoặc xóa ca
     Ctrl->>DB: Kiểm tra sự tồn tại của ca làm việc trong CSDL
     DB-->>Ctrl: Trả về thông tin ca làm việc
     alt Tìm thấy ca làm việc hợp lệ
-        Ctrl->>DB: Cập nhật cờ trạng thái hoạt động (Active <-> Inactive)
-        DB-->>Ctrl: Xác nhận đổi trạng thái thành công
-        Ctrl-->>UI: Thông báo cập nhật trạng thái ca thành công
-        UI->>UI: Cập nhật màu sắc và trạng thái hiển thị của ca
+        alt Bật / Tắt trạng thái
+            Ctrl->>DB: Cập nhật Shift.isActive (Active <-> Inactive) & ghi Audit Log
+        else Xóa ca làm việc
+            Ctrl->>DB: Xóa bản ghi Shift khỏi CSDL & ghi Audit Log
+        end
+        DB-->>Ctrl: Xác nhận thực thi thành công
+        Ctrl-->>UI: Thông báo cập nhật / xóa ca thành công
+        UI->>UI: Làm mới danh sách ca làm việc
     else Không tìm thấy ca làm việc
         Ctrl-->>UI: Báo lỗi không tìm thấy dữ liệu ca làm việc
         UI->>UI: Giữ nguyên danh sách và hiển thị thông báo lỗi
@@ -2300,9 +2230,9 @@ sequenceDiagram
 ## 16. SƠ ĐỒ TUẦN TỰ PHÂN HỆ LEA-01
 ---
 
-### 16.1. 1. 1. 1. Sơ đồ Tuần tự cho UC-LEA-01-01: Xem danh sách đơn xin nghỉ phép
-> **Mục tiêu ca sử dụng:** Quản lý tập trung toàn bộ các đơn xin nghỉ phép của nhân viên trong công ty.  
-> **Tác nhân tương tác:** Quản trị viên (Admin). | **Sự kiện kích hoạt:** 
+### 16.1. Sơ đồ Tuần tự cho UC-LEA-01-01: Xem danh sách đơn xin nghỉ phép
+> **Mục tiêu ca sử dụng:** Quản lý tập trung toàn bộ đơn xin nghỉ phép của nhân viên trong công ty kèm trạng thái, loại phép và chi tiết quỹ phép.  
+> **Tác nhân tương tác:** Quản trị viên (Admin). | **Sự kiện kích hoạt:** Truy cập màn hình Quản lý Nghỉ phép.
 
 ```mermaid
 sequenceDiagram
@@ -2310,28 +2240,26 @@ sequenceDiagram
     actor User as Quản trị viên (Admin)
     participant UI as Giao diện Quản lý Phép
     participant Ctrl as Bộ điều khiển Nghỉ phép
-    participant DB as CSDL Quỹ phép Năm
+    participant DB as CSDL Đơn Nghỉ phép & Quỹ phép
 
-    User->>UI: Yêu cầu Xem danh sách đơn xin nghỉ phép
-    UI->>Ctrl: Gửi yêu cầu nạp dữ liệu kèm bộ lọc
-    Ctrl->>DB: Thực thi truy vấn danh mục và kiểm tra phân quyền
-    DB-->>Ctrl: Trả về tập dữ liệu bản ghi
-    Ctrl->>Ctrl: Xử lý định dạng dữ liệu, tính toán chỉ số và phân trang
-    Ctrl-->>UI: Phản hồi tập dữ liệu kết quả
-    UI->>UI: Hiển thị bảng dữ liệu trực quan trên màn hình
+    User->>UI: Truy cập màn hình Quản lý Nghỉ phép & chọn bộ lọc (Trạng thái / Loại phép / Nhân sự)
+    UI->>Ctrl: Yêu cầu tải danh sách đơn xin nghỉ phép toàn công ty
+    Ctrl->>DB: Truy vấn LeaveRequest liên kết Employee, LeaveTypeConfig & LeaveBalance
+    DB-->>Ctrl: Trả về danh sách đơn nghỉ phép
+    Ctrl-->>UI: Phản hồi danh sách đơn kèm bộ lọc trạng thái (PENDING / APPROVED / REJECTED)
+    UI->>UI: Hiển thị bảng đơn xin nghỉ phép kèm chi tiết người bàn giao & nguồn chi trả
 ```
 
 **Mô tả các bước tương tác trong biểu đồ tuần tự:**
-- **Khởi đầu:** Người dùng thao tác trên màn hình.
-- **Xử lý nghiệp vụ:** Lớp Điều khiển (Controller) xác thực thông tin và kiểm tra tính hợp lệ trước khi thao tác xuống Cơ sở dữ liệu.
-- **Xử lý ngoại lệ / Rẽ nhánh:** Nếu vi phạm các ràng buộc nghiệp vụ (trùng mã, sai định dạng, thiếu điều kiện), hệ thống kích hoạt khối `else`, gửi thông báo cảnh báo và bảo toàn dữ liệu.
-- **Kết thúc:** Hệ thống phản hồi trạng thái hoàn tất thành công lên giao diện người dùng.
+- **Khởi đầu:** Quản lý/HR truy cập màn hình Quản lý Nghỉ phép.
+- **Xử lý nghiệp vụ:** Bộ điều khiển truy vấn toàn bộ đơn xin nghỉ kèm thông tin nhân sự, loại phép và số dư phép hiện hành.
+- **Kết thúc:** Bảng quản lý đơn nghỉ phép hiển thị đầy đủ sẵn sàng xét duyệt.
 
 ---
 
-### 16.2. 2. 2. 2. Sơ đồ Tuần tự cho UC-LEA-01-02: Quản lý Danh mục Loại nghỉ phép (Tự sinh mã) & Lịch nghỉ lễ
-> **Mục tiêu ca sử dụng:** Cấu hình các loại hình nghỉ phép (tự động sinh mã chuẩn hóa) và quản lý danh sách ngày nghỉ Lễ, Tết theo Điều 112 BLLĐ để loại trừ khi đếm ngày phép.  
-> **Tác nhân tương tác:** Quản trị viên (Admin). | **Sự kiện kích hoạt:** Truy cập cấu hình Loại nghỉ phép hoặc Lịch nghỉ lễ.
+### 16.2. Sơ đồ Tuần tự cho UC-LEA-01-02: Danh mục Loại nghỉ phép (Tự sinh mã), Chính sách SOP-91 & Lịch nghỉ Lễ
+> **Mục tiêu ca sử dụng:** Cấu hình Loại nghỉ phép (tự động sinh mã `LP01, LP02...`), xem Chính sách Nghỉ phép quy chuẩn (`LeavePolicies` SOP-91) và Thêm/Xóa Lịch nghỉ Lễ, Tết (có kiểm tra khóa sổ kỳ lương, không hỗ trợ sửa trực tiếp ngày Lễ).  
+> **Tác nhân tương tác:** Quản trị viên (Admin). | **Sự kiện kích hoạt:** Truy cập Loại nghỉ phép, Chính sách SOP-91 hoặc Lịch nghỉ lễ.
 
 ```mermaid
 sequenceDiagram
@@ -2339,32 +2267,38 @@ sequenceDiagram
     actor User as Quản trị viên (Admin)
     participant UI as Giao diện Cấu hình Nghỉ phép
     participant Ctrl as Bộ điều khiển Nghỉ phép
-    participant DB as CSDL Loại phép & Ngày lễ
+    participant DB as CSDL Loại phép, Ngày lễ & Kỳ lương
 
-    User->>UI: Nhập thông tin Loại nghỉ phép mới hoặc Ngày nghỉ Lễ/Tết
-    UI->>Ctrl: Gửi yêu cầu lưu cấu hình
-    alt Tạo Loại nghỉ phép mới
-        Ctrl->>DB: Truy vấn mã loại phép lớn nhất hiện có
-        DB-->>Ctrl: Trả về số thứ tự mã hiện tại
-        Ctrl->>Ctrl: Tự động sinh mã định danh (LP01, LP02...)
-        Ctrl->>DB: Lưu Loại nghỉ phép và hạn mức ngày tối đa
+    User->>UI: Chọn thao tác (Loại nghỉ phép / Chính sách SOP-91 / Thêm-Xóa Ngày Lễ)
+    UI->>Ctrl: Gửi yêu cầu thực hiện cấu hình
+    alt Tạo / Sửa Loại nghỉ phép
+        opt Tạo mới loại phép
+            Ctrl->>DB: Truy vấn mã lớn nhất & tự động sinh mã LP01, LP02...
+        end
+        Ctrl->>DB: Lưu / Cập nhật LeaveTypeConfig & ghi Audit Log
         DB-->>Ctrl: Xác nhận lưu thành công
-    else Thêm/Sửa Lịch nghỉ Lễ, Tết
-        Ctrl->>DB: Lưu ngày nghỉ lễ theo quy định Điều 112 BLLĐ
-        DB-->>Ctrl: Xác nhận cập nhật lịch nghỉ lễ
+    else Thêm hoặc Xóa Lịch nghỉ Lễ (Điều 112 BLLĐ)
+        Ctrl->>DB: Kiểm tra kỳ lương tháng đó chưa KHÓA (LOCKED) & ngày Lễ không trùng
+        alt Kỳ lương chưa khóa & hợp lệ
+            Ctrl->>DB: Lưu mới hoặc Xóa Holiday & ghi Audit Log
+        else Kỳ lương đã khóa hoặc trùng ngày Lễ
+            Ctrl-->>UI: Báo lỗi không thể thay đổi lịch Lễ
+        end
+    else Xem Chính sách Nghỉ phép SOP-91
+        Ctrl->>DB: Nạp tham số phép năm & danh mục loại phép hiện hành
+        Ctrl-->>UI: Hiển thị bảng chính sách SOP-91 trực quan
     end
-    Ctrl-->>UI: Phản hồi lưu cấu hình thành công
-    UI->>UI: Cập nhật danh sách Loại nghỉ phép / Lịch nghỉ lễ
+    UI->>UI: Làm mới danh sách Loại phép / Lịch nghỉ lễ
 ```
 
 **Mô tả các bước tương tác trong biểu đồ tuần tự:**
-- **Khởi đầu:** Quản trị viên cấu hình danh mục loại nghỉ phép hoặc lịch nghỉ lễ trong năm.
-- **Xử lý nghiệp vụ:** Hệ thống tự động sinh mã loại phép theo thứ tự chuẩn và lưu trữ ngày lễ để phục vụ đối soát ngày công và trừ phép.
-- **Kết thúc:** Danh mục loại nghỉ phép và ngày nghỉ lễ được cập nhật đồng bộ.
+- **Khởi đầu:** Quản trị viên cấu hình danh mục loại phép, xem chính sách SOP-91 hoặc thêm/xóa ngày nghỉ lễ.
+- **Xử lý nghiệp vụ:** Khi tạo loại phép, hệ thống tự sinh mã `LP01, LP02...`; khi thêm/xóa ngày nghỉ Lễ, hệ thống bắt buộc kiểm tra kỳ lương tháng đó chưa bị khóa (`LOCKED`).
+- **Kết thúc:** Danh mục dùng chung được cập nhật đồng bộ sang chấm công, nghỉ phép và tính lương.
 
 ---
 
-### 16.3. 3. 3. 3. Sơ đồ Tuần tự cho UC-LEA-01-03: Phê duyệt đơn nghỉ phép & Đồng bộ Bảng công
+### 16.3. Sơ đồ Tuần tự cho UC-LEA-01-03: Phê duyệt đơn nghỉ phép & Đồng bộ Bảng công
 > **Mục tiêu ca sử dụng:** Phê duyệt đơn xin nghỉ phép sau khi kiểm tra khóa sổ kỳ lương, chặn tự duyệt, trừ quỹ phép chính thức và đồng bộ trạng thái nghỉ phép lên Bảng chấm công.  
 > **Tác nhân tương tác:** Quản trị viên (Admin). | **Sự kiện kích hoạt:** Nhấn nút "Phê duyệt" trên đơn xin nghỉ phép.
 
@@ -2401,7 +2335,7 @@ sequenceDiagram
 
 ---
 
-### 16.4. 4. 4. 4. Sơ đồ Tuần tự cho UC-LEA-01-04: Từ chối hoặc Thu hồi đơn nghỉ phép (Hoàn phép & Rollback công)
+### 16.4. Sơ đồ Tuần tự cho UC-LEA-01-04: Từ chối hoặc Thu hồi đơn nghỉ phép (Hoàn phép & Rollback công)
 > **Mục tiêu ca sử dụng:** Từ chối đơn đang chờ duyệt hoặc thu hồi đơn đã duyệt (hoàn trả số ngày phép đã trừ và hoàn tác bản ghi chấm công `ON_LEAVE`).  
 > **Tác nhân tương tác:** Quản trị viên (Admin). | **Sự kiện kích hoạt:** Nhấn "Từ chối" hoặc "Thu hồi" đơn nghỉ phép.
 
@@ -2440,9 +2374,9 @@ sequenceDiagram
 
 ---
 
-### 16.5. 5. 5. 5. Sơ đồ Tuần tự cho UC-LEA-01-05: Theo dõi lịch nghỉ của toàn bộ phòng ban
-> **Mục tiêu ca sử dụng:** Nhìn tổng thể lịch vắng mặt của các nhân sự trong phòng ban để sắp xếp công việc và phân công người trực hợp lý.  
-> **Tác nhân tương tác:** Quản trị viên (Admin). | **Sự kiện kích hoạt:** 
+### 16.5. Sơ đồ Tuần tự cho UC-LEA-01-05: Theo dõi lịch nghỉ của toàn bộ phòng ban
+> **Mục tiêu ca sử dụng:** Xem tổng hợp các nhân sự đang hoặc sắp nghỉ phép (`APPROVED` và `PENDING`) theo phòng ban/thời gian để chủ động điều phối nhân lực.  
+> **Tác nhân tương tác:** Quản trị viên (Admin). | **Sự kiện kích hoạt:** Xem lịch nghỉ tập trung trên phân hệ Nghỉ phép.
 
 ```mermaid
 sequenceDiagram
@@ -2450,30 +2384,20 @@ sequenceDiagram
     actor User as Quản trị viên (Admin)
     participant UI as Giao diện Quản lý Phép
     participant Ctrl as Bộ điều khiển Nghỉ phép
-    participant DB as CSDL Quỹ phép Năm
+    participant DB as CSDL Đơn Nghỉ phép & Phòng ban
 
-    User->>UI: Chọn đối tượng và nhấn Theo dõi lịch nghỉ của toàn bộ phòng ban
-    UI->>Ctrl: Gửi lệnh phê duyệt nghiệp vụ
-    Ctrl->>DB: Truy xuất hồ sơ và kiểm tra điều kiện duyệt
-    DB-->>Ctrl: Trả về thông tin phê duyệt
-    Ctrl->>Ctrl: Áp dụng quy tắc nghiệp vụ tự động
-    alt Đạt chuẩn phê duyệt
-        Ctrl->>DB: Ghi nhận trạng thái Đã duyệt và lưu biến động
-        DB-->>Ctrl: Xác nhận hoàn tất cập nhật
-        Ctrl->>Ctrl: Kích hoạt thông báo hệ thống tự động
-        Ctrl-->>UI: Phản hồi phê duyệt thành công
-        UI->>UI: Cập nhật trạng thái duyệt lên màn hình
-    else Không đủ điều kiện phê duyệt
-        Ctrl-->>UI: Trả về nguyên nhân không đủ điều kiện
-        UI->>UI: Hiển thị thông báo từ chối phê duyệt kèm lý do
-    end
+    User->>UI: Mở chế độ xem Lịch nghỉ phòng ban / Lọc theo Phòng ban & Khoảng thời gian
+    UI->>Ctrl: Yêu cầu nạp lịch vắng mặt của nhân sự thuộc phòng ban
+    Ctrl->>DB: Truy vấn các đơn nghỉ phép APPROVED & PENDING theo phòng ban
+    DB-->>Ctrl: Trả về danh sách ngày nghỉ và người thay thế bàn giao
+    Ctrl-->>UI: Phản hồi lịch nghỉ tổng hợp của phòng ban
+    UI->>UI: Hiển thị lịch nghỉ vắng mặt để Quản lý bố trí người trực
 ```
 
 **Mô tả các bước tương tác trong biểu đồ tuần tự:**
-- **Khởi đầu:** Người dùng thao tác trên màn hình.
-- **Xử lý nghiệp vụ:** Lớp Điều khiển (Controller) xác thực thông tin và kiểm tra tính hợp lệ trước khi thao tác xuống Cơ sở dữ liệu.
-- **Xử lý ngoại lệ / Rẽ nhánh:** Nếu vi phạm các ràng buộc nghiệp vụ (trùng mã, sai định dạng, thiếu điều kiện), hệ thống kích hoạt khối `else`, gửi thông báo cảnh báo và bảo toàn dữ liệu.
-- **Kết thúc:** Hệ thống phản hồi trạng thái hoàn tất thành công lên giao diện người dùng.
+- **Khởi đầu:** Quản lý lọc lịch nghỉ theo phòng ban hoặc thời gian.
+- **Xử lý nghiệp vụ:** Truy vấn tất cả đơn `APPROVED` và `PENDING` để dự báo tình hình thiếu hụt nhân lực.
+- **Kết thúc:** Lịch nghỉ phòng ban hiển thị trực quan phục vụ phân công công việc.
 
 ---
 
@@ -2481,9 +2405,9 @@ sequenceDiagram
 ## 17. SƠ ĐỒ TUẦN TỰ PHÂN HỆ LEA-02
 ---
 
-### 17.1. 1. 1. 1. Sơ đồ Tuần tự cho UC-LEA-02-01: Xem danh sách đăng ký làm thêm giờ
-> **Mục tiêu ca sử dụng:** Quản lý các đề xuất làm thêm giờ của nhân viên theo dự án hoặc khối lượng công việc.  
-> **Tác nhân tương tác:** Quản trị viên (Admin). | **Sự kiện kích hoạt:** 
+### 17.1. Sơ đồ Tuần tự cho UC-LEA-02-01: Xem danh sách đăng ký làm thêm giờ
+> **Mục tiêu ca sử dụng:** Quản lý toàn bộ đề xuất làm thêm giờ (`OTRequest`) kèm nhãn đối soát log quẹt thẻ ra thực tế từ máy chấm công.  
+> **Tác nhân tương tác:** Quản trị viên (Admin). | **Sự kiện kích hoạt:** Mở màn hình Quản lý Làm thêm giờ (OT).
 
 ```mermaid
 sequenceDiagram
@@ -2491,27 +2415,25 @@ sequenceDiagram
     actor User as Quản trị viên (Admin)
     participant UI as Giao diện Quản lý OT
     participant Ctrl as Bộ điều khiển Làm thêm giờ
-    participant DB as CSDL Đăng ký Tăng ca
+    participant DB as CSDL Đăng ký OT & Chấm công
 
-    User->>UI: Yêu cầu Xem danh sách đăng ký làm thêm giờ
-    UI->>Ctrl: Gửi yêu cầu nạp dữ liệu kèm bộ lọc
-    Ctrl->>DB: Thực thi truy vấn danh mục và kiểm tra phân quyền
-    DB-->>Ctrl: Trả về tập dữ liệu bản ghi
-    Ctrl->>Ctrl: Xử lý định dạng dữ liệu, tính toán chỉ số và phân trang
-    Ctrl-->>UI: Phản hồi tập dữ liệu kết quả
-    UI->>UI: Hiển thị bảng dữ liệu trực quan trên màn hình
+    User->>UI: Truy cập màn hình Quản lý OT & chọn bộ lọc (Trạng thái / Tháng / Nhân viên)
+    UI->>Ctrl: Gửi yêu cầu lấy danh sách đơn OT kèm đối soát giờ ra thực tế
+    Ctrl->>DB: Truy vấn OTRequest và bản ghi Check-out tương ứng trong ngày OT
+    DB-->>Ctrl: Trả về danh sách đơn OT & kết quả đối soát máy chấm công
+    Ctrl-->>UI: Phản hồi danh sách đơn OT kèm nhãn đối soát (QUALIFIED / UNDER_HOURS / ZERO_OT / NO_CHECKOUT)
+    UI->>UI: Hiển thị bảng đề xuất làm thêm giờ trên màn hình
 ```
 
 **Mô tả các bước tương tác trong biểu đồ tuần tự:**
-- **Khởi đầu:** Người dùng thao tác trên màn hình.
-- **Xử lý nghiệp vụ:** Lớp Điều khiển (Controller) xác thực thông tin và kiểm tra tính hợp lệ trước khi thao tác xuống Cơ sở dữ liệu.
-- **Xử lý ngoại lệ / Rẽ nhánh:** Nếu vi phạm các ràng buộc nghiệp vụ (trùng mã, sai định dạng, thiếu điều kiện), hệ thống kích hoạt khối `else`, gửi thông báo cảnh báo và bảo toàn dữ liệu.
-- **Kết thúc:** Hệ thống phản hồi trạng thái hoàn tất thành công lên giao diện người dùng.
+- **Khởi đầu:** Quản lý/HR mở danh sách đơn OT.
+- **Xử lý nghiệp vụ:** Hệ thống gắn sẵn kết quả đối chiếu giờ quẹt thẻ ra thực tế lên từng đơn OT chờ duyệt.
+- **Kết thúc:** Bảng quản lý OT hiển thị minh bạch số giờ đăng ký và log thực tế.
 
 ---
 
-### 17.2. 2. 2. 2. Sơ đồ Tuần tự cho UC-LEA-02-02: Đối soát Log chấm công & Phê duyệt OT theo Điều 98 BLLĐ
-> **Mục tiêu ca sử dụng:** Đối soát giờ ra thực tế trên máy chấm công với giờ OT đăng ký (phân loại Đủ điều kiện / Thiếu giờ / Không có OT / Chưa có log ra) và phê duyệt theo hệ số Điều 98 BLLĐ.  
+### 17.2. Sơ đồ Tuần tự cho UC-LEA-02-02: Đối soát Log chấm công & Phê duyệt OT (Kiểm tra 3 trần Điều 107 BLLĐ)
+> **Mục tiêu ca sử dụng:** Đối soát giờ ra thực tế trên máy chấm công với giờ OT đăng ký, kiểm tra chặn tự duyệt, khóa kỳ lương và kiểm tra lại **3 trần Điều 107 BLLĐ** (`4h/ngày`, `40h/tháng`, `200h/năm`) đối với số giờ thực duyệt `actualHours` (hệ số 150%/200%/300% tính khi chạy Bảng lương).  
 > **Tác nhân tương tác:** Quản trị viên (Admin). | **Sự kiện kích hoạt:** Nhấn "Phê duyệt" trên đơn đăng ký làm thêm giờ OT.
 
 ```mermaid
@@ -2520,21 +2442,19 @@ sequenceDiagram
     actor User as Quản trị viên (Admin)
     participant UI as Giao diện Quản lý OT
     participant Ctrl as Bộ điều khiển Làm thêm giờ
-    participant DB as CSDL OT & Log Chấm công
+    participant DB as CSDL OT, Kỳ lương & Log Chấm công
 
-    User->>UI: Chọn đơn OT cần xét duyệt và xem thông tin đối soát log
-    UI->>Ctrl: Gửi yêu cầu đối soát log chấm công và phê duyệt OT
-    Ctrl->>DB: Kiểm tra khóa sổ kỳ lương và chặn tự duyệt
-    Ctrl->>DB: Truy xuất log giờ ra (Check-out) trong ngày làm thêm
-    DB-->>Ctrl: Trả về giờ ra thực tế và trạng thái đối soát
-    Ctrl->>Ctrl: Phân loại kết quả đối soát (Đủ điều kiện / Thiếu giờ / 0 giờ / Chưa có log ra)
-    alt Kỳ lương chưa khóa và đủ điều kiện phê duyệt
-        Ctrl->>Ctrl: Xác định hệ số OT (150% ngày thường, 200% cuối tuần, 300% ngày lễ)
-        Ctrl->>DB: Cập nhật trạng thái Đã duyệt (APPROVED), số giờ thực nhận và hệ số
+    User->>UI: Chọn đơn OT, xem đối soát log và nhập giờ thực duyệt (actualHours)
+    UI->>Ctrl: Gửi yêu cầu phê duyệt OT
+    Ctrl->>DB: Kiểm tra khóa sổ kỳ lương, chặn tự duyệt & truy xuất log Check-out trong ngày
+    DB-->>Ctrl: Trả về trạng thái đối soát & tổng giờ OT đã duyệt (ngày / tháng / năm)
+    Ctrl->>Ctrl: Kiểm tra actualHours không vượt 3 trần BLLĐ (4h/ngày, 40h/tháng, 200h/năm)
+    alt Kỳ lương chưa khóa, không tự duyệt & đạt cả 3 trần OT
+        Ctrl->>DB: Cập nhật OTRequest -> APPROVED, lưu actualHours & ghi Audit Log
         DB-->>Ctrl: Xác nhận lưu quyết định duyệt OT
-        Ctrl-->>UI: Phản hồi phê duyệt OT thành công
+        Ctrl-->>UI: Phản hồi phê duyệt OT thành công (sẵn sàng nhân 150%/200%/300% khi tính lương)
         UI->>UI: Cập nhật trạng thái Đã duyệt và giờ OT thực tế lên bảng
-    else Kỳ lương đã khóa hoặc không đủ điều kiện duyệt
+    else Kỳ lương đã khóa, tự duyệt hoặc vượt trần Điều 107 BLLĐ
         Ctrl-->>UI: Trả về lý do từ chối phê duyệt
         UI->>UI: Hiển thị cảnh báo trên giao diện
     end
@@ -2547,7 +2467,7 @@ sequenceDiagram
 
 ---
 
-### 17.3. 3. 3. 3. Sơ đồ Tuần tự cho UC-LEA-02-03: Từ chối đơn làm thêm giờ OT
+### 17.3. Sơ đồ Tuần tự cho UC-LEA-02-03: Từ chối đơn làm thêm giờ OT
 > **Mục tiêu ca sử dụng:** Từ chối đề xuất làm thêm giờ kèm lý do khi không phù hợp nhu cầu công việc hoặc sai lệch log chấm công.  
 > **Tác nhân tương tác:** Quản trị viên (Admin). | **Sự kiện kích hoạt:** Nhấn nút "Từ chối" trên đơn đăng ký OT.
 
@@ -2585,9 +2505,9 @@ sequenceDiagram
 ## 18. SƠ ĐỒ TUẦN TỰ PHÂN HỆ KPI-01
 ---
 
-### 18.1. 1. 1. 1. Sơ đồ Tuần tự cho UC-KPI-01-01: Xem danh sách đánh giá theo chu kỳ
-> **Mục tiêu ca sử dụng:** Theo dõi tiến độ chấm điểm hiệu suất của toàn thể nhân sự theo từng chu kỳ (Quý 1, Quý 2, Cả năm).  
-> **Tác nhân tương tác:** Quản trị viên (Admin). | **Sự kiện kích hoạt:** 
+### 18.1. Sơ đồ Tuần tự cho UC-KPI-01-01: Xem danh sách đánh giá theo chu kỳ
+> **Mục tiêu ca sử dụng:** Theo dõi tiến độ chấm điểm hiệu suất (`PerformanceReview`) của toàn thể nhân sự theo từng chu kỳ (`ReviewCycle`: Quý, Tháng, Năm).  
+> **Tác nhân tương tác:** Quản trị viên (Admin). | **Sự kiện kích hoạt:** Mở màn hình Đánh giá Hiệu suất.
 
 ```mermaid
 sequenceDiagram
@@ -2595,28 +2515,26 @@ sequenceDiagram
     actor User as Quản trị viên (Admin)
     participant UI as Giao diện Đánh giá KPI
     participant Ctrl as Bộ điều khiển Đánh giá Hiệu suất
-    participant DB as CSDL Tiêu chí và Bell Curve
+    participant DB as CSDL Chu kỳ & Phiếu Đánh giá
 
-    User->>UI: Yêu cầu Xem danh sách đánh giá theo chu kỳ
-    UI->>Ctrl: Gửi yêu cầu nạp dữ liệu kèm bộ lọc
-    Ctrl->>DB: Thực thi truy vấn danh mục và kiểm tra phân quyền
-    DB-->>Ctrl: Trả về tập dữ liệu bản ghi
-    Ctrl->>Ctrl: Xử lý định dạng dữ liệu, tính toán chỉ số và phân trang
-    Ctrl-->>UI: Phản hồi tập dữ liệu kết quả
-    UI->>UI: Hiển thị bảng dữ liệu trực quan trên màn hình
+    User->>UI: Chọn Chu kỳ đánh giá hiệu suất (ReviewCycle)
+    UI->>Ctrl: Yêu cầu nạp danh sách phiếu đánh giá nhân sự thuộc chu kỳ
+    Ctrl->>DB: Truy vấn PerformanceReview kèm Nhân viên, autoKpiScore, Điểm năng lực & finalGrade
+    DB-->>Ctrl: Trả về danh sách hồ sơ đánh giá
+    Ctrl-->>UI: Phản hồi bảng kết quả đánh giá theo chu kỳ
+    UI->>UI: Hiển thị tiến độ chấm điểm, xếp loại A/B/C/D & trạng thái từng nhân viên
 ```
 
 **Mô tả các bước tương tác trong biểu đồ tuần tự:**
-- **Khởi đầu:** Người dùng thao tác trên màn hình.
-- **Xử lý nghiệp vụ:** Lớp Điều khiển (Controller) xác thực thông tin và kiểm tra tính hợp lệ trước khi thao tác xuống Cơ sở dữ liệu.
-- **Xử lý ngoại lệ / Rẽ nhánh:** Nếu vi phạm các ràng buộc nghiệp vụ (trùng mã, sai định dạng, thiếu điều kiện), hệ thống kích hoạt khối `else`, gửi thông báo cảnh báo và bảo toàn dữ liệu.
-- **Kết thúc:** Hệ thống phản hồi trạng thái hoàn tất thành công lên giao diện người dùng.
+- **Khởi đầu:** Quản lý/HR chọn chu kỳ đánh giá cần theo dõi.
+- **Xử lý nghiệp vụ:** Hệ thống truy xuất danh sách phiếu đánh giá cùng điểm KPI tự động và xếp hạng cuối kỳ.
+- **Kết thúc:** Bảng theo dõi đánh giá hiệu suất hiển thị trực quan.
 
 ---
 
-### 18.2. 2. 2. 2. Sơ đồ Tuần tự cho UC-KPI-01-02: Xem điểm tự đánh giá của nhân viên
-> **Mục tiêu ca sử dụng:** Tham khảo kết quả tự nhận xét và tự chấm điểm của cấp dưới đối với các mục tiêu công việc được giao.  
-> **Tác nhân tương tác:** Quản trị viên (Admin). | **Sự kiện kích hoạt:** 
+### 18.2. Sơ đồ Tuần tự cho UC-KPI-01-02: Xem điểm tự đánh giá của nhân viên
+> **Mục tiêu ca sử dụng:** Tham khảo kết quả tự nhận xét (`selfComment`) và điểm KPI tự động (`autoKpiScore`) của nhân viên trước khi chấm điểm chính thức.  
+> **Tác nhân tương tác:** Quản trị viên (Admin). | **Sự kiện kích hoạt:** Mở chi tiết phiếu đánh giá `SELF_REVIEWED` của nhân viên.
 
 ```mermaid
 sequenceDiagram
@@ -2624,65 +2542,62 @@ sequenceDiagram
     actor User as Quản trị viên (Admin)
     participant UI as Giao diện Đánh giá KPI
     participant Ctrl as Bộ điều khiển Đánh giá Hiệu suất
-    participant DB as CSDL Tiêu chí và Bell Curve
+    participant DB as CSDL Tiêu chí & Đánh giá KPI
 
-    User->>UI: Yêu cầu Xem điểm tự đánh giá của nhân viên
-    UI->>Ctrl: Gửi yêu cầu nạp dữ liệu kèm bộ lọc
-    Ctrl->>DB: Thực thi truy vấn danh mục và kiểm tra phân quyền
-    DB-->>Ctrl: Trả về tập dữ liệu bản ghi
-    Ctrl->>Ctrl: Xử lý định dạng dữ liệu, tính toán chỉ số và phân trang
-    Ctrl-->>UI: Phản hồi tập dữ liệu kết quả
-    UI->>UI: Hiển thị bảng dữ liệu trực quan trên màn hình
+    User->>UI: Nhấp xem chi tiết phiếu đánh giá của nhân viên
+    UI->>Ctrl: Yêu cầu tải kết quả KPI từng tiêu chí và nội dung tự nhận xét
+    Ctrl->>DB: Truy vấn danh sách KPI mục tiêu (Target, Achieved, Weight) & PerformanceReview.selfComment
+    DB-->>Ctrl: Trả về chi tiết sản lượng đạt được và điểm autoKpiScore
+    Ctrl-->>UI: Phản hồi bảng đối chiếu mục tiêu và tự nhận xét của nhân viên
+    UI->>UI: Hiển thị chi tiết kết quả tự đánh giá để Quản lý làm căn cứ chấm điểm
 ```
 
 **Mô tả các bước tương tác trong biểu đồ tuần tự:**
-- **Khởi đầu:** Người dùng thao tác trên màn hình.
-- **Xử lý nghiệp vụ:** Lớp Điều khiển (Controller) xác thực thông tin và kiểm tra tính hợp lệ trước khi thao tác xuống Cơ sở dữ liệu.
-- **Xử lý ngoại lệ / Rẽ nhánh:** Nếu vi phạm các ràng buộc nghiệp vụ (trùng mã, sai định dạng, thiếu điều kiện), hệ thống kích hoạt khối `else`, gửi thông báo cảnh báo và bảo toàn dữ liệu.
-- **Kết thúc:** Hệ thống phản hồi trạng thái hoàn tất thành công lên giao diện người dùng.
+- **Khởi đầu:** Quản lý mở chi tiết phiếu đánh giá của nhân viên.
+- **Xử lý nghiệp vụ:** Hiển thị điểm KPI tự động, từng chỉ tiêu đã đạt và lời tự nhận xét từ cổng ESS.
+- **Kết thúc:** Quản lý nắm rõ năng lực hoàn thành công việc của nhân viên.
 
 ---
 
-### 18.3. 3. 3. 3. Sơ đồ Tuần tự cho UC-KPI-01-03: Quản lý chấm điểm và Nhận xét hiệu suất
-> **Mục tiêu ca sử dụng:** Cấp quản lý trực tiếp đưa ra điểm đánh giá chính thức và phản hồi định hướng phát triển cho nhân viên.  
-> **Tác nhân tương tác:** Quản trị viên (Admin). | **Sự kiện kích hoạt:** 
+### 18.3. Sơ đồ Tuần tự cho UC-KPI-01-03: Quản lý chấm điểm & Hoàn tất đánh giá (`COMPLETED`)
+> **Mục tiêu ca sử dụng:** Cấp quản lý/HR nhập điểm năng lực (`competencyScore` 30%) và nhận xét, kết hợp điểm KPI tự động (`autoKpiScore` 70%), kiểm tra `Anti-Self-Review` & `endDate` chu kỳ, tự xếp hạng A/B/C/D và chuyển thẳng trạng thái sang `COMPLETED`.  
+> **Tác nhân tương tác:** Quản trị viên (Admin) / Quản lý. | **Sự kiện kích hoạt:** Nhập điểm năng lực và nhấn "Lưu / Chốt đánh giá".
 
 ```mermaid
 sequenceDiagram
     autonumber
-    actor User as Quản trị viên (Admin)
+    actor User as Quản trị viên (Admin) / Quản lý
     participant UI as Giao diện Đánh giá KPI
     participant Ctrl as Bộ điều khiển Đánh giá Hiệu suất
-    participant DB as CSDL Tiêu chí và Bell Curve
+    participant DB as CSDL Đánh giá Hiệu suất
 
-    User->>UI: Chọn đối tượng và nhấn Quản lý chấm điểm và Nhận xét hiệu suất
-    UI->>Ctrl: Gửi lệnh phê duyệt nghiệp vụ
-    Ctrl->>DB: Truy xuất hồ sơ và kiểm tra điều kiện duyệt
-    DB-->>Ctrl: Trả về thông tin phê duyệt
-    Ctrl->>Ctrl: Áp dụng quy tắc nghiệp vụ tự động
-    alt Đạt chuẩn phê duyệt
-        Ctrl->>DB: Ghi nhận trạng thái Đã duyệt và lưu biến động
-        DB-->>Ctrl: Xác nhận hoàn tất cập nhật
-        Ctrl->>Ctrl: Kích hoạt thông báo hệ thống tự động
-        Ctrl-->>UI: Phản hồi phê duyệt thành công
-        UI->>UI: Cập nhật trạng thái duyệt lên màn hình
-    else Không đủ điều kiện phê duyệt
-        Ctrl-->>UI: Trả về nguyên nhân không đủ điều kiện
-        UI->>UI: Hiển thị thông báo từ chối phê duyệt kèm lý do
+    User->>UI: Nhập điểm năng lực thái độ (competencyScore), nhận xét và nhấn Lưu chấm điểm
+    UI->>Ctrl: Gửi kết quả chấm điểm đánh giá chính thức
+    Ctrl->>DB: Kiểm tra quy tắc chống tự đánh giá (Anti-Self-Review) & hạn kết thúc chu kỳ (endDate)
+    DB-->>Ctrl: Trả về thông tin chu kỳ và người được đánh giá
+    alt Hợp lệ quyền chấm điểm và đúng chu kỳ
+        Ctrl->>Ctrl: Tính Tổng điểm = autoKpiScore * kpiWeight(70%) + competencyScore * competencyWeight(30%)
+        Ctrl->>Ctrl: Xếp loại A/B/C/D (>=90 / >=75 / >=60 / <60)
+        Ctrl->>DB: Lưu điểm, xếp hạng, đặt status = COMPLETED & ghi Audit Log
+        DB-->>Ctrl: Xác nhận hoàn tất đánh giá
+        Ctrl-->>UI: Phản hồi kết quả chấm điểm & xếp loại thành công
+        UI->>UI: Hiển thị trạng thái COMPLETED và huy hiệu xếp hạng
+    else Vi phạm tự chấm điểm cho chính mình hoặc chưa hợp lệ
+        Ctrl-->>UI: Từ chối chấm điểm kèm lý do vi phạm
+        UI->>UI: Hiển thị thông báo lỗi trên giao diện
     end
 ```
 
 **Mô tả các bước tương tác trong biểu đồ tuần tự:**
-- **Khởi đầu:** Người dùng thao tác trên màn hình.
-- **Xử lý nghiệp vụ:** Lớp Điều khiển (Controller) xác thực thông tin và kiểm tra tính hợp lệ trước khi thao tác xuống Cơ sở dữ liệu.
-- **Xử lý ngoại lệ / Rẽ nhánh:** Nếu vi phạm các ràng buộc nghiệp vụ (trùng mã, sai định dạng, thiếu điều kiện), hệ thống kích hoạt khối `else`, gửi thông báo cảnh báo và bảo toàn dữ liệu.
-- **Kết thúc:** Hệ thống phản hồi trạng thái hoàn tất thành công lên giao diện người dùng.
+- **Khởi đầu:** Quản lý nhập điểm năng lực và nhận xét cuối kỳ cho nhân viên.
+- **Xử lý nghiệp vụ:** Bộ điều khiển chặn tự đánh giá, tính tổng điểm theo tỷ trọng `70% KPI + 30% Năng lực`, xếp hạng A/B/C/D và chuyển thẳng sang trạng thái `COMPLETED`.
+- **Kết thúc:** Kết quả đánh giá được chốt hoàn tất ngay lập tức.
 
 ---
 
-### 18.4. 4. 4. 4. Sơ đồ Tuần tự cho UC-KPI-01-04: Xếp loại hiệu suất A/B/C/D theo ngưỡng điểm
-> **Mục tiêu ca sử dụng:** Tự động xếp loại hiệu suất nhân viên theo thang điểm đạt được (`>= 90` Loại A, `>= 75` Loại B, `>= 60` Loại C, `< 60` Loại D).  
-> **Tác nhân tương tác:** Quản trị viên (Admin). | **Sự kiện kích hoạt:** Hệ thống tổng hợp điểm hoặc quản lý lưu điểm đánh giá cuối kỳ.
+### 18.4. Sơ đồ Tuần tự cho UC-KPI-01-04: Xếp loại hiệu suất A/B/C/D theo ngưỡng điểm
+> **Mục tiêu ca sử dụng:** Tự động xếp loại hiệu suất nhân viên theo 4 ngưỡng điểm chuẩn (`>= 90` Loại A, `>= 75` Loại B, `>= 60` Loại C, `< 60` Loại D) và hiển thị tỷ lệ phân bổ tham khảo trên giao diện.  
+> **Tác nhân tương tác:** Quản trị viên (Admin). | **Sự kiện kích hoạt:** Hệ thống tổng hợp điểm khi lưu đánh giá cuối kỳ.
 
 ```mermaid
 sequenceDiagram
@@ -2692,71 +2607,59 @@ sequenceDiagram
     participant Ctrl as Bộ điều khiển Đánh giá Hiệu suất
     participant DB as CSDL Đánh giá KPI
 
-    User->>UI: Hoàn tất chấm điểm các tiêu chí KPI của nhân viên
-    UI->>Ctrl: Gửi yêu cầu tính tổng điểm và xếp loại hiệu suất
-    Ctrl->>Ctrl: Kiểm tra tính hợp lệ của điểm thành phần và tổng trọng số (100%)
-    alt Dữ liệu điểm hợp lệ
-        Ctrl->>Ctrl: Tính tổng điểm có trọng số (Total Score)
-        alt Tổng điểm >= 90
-            Ctrl->>Ctrl: Gán xếp loại A (Xuất sắc)
-        else Tổng điểm >= 75
-            Ctrl->>Ctrl: Gán xếp loại B (Tốt)
-        else Tổng điểm >= 60
-            Ctrl->>Ctrl: Gán xếp loại C (Đạt)
-        else Tổng điểm < 60
-            Ctrl->>Ctrl: Gán xếp loại D (Cần cải thiện)
-        end
-        Ctrl->>DB: Lưu điểm tổng kết và hạng xếp loại (A/B/C/D) vào kỳ đánh giá
-        DB-->>Ctrl: Xác nhận lưu kết quả xếp loại
-        Ctrl-->>UI: Phản hồi điểm tổng và huy hiệu xếp loại A/B/C/D
-        UI->>UI: Hiển thị xếp loại hiệu suất tương ứng trên bảng đánh giá
-    else Điểm thành phần ngoài thang cho phép hoặc thiếu trọng số
-        Ctrl-->>UI: Báo lỗi dữ liệu chấm điểm không hợp lệ
-        UI->>UI: Yêu cầu kiểm tra lại điểm từng tiêu chí
+    User->>UI: Hoàn tất chấm điểm KPI & năng lực cho nhân viên
+    UI->>Ctrl: Gửi yêu cầu tổng hợp điểm và xếp loại hiệu suất
+    Ctrl->>Ctrl: Tính tổng điểm cuối kỳ (70% KPI + 30% Năng lực)
+    alt Tổng điểm >= 90
+        Ctrl->>Ctrl: Gán xếp loại A (Xuất sắc)
+    else Tổng điểm >= 75
+        Ctrl->>Ctrl: Gán xếp loại B (Khá)
+    else Tổng điểm >= 60
+        Ctrl->>Ctrl: Gán xếp loại C (Đạt)
+    else Tổng điểm < 60
+        Ctrl->>Ctrl: Gán xếp loại D (Cần cải thiện)
     end
+    Ctrl->>DB: Lưu điểm tổng kết và hạng xếp loại (A/B/C/D) vào PerformanceReview
+    DB-->>Ctrl: Xác nhận lưu kết quả xếp loại
+    Ctrl-->>UI: Phản hồi điểm tổng và huy hiệu xếp loại A/B/C/D
+    UI->>UI: Hiển thị xếp loại hiệu suất kèm nhãn tham khảo trên bảng đánh giá
 ```
 
 **Mô tả các bước tương tác trong biểu đồ tuần tự:**
 - **Khởi đầu:** Quản trị viên hoàn tất chấm điểm hiệu suất kỳ đánh giá.
-- **Xử lý nghiệp vụ:** Bộ điều khiển tính tổng điểm có trọng số và tự động xếp loại A/B/C/D theo 4 ngưỡng điểm cố định.
-- **Kết thúc:** Kết quả xếp loại được lưu trữ minh bạch làm căn cứ xét thưởng và chốt kỳ đánh giá.
+- **Xử lý nghiệp vụ:** Bộ điều khiển tự động xếp loại A/B/C/D theo 4 ngưỡng điểm cố định.
+- **Kết thúc:** Kết quả xếp loại được lưu trữ minh bạch làm căn cứ chi thưởng KPI.
 
 ---
 
-### 18.5. 5. 5. 5. Sơ đồ Tuần tự cho UC-KPI-01-05: Chốt duyệt kỳ đánh giá hiệu suất
-> **Mục tiêu ca sử dụng:** Ban Giám đốc phê duyệt kết quả cuối cùng làm căn cứ xét thưởng Tết và xét tăng lương định kỳ.  
-> **Tác nhân tương tác:** Quản trị viên (Admin). | **Sự kiện kích hoạt:** 
+### 18.5. Sơ đồ Tuần tự cho UC-KPI-01-05: Đồng bộ kết quả KPI đã hoàn tất (`COMPLETED`) sang Bảng lương
+> **Mục tiêu ca sử dụng:** Tự động ánh xạ xếp hạng A/B/C/D của các phiếu đánh giá đã ở trạng thái `COMPLETED` sang mức thưởng KPI cấu hình (`KPI_BONUS_GRADE_A/B/C/D`) để cộng vào Cột G Bảng lương tháng.  
+> **Tác nhân tương tác:** Quản trị viên (Admin). | **Sự kiện kích hoạt:** Đóng/đối soát chu kỳ KPI và chạy tính Bảng lương.
 
 ```mermaid
 sequenceDiagram
     autonumber
     actor User as Quản trị viên (Admin)
-    participant UI as Giao diện Đánh giá KPI
-    participant Ctrl as Bộ điều khiển Đánh giá Hiệu suất
-    participant DB as CSDL Tiêu chí và Bell Curve
+    participant UI as Giao diện Đánh giá KPI / Lương
+    participant Ctrl as Bộ điều khiển KPI & Lương
+    participant DB as CSDL Đánh giá KPI & Tham số
 
-    User->>UI: Chọn đối tượng và nhấn Chốt duyệt kỳ đánh giá hiệu suất
-    UI->>Ctrl: Gửi lệnh phê duyệt nghiệp vụ
-    Ctrl->>DB: Truy xuất hồ sơ và kiểm tra điều kiện duyệt
-    DB-->>Ctrl: Trả về thông tin phê duyệt
-    Ctrl->>Ctrl: Áp dụng quy tắc nghiệp vụ tự động
-    alt Đạt chuẩn phê duyệt
-        Ctrl->>DB: Ghi nhận trạng thái Đã duyệt và lưu biến động
-        DB-->>Ctrl: Xác nhận hoàn tất cập nhật
-        Ctrl->>Ctrl: Kích hoạt thông báo hệ thống tự động
-        Ctrl-->>UI: Phản hồi phê duyệt thành công
-        UI->>UI: Cập nhật trạng thái duyệt lên màn hình
-    else Không đủ điều kiện phê duyệt
-        Ctrl-->>UI: Trả về nguyên nhân không đủ điều kiện
-        UI->>UI: Hiển thị thông báo từ chối phê duyệt kèm lý do
+    User->>UI: Kiểm tra các phiếu đánh giá trong chu kỳ và đối soát thưởng KPI sang Bảng lương
+    UI->>Ctrl: Yêu cầu ánh xạ kết quả đánh giá sang mức thưởng KPI
+    Ctrl->>DB: Truy vấn PerformanceReview đã đạt trạng thái COMPLETED và tham số KPI_BONUS_GRADE_A/B/C/D
+    DB-->>Ctrl: Trả về xếp loại A/B/C/D và bảng định mức thưởng KPI
+    alt Có PerformanceReview đạt trạng thái COMPLETED
+        Ctrl->>Ctrl: Ánh xạ finalGrade (A/B/C/D) sang số tiền thưởng KPI tương ứng
+        Ctrl-->>UI: Hiển thị mức thưởng KPI dự kiến đổ vào Cột G Bảng lương
+    else Chưa hoàn tất chấm điểm (chưa COMPLETED)
+        Ctrl-->>UI: Ghi nhận thưởng KPI = 0 cho tới khi hoàn tất đánh giá
     end
 ```
 
 **Mô tả các bước tương tác trong biểu đồ tuần tự:**
-- **Khởi đầu:** Người dùng thao tác trên màn hình.
-- **Xử lý nghiệp vụ:** Lớp Điều khiển (Controller) xác thực thông tin và kiểm tra tính hợp lệ trước khi thao tác xuống Cơ sở dữ liệu.
-- **Xử lý ngoại lệ / Rẽ nhánh:** Nếu vi phạm các ràng buộc nghiệp vụ (trùng mã, sai định dạng, thiếu điều kiện), hệ thống kích hoạt khối `else`, gửi thông báo cảnh báo và bảo toàn dữ liệu.
-- **Kết thúc:** Hệ thống phản hồi trạng thái hoàn tất thành công lên giao diện người dùng.
+- **Khởi đầu:** HR/Kế toán đối soát kết quả đánh giá cuối kỳ trước hoặc trong khi tính lương.
+- **Xử lý nghiệp vụ:** Chỉ các phiếu đánh giá đã đạt `COMPLETED` mới được ánh xạ từ `finalGrade` sang mức tiền thưởng cấu hình trong Tham số Nghiệp vụ.
+- **Kết thúc:** Dữ liệu thưởng KPI đồng bộ chính xác sang Bảng lương tháng.
 
 ---
 
@@ -2764,7 +2667,7 @@ sequenceDiagram
 ## 19. SƠ ĐỒ TUẦN TỰ PHÂN HỆ KPI-02 (MẪU TIÊU CHÍ KPI - KPITemplates.jsx)
 ---
 
-### 19.1. 1. 1. 1. Sơ đồ Tuần tự cho UC-KPI-02-01: Xem thư viện mẫu tiêu chí theo phòng ban
+### 19.1. Sơ đồ Tuần tự cho UC-KPI-02-01: Xem thư viện mẫu tiêu chí theo phòng ban
 > **Mục tiêu ca sử dụng:** Quản lý kho biểu mẫu KPI được thiết lập sẵn cho từng bộ phận (Kỹ thuật, Kinh doanh, Nhân sự, Vận hành).  
 > **Tác nhân tương tác:** Quản trị viên (Admin). | **Sự kiện kích hoạt:** Truy cập phân hệ Mẫu KPI.
 
@@ -2792,7 +2695,7 @@ sequenceDiagram
 
 ---
 
-### 19.2. 2. 2. 2. Sơ đồ Tuần tự cho UC-KPI-02-02: Tạo bộ mẫu tiêu chí & Ràng buộc tổng trọng số 100%
+### 19.2. Sơ đồ Tuần tự cho UC-KPI-02-02: Tạo bộ mẫu tiêu chí & Ràng buộc tổng trọng số 100%
 > **Mục tiêu ca sử dụng:** Thiết lập bộ khung KPI chuẩn cho một vị trí/phòng ban với yêu cầu nghiệp vụ bắt buộc tổng trọng số các tiêu chí phải đạt đúng 100%.  
 > **Tác nhân tương tác:** Quản trị viên (Admin). | **Sự kiện kích hoạt:** Nhấn "+ Tạo mẫu mới" và điền các tiêu chí.
 
@@ -2828,7 +2731,7 @@ sequenceDiagram
 
 ---
 
-### 19.3. 3. 3. 3. Sơ đồ Tuần tự cho UC-KPI-02-03: Chỉnh sửa cơ cấu trọng số & tiêu chí
+### 19.3. Sơ đồ Tuần tự cho UC-KPI-02-03: Chỉnh sửa cơ cấu trọng số & tiêu chí
 > **Mục tiêu ca sử dụng:** Cập nhật lại chỉ tiêu hoặc điều chỉnh tỷ trọng giữa các đầu việc cho phù hợp với định hướng mới của doanh nghiệp.  
 > **Tác nhân tương tác:** Quản trị viên (Admin). | **Sự kiện kích hoạt:** Nhấn biểu tượng "Sửa" trên thẻ mẫu KPI.
 
@@ -2862,8 +2765,8 @@ sequenceDiagram
 
 ---
 
-### 19.4. 4. 4. 4. Sơ đồ Tuần tự cho UC-KPI-02-04: Xóa mẫu tiêu chí & Phân trang danh sách (10 mẫu/trang)
-> **Mục tiêu ca sử dụng:** Loại bỏ mẫu không còn sử dụng và chuyển trang linh hoạt trong thư viện mẫu (10 mẫu/trang).  
+### 19.4. Sơ đồ Tuần tự cho UC-KPI-02-04: Xóa mẫu tiêu chí & Phân trang danh sách (10 mẫu/trang trên client)
+> **Mục tiêu ca sử dụng:** Loại bỏ mẫu KPI không còn sử dụng khỏi CSDL và phân trang danh sách phía trình duyệt (`10 mẫu/trang`).  
 > **Tác nhân tương tác:** Quản trị viên (Admin). | **Sự kiện kích hoạt:** Nhấn icon Thùng rác để Xóa hoặc nhấn nút Chuyển trang.
 
 ```mermaid
@@ -2875,33 +2778,28 @@ sequenceDiagram
     participant DB as CSDL Mẫu KPI
 
     User->>UI: Nhấn Xóa mẫu KPI (hoặc chọn Trang kế tiếp)
-    alt Thao tác Chuyển trang
-        UI->>Ctrl: Yêu cầu tải dữ liệu trang N (Kích thước: 10 mẫu/trang)
-        Ctrl->>DB: Truy vấn dữ liệu có giới hạn phân trang (Limit = 10, Offset = (N-1)*10)
-        DB-->>Ctrl: Trả về 10 bản ghi mẫu KPI và tổng số lượng
-        Ctrl-->>UI: Cập nhật giao diện trang N
-        UI->>UI: Hiển thị danh sách trang N
+    alt Thao tác Chuyển trang trên giao diện
+        UI->>UI: Cắt lát danh sách đang nạp trên trình duyệt (10 mẫu/trang)
+        UI->>UI: Hiển thị danh sách mẫu của trang N
     else Thao tác Xóa mẫu
         UI->>UI: Hiển thị hộp thoại xác nhận xóa mẫu
         User->>UI: Xác nhận xóa
         UI->>Ctrl: Gửi yêu cầu xóa mẫu KPI
-        Ctrl->>DB: Kiểm tra xem mẫu đã được gán cho nhân sự nào chưa
-        DB-->>Ctrl: Trả về trạng thái liên kết
-        alt Mẫu chưa được sử dụng
-            Ctrl->>DB: Xóa bản ghi mẫu KPI khỏi CSDL
+        Ctrl->>DB: Kiểm tra quyền HR/Admin & xóa trực tiếp bản ghi mẫu KPI khỏi CSDL
+        alt Xóa thành công
             DB-->>Ctrl: Xác nhận đã xóa thành công
             Ctrl-->>UI: Thông báo xóa mẫu thành công và tính toán lại phân trang
             UI->>UI: Làm mới bảng danh sách mẫu
-        else Mẫu đang được áp dụng cho nhân sự
-            Ctrl-->>UI: Cảnh báo mẫu đang được tham chiếu, không thể xóa trực tiếp
-            UI->>UI: Khuyến nghị chuyển trạng thái lưu trữ thay vì xóa
+        else Không tìm thấy mẫu hoặc thiếu thẩm quyền
+            Ctrl-->>UI: Báo lỗi không thể xóa mẫu
+            UI->>UI: Hiển thị thông báo lỗi trên giao diện
         end
     end
 ```
 
 **Mô tả các bước tương tác trong biểu đồ tuần tự:**
 - **Khởi đầu:** Người dùng thực hiện xóa mẫu hoặc điều hướng phân trang (10 mẫu/trang).
-- **Xử lý nghiệp vụ:** Nếu chuyển trang, hệ thống truy vấn trang tương ứng; nếu xóa, hệ thống kiểm tra ràng buộc toàn vẹn dữ liệu.
+- **Xử lý nghiệp vụ:** Phân trang được thực hiện trực tiếp trên client; thao tác xóa kiểm tra thẩm quyền rồi xóa trực tiếp bản ghi `KPITemplate` trong CSDL.
 - **Kết thúc:** Dữ liệu được xóa an toàn hoặc chuyển trang mượt mà.
 
 ---
@@ -2910,7 +2808,7 @@ sequenceDiagram
 ## 20. SƠ ĐỒ TUẦN TỰ PHÂN HỆ KPI-03 (GIAO MỤC TIÊU KPI - KPIAssignments.jsx)
 ---
 
-### 20.1. 1. 1. 1. Sơ đồ Tuần tự cho UC-KPI-03-01: Xem danh sách KPI đã giao theo chu kỳ
+### 20.1. Sơ đồ Tuần tự cho UC-KPI-03-01: Xem danh sách KPI đã giao theo chu kỳ
 > **Mục tiêu ca sử dụng:** Theo dõi tình hình giao chỉ tiêu công việc cho từng cán bộ nhân viên trong từng chu kỳ đánh giá (Tháng, Quý, Năm).  
 > **Tác nhân tương tác:** Quản trị viên (Admin). | **Sự kiện kích hoạt:** Truy cập màn hình Giao KPI.
 
@@ -2938,9 +2836,9 @@ sequenceDiagram
 
 ---
 
-### 20.2. 2. 2. 2. Sơ đồ Tuần tự cho UC-KPI-03-02: Giao mục tiêu theo mẫu chuẩn phòng ban 1-chạm
-> **Mục tiêu ca sử dụng:** Giao trọn bộ 4-5 tiêu chí KPI cho nhân viên mới vào đơn vị chỉ bằng một thao tác chọn mẫu chuẩn.  
-> **Tác nhân tương tác:** Quản trị viên (Admin). | **Sự kiện kích hoạt:** Nhấn "+ Giao KPI mới" và chọn Mẫu KPI phòng ban.
+### 20.2. Sơ đồ Tuần tự cho UC-KPI-03-02: Giao mục tiêu hàng loạt theo Phòng ban / Chức danh / Nhân sự
+> **Mục tiêu ca sử dụng:** Giao bộ tiêu chí từ mẫu chuẩn (hoặc giao lẻ) cho hàng loạt nhân sự theo Phòng ban (`DEPARTMENT`), Chức danh (`POSITION`) hoặc danh sách nhân sự chọn; cho phép giao bổ sung chừng nào phiếu đánh giá chưa hoàn tất (`COMPLETED`).  
+> **Tác nhân tương tác:** Quản trị viên (Admin). | **Sự kiện kích hoạt:** Nhấn "+ Giao KPI mới" và chọn phạm vi giao + Mẫu KPI.
 
 ```mermaid
 sequenceDiagram
@@ -2948,69 +2846,67 @@ sequenceDiagram
     actor User as Quản trị viên (Admin)
     participant UI as Giao diện Giao KPI
     participant Ctrl as Bộ điều khiển Giao KPI
-    participant DB as CSDL Giao KPI
+    participant DB as CSDL Giao KPI & Đánh giá
 
-    User->>UI: Chọn Nhân viên, Chọn Mẫu KPI phòng ban, Chọn Chu kỳ
-    UI->>Ctrl: Yêu cầu áp dụng trọn bộ tiêu chí từ mẫu vào nhân viên
-    Ctrl->>DB: Kiểm tra xem nhân viên đã được giao KPI trong chu kỳ này chưa
-    DB-->>Ctrl: Trả về trạng thái giao KPI của nhân viên
-    alt Chưa được giao chỉ tiêu trong chu kỳ
-        Ctrl->>DB: Lấy chi tiết toàn bộ các tiêu chí từ Mẫu KPI đã chọn
-        DB-->>Ctrl: Trả về danh sách tiêu chí, đơn vị đo, tỷ lệ trọng số
-        Ctrl->>DB: Tạo mới các bản ghi phân bổ KPI cho nhân viên
+    User->>UI: Chọn phạm vi (Phòng ban / Chức danh / Nhân sự cụ thể), Chọn Mẫu KPI & Chu kỳ
+    UI->>Ctrl: Yêu cầu phân bổ bộ tiêu chí từ mẫu cho nhóm nhân sự đã chọn
+    Ctrl->>DB: Kiểm tra PerformanceReview của các nhân sự trong chu kỳ có đang ở trạng thái COMPLETED
+    DB-->>Ctrl: Trả về trạng thái phiếu đánh giá chu kỳ
+    alt Chưa chốt hoàn tất đánh giá (Chưa COMPLETED)
+        Ctrl->>DB: Lấy chi tiết các tiêu chí từ Mẫu KPI đã chọn
+        DB-->>Ctrl: Trả về danh sách tiêu chí, hướng đo, đơn vị tính & trọng số
+        Ctrl->>DB: Tạo mới / bổ sung các bản ghi KPI & khởi tạo PerformanceReview (nếu chưa có)
         DB-->>Ctrl: Xác nhận khởi tạo thành công
-        Ctrl-->>UI: Thông báo giao KPI theo mẫu thành công
+        Ctrl-->>UI: Thông báo giao KPI thành công cho danh sách nhân sự
         UI->>UI: Đóng biểu mẫu và cập nhật các dòng KPI mới lên bảng
-    else Nhân viên đã được giao KPI chu kỳ này
-        Ctrl-->>UI: Cảnh báo nhân viên đã có mục tiêu trong chu kỳ, không thể giao đè
-        UI->>UI: Hướng dẫn vào màn hình chỉnh sửa thay vì tạo mới
+    else Có nhân sự đã chốt đánh giá COMPLETED trong chu kỳ
+        Ctrl-->>UI: Cảnh báo từ chối giao thêm vì kỳ đánh giá của nhân sự đã chốt COMPLETED
+        UI->>UI: Hướng dẫn kiểm tra lại danh sách nhân sự đã chốt
     end
 ```
 
 **Mô tả các bước tương tác trong biểu đồ tuần tự:**
-- **Khởi đầu:** Quản lý chọn nhân viên cần giao và áp dụng mẫu chuẩn của phòng ban tương ứng.
-- **Xử lý nghiệp vụ:** Bộ điều khiển sao chép toàn bộ tiêu chuẩn từ mẫu sang hồ sơ KPI chu kỳ của nhân sự.
-- **Xử lý ngoại lệ / Rẽ nhánh:** Nếu nhân viên đã được giao KPI cho chu kỳ này, hệ thống chặn tạo trùng và đề xuất chỉnh sửa trực tiếp.
-- **Kết thúc:** Toàn bộ tiêu chí được thiết lập nhanh chóng chỉ với 1 thao tác chọn mẫu.
+- **Khởi đầu:** Quản lý chọn phạm vi nhân viên cần giao và áp dụng mẫu chuẩn hoặc tiêu chí lẻ.
+- **Xử lý nghiệp vụ:** Hệ thống hỗ trợ giao hàng loạt theo Phòng ban, Chức danh hoặc danh sách nhân sự và chỉ chặn nếu nhân sự đã chốt kỳ đánh giá (`COMPLETED`).
+- **Kết thúc:** Toàn bộ tiêu chí được phân bổ đồng bộ theo chu kỳ.
 
 ---
 
-### 20.3. 3. 3. 3. Sơ đồ Tuần tự cho UC-KPI-03-03: Thiết lập Target & Khóa cứng Weight bảo vệ dữ liệu
-> **Mục tiêu ca sử dụng:** Tùy biến chỉ tiêu phù hợp năng lực nhân sự nhưng khóa cứng trọng số để đảm bảo tính công bằng toàn công ty.  
-> **Tác nhân tương tác:** Quản trị viên (Admin). | **Sự kiện kích hoạt:** Điều chỉnh chỉ tiêu Target và kích hoạt chế độ Khóa trọng số.
+### 20.3. Sơ đồ Tuần tự cho UC-KPI-03-03: Thiết lập Target & Phân quyền bảo vệ Weight theo Role
+> **Mục tiêu ca sử dụng:** Tùy biến chỉ tiêu phù hợp (`Target >= 0`, hỗ trợ tiêu chí `LOWER_IS_BETTER` có `target = 0`) và bảo vệ trọng số bằng phân quyền vai trò (chặn `EMPLOYEE` tự chỉnh Target/Weight).  
+> **Tác nhân tương tác:** Quản trị viên (Admin) / Quản lý. | **Sự kiện kích hoạt:** Điều chỉnh chỉ tiêu Target hoặc Trọng số rồi nhấn Lưu.
 
 ```mermaid
 sequenceDiagram
     autonumber
-    actor User as Quản trị viên (Admin)
+    actor User as Quản trị viên (Admin) / Quản lý
     participant UI as Giao diện Giao KPI
     participant Ctrl as Bộ điều khiển Giao KPI
     participant DB as CSDL Giao KPI
 
-    User->>UI: Nhập chỉ tiêu công việc cụ thể (Target) và kiểm tra tỷ lệ trọng số
-    UI->>Ctrl: Gửi yêu cầu lưu chỉ tiêu kèm cờ khóa cứng trọng số (Locked Weight)
-    Ctrl->>Ctrl: Kiểm tra chỉ tiêu Target có giá trị hợp lệ (> 0)
-    alt Target hợp lệ
-        Ctrl->>DB: Lưu giá trị Target và thiết lập trạng thái Khóa trọng số
+    User->>UI: Nhập chỉ tiêu công việc (Target >= 0), hướng đo và Trọng số rồi nhấn Lưu
+    UI->>Ctrl: Gửi yêu cầu cập nhật Target & Weight
+    Ctrl->>Ctrl: Kiểm tra vai trò (chặn tài khoản EMPLOYEE tự sửa Target/Weight) & Target >= 0
+    alt Hợp lệ quyền hạn và Target >= 0
+        Ctrl->>DB: Lưu giá trị Target, Weight & tính lại tiến độ theo hướng đo
         DB-->>Ctrl: Xác nhận cập nhật an toàn
-        Ctrl-->>UI: Thông báo lưu chỉ tiêu và khóa trọng số thành công
-        UI->>UI: Hiển thị biểu tượng ổ khóa cạnh trường Weight, vô hiệu hóa chỉnh sửa cho nhân viên
-    else Target không hợp lệ (để trống hoặc <= 0)
-        Ctrl-->>UI: Cảnh báo giá trị chỉ tiêu Target không hợp lệ
-        UI->>UI: Đánh dấu đỏ ô nhập liệu và yêu cầu điều chỉnh
+        Ctrl-->>UI: Thông báo lưu chỉ tiêu và cập nhật tiến độ thành công
+        UI->>UI: Cập nhật bảng chỉ tiêu trên giao diện
+    else Thiếu quyền hạn (EMPLOYEE) hoặc Target < 0
+        Ctrl-->>UI: Cảnh báo từ chối thao tác hoặc giá trị Target âm không hợp lệ
+        UI->>UI: Đánh dấu ô nhập liệu và hiển thị thông báo lỗi
     end
 ```
 
 **Mô tả các bước tương tác trong biểu đồ tuần tự:**
-- **Khởi đầu:** Trưởng bộ phận gán số liệu Target cụ thể cho nhân viên.
-- **Xử lý nghiệp vụ:** Hệ thống tự động khóa cứng trường trọng số (Weight) nhằm ngăn chặn nhân viên tự ý thay đổi khi tự chấm điểm.
-- **Xử lý ngoại lệ / Rẽ nhánh:** Nếu Target chưa được nhập hoặc bằng 0, hệ thống cảnh báo yêu cầu bổ sung.
-- **Kết thúc:** Chỉ tiêu Target được thiết lập và cơ chế bảo vệ trọng số được kích hoạt.
+- **Khởi đầu:** Trưởng bộ phận hoặc Admin điều chỉnh số liệu Target cụ thể cho nhân viên.
+- **Xử lý nghiệp vụ:** Hệ thống cho phép `Target >= 0` (đáp ứng cả chỉ tiêu cần bằng 0 như lỗi/đi muộn) và kiểm tra vai trò để ngăn nhân viên tự ý sửa Target hoặc Weight.
+- **Kết thúc:** Chỉ tiêu Target được lưu bảo mật và đồng bộ tiến độ.
 
 ---
 
-### 20.4. 4. 4. 4. Sơ đồ Tuần tự cho UC-KPI-03-04: Lọc & Phân trang bảng giao KPI
-> **Mục tiêu ca sử dụng:** Tìm kiếm nhanh nhân sự theo tên/mã, lọc theo phòng ban và duyệt danh sách theo từng trang (10 bản ghi/trang).  
+### 20.4. Sơ đồ Tuần tự cho UC-KPI-03-04: Lọc & Phân trang bảng giao KPI (10 bản ghi/trang)
+> **Mục tiêu ca sử dụng:** Tìm kiếm nhanh nhân sự theo tên/mã, lọc theo phòng ban và phân trang phía client (`10 bản ghi/trang`).  
 > **Tác nhân tương tác:** Quản trị viên (Admin). | **Sự kiện kích hoạt:** Nhập từ khóa tìm kiếm hoặc bấm chọn trang phân trang.
 
 ```mermaid
@@ -3018,21 +2914,20 @@ sequenceDiagram
     autonumber
     actor User as Quản trị viên (Admin)
     participant UI as Giao diện Giao KPI
-    participant Ctrl as Bộ điều khiển Giao KPI
-    participant DB as CSDL Giao KPI
 
-    User->>UI: Nhập từ khóa (Tên / Mã NV) hoặc chọn Bộ lọc phòng ban, số trang
-    UI->>Ctrl: Gửi tiêu chí lọc kèm thông số phân trang (Page, PageSize = 10)
-    Ctrl->>DB: Thực hiện truy vấn danh sách kèm bộ lọc và phân trang dữ liệu
-    DB-->>Ctrl: Trả về danh sách kết quả phù hợp và tổng số bản ghi khớp
-    Ctrl-->>UI: Trả về dữ liệu trang và thông tin điều hướng phân trang
-    UI->>UI: Cập nhật bảng kết quả tìm kiếm và thanh điều hướng phân trang
+    User->>UI: Nhập từ khóa (Tên / Mã NV), chọn Bộ lọc phòng ban hoặc chọn trang
+    UI->>UI: Lọc trên tập dữ liệu đã tải và cắt trang (PageSize = 10 bản ghi/trang)
+    alt Có kết quả phù hợp
+        UI->>UI: Hiển thị tối đa 10 bản ghi của trang hiện tại & thanh điều hướng trang
+    else Không có bản ghi khớp bộ lọc
+        UI->>UI: Hiển thị trạng thái không tìm thấy kết quả phù hợp
+    end
 ```
 
 **Mô tả các bước tương tác trong biểu đồ tuần tự:**
-- **Khởi đầu:** Người dùng nhập thông tin tìm kiếm hoặc chọn phòng ban và chọn trang dữ liệu.
-- **Xử lý nghiệp vụ:** Bộ điều khiển thực hiện lọc dữ liệu trên CSDL và trả về đúng 10 dòng cho trang hiện hành.
-- **Kết thúc:** Bảng dữ liệu được lọc chuẩn xác và thanh phân trang hiển thị số lượng bản ghi tương ứng.
+- **Khởi đầu:** Người dùng nhập thông tin tìm kiếm, chọn phòng ban hoặc chọn trang dữ liệu.
+- **Xử lý nghiệp vụ:** Giao diện thực hiện lọc và phân trang client-side đúng 10 dòng mỗi trang.
+- **Kết thúc:** Bảng dữ liệu hiển thị kết quả lọc chính xác theo trang.
 
 ---
 
@@ -3040,9 +2935,9 @@ sequenceDiagram
 ## 21. SƠ ĐỒ TUẦN TỰ PHÂN HỆ PAY-01
 ---
 
-### 21.1. 1. 1. 1. Sơ đồ Tuần tự cho UC-PAY-01-01: Xem bảng lương tổng hợp nhân viên
-> **Mục tiêu ca sử dụng:** Theo dõi chi tiết thu nhập, các khoản khấu trừ và số tiền thực lĩnh của toàn công ty theo từng kỳ lương.  
-> **Tác nhân tương tác:** Quản trị viên (Admin). | **Sự kiện kích hoạt:** 
+### 21.1. Sơ đồ Tuần tự cho UC-PAY-01-01: Xem bảng lương tổng hợp nhân viên (17 cột UI LLA)
+> **Mục tiêu ca sử dụng:** Theo dõi chi tiết thu nhập, các khoản khấu trừ tách riêng 3 quỹ bảo hiểm + Công đoàn và số tiền thực lĩnh của toàn công ty theo từng kỳ lương.  
+> **Tác nhân tương tác:** Quản trị viên (Admin). | **Sự kiện kích hoạt:** Truy cập màn hình Bảng lương tổng hợp.
 
 ```mermaid
 sequenceDiagram
@@ -3050,27 +2945,25 @@ sequenceDiagram
     actor User as Quản trị viên (Admin)
     participant UI as Giao diện Bảng lương Tổng hợp
     participant Ctrl as Động cơ Tính lương Gross-Net
-    participant DB as CSDL Kỳ lương và Thuế TNCN
+    participant DB as CSDL Kỳ lương & Phiếu lương
 
-    User->>UI: Yêu cầu Xem bảng lương tổng hợp nhân viên
-    UI->>Ctrl: Gửi yêu cầu nạp dữ liệu kèm bộ lọc
-    Ctrl->>DB: Thực thi truy vấn danh mục và kiểm tra phân quyền
-    DB-->>Ctrl: Trả về tập dữ liệu bản ghi
-    Ctrl->>Ctrl: Xử lý định dạng dữ liệu, tính toán chỉ số và phân trang
-    Ctrl-->>UI: Phản hồi tập dữ liệu kết quả
-    UI->>UI: Hiển thị bảng dữ liệu trực quan trên màn hình
+    User->>UI: Chọn kỳ lương Tháng/Năm cần xem
+    UI->>Ctrl: Gửi yêu cầu nạp dữ liệu bảng lương của kỳ chọn
+    Ctrl->>DB: Truy vấn PayrollPeriod kèm danh sách Payslip, Nhân viên & trạng thái giữ lương
+    DB-->>Ctrl: Trả về dữ liệu bảng lương và giải mã cấu trúc LLA_META
+    Ctrl-->>UI: Phản hồi danh sách 17 cột UI (A–R) & tổng hợp quỹ lương kỳ
+    UI->>UI: Hiển thị bảng lương chuẩn LLA với huy hiệu Tách chặng / Tạm giữ chi trả
 ```
 
 **Mô tả các bước tương tác trong biểu đồ tuần tự:**
-- **Khởi đầu:** Người dùng thao tác trên màn hình.
-- **Xử lý nghiệp vụ:** Lớp Điều khiển (Controller) xác thực thông tin và kiểm tra tính hợp lệ trước khi thao tác xuống Cơ sở dữ liệu.
-- **Xử lý ngoại lệ / Rẽ nhánh:** Nếu vi phạm các ràng buộc nghiệp vụ (trùng mã, sai định dạng, thiếu điều kiện), hệ thống kích hoạt khối `else`, gửi thông báo cảnh báo và bảo toàn dữ liệu.
-- **Kết thúc:** Hệ thống phản hồi trạng thái hoàn tất thành công lên giao diện người dùng.
+- **Khởi đầu:** Quản trị viên chọn kỳ lương cần kiểm tra.
+- **Xử lý nghiệp vụ:** Bộ điều khiển truy vấn bảng lương và giải mã thông tin tách chặng, 3 quỹ bảo hiểm và công đoàn.
+- **Kết thúc:** Bảng lương 17 cột UI hiển thị trực quan trên màn hình.
 
 ---
 
-### 21.2. 2. 2. 2. Sơ đồ Tuần tự cho UC-PAY-01-02: Chạy tính toán lương tự động Gross-to-Net (Chuẩn 16 cột & Tách chặng)
-> **Mục tiêu ca sử dụng:** Tính bảng lương chuẩn 16 cột theo ngày công chuẩn động của tháng, hỗ trợ tách chặng lương/hợp đồng (Thực tập 800k/1.5tr, Thử việc 85%, Chính thức 100%, mốc ngày 15 BHXH), miễn BHXH khi nghỉ không lương `>= 14` ngày, miễn thuế ăn trưa 730k & phần OT vượt khung, và tính thuế TNCN 7 bậc.  
+### 21.2. Sơ đồ Tuần tự cho UC-PAY-01-02: Chạy tính toán lương tự động Gross-to-Net (Chuẩn LLA 17 cột UI / 24 cột Excel)
+> **Mục tiêu ca sử dụng:** Tính bảng lương cho toàn bộ nhân sự có hợp đồng hiệu lực trong kỳ (kể cả nhân sự nghỉ việc trong tháng / thanh toán phép dư), áp dụng công chuẩn động, tách chặng hợp đồng, phụ cấp mặc định `500.000đ` khi công > 0, thưởng KPI (Cột G), phạt Cột O chỉ ghi nhận không trừ Net, **3 quỹ bảo hiểm tách riêng (BHXH 8% + BHYT 1.5% trần 46.8tr; BHTN 1% trần 99.2tr; độ trễ 3 tháng, mốc ngày 15, nghỉ >= 14 ngày)**, **Quỹ Công đoàn 100.000đ** và **không áp dụng thuế TNCN (`taxDeduction = 0`)**.  
 > **Tác nhân tương tác:** Quản trị viên (Admin). | **Sự kiện kích hoạt:** Nhấn "Tính lương kỳ này".
 
 ```mermaid
@@ -3079,21 +2972,22 @@ sequenceDiagram
     actor User as Quản trị viên (Admin)
     participant UI as Giao diện Bảng lương Tổng hợp
     participant Ctrl as Động cơ Tính lương Gross-Net
-    participant DB as CSDL Công, Hợp đồng, OT & Thuế
+    participant DB as CSDL Công, Hợp đồng, OT & KPI
 
     User->>UI: Chọn Tháng/Năm và nhấn "Chạy tính lương"
     UI->>Ctrl: Gửi yêu cầu khởi tạo/tính toán bảng lương kỳ chọn
-    Ctrl->>DB: Kiểm tra trạng thái khóa sổ kỳ lương
-    DB-->>Ctrl: Trả về trạng thái kỳ lương
+    Ctrl->>DB: Kiểm tra trạng thái khóa sổ kỳ lương & đọc bộ tham số động LLA
+    DB-->>Ctrl: Trả về trạng thái kỳ lương & cấu hình tham số
     alt Kỳ lương chưa khóa sổ (DRAFT hoặc chưa tồn tại)
-        Ctrl->>DB: Lấy số ngày công chuẩn động, chấm công, OT, phụ thuộc & hợp đồng
-        DB-->>Ctrl: Trả về dữ liệu đầu vào toàn công ty
-        Ctrl->>Ctrl: Tách chặng thu nhập (Thực tập / Thử việc 85% / Chính thức 100%, mốc ngày 15 BHXH)
-        Ctrl->>Ctrl: Tính phụ cấp (0 công = 0 phụ cấp), miễn BHXH nếu nghỉ không lương >= 14 ngày
-        Ctrl->>Ctrl: Tính miễn thuế (Ăn trưa 730k + phần OT vượt), giảm trừ gia cảnh & Thuế TNCN 7 bậc
-        Ctrl->>DB: Lưu bảng lương chuẩn 16 cột và gắn cờ giữ lương nếu thiếu hồ sơ > 7 ngày
+        Ctrl->>DB: Lấy công chuẩn động, chấm công, OT, KPI COMPLETED, quyết định & hợp đồng
+        DB-->>Ctrl: Trả về dữ liệu đầu vào (gồm cả nhân sự nghỉ việc trong tháng)
+        Ctrl->>Ctrl: Tách chặng thu nhập (Thực tập 800k/1.5tr -> Thử việc 85% -> Chính thức 100%)
+        Ctrl->>Ctrl: Tính Phụ cấp mặc định 500k (0 công = 0đ), KPI Cột G, OT (150/200/300%) & Cột O chỉ ghi nhận
+        Ctrl->>Ctrl: Kiểm tra mốc trễ 3 tháng, ngày 15 & nghỉ >= 14 ngày -> Trích riêng BHXH 8%, BHYT 1.5%, BHTN 1% & Công đoàn 100k
+        Ctrl->>Ctrl: Tính Thực lĩnh Net = Gross - (BHXH + BHYT + BHTN) - Công đoàn - Tạm ứng (taxDeduction = 0)
+        Ctrl->>DB: Lưu Phiếu lương (giữ cờ chỉnh tay) & gắn Tạm giữ nếu thiếu hồ sơ > 7 ngày lịch
         DB-->>Ctrl: Xác nhận lưu bảng lương thành công
-        Ctrl-->>UI: Phản hồi kết quả tính lương 16 cột
+        Ctrl-->>UI: Phản hồi kết quả tính lương 17 cột UI
         UI->>UI: Hiển thị bảng lương tổng hợp chi tiết
     else Kỳ lương đã khóa sổ (LOCKED)
         Ctrl-->>UI: Từ chối tính lại do kỳ lương đã bị khóa sổ
@@ -3102,13 +2996,13 @@ sequenceDiagram
 ```
 
 **Mô tả các bước tương tác trong biểu đồ tuần tự:**
-- **Khởi đầu:** Quản trị viên kích hoạt chạy tính lương cho kỳ Tháng/Năm đã chọn.
-- **Xử lý nghiệp vụ:** Động cơ tính lương tách chặng hợp đồng trong tháng, áp dụng quy tắc 15 ngày BHXH, 0 công = 0 phụ cấp, miễn BHXH khi nghỉ không lương từ 14 ngày, miễn thuế ăn trưa 730k + phần OT vượt, và tính thuế TNCN 7 bậc ra bảng 16 cột.
+- **Khởi đầu:** Quản trị viên kích hoạt chạy tính lương cho kỳ Tháng/Năm chưa khóa.
+- **Xử lý nghiệp vụ:** Động cơ tính lương chạy công thức LLA đầy đủ (tách chặng, phụ cấp 500k khi công > 0, KPI Cột G, Cột O chỉ ghi nhận, 3 quỹ bảo hiểm tách riêng kèm trễ 3 tháng/ngày 15/nghỉ 14 ngày, Công đoàn 100k, không khấu trừ thuế TNCN).
 - **Kết thúc:** Dữ liệu bảng lương được lưu ở trạng thái nháp (`DRAFT`) để kiểm tra trước khi khóa sổ.
 
 ---
 
-### 21.3. 3. 3. 3. Sơ đồ Tuần tự cho UC-PAY-01-03: Khóa / Mở khóa sổ kỳ lương (Strict Lockout Rule)
+### 21.3. Sơ đồ Tuần tự cho UC-PAY-01-03: Khóa / Mở khóa sổ kỳ lương (Strict Lockout Rule)
 > **Mục tiêu ca sử dụng:** Chuyển đổi trạng thái kỳ lương (`DRAFT <-> LOCKED`) để đóng băng dữ liệu công/phép/OT/lương hoặc mở khóa khi cần điều chỉnh.  
 > **Tác nhân tương tác:** Quản trị viên (Admin). | **Sự kiện kích hoạt:** Nhấn "Khóa sổ kỳ lương" hoặc "Mở khóa sổ".
 
@@ -3143,8 +3037,8 @@ sequenceDiagram
 
 ---
 
-### 21.4. 4. 4. 4. Sơ đồ Tuần tự cho UC-PAY-01-04: Tạm giữ / Mở khóa chi trả lương (Chậm hồ sơ > 7 ngày)
-> **Mục tiêu ca sử dụng:** Tự động tạm giữ chi trả lương đối với nhân viên mới quá 7 ngày làm việc chưa nộp đủ hồ sơ bắt buộc, và hỗ trợ mở khóa chi trả khi đã bổ sung đủ hoặc có phê duyệt BOD Override.  
+### 21.4. Sơ đồ Tuần tự cho UC-PAY-01-04: Tạm giữ / Mở khóa chi trả lương (Chậm hồ sơ > 7 ngày lịch)
+> **Mục tiêu ca sử dụng:** Tự động tạm giữ chi trả lương đối với nhân viên mới quá **7 ngày lịch** chưa nộp đủ hồ sơ bắt buộc, và hỗ trợ mở khóa chi trả khi đã bổ sung đủ hoặc có phê duyệt BOD Override (khi kỳ lương chưa `LOCKED`).  
 > **Tác nhân tương tác:** Quản trị viên (Admin). | **Sự kiện kích hoạt:** Chạy tính lương (tự động giữ) hoặc nhấn "Mở khóa giữ lương".
 
 ```mermaid
@@ -3155,31 +3049,31 @@ sequenceDiagram
     participant Ctrl as Động cơ Tính lương & Hội nhập
     participant DB as CSDL Kỳ lương & Hồ sơ
 
-    User->>UI: Kiểm tra danh sách phiếu lương bị gắn cờ Tạm giữ chi trả
-    UI->>Ctrl: Gửi yêu cầu kiểm tra điều kiện mở khóa chi trả lương
-    Ctrl->>DB: Kiểm tra tình trạng nộp hồ sơ gốc hoặc phê duyệt BOD Override
-    DB-->>Ctrl: Trả về kết quả đối soát hồ sơ
-    alt Đã nộp đủ hồ sơ hoặc có BOD Override
-        Ctrl->>DB: Gỡ cờ Tạm giữ chi trả lương trên phiếu lương
+    User->>UI: Kiểm tra phiếu lương bị gắn cờ Tạm giữ chi trả & chọn Mở khóa / Giữ lương
+    UI->>Ctrl: Gửi yêu cầu kiểm tra điều kiện giữ/mở khóa chi trả lương
+    Ctrl->>DB: Kiểm tra kỳ lương chưa KHÓA (DRAFT), tình trạng nộp hồ sơ hoặc BOD Override
+    DB-->>Ctrl: Trả về trạng thái kỳ lương & kết quả đối soát hồ sơ
+    alt Kỳ lương chưa LOCKED và (Đã đủ hồ sơ hoặc có BOD Override)
+        Ctrl->>DB: Gỡ cờ Tạm giữ chi trả lương trên phiếu lương & ghi Audit Log
         DB-->>Ctrl: Xác nhận mở khóa chi trả thành công
         Ctrl-->>UI: Phản hồi đã mở khóa lệnh chi trả lương
         UI->>UI: Cập nhật trạng thái Sẵn sàng chi trả trên bảng lương
-    else Chưa đủ hồ sơ quá 7 ngày và chưa có BOD Override
-        Ctrl-->>UI: Tiếp tục duy trì cờ Tạm giữ chi trả lương
-        UI->>UI: Hiển thị cảnh báo yêu cầu bổ sung hồ sơ hoặc BOD Override
+    else Chưa đủ hồ sơ quá 7 ngày lịch hoặc kỳ lương đã LOCKED
+        Ctrl-->>UI: Duy trì trạng thái Tạm giữ hoặc báo lỗi kỳ lương đã khóa
+        UI->>UI: Hiển thị cảnh báo yêu cầu bổ sung hồ sơ / BOD Override
     end
 ```
 
 **Mô tả các bước tương tác trong biểu đồ tuần tự:**
-- **Khởi đầu:** Hệ thống gắn cờ tạm giữ lương khi phát hiện nhân sự mới quá 7 ngày chưa hoàn tất hồ sơ bắt buộc.
-- **Xử lý nghiệp vụ:** Lệnh chi trả chỉ được mở khóa khi hồ sơ được đánh dấu hoàn tất hoặc có phê duyệt ngoại lệ từ Ban Giám đốc.
-- **Kết thúc:** Trạng thái giữ/chi trả lương được kiểm soát chặt chẽ trước khi xuất file ngân hàng.
+- **Khởi đầu:** Hệ thống gắn cờ tạm giữ lương khi phát hiện nhân sự mới quá 7 ngày lịch chưa hoàn tất hồ sơ bắt buộc.
+- **Xử lý nghiệp vụ:** Lệnh chi trả chỉ được mở khóa khi hồ sơ hoàn tất hoặc có phê duyệt ngoại lệ BOD Override và kỳ lương chưa khóa.
+- **Kết thúc:** Trạng thái giữ/chi trả lương được kiểm soát chặt chẽ.
 
 ---
 
-### 21.5. 5. 5. 5. Sơ đồ Tuần tự cho UC-PAY-01-05: Xem chi tiết phiếu lương điện tử
-> **Mục tiêu ca sử dụng:** Mở phiếu lương dạng phiếu chi tiết của từng nhân viên để đối soát hoặc in ấn.  
-> **Tác nhân tương tác:** Quản trị viên (Admin). | **Sự kiện kích hoạt:** 
+### 21.5. Sơ đồ Tuần tự cho UC-PAY-01-05: Xem chi tiết & Điều chỉnh tay phiếu lương điện tử (17 cột LLA)
+> **Mục tiêu ca sử dụng:** Mở phiếu lương chi tiết của từng nhân viên (gồm phân rã chặng công, tách riêng BHXH 8% / BHYT 1.5% / BHTN 1%, Công đoàn 100k, Cột O chỉ ghi nhận, không thuế TNCN) để đối soát, điều chỉnh tay khi còn `DRAFT` hoặc in ấn.  
+> **Tác nhân tương tác:** Quản trị viên (Admin). | **Sự kiện kích hoạt:** Nhấp vào dòng nhân viên trên bảng lương.
 
 ```mermaid
 sequenceDiagram
@@ -3187,59 +3081,53 @@ sequenceDiagram
     actor User as Quản trị viên (Admin)
     participant UI as Giao diện Bảng lương Tổng hợp
     participant Ctrl as Động cơ Tính lương Gross-Net
-    participant DB as CSDL Kỳ lương và Thuế TNCN
+    participant DB as CSDL Phiếu lương
 
-    User->>UI: Yêu cầu Xem chi tiết phiếu lương điện tử
-    UI->>Ctrl: Gửi yêu cầu nạp dữ liệu kèm bộ lọc
-    Ctrl->>DB: Thực thi truy vấn danh mục và kiểm tra phân quyền
-    DB-->>Ctrl: Trả về tập dữ liệu bản ghi
-    Ctrl->>Ctrl: Xử lý định dạng dữ liệu, tính toán chỉ số và phân trang
-    Ctrl-->>UI: Phản hồi tập dữ liệu kết quả
-    UI->>UI: Hiển thị bảng dữ liệu trực quan trên màn hình
+    User->>UI: Nhấp chọn dòng nhân viên để xem chi tiết phiếu lương
+    UI->>Ctrl: Yêu cầu tải chi tiết phiếu lương & giải mã LLA_META
+    Ctrl->>DB: Truy vấn Payslip kèm chi tiết tách chặng (splitSegments), 3 quỹ BH, Công đoàn & Cột O
+    DB-->>Ctrl: Trả về dữ liệu phiếu lương chi tiết
+    Ctrl-->>UI: Hiển thị hộp thoại Phiếu lương chuẩn LLA
+    opt Kỳ lương còn DRAFT & Admin điều chỉnh tay (phụ cấp, ứng lương, Cột O...)
+        User->>UI: Nhập khoản điều chỉnh tay & bấm Lưu
+        UI->>Ctrl: Gửi cập nhật điều chỉnh tay phiếu lương
+        Ctrl->>DB: Lưu giá trị chỉnh tay, tính lại Thực lĩnh Net & ghi Audit Log
+        Ctrl-->>UI: Làm mới số liệu phiếu lương
+    end
 ```
 
 **Mô tả các bước tương tác trong biểu đồ tuần tự:**
-- **Khởi đầu:** Người dùng thao tác trên màn hình.
-- **Xử lý nghiệp vụ:** Lớp Điều khiển (Controller) xác thực thông tin và kiểm tra tính hợp lệ trước khi thao tác xuống Cơ sở dữ liệu.
-- **Xử lý ngoại lệ / Rẽ nhánh:** Nếu vi phạm các ràng buộc nghiệp vụ (trùng mã, sai định dạng, thiếu điều kiện), hệ thống kích hoạt khối `else`, gửi thông báo cảnh báo và bảo toàn dữ liệu.
-- **Kết thúc:** Hệ thống phản hồi trạng thái hoàn tất thành công lên giao diện người dùng.
+- **Khởi đầu:** Kế toán/HR mở chi tiết phiếu lương của một nhân viên.
+- **Xử lý nghiệp vụ:** Hệ thống bóc tách đầy đủ chặng lương, 3 quỹ bảo hiểm, quỹ công đoàn và cho phép chỉnh tay nếu kỳ lương chưa khóa.
+- **Kết thúc:** Phiếu lương chi tiết được đối soát hoặc hiệu chỉnh chính xác.
 
 ---
 
-### 21.6. 6. 6. 6. Sơ đồ Tuần tự cho UC-PAY-01-06: Xuất file chi trả ngân hàng (CSV  hoặc  Excel)
-> **Mục tiêu ca sử dụng:** Xuất danh sách chi trả gồm Số tài khoản, Tên chủ tài khoản, Ngân hàng và Số tiền Net để chuyển sang hệ thống Ngân hàng điện tử.  
-> **Tác nhân tương tác:** Quản trị viên (Admin). | **Sự kiện kích hoạt:** 
+### 21.6. Sơ đồ Tuần tự cho UC-PAY-01-06: Xuất Bảng lương Excel LLA 24 cột (`.xlsx`)
+> **Mục tiêu ca sử dụng:** Kết xuất toàn bộ bảng lương tháng chuẩn Công ty LLA ra tệp Excel 24 cột (`BANG_LUONG_LLA_THANG_*.xlsx`) bao gồm thu nhập, tách 3 quỹ bảo hiểm, công đoàn, thực lĩnh Net và thông tin tài khoản ngân hàng của toàn bộ nhân sự trong kỳ.  
+> **Tác nhân tương tác:** Quản trị viên (Admin). | **Sự kiện kích hoạt:** Nhấn "Xuất Excel (.xlsx)" trên trang Bảng lương.
 
 ```mermaid
 sequenceDiagram
     autonumber
     actor User as Quản trị viên (Admin)
     participant UI as Giao diện Bảng lương Tổng hợp
-    participant Ctrl as Động cơ Tính lương Gross-Net
-    participant DB as CSDL Kỳ lương và Thuế TNCN
 
-    User->>UI: Chọn đối tượng và nhấn Xuất file chi trả ngân hàng (CSV  hoặc  Excel)
-    UI->>Ctrl: Gửi lệnh phê duyệt nghiệp vụ
-    Ctrl->>DB: Truy xuất hồ sơ và kiểm tra điều kiện duyệt
-    DB-->>Ctrl: Trả về thông tin phê duyệt
-    Ctrl->>Ctrl: Áp dụng quy tắc nghiệp vụ tự động
-    alt Đạt chuẩn phê duyệt
-        Ctrl->>DB: Ghi nhận trạng thái Đã duyệt và lưu biến động
-        DB-->>Ctrl: Xác nhận hoàn tất cập nhật
-        Ctrl->>Ctrl: Kích hoạt thông báo hệ thống tự động
-        Ctrl-->>UI: Phản hồi phê duyệt thành công
-        UI->>UI: Cập nhật trạng thái duyệt lên màn hình
-    else Không đủ điều kiện phê duyệt
-        Ctrl-->>UI: Trả về nguyên nhân không đủ điều kiện
-        UI->>UI: Hiển thị thông báo từ chối phê duyệt kèm lý do
+    User->>UI: Chọn kỳ lương và nhấn "Xuất Excel (.xlsx)"
+    UI->>UI: Kiểm tra bảng lương kỳ đang xem có dữ liệu phiếu lương không
+    alt Có dữ liệu bảng lương
+        UI->>UI: Ánh xạ toàn bộ dòng phiếu lương sang cấu trúc 24 cột chuẩn Công ty LLA
+        UI->>UI: Tạo tệp bảng tính .xlsx trực tiếp trên trình duyệt (BANG_LUONG_LLA_THANG_*.xlsx)
+        UI->>UI: Kích hoạt tải tệp Excel về máy tính
+    else Chưa có dữ liệu bảng lương
+        UI->>UI: Thông báo cần chạy tính lương trước khi xuất tệp Excel
     end
 ```
 
 **Mô tả các bước tương tác trong biểu đồ tuần tự:**
-- **Khởi đầu:** Người dùng thao tác trên màn hình.
-- **Xử lý nghiệp vụ:** Lớp Điều khiển (Controller) xác thực thông tin và kiểm tra tính hợp lệ trước khi thao tác xuống Cơ sở dữ liệu.
-- **Xử lý ngoại lệ / Rẽ nhánh:** Nếu vi phạm các ràng buộc nghiệp vụ (trùng mã, sai định dạng, thiếu điều kiện), hệ thống kích hoạt khối `else`, gửi thông báo cảnh báo và bảo toàn dữ liệu.
-- **Kết thúc:** Hệ thống phản hồi trạng thái hoàn tất thành công lên giao diện người dùng.
+- **Khởi đầu:** Kế toán/HR bấm Xuất Excel bảng lương.
+- **Xử lý nghiệp vụ:** Giao diện ánh xạ toàn bộ các dòng phiếu lương trong kỳ sang bảng Excel LLA đủ 24 cột và kết xuất tệp `.xlsx` tải xuống.
+- **Kết thúc:** Tệp `BANG_LUONG_LLA_THANG_*.xlsx` sẵn sàng phục vụ lưu trữ và chuyển khoản chi trả.
 
 ---
 
@@ -3247,9 +3135,9 @@ sequenceDiagram
 ## 22. SƠ ĐỒ TUẦN TỰ PHÂN HỆ AST-01
 ---
 
-### 22.1. 1. 1. 1. Sơ đồ Tuần tự cho UC-AST-01-01: Xem lịch sử cấp phát tài sản theo nhân viên
-> **Mục tiêu ca sử dụng:** Theo dõi các thiết bị mà mỗi nhân viên đang trực tiếp quản lý và sử dụng.  
-> **Tác nhân tương tác:** Quản trị viên (Admin). | **Sự kiện kích hoạt:** 
+### 22.1. Sơ đồ Tuần tự cho UC-AST-01-01: Xem lịch sử cấp phát tài sản theo nhân viên
+> **Mục tiêu ca sử dụng:** Theo dõi các thiết bị mà mỗi nhân viên đang trực tiếp nắm giữ (`ACTIVE`) và lịch sử thu hồi / bồi thường (`RETURNED`, `DAMAGED`, `LOST`).  
+> **Tác nhân tương tác:** Quản trị viên (Admin). | **Sự kiện kích hoạt:** Mở màn hình Cấp phát & Thu hồi Tài sản.
 
 ```mermaid
 sequenceDiagram
@@ -3259,26 +3147,24 @@ sequenceDiagram
     participant Ctrl as Bộ điều khiển Tài sản IT
     participant DB as CSDL Thiết bị và Biên bản
 
-    User->>UI: Yêu cầu Xem lịch sử cấp phát tài sản theo nhân viên
-    UI->>Ctrl: Gửi yêu cầu nạp dữ liệu kèm bộ lọc
-    Ctrl->>DB: Thực thi truy vấn danh mục và kiểm tra phân quyền
-    DB-->>Ctrl: Trả về tập dữ liệu bản ghi
-    Ctrl->>Ctrl: Xử lý định dạng dữ liệu, tính toán chỉ số và phân trang
-    Ctrl-->>UI: Phản hồi tập dữ liệu kết quả
-    UI->>UI: Hiển thị bảng dữ liệu trực quan trên màn hình
+    User->>UI: Truy cập danh sách Cấp phát Tài sản & lọc theo nhân viên hoặc trạng thái
+    UI->>Ctrl: Gửi yêu cầu lấy danh sách phân bổ tài sản
+    Ctrl->>DB: Truy vấn AssetAssignment liên kết Asset, AssetModel & Employee
+    DB-->>Ctrl: Trả về danh sách thiết bị đang giữ & lịch sử thu hồi
+    Ctrl-->>UI: Phản hồi danh sách cấp phát kèm thông số Security Wipe / Bồi thường
+    UI->>UI: Hiển thị bảng cấp phát theo nhân viên trực quan
 ```
 
 **Mô tả các bước tương tác trong biểu đồ tuần tự:**
-- **Khởi đầu:** Người dùng thao tác trên màn hình.
-- **Xử lý nghiệp vụ:** Lớp Điều khiển (Controller) xác thực thông tin và kiểm tra tính hợp lệ trước khi thao tác xuống Cơ sở dữ liệu.
-- **Xử lý ngoại lệ / Rẽ nhánh:** Nếu vi phạm các ràng buộc nghiệp vụ (trùng mã, sai định dạng, thiếu điều kiện), hệ thống kích hoạt khối `else`, gửi thông báo cảnh báo và bảo toàn dữ liệu.
-- **Kết thúc:** Hệ thống phản hồi trạng thái hoàn tất thành công lên giao diện người dùng.
+- **Khởi đầu:** Cán bộ IT hoặc HR mở danh sách cấp phát tài sản.
+- **Xử lý nghiệp vụ:** Hệ thống truy xuất toàn bộ bản ghi bàn giao và thu hồi tài sản theo từng nhân viên.
+- **Kết thúc:** Bảng cấp phát hiển thị rõ ai đang giữ thiết bị nào.
 
 ---
 
-### 22.2. 2. 2. 2. Sơ đồ Tuần tự cho UC-AST-01-02: Lập Biên bản Bàn giao Onboarding (Biểu mẫu BM-01)
-> **Mục tiêu ca sử dụng:** Cấp phát trọn bộ thiết bị làm việc cho nhân viên mới và xuất biên bản bàn giao pháp lý mẫu BM-01 (BBBG-LLA).  
-> **Tác nhân tương tác:** Quản trị viên (Admin). | **Sự kiện kích hoạt:** 
+### 22.2. Sơ đồ Tuần tự cho UC-AST-01-02: Cấp phát tài sản theo Combo Preset & Lập Biên bản BM-01
+> **Mục tiêu ca sử dụng:** Cấp phát trang thiết bị làm việc cho nhân viên theo 3 gói Combo Preset (`FULL_WORKSTATION`, `BASIC_SINGLE_MONITOR`, `MONITORS_ONLY`), tách riêng Arm và Bàn phím/Chuột (hỗ trợ 1 hoặc 2 màn hình), khóa nguyên tử chống cấp phát trùng (`AVAILABLE -> ASSIGNED`) và xuất biên bản BM-01.  
+> **Tác nhân tương tác:** Quản trị viên (Admin). | **Sự kiện kích hoạt:** Nhấn "+ Cấp phát thiết bị".
 
 ```mermaid
 sequenceDiagram
@@ -3288,34 +3174,33 @@ sequenceDiagram
     participant Ctrl as Bộ điều khiển Tài sản IT
     participant DB as CSDL Thiết bị và Biên bản
 
-    User->>UI: Yêu cầu mở biểu mẫu Lập Biên bản Bàn giao Onboarding (Biểu mẫu BM-01)
-    UI->>UI: Hiển thị form nhập liệu kèm giá trị mặc định
-    User->>UI: Điền thông tin hợp lệ và nhấn nút Xác nhận Lưu
-    UI->>Ctrl: Chuyển tiếp gói dữ liệu khởi tạo
-    Ctrl->>DB: Kiểm tra ràng buộc duy nhất và điều kiện tiên quyết
-    DB-->>Ctrl: Kết quả kiểm tra dữ liệu
-    alt Dữ liệu hợp lệ và thỏa mãn quy tắc nghiệp vụ
-        Ctrl->>DB: Lưu bản ghi mới vào hệ thống
-        DB-->>Ctrl: Xác nhận lưu bản ghi thành công
-        Ctrl-->>UI: Phản hồi kết quả thành công
-        UI->>UI: Thông báo thành công và cập nhật lại danh sách
-    else Dữ liệu không hợp lệ hoặc trùng lặp
-        Ctrl-->>UI: Trả về thông báo lỗi nghiệp vụ chi tiết
-        UI->>UI: Cảnh báo lỗi trên giao diện để người dùng sửa đổi
+    User->>UI: Nhấn "+ Cấp phát thiết bị", chọn Nhân viên & gói Combo Preset (FULL / BASIC / MONITORS_ONLY)
+    UI->>Ctrl: Yêu cầu nạp danh sách thiết bị đang Sẵn sàng (AVAILABLE) theo từng chủng loại
+    DB-->>UI: Trả về danh sách Case, Màn hình (1-2 chiếc), Arm, Bàn phím/Chuột khả dụng
+    User->>UI: Chọn các thiết bị tương ứng, ngày bàn giao & nhấn Xác nhận cấp phát
+    UI->>Ctrl: Gửi danh sách tài sản cần cấp phát cho nhân viên
+    Ctrl->>DB: Giao dịch nguyên tử: Kiểm tra và khóa các thiết bị đang AVAILABLE -> ASSIGNED
+    alt Tất cả thiết bị đều đang AVAILABLE (Không bị trùng)
+        Ctrl->>DB: Tạo các bản ghi AssetAssignment (ACTIVE) & ghi Audit Log
+        DB-->>Ctrl: Xác nhận cấp phát thành công
+        Ctrl-->>UI: Phản hồi hoàn tất cấp phát kèm dữ liệu in Biên bản BM-01 (BBBG-LLA)
+        UI->>UI: Cập nhật bảng cấp phát và mở tùy chọn in Biên bản BM-01
+    else Có thiết bị vừa được cấp phát bởi phiên khác (không còn AVAILABLE)
+        Ctrl-->>UI: Hoàn tác giao dịch & báo lỗi xung đột thiết bị đã có người giữ
+        UI->>UI: Yêu cầu chọn thiết bị AVAILABLE khác
     end
 ```
 
 **Mô tả các bước tương tác trong biểu đồ tuần tự:**
-- **Khởi đầu:** Người dùng thao tác trên màn hình.
-- **Xử lý nghiệp vụ:** Lớp Điều khiển (Controller) xác thực thông tin và kiểm tra tính hợp lệ trước khi thao tác xuống Cơ sở dữ liệu.
-- **Xử lý ngoại lệ / Rẽ nhánh:** Nếu vi phạm các ràng buộc nghiệp vụ (trùng mã, sai định dạng, thiếu điều kiện), hệ thống kích hoạt khối `else`, gửi thông báo cảnh báo và bảo toàn dữ liệu.
-- **Kết thúc:** Hệ thống phản hồi trạng thái hoàn tất thành công lên giao diện người dùng.
+- **Khởi đầu:** Cán bộ IT chọn gói combo cấp phát và từng thiết bị sẵn sàng trong kho.
+- **Xử lý nghiệp vụ:** Giao dịch cập nhật nguyên tử đảm bảo 1 thiết bị không bao giờ bị cấp phát đồng thời cho 2 người, sau đó sinh biên bản bàn giao mẫu BM-01.
+- **Kết thúc:** Nhân viên nhận thiết bị hợp lệ và biên bản BM-01 sẵn sàng in lưu.
 
 ---
 
-### 22.3. 3. 3. 3. Sơ đồ Tuần tự cho UC-AST-01-03: Thu hồi Thiết bị khi Thôi việc (Biểu mẫu BM-02)
-> **Mục tiêu ca sử dụng:** Thu hồi lại toàn bộ trang thiết bị khi nhân sự rời công ty để nhập lại kho.  
-> **Tác nhân tương tác:** Quản trị viên (Admin). | **Sự kiện kích hoạt:** 
+### 22.3. Sơ đồ Tuần tự cho UC-AST-01-03: Thu hồi Thiết bị lẻ hoặc Hàng loạt (Batch Return & BM-02)
+> **Mục tiêu ca sử dụng:** Thu hồi 1 hoặc nhiều thiết bị cùng lúc khi nhân sự nghỉ việc hoặc đổi thiết bị, cập nhật trạng thái thiết bị về kho và lập Biên bản Thu hồi BM-02.  
+> **Tác nhân tương tác:** Quản trị viên (Admin). | **Sự kiện kích hoạt:** Chọn 1 hoặc nhiều bản ghi cấp phát `ACTIVE` và nhấn "Thu hồi".
 
 ```mermaid
 sequenceDiagram
@@ -3325,34 +3210,32 @@ sequenceDiagram
     participant Ctrl as Bộ điều khiển Tài sản IT
     participant DB as CSDL Thiết bị và Biên bản
 
-    User->>UI: Chọn đối tượng và nhấn Thu hồi Thiết bị khi Thôi việc (Biểu mẫu BM-02)
-    UI->>Ctrl: Gửi lệnh phê duyệt nghiệp vụ
-    Ctrl->>DB: Truy xuất hồ sơ và kiểm tra điều kiện duyệt
-    DB-->>Ctrl: Trả về thông tin phê duyệt
-    Ctrl->>Ctrl: Áp dụng quy tắc nghiệp vụ tự động
-    alt Đạt chuẩn phê duyệt
-        Ctrl->>DB: Ghi nhận trạng thái Đã duyệt và lưu biến động
-        DB-->>Ctrl: Xác nhận hoàn tất cập nhật
-        Ctrl->>Ctrl: Kích hoạt thông báo hệ thống tự động
-        Ctrl-->>UI: Phản hồi phê duyệt thành công
-        UI->>UI: Cập nhật trạng thái duyệt lên màn hình
-    else Không đủ điều kiện phê duyệt
-        Ctrl-->>UI: Trả về nguyên nhân không đủ điều kiện
-        UI->>UI: Hiển thị thông báo từ chối phê duyệt kèm lý do
+    User->>UI: Chọn 1 hoặc nhiều thiết bị đang giữ (ACTIVE) và nhấn "Thu hồi"
+    UI->>UI: Hiển thị hộp thoại nhập tình trạng sau thu hồi, Security Wipe & ghi chú
+    User->>UI: Xác nhận thu hồi thiết bị
+    UI->>Ctrl: Gửi yêu cầu thu hồi đơn lẻ hoặc thu hồi hàng loạt (Batch Return)
+    Ctrl->>DB: Kiểm tra các AssetAssignment đều đang ở trạng thái ACTIVE
+    alt Hợp lệ trạng thái ACTIVE
+        Ctrl->>DB: Cập nhật AssetAssignment -> RETURNED (hoặc DAMAGED/LOST), cập nhật Asset về AVAILABLE / MAINTENANCE / LOST
+        Ctrl->>DB: Ghi Audit Log thu hồi & giải phóng điều kiện nợ tài sản
+        DB-->>Ctrl: Xác nhận thu hồi hoàn tất
+        Ctrl-->>UI: Phản hồi thu hồi thành công & mở Biên bản Thu hồi BM-02
+        UI->>UI: Làm mới danh sách thiết bị đang cấp phát
+    else Bản ghi đã được thu hồi trước đó
+        Ctrl-->>UI: Báo lỗi bản ghi không còn ở trạng thái đang cấp phát
     end
 ```
 
 **Mô tả các bước tương tác trong biểu đồ tuần tự:**
-- **Khởi đầu:** Người dùng thao tác trên màn hình.
-- **Xử lý nghiệp vụ:** Lớp Điều khiển (Controller) xác thực thông tin và kiểm tra tính hợp lệ trước khi thao tác xuống Cơ sở dữ liệu.
-- **Xử lý ngoại lệ / Rẽ nhánh:** Nếu vi phạm các ràng buộc nghiệp vụ (trùng mã, sai định dạng, thiếu điều kiện), hệ thống kích hoạt khối `else`, gửi thông báo cảnh báo và bảo toàn dữ liệu.
-- **Kết thúc:** Hệ thống phản hồi trạng thái hoàn tất thành công lên giao diện người dùng.
+- **Khởi đầu:** Cán bộ IT chọn thu hồi một hoặc hàng loạt thiết bị từ nhân viên.
+- **Xử lý nghiệp vụ:** Cập nhật đồng bộ tình trạng bàn giao và trạng thái thiết bị trong kho, đồng thời hỗ trợ xuất biên bản BM-02.
+- **Kết thúc:** Tài sản được nhập lại kho và gỡ công nợ bàn giao.
 
 ---
 
-### 22.4. 4. 4. 4. Sơ đồ Tuần tự cho UC-AST-01-04: Xử lý Bồi thường thiệt hại tài sản (Điều 129 BLLĐ)
-> **Mục tiêu ca sử dụng:** Ghi nhận trách nhiệm vật chất đối với các thiết bị bị làm mất mát hoặc hư hỏng do lỗi chủ quan.  
-> **Tác nhân tương tác:** Quản trị viên (Admin). | **Sự kiện kích hoạt:** 
+### 22.4. Sơ đồ Tuần tự cho UC-AST-01-04: Xử lý Bồi thường thiệt hại tài sản (Điều 129 BLLĐ)
+> **Mục tiêu ca sử dụng:** Ghi nhận mức bồi thường tài chính (`compensationAmount`) và chuyển trạng thái thiết bị (`nextAssetStatus`: `AVAILABLE` / `DAMAGED` / `LOST`) khi thu hồi thiết bị bị hư hỏng hoặc mất mát.  
+> **Tác nhân tương tác:** Quản trị viên (Admin). | **Sự kiện kích hoạt:** Chọn tình trạng Hư hỏng / Mất mát và nhập số tiền bồi thường khi thu hồi.
 
 ```mermaid
 sequenceDiagram
@@ -3362,32 +3245,29 @@ sequenceDiagram
     participant Ctrl as Bộ điều khiển Tài sản IT
     participant DB as CSDL Thiết bị và Biên bản
 
-    User->>UI: Chọn đối tượng và nhấn Xử lý Bồi thường thiệt hại tài sản (Điều 129 BLLĐ)
-    UI->>Ctrl: Gửi lệnh phê duyệt nghiệp vụ
-    Ctrl->>DB: Truy xuất hồ sơ và kiểm tra điều kiện duyệt
-    DB-->>Ctrl: Trả về thông tin phê duyệt
-    Ctrl->>Ctrl: Áp dụng quy tắc nghiệp vụ tự động
-    alt Đạt chuẩn phê duyệt
-        Ctrl->>DB: Ghi nhận trạng thái Đã duyệt và lưu biến động
-        DB-->>Ctrl: Xác nhận hoàn tất cập nhật
-        Ctrl->>Ctrl: Kích hoạt thông báo hệ thống tự động
-        Ctrl-->>UI: Phản hồi phê duyệt thành công
-        UI->>UI: Cập nhật trạng thái duyệt lên màn hình
-    else Không đủ điều kiện phê duyệt
-        Ctrl-->>UI: Trả về nguyên nhân không đủ điều kiện
-        UI->>UI: Hiển thị thông báo từ chối phê duyệt kèm lý do
+    User->>UI: Khi thu hồi, chọn tình trạng Hư hỏng (DAMAGED) / Mất (LOST), nhập Tiền bồi thường & nextAssetStatus
+    UI->>Ctrl: Gửi dữ liệu thu hồi kèm mức bồi thường theo Điều 129 BLLĐ
+    Ctrl->>Ctrl: Kiểm tra số tiền bồi thường hợp lệ (>= 0) & trạng thái đích hợp lệ
+    alt Hợp lệ
+        Ctrl->>DB: Lưu compensationAmount vào AssetAssignment (DAMAGED/LOST) & cập nhật Asset (DAMAGED/LOST)
+        Ctrl->>DB: Ghi Audit Log trách nhiệm vật chất & cập nhật dữ liệu quyết toán
+        DB-->>Ctrl: Xác nhận lưu thành công
+        Ctrl-->>UI: Phản hồi ghi nhận bồi thường thiệt hại tài sản thành công
+        UI->>UI: Hiển thị số tiền bồi thường trên lịch sử cấp phát & quyết toán
+    else Số tiền bồi thường âm hoặc không hợp lệ
+        Ctrl-->>UI: Báo lỗi mức bồi thường không hợp lệ
+        UI->>UI: Yêu cầu nhập lại số tiền hợp lệ
     end
 ```
 
 **Mô tả các bước tương tác trong biểu đồ tuần tự:**
-- **Khởi đầu:** Người dùng thao tác trên màn hình.
-- **Xử lý nghiệp vụ:** Lớp Điều khiển (Controller) xác thực thông tin và kiểm tra tính hợp lệ trước khi thao tác xuống Cơ sở dữ liệu.
-- **Xử lý ngoại lệ / Rẽ nhánh:** Nếu vi phạm các ràng buộc nghiệp vụ (trùng mã, sai định dạng, thiếu điều kiện), hệ thống kích hoạt khối `else`, gửi thông báo cảnh báo và bảo toàn dữ liệu.
-- **Kết thúc:** Hệ thống phản hồi trạng thái hoàn tất thành công lên giao diện người dùng.
+- **Khởi đầu:** Cán bộ IT ghi nhận thiết bị hư hỏng hoặc mất khi làm thủ tục thu hồi.
+- **Xử lý nghiệp vụ:** Hệ thống lưu khoản bồi thường vật chất gắn với biên bản thu hồi và chuyển trạng thái tài sản tương ứng để phục vụ quyết toán Điều 129 BLLĐ.
+- **Kết thúc:** Công nợ bồi thường được ghi nhận minh bạch.
 
 ---
 
-### 22.5. 5. 5. 5. Sơ đồ Tuần tự cho UC-AST-01-05: Xác nhận Xóa an toàn dữ liệu công vụ (Security Wipe)
+### 22.5. Sơ đồ Tuần tự cho UC-AST-01-05: Xác nhận Xóa an toàn dữ liệu công vụ (Security Wipe)
 > **Mục tiêu ca sử dụng:** Ghi nhận cờ xác nhận xóa sạch dữ liệu công vụ (`securityWiped` + ghi chú xóa dữ liệu) trên biên bản thu hồi tài sản `BM-02`, không xóa bản ghi thiết bị khỏi hệ thống.  
 > **Tác nhân tương tác:** Quản trị viên (Admin). | **Sự kiện kích hoạt:** Tích chọn "Đã xóa sạch dữ liệu (Security Wipe)" khi thu hồi thiết bị.
 
@@ -3423,11 +3303,11 @@ sequenceDiagram
 ---
 
 
-## 23. SƠ ĐỒ TUẦN TỰ PHÂN HỆ AST-02 (KHO THIẾT BỊ SERIAL - AssetInventory.jsx)
+## 23. SƠ ĐỒ TUẦN TỰ PHÂN HỆ AST-02 (KHO THIẾT BỊ & DANH MỤC SKU - AssetInventory.jsx)
 ---
 
-### 23.1. 1. 1. 1. Sơ đồ Tuần tự cho UC-AST-02-01: Xem danh mục kho thiết bị & Tình trạng sử dụng
-> **Mục tiêu ca sử dụng:** Theo dõi toàn bộ số lượng trang thiết bị công nghệ hiện có trong kho công ty và tình trạng cấp phát.  
+### 23.1. Sơ đồ Tuần tự cho UC-AST-02-01: Xem danh mục kho thiết bị & Tình trạng sử dụng
+> **Mục tiêu ca sử dụng:** Theo dõi toàn bộ số lượng trang thiết bị hiện có trong kho công ty (ẩn các máy đã xóa mềm `isDeleted = true`), liên kết danh mục SKU (`AssetModel`) và tình trạng cấp phát.  
 > **Tác nhân tương tác:** Quản trị viên (Admin). | **Sự kiện kích hoạt:** Truy cập phân hệ Kho Thiết bị.
 
 ```mermaid
@@ -3436,27 +3316,26 @@ sequenceDiagram
     actor User as Quản trị viên (Admin)
     participant UI as Giao diện Kho thiết bị
     participant Ctrl as Bộ điều khiển Kho thiết bị
-    participant DB as CSDL Kho thiết bị
+    participant DB as CSDL Kho thiết bị & SKU
 
     User->>UI: Truy cập danh mục kho thiết bị
-    UI->>Ctrl: Gửi yêu cầu lấy danh sách thiết bị và hiện trạng sử dụng
-    Ctrl->>DB: Truy vấn bảng thiết bị (Mã tài sản, Tên máy, Serial, Loại, Giá trị, Tình trạng, Người giữ)
+    UI->>Ctrl: Gửi yêu cầu lấy danh sách thiết bị, danh mục SKU (AssetModel) và hiện trạng
+    Ctrl->>DB: Truy vấn bảng Asset (chưa xóa mềm isDeleted=false) kèm AssetModel & người giữ
     DB-->>Ctrl: Trả về danh sách trang thiết bị trong kho
-    Ctrl-->>UI: Hiển thị bảng kho tài sản cùng bộ lọc tình trạng (Mới, Sẵn sàng, Đang dùng, Hỏng)
-    UI->>UI: Trình bày chi tiết danh mục trang thiết bị định danh theo Serial
+    Ctrl-->>UI: Hiển thị bảng kho tài sản cùng bộ lọc tình trạng (AVAILABLE / ASSIGNED / MAINTENANCE / DAMAGED / LOST)
+    UI->>UI: Trình bày chi tiết danh mục thiết bị định danh theo Mã tài sản (code)
 ```
 
 **Mô tả các bước tương tác trong biểu đồ tuần tự:**
 - **Khởi đầu:** Cán bộ IT truy cập giao diện Kho thiết bị.
-- **Xử lý nghiệp vụ:** Lớp Điều khiển truy vấn cơ sở dữ liệu để lấy danh sách máy móc kèm thông tin số Serial duy nhất và trạng thái cấp phát.
-- **Xử lý ngoại lệ / Rẽ nhánh:** Nếu kho chưa có thiết bị, hiển thị trạng thái kho trống và nút thêm thiết bị mới.
-- **Kết thúc:** Bảng danh mục thiết bị hiển thị rõ ràng thông tin chi tiết từng tài sản và người đang sử dụng.
+- **Xử lý nghiệp vụ:** Lớp Điều khiển truy vấn thiết bị chưa xóa mềm kèm danh mục chuẩn SKU (`AssetModel`) và người đang nắm giữ.
+- **Kết thúc:** Bảng danh mục thiết bị hiển thị rõ ràng từng tài sản theo Mã tài sản và trạng thái thực tế.
 
 ---
 
-### 23.2. 2. 2. 2. Sơ đồ Tuần tự cho UC-AST-02-02: Nhập mới thiết bị định danh theo Serial/Model
-> **Mục tiêu ca sử dụng:** Nhập kho các lô máy móc thiết bị mới mua sắm, kiểm soát nghiêm ngặt theo số Serial duy nhất.  
-> **Tác nhân tương tác:** Quản trị viên (Admin). | **Sự kiện kích hoạt:** Nhấn "+ Thêm tài sản" và điền thông số kỹ thuật.
+### 23.2. Sơ đồ Tuần tự cho UC-AST-02-02: Nhập mới / Nhập hàng loạt thiết bị theo Mã tài sản & SKU
+> **Mục tiêu ca sử dụng:** Nhập kho đơn lẻ hoặc theo lô (`quantity`) từ danh mục chuẩn SKU (`AssetModel`), hoặc nhập hàng loạt từ Excel (`Bulk Import`), kiểm soát tính duy nhất của Mã tài sản (`code`).  
+> **Tác nhân tương tác:** Quản trị viên (Admin). | **Sự kiện kích hoạt:** Nhấn "+ Thêm tài sản" hoặc "Import Excel Tài sản".
 
 ```mermaid
 sequenceDiagram
@@ -3464,34 +3343,33 @@ sequenceDiagram
     actor User as Quản trị viên (Admin)
     participant UI as Giao diện Kho thiết bị
     participant Ctrl as Bộ điều khiển Kho thiết bị
-    participant DB as CSDL Kho thiết bị
+    participant DB as CSDL Kho thiết bị & SKU
 
-    User->>UI: Nhập Tên thiết bị, Hãng, Model, Số Serial, Ngày mua, Thời hạn bảo hành, Giá mua
-    UI->>Ctrl: Gửi thông tin nhập kho thiết bị mới
-    Ctrl->>DB: Kiểm tra số Serial có bị trùng lặp trong hệ thống không
-    DB-->>Ctrl: Kết quả kiểm tra số Serial
-    alt Số Serial là duy nhất (Chưa từng tồn tại)
-        Ctrl->>DB: Lưu bản ghi tài sản mới với trạng thái "Sẵn sàng cấp phát"
+    User->>UI: Chọn Thêm tài sản (chọn SKU / nhập Mã tài sản, Số lượng lô) hoặc chọn Import Excel
+    UI->>Ctrl: Gửi thông tin nhập kho thiết bị mới / danh sách dòng Excel
+    Ctrl->>DB: Kiểm tra Mã tài sản (code) có bị trùng lặp trong hệ thống không
+    DB-->>Ctrl: Kết quả kiểm tra tính duy nhất của Mã tài sản
+    alt Mã tài sản (code) hợp lệ và chưa từng tồn tại
+        Ctrl->>DB: Tạo 1 hoặc nhiều bản ghi Asset (theo số lượng lô) ở trạng thái AVAILABLE & ghi Audit Log
         DB-->>Ctrl: Xác nhận lưu thiết bị thành công
         Ctrl-->>UI: Thông báo nhập kho thiết bị mới thành công
         UI->>UI: Đóng hộp thoại và cập nhật thiết bị mới lên bảng kho
-    else Số Serial đã tồn tại trong CSDL
-        Ctrl-->>UI: Cảnh báo số Serial bị trùng lặp với thiết bị đã có
-        UI->>UI: Đánh dấu đỏ trường Serial và yêu cầu kiểm tra lại tem nhãn máy
+    else Mã tài sản (code) đã tồn tại trong CSDL
+        Ctrl-->>UI: Cảnh báo Mã tài sản bị trùng lặp với thiết bị đã có
+        UI->>UI: Đánh dấu lỗi trùng Mã và yêu cầu điều chỉnh
     end
 ```
 
 **Mô tả các bước tương tác trong biểu đồ tuần tự:**
-- **Khởi đầu:** Cán bộ IT điền thông tin chi tiết của thiết bị mới cần nhập kho, trong đó số Serial là trường định danh quan trọng.
-- **Xử lý nghiệp vụ:** Bộ điều khiển xác thực tính duy nhất của số Serial trên toàn bộ hệ thống.
-- **Xử lý ngoại lệ / Rẽ nhánh:** Nếu số Serial đã có trong CSDL, hệ thống ngăn chặn lưu bản ghi để chống trùng lặp tài sản vật lý.
-- **Kết thúc:** Thiết bị mới được nhập kho ở trạng thái "Sẵn sàng cấp phát".
+- **Khởi đầu:** Cán bộ IT nhập mới thiết bị theo SKU/lô hoặc tải lên tệp Excel nhập kho hàng loạt.
+- **Xử lý nghiệp vụ:** Bộ điều khiển xác thực tính duy nhất của Mã tài sản (`code`) trước khi sinh các bản ghi `Asset` ở trạng thái `AVAILABLE`.
+- **Kết thúc:** Thiết bị mới được nhập kho sẵn sàng cấp phát.
 
 ---
 
-### 23.3. 3. 3. 3. Sơ đồ Tuần tự cho UC-AST-02-03: Cập nhật tình trạng kỹ thuật & Ghi nhận bảo dưỡng
-> **Mục tiêu ca sử dụng:** Theo dõi lịch sử bảo trì, nâng cấp linh kiện (RAM, SSD) hoặc sửa chữa hỏng hóc.  
-> **Tác nhân tương tác:** Quản trị viên (Admin). | **Sự kiện kích hoạt:** Chọn thiết bị và nhấn Cập nhật bảo dưỡng.
+### 23.3. Sơ đồ Tuần tự cho UC-AST-02-03: Quy trình Bảo dưỡng thiết bị 2 bước (Đưa đi bảo dưỡng & Hoàn tất nhập kho)
+> **Mục tiêu ca sử dụng:** Bước 1: Chuyển thiết bị sang `MAINTENANCE` (nếu đang cấp phát thì tự động đóng phiên cấp phát sang `DAMAGED`). Bước 2: Nghiệm thu hoàn tất bảo dưỡng ghi nhận chi phí sửa chữa (`maintenanceCost`) và đưa thiết bị về `AVAILABLE`.  
+> **Tác nhân tương tác:** Quản trị viên (Admin). | **Sự kiện kích hoạt:** Chuyển trạng thái Bảo dưỡng hoặc nhấn "Hoàn tất bảo dưỡng".
 
 ```mermaid
 sequenceDiagram
@@ -3501,32 +3379,32 @@ sequenceDiagram
     participant Ctrl as Bộ điều khiển Kho thiết bị
     participant DB as CSDL Kho thiết bị
 
-    User->>UI: Chọn thiết bị, chuyển trạng thái sang "Đang bảo dưỡng/sửa chữa", nhập mô tả kỹ thuật
-    UI->>Ctrl: Gửi yêu cầu cập nhật hiện trạng và ghi nhật ký bảo trì
-    Ctrl->>DB: Kiểm tra trạng thái hiện tại của thiết bị (Sẵn sàng hay Đang cấp phát)
-    DB-->>Ctrl: Trả về hiện trạng thiết bị
-    alt Thiết bị sẵn sàng trong kho hoặc đã xác nhận thu hồi tạm để bảo dưỡng
-        Ctrl->>DB: Lưu lịch sử bảo dưỡng và cập nhật trạng thái Đang bảo dưỡng
-        DB-->>Ctrl: Xác nhận cập nhật bản ghi thành công
-        Ctrl-->>UI: Phản hồi thông báo đã ghi nhận bảo dưỡng
-        UI->>UI: Đổi nhãn trạng thái thiết bị sang màu cam (Đang bảo dưỡng)
-    else Thiết bị đang cấp phát cho nhân viên và chưa xác nhận thu hồi tạm
-        Ctrl-->>UI: Cảnh báo thiết bị đang có người sử dụng, yêu cầu xác nhận hoặc thu hồi
-        UI->>UI: Hiển thị hộp thoại cảnh báo trước khi chuyển trạng thái bảo dưỡng
+    User->>UI: Chọn thao tác (Bước 1: Đưa đi bảo dưỡng MAINTENANCE / Bước 2: Hoàn tất bảo dưỡng)
+    alt Bước 1: Chuyển thiết bị đi bảo dưỡng (MAINTENANCE)
+        UI->>Ctrl: Gửi yêu cầu đưa thiết bị vào trạng thái MAINTENANCE kèm ghi chú
+        Ctrl->>DB: Đặt Asset -> MAINTENANCE; nếu đang cấp phát ACTIVE thì tự động đóng AssetAssignment -> DAMAGED
+        DB-->>Ctrl: Xác nhận cập nhật trạng thái bảo dưỡng
+        Ctrl-->>UI: Phản hồi thiết bị đã chuyển sang Đang bảo dưỡng
+    else Bước 2: Nghiệm thu hoàn tất bảo dưỡng
+        User->>UI: Nhập chi phí bảo dưỡng (maintenanceCost) & ghi chú kỹ thuật
+        UI->>Ctrl: Gửi lệnh hoàn tất bảo dưỡng
+        Ctrl->>DB: Lưu maintenanceCost, cập nhật Asset về AVAILABLE & ghi Audit Log
+        DB-->>Ctrl: Xác nhận hoàn tất bảo dưỡng
+        Ctrl-->>UI: Phản hồi thiết bị đã trở lại kho Sẵn sàng (AVAILABLE)
     end
+    UI->>UI: Làm mới trạng thái thiết bị trên bảng kho
 ```
 
 **Mô tả các bước tương tác trong biểu đồ tuần tự:**
-- **Khởi đầu:** Cán bộ kỹ thuật IT chọn thiết bị cần sửa chữa/bảo trì và điền thông tin nội dung xử lý.
-- **Xử lý nghiệp vụ:** Lớp Điều khiển cập nhật trạng thái máy và ghi nhật ký bảo trì vào bảng lịch sử kỹ thuật.
-- **Xử lý ngoại lệ / Rẽ nhánh:** Nếu thiết bị đang trong trạng thái "Đang cấp phát", hệ thống yêu cầu xác nhận trước khi đưa vào bảo dưỡng.
-- **Kết thúc:** Bản ghi bảo trì được lưu trữ đầy đủ để phục vụ tra cứu khấu hao và lịch sử máy móc.
+- **Khởi đầu:** Cán bộ kỹ thuật IT thực hiện đưa máy đi sửa hoặc nghiệm thu sau sửa chữa.
+- **Xử lý nghiệp vụ:** Hỗ trợ quy trình 2 bước rõ ràng: chuyển `MAINTENANCE` (tự đóng phiên cấp phát nếu đang cho mượn) và nghiệm thu nhập lại `AVAILABLE` kèm chi phí bảo dưỡng.
+- **Kết thúc:** Trạng thái và chi phí bảo dưỡng thiết bị được lưu vết đầy đủ.
 
 ---
 
-### 23.4. 4. 4. 4. Sơ đồ Tuần tự cho UC-AST-02-04: Thanh lý / Loại bỏ thiết bị hư hỏng khỏi kho
-> **Mục tiêu ca sử dụng:** Xóa sổ hoặc thanh lý các thiết bị đã hết khấu hao hoặc hư hỏng nặng không thể khắc phục.  
-> **Tác nhân tương tác:** Quản trị viên (Admin). | **Sự kiện kích hoạt:** Chọn thiết bị hỏng và nhấn "Thanh lý tài sản".
+### 23.4. Sơ đồ Tuần tự cho UC-AST-02-04: Xóa mềm / Thanh lý thiết bị khỏi kho (`isDeleted` + `DISPOSED`)
+> **Mục tiêu ca sử dụng:** Thanh lý/xóa mềm thiết bị đã hết khấu hao hoặc hư hỏng nặng (`isDeleted = true`, `status = 'DISPOSED'`), chỉ chặn khi thiết bị vẫn còn lượt cấp phát đang `ACTIVE`.  
+> **Tác nhân tương tác:** Quản trị viên (Admin). | **Sự kiện kích hoạt:** Chọn thiết bị và nhấn "Xóa / Thanh lý tài sản".
 
 ```mermaid
 sequenceDiagram
@@ -3536,28 +3414,25 @@ sequenceDiagram
     participant Ctrl as Bộ điều khiển Kho thiết bị
     participant DB as CSDL Kho thiết bị
 
-    User->>UI: Nhấn "Thanh lý tài sản", nhập biên bản lý do và số tiền thu hồi (nếu có)
-    UI->>UI: Hiển thị cảnh báo: Thao tác thanh lý sẽ loại bỏ thiết bị khỏi danh mục sử dụng
-    User->>UI: Xác nhận thanh lý
-    UI->>Ctrl: Gửi lệnh thanh lý tài sản
-    Ctrl->>DB: Kiểm tra xem thiết bị có đang bị giữ bởi nhân viên nào không
+    User->>UI: Nhấn "Xóa / Thanh lý tài sản" và xác nhận trong hộp thoại
+    UI->>Ctrl: Gửi lệnh xóa mềm / thanh lý tài sản
+    Ctrl->>DB: Kiểm tra thiết bị có còn AssetAssignment ở trạng thái ACTIVE không
     DB-->>Ctrl: Trả về trạng thái bàn giao của thiết bị
-    alt Thiết bị đã được thu hồi về kho (Không có nhân viên giữ)
-        Ctrl->>DB: Đổi trạng thái thiết bị sang "Đã thanh lý" và ghi nhận thông tin thu hồi
-        DB-->>Ctrl: Xác nhận hoàn tất thanh lý
+    alt Không còn lượt cấp phát ACTIVE
+        Ctrl->>DB: Xóa mềm thiết bị (đặt isDeleted = true và status = DISPOSED) & ghi Audit Log
+        DB-->>Ctrl: Xác nhận hoàn tất xóa mềm
         Ctrl-->>UI: Thông báo thanh lý thiết bị thành công
-        UI->>UI: Cập nhật danh sách kho, ẩn khỏi danh mục cấp phát thông thường
-    else Thiết bị vẫn đang thuộc quyền nhân viên
-        Ctrl-->>UI: Từ chối thanh lý: Phải làm thủ tục thu hồi tài sản từ nhân viên trước
-        UI->>UI: Hiển thị thông báo yêu cầu thực hiện thu hồi tài sản trước khi thanh lý
+        UI->>UI: Ẩn thiết bị khỏi danh sách kho vận hành
+    else Vẫn còn bản ghi cấp phát đang ACTIVE
+        Ctrl-->>UI: Từ chối thanh lý: Yêu cầu thu hồi tài sản từ nhân viên trước
+        UI->>UI: Hiển thị thông báo yêu cầu thu hồi thiết bị trước
     end
 ```
 
 **Mô tả các bước tương tác trong biểu đồ tuần tự:**
-- **Khởi đầu:** Cán bộ quản lý thực hiện thanh lý thiết bị cũ hoặc hỏng không thể phục hồi.
-- **Xử lý nghiệp vụ:** Bộ điều khiển xác thực tài sản đã được thu hồi về kho, không còn người lao động nào đang đứng tên sử dụng.
-- **Xử lý ngoại lệ / Rẽ nhánh:** Nếu tài sản chưa được thu hồi, hệ thống từ chối thanh lý để tránh thất thoát tài sản doanh nghiệp.
-- **Kết thúc:** Trạng thái thiết bị chuyển sang "Đã thanh lý", khóa tính năng cấp phát.
+- **Khởi đầu:** Cán bộ quản lý thực hiện thanh lý/xóa mềm thiết bị cũ hỏng.
+- **Xử lý nghiệp vụ:** Bộ điều khiển xác thực không còn phiên cấp phát `ACTIVE`, sau đó đặt `isDeleted = true` và `status = 'DISPOSED'` để bảo toàn dữ liệu lịch sử.
+- **Kết thúc:** Tài sản được loại khỏi danh sách sẵn sàng cấp phát.
 
 ---
 
@@ -3565,8 +3440,8 @@ sequenceDiagram
 ## 24. SƠ ĐỒ TUẦN TỰ PHÂN HỆ OFFB-01
 ---
 
-### 24.1. 1. 1. 1. Sơ đồ Tuần tự cho UC-OFFB-01-01: Khởi tạo hồ sơ thôi việc (Sinh 13 đầu việc 4 nhóm)
-> **Mục tiêu ca sử dụng:** Tiếp nhận yêu cầu thôi việc, kiểm tra thời gian báo trước theo Điều 35 BLLĐ và tự động sinh bộ 13 đầu việc bàn giao chia theo 4 nhóm (`Công việc`, `IT`, `Hành chính`, `Nhân sự`).  
+### 24.1. Sơ đồ Tuần tự cho UC-OFFB-01-01: Khởi tạo hồ sơ thôi việc (Sinh 13 đầu việc 4 nhóm)
+> **Mục tiêu ca sử dụng:** Tiếp nhận yêu cầu thôi việc, ấn định ngày nghỉ việc dự kiến (`resignationDate`) và tự động sinh bộ 13 đầu việc bàn giao chia theo 4 nhóm (`Công việc`, `IT`, `Hành chính`, `Nhân sự`); các tính toán chi tiết Điều 35 và tiền phép dư `estimatedLeavePay` được thực hiện khi mở hồ sơ chi tiết.  
 > **Tác nhân tương tác:** Quản trị viên (Admin). | **Sự kiện kích hoạt:** Nhấn "+ Khởi tạo hồ sơ thôi việc".
 
 ```mermaid
@@ -3577,34 +3452,31 @@ sequenceDiagram
     participant Ctrl as Bộ điều khiển Thôi việc
     participant DB as CSDL Thôi việc & Checklist
 
-    User->>UI: Chọn nhân viên, loại nghỉ việc, ngày nộp đơn và ngày làm việc cuối
+    User->>UI: Chọn nhân viên, ngày nghỉ việc dự kiến, lý do nghỉ và nhấn Xác nhận
     UI->>Ctrl: Gửi yêu cầu khởi tạo hồ sơ thôi việc
-    Ctrl->>DB: Kiểm tra nhân viên chưa có hồ sơ thôi việc đang mở và lấy loại hợp đồng
-    DB-->>Ctrl: Trả về trạng thái hồ sơ và loại hợp đồng lao động
-    alt Chưa có hồ sơ thôi việc đang xử lý
-        Ctrl->>Ctrl: Đối chiếu thời gian báo trước theo Điều 35 BLLĐ (45 / 30 / 3 ngày)
-        opt Vi phạm số ngày báo trước tối thiểu
-            Ctrl-->>UI: Gắn cảnh báo chưa đủ ngày báo trước theo Điều 35 BLLĐ
-        end
-        Ctrl->>DB: Lưu hồ sơ thôi việc và tự động sinh 13 đầu việc thuộc 4 nhóm (Công việc, IT, Hành chính, Nhân sự)
-        DB-->>Ctrl: Xác nhận khởi tạo hồ sơ và checklist thành công
-        Ctrl-->>UI: Phản hồi hồ sơ thôi việc kèm cảnh báo hạn báo trước (nếu có)
-        UI->>UI: Hiển thị hồ sơ thôi việc và danh sách 13 đầu việc bàn giao
-    else Nhân viên đã có hồ sơ thôi việc đang xử lý hoặc ngày không hợp lệ
-        Ctrl-->>UI: Từ chối tạo trùng hồ sơ thôi việc hoặc báo lỗi ngày nghỉ việc
+    Ctrl->>DB: Kiểm tra nhân viên chưa ở trạng thái RESIGNED & chưa có hồ sơ thôi việc đang mở
+    DB-->>Ctrl: Trả về trạng thái nhân viên
+    alt Nhân sự đang làm việc và chưa có hồ sơ thôi việc
+        Ctrl->>DB: Cập nhật resignationDate, resignationReason & tự động sinh 13 đầu việc 4 nhóm (Công việc, IT, Hành chính, Nhân sự)
+        Ctrl->>DB: Ghi Audit Log khởi tạo Offboarding
+        DB-->>Ctrl: Xác nhận khởi tạo hồ sơ và 13 đầu việc thành công
+        Ctrl-->>UI: Phản hồi tạo hồ sơ thành công (tự tính báo trước & phép dư khi mở Chi tiết)
+        UI->>UI: Hiển thị danh sách 13 đầu việc bàn giao 4 nhóm
+    else Nhân viên đã nghỉ việc (RESIGNED) hoặc ngày không hợp lệ
+        Ctrl-->>UI: Từ chối khởi tạo và báo lỗi chi tiết
         UI->>UI: Hiển thị thông báo lỗi trên màn hình
     end
 ```
 
 **Mô tả các bước tương tác trong biểu đồ tuần tự:**
 - **Khởi đầu:** Quản trị viên khởi tạo hồ sơ thôi việc cho nhân sự.
-- **Xử lý nghiệp vụ:** Bộ điều khiển đối chiếu thời hạn báo trước theo loại hợp đồng (Điều 35 BLLĐ) và sinh tự động 13 đầu việc bàn giao theo 4 nhóm trách nhiệm.
+- **Xử lý nghiệp vụ:** Bộ điều khiển ghi nhận ngày làm việc cuối cùng và tự động sinh bộ 13 hạng mục bàn giao chuẩn 4 nhóm (còn số liệu Điều 35 và tiền phép dư tính khi mở màn hình Chi tiết).
 - **Kết thúc:** Hồ sơ thôi việc sẵn sàng theo dõi tiến độ bàn giao.
 
 ---
 
-### 24.2. 2. 2. 2. Sơ đồ Tuần tự cho UC-OFFB-01-02: Chốt chặn bàn giao Công việc, Tài sản & Checklist 4 nhóm
-> **Mục tiêu ca sử dụng:** Giám sát việc hoàn thành 13 đầu việc của 4 nhóm và chốt chặn thu hồi toàn bộ tài sản đang cấp phát trước khi cho phép hoàn tất thôi việc.  
+### 24.2. Sơ đồ Tuần tự cho UC-OFFB-01-02: Chốt chặn bàn giao Tài sản & Tùy chọn `allowIncomplete` Checklist
+> **Mục tiêu ca sử dụng:** Kiểm soát bàn giao 13 đầu việc của 4 nhóm và đặt **chốt chặn cứng thu hồi 100% tài sản** (`activeAssets = 0`), đồng thời hỗ trợ tùy chọn `allowIncomplete` khi HR có lý do xác nhận bỏ qua đầu việc checklist còn thiếu.  
 > **Tác nhân tương tác:** Quản trị viên (Admin). | **Sự kiện kích hoạt:** Đánh dấu hoàn thành checklist hoặc nhấn "Hoàn tất thôi việc".
 
 ```mermaid
@@ -3615,66 +3487,67 @@ sequenceDiagram
     participant Ctrl as Bộ điều khiển Thôi việc
     participant DB as CSDL Checklist & Tài sản
 
-    User->>UI: Cập nhật tiến độ đầu việc và nhấn kiểm tra điều kiện Hoàn tất thôi việc
-    UI->>Ctrl: Gửi yêu cầu kiểm tra chốt chặn bàn giao
-    Ctrl->>DB: Kiểm tra trạng thái 13 đầu việc thuộc 4 nhóm
-    Ctrl->>DB: Quét danh sách tài sản thiết bị nhân viên chưa hoàn trả
-    DB-->>Ctrl: Trả về số đầu việc chưa xong và số tài sản chưa thu hồi
-    alt Còn đầu việc chưa hoàn thành hoặc còn tài sản chưa thu hồi
-        Ctrl-->>UI: Chặn hoàn tất thôi việc và liệt kê các mục còn tồn đọng
-        UI->>UI: Hiển thị cảnh báo yêu cầu thu hồi tài sản / hoàn tất checklist
-    else Đã hoàn tất toàn bộ checklist và thu hồi 100% tài sản
-        Ctrl-->>UI: Xác nhận đủ điều kiện chốt hoàn tất thôi việc
-        UI->>UI: Kích hoạt nút Hoàn tất thôi việc
+    User->>UI: Cập nhật tiến độ 13 đầu việc và nhấn "Hoàn tất thủ tục thôi việc (Finalize)"
+    UI->>Ctrl: Gửi yêu cầu kiểm tra chốt chặn bàn giao (kèm cờ allowIncomplete nếu chọn)
+    Ctrl->>DB: Quét danh sách tài sản nhân viên đang giữ (ACTIVE) & kiểm tra trạng thái 13 đầu việc
+    DB-->>Ctrl: Trả về số tài sản chưa thu hồi (activeAssets) và số đầu việc chưa xong
+    alt Còn tài sản chưa thu hồi (activeAssets > 0)
+        Ctrl-->>UI: CHẶN CỨNG: Tuyệt đối không cho chốt nghỉ khi còn tài sản chưa trả
+        UI->>UI: Hiển thị cảnh báo yêu cầu thu hồi thiết bị tại Kho tài sản trước
+    else Hết nợ tài sản nhưng còn checklist chưa xong (chưa bật allowIncomplete)
+        Ctrl-->>UI: Nhắc xác nhận còn đầu việc chưa xong (cho phép xác nhận ngoại lệ allowIncomplete)
+        UI->>UI: Hiển thị hộp thoại cảnh báo xác nhận
+    else Đã trả sạch tài sản và hoàn tất checklist (hoặc xác nhận allowIncomplete = true)
+        Ctrl-->>UI: Xác nhận đủ điều kiện chuyển sang bước chốt & khóa tài khoản
     end
 ```
 
 **Mô tả các bước tương tác trong biểu đồ tuần tự:**
-- **Khởi đầu:** Quản trị viên kiểm tra tiến độ bàn giao của nhân sự sắp nghỉ việc.
-- **Xử lý nghiệp vụ:** Hệ thống kiểm tra song song 13 đầu việc của 4 nhóm và tình trạng thu hồi tài sản; nếu còn tồn đọng sẽ chặn bước chốt hoàn tất.
-- **Kết thúc:** Bảo đảm không thất thoát tài sản và công việc trước khi thanh lý.
+- **Khởi đầu:** Quản trị viên bấm Hoàn tất thủ tục thôi việc.
+- **Xử lý nghiệp vụ:** Tài sản chưa thu hồi (`activeAssets > 0`) luôn bị chặn cứng; các đầu việc checklist có thể xác nhận hoàn tất hoặc bỏ qua có chủ đích qua cờ `allowIncomplete`.
+- **Kết thúc:** Bảo đảm 100% không thất thoát tài sản doanh nghiệp.
 
 ---
 
-### 24.3. 3. 3. 3. Sơ đồ Tuần tự cho UC-OFFB-01-03: Khóa an ninh tài khoản khi Hoàn tất thôi việc
-> **Mục tiêu ca sử dụng:** Vô hiệu hóa ngay lập tức tài khoản đăng nhập hệ thống, chấm dứt hợp đồng hiện hành và chuyển trạng thái nhân viên sang `Đã nghỉ việc` ngay tại thời điểm nhấn Hoàn tất thôi việc.  
-> **Tác nhân tương tác:** Quản trị viên (Admin). | **Sự kiện kích hoạt:** Nhấn "Hoàn tất thôi việc (Finalize)".
+### 24.3. Sơ đồ Tuần tự cho UC-OFFB-01-03: Khóa an ninh tài khoản (Finalize, Cutoff thủ công & Cron 18:00 UTC+7)
+> **Mục tiêu ca sử dụng:** Vô hiệu hóa tài khoản đăng nhập (`isActive = false`), chấm dứt hợp đồng (`TERMINATED`) và chuyển `Employee -> RESIGNED` ngay khi nhấn Finalize, hoặc tự động quét qua **Cron 18:00 hàng ngày UTC+7** / **nút kích hoạt Cutoff thủ công** cho các nhân sự đã đến ngày nghỉ việc `resignationDate`.  
+> **Tác nhân tương tác:** Quản trị viên (Admin) / Hệ thống Cron 18H. | **Sự kiện kích hoạt:** Nhấn "Finalize", bấm "Khóa an ninh hàng loạt" hoặc Cron chạy lúc 18:00 (UTC+7).
 
 ```mermaid
 sequenceDiagram
     autonumber
-    actor User as Quản trị viên (Admin)
-    participant UI as Giao diện Quy trình Thôi việc
-    participant Ctrl as Bộ điều khiển Thôi việc
+    actor User as Quản trị viên (Admin) / Cron 18:00 UTC+7
+    participant UI as Giao diện Thôi việc / Lịch tự động
+    participant Ctrl as Bộ điều khiển Thôi việc (OffboardingCutoffJob)
     participant DB as CSDL Nhân sự, HĐ & Tài khoản
 
-    User->>UI: Nhấn nút "Hoàn tất thôi việc" trên hồ sơ đang xử lý
-    UI->>Ctrl: Gửi lệnh chốt hoàn tất hồ sơ thôi việc (Finalize)
-    Ctrl->>DB: Kiểm tra hoàn tất 13 đầu việc 4 nhóm và tình trạng thu hồi toàn bộ tài sản
-    DB-->>Ctrl: Trả về kết quả kiểm tra chốt chặn bàn giao
-    alt Đã hoàn tất 100% checklist và thu hồi đủ tài sản
-        Ctrl->>DB: Bắt đầu giao dịch hoàn tất thôi việc
-        Ctrl->>DB: Cập nhật hồ sơ thôi việc sang Hoàn tất (COMPLETED)
+    User->>UI: Nhấn "Hoàn tất thôi việc (Finalize)", bấm Cutoff thủ công hoặc Cron 18:00 UTC+7 tự kích hoạt
+    UI->>Ctrl: Gửi lệnh chốt thôi việc hoặc chạy quét cutoff (runDailySecurityCutoff)
+    Ctrl->>DB: Kiểm tra cờ AUTO_LOCK_RESIGNED_ACCOUNTS, activeAssets = 0 & hạn resignationDate <= hôm nay
+    DB-->>Ctrl: Trả về danh sách nhân sự đủ điều kiện khóa an ninh
+    alt Đủ điều kiện chốt / đến hạn nghỉ việc
+        Ctrl->>DB: Giao dịch nguyên tử chốt thôi việc
         Ctrl->>DB: Chuyển trạng thái nhân viên thành Đã nghỉ việc (RESIGNED)
         Ctrl->>DB: Chấm dứt các hợp đồng lao động đang hiệu lực (TERMINATED)
-        Ctrl->>DB: Khóa tài khoản đăng nhập ngay lập tức (isActive = false)
+        opt Tham số AUTO_LOCK_RESIGNED_ACCOUNTS = true
+            Ctrl->>DB: Khóa tài khoản đăng nhập ngay lập tức (Account.isActive = false)
+        end
+        Ctrl->>DB: Ghi Audit Log (thủ công hoặc SYSTEM_18H_CRON)
         DB-->>Ctrl: Xác nhận hoàn tất giao dịch
-        Ctrl-->>UI: Thông báo đã hoàn tất thôi việc và khóa tài khoản ngay lập tức
-        UI->>UI: Cập nhật trạng thái Đã hoàn tất trên màn hình
-    else Còn đầu việc chưa xong hoặc còn tài sản chưa hoàn trả
-        Ctrl-->>UI: Chặn hoàn tất thôi việc và liệt kê các hạng mục/tài sản còn thiếu
-        UI->>UI: Hiển thị cảnh báo yêu cầu hoàn thành bàn giao trước khi khóa tài khoản
+        Ctrl-->>UI: Thông báo hoàn tất thôi việc & vô hiệu hóa tài khoản thành công
+    else Còn tài sản chưa thu hồi (activeAssets > 0)
+        Ctrl-->>UI: Bỏ qua / Chặn khóa & cảnh báo còn tài sản chưa hoàn trả
     end
 ```
 
 **Mô tả các bước tương tác trong biểu đồ tuần tự:**
-- **Khởi đầu:** Quản trị viên nhấn Hoàn tất thôi việc khi mọi thủ tục bàn giao đã xong.
-- **Xử lý nghiệp vụ:** Hệ thống khóa tài khoản đăng nhập (`isActive = false`) ngay lập tức trong giao dịch hoàn tất, đồng thời chấm dứt hợp đồng và đổi trạng thái nhân sự.
-- **Kết thúc:** Nhân sự nghỉ việc bị thu hồi quyền truy cập tức thì.
+- **Khởi đầu:** HR chốt hoàn tất thôi việc, kích hoạt quét thủ công hoặc hệ thống Cron chạy định kỳ vào 18:00 UTC+7 mỗi ngày.
+- **Xử lý nghiệp vụ:** Chỉ xử lý khi nhân sự không còn nợ tài sản, chuyển trạng thái `RESIGNED`, đóng hợp đồng `TERMINATED` và đặt `Account.isActive = false` nếu bật tự động khóa.
+- **Kết thúc:** Quyền truy cập của nhân sự nghỉ việc được thu hồi tự động và đúng hạn.
 
 ---
 
-### 24.4. 4. 4. 4. Sơ đồ Tuần tự cho UC-OFFB-01-04: Quyết toán Thôi việc theo Điều 35 & Điều 48 BLLĐ
+### 24.4. Sơ đồ Tuần tự cho UC-OFFB-01-04: Quyết toán Thôi việc theo Điều 35 & Điều 48 BLLĐ
 > **Mục tiêu ca sử dụng:** Tính toán quyết toán thôi việc dựa trên ngày phép năm còn dư chưa nghỉ hết và kiểm tra nghĩa vụ báo trước theo Điều 35, Điều 48 BLLĐ.  
 > **Tác nhân tương tác:** Quản trị viên (Admin). | **Sự kiện kích hoạt:** Xem hoặc cập nhật bảng quyết toán trên hồ sơ thôi việc.
 
@@ -3714,100 +3587,99 @@ sequenceDiagram
 ## 25. SƠ ĐỒ TUẦN TỰ PHÂN HỆ SYS-01
 ---
 
-### 25.1. 1. 1. 1. Sơ đồ Tuần tự cho UC-SYS-01-01: Xem Dashboard Phân tích Nhân sự (HR Analytics)
-> **Mục tiêu ca sử dụng:** Cung cấp các biểu đồ thống kê trực quan về tổng quân số, tỷ lệ biến động nhân sự, cơ cấu theo phòng ban, độ tuổi, giới tính và thâm niên.  
-> **Tác nhân tương tác:** Quản trị viên (Admin). | **Sự kiện kích hoạt:** 
+### 25.1. Sơ đồ Tuần tự cho UC-SYS-01-01: Xem Dashboard Tổng quan & Báo cáo Phân tích 7 Tab (HR Analytics & DSS)
+> **Mục tiêu ca sử dụng:** Cung cấp màn hình Tổng quan điều hành (`Dashboard`) và Trung tâm Báo cáo Phân tích (`ReportsDashboard`) gồm **7 tab** (Định biên, Quỹ lương & Chi phí, Nhân khẩu & Cơ cấu, Tài sản, Tuyển dụng & Quyết định, Chuyên cần & Nghỉ phép, KPI) cùng chức năng xuất tệp **Excel 8 sheet** chuẩn DSS.  
+> **Tác nhân tương tác:** Quản trị viên (Admin). | **Sự kiện kích hoạt:** Mở Tổng quan hoặc Trung tâm Báo cáo DSS.
 
 ```mermaid
 sequenceDiagram
     autonumber
     actor User as Quản trị viên (Admin)
-    participant UI as Dashboard và Tham số
-    participant Ctrl as Bộ điều khiển Quản trị Hệ thống
-    participant DB as CSDL Tham số và Audit Log
+    participant UI as Dashboard & Báo cáo DSS
+    participant Ctrl as Bộ điều khiển Báo cáo & Tổng quan
+    participant DB as CSDL Toàn hệ thống
 
-    User->>UI: Yêu cầu Xem Dashboard Phân tích Nhân sự (HR Analytics)
-    UI->>Ctrl: Gửi yêu cầu nạp dữ liệu kèm bộ lọc
-    Ctrl->>DB: Thực thi truy vấn danh mục và kiểm tra phân quyền
-    DB-->>Ctrl: Trả về tập dữ liệu bản ghi
-    Ctrl->>Ctrl: Xử lý định dạng dữ liệu, tính toán chỉ số và phân trang
-    Ctrl-->>UI: Phản hồi tập dữ liệu kết quả
-    UI->>UI: Hiển thị bảng dữ liệu trực quan trên màn hình
+    User->>UI: Truy cập Tổng quan (/internal) hoặc Báo cáo Phân tích 7 Tab (/internal/reports)
+    UI->>Ctrl: Gửi yêu cầu tổng hợp số liệu điều hành & báo cáo DSS (kèm tháng lọc nếu có)
+    Ctrl->>DB: Truy vấn đa phân hệ (Phòng ban, Quỹ lương 3 quỹ BH/Công đoàn, Nhân khẩu, Tài sản, Tuyển dụng, Công, KPI)
+    DB-->>Ctrl: Trả về dữ liệu thô đa chiều từ các phân hệ
+    Ctrl->>Ctrl: Tính toán KPI điều hành, xu hướng quỹ lương 6 kỳ & phễu tuyển dụng
+    Ctrl-->>UI: Phản hồi gói dữ liệu tổng quan và 7 Tab báo cáo chuyên sâu
+    UI->>UI: Hiển thị biểu đồ & thẻ chỉ số trên 7 Tab (hỗ trợ Xuất Excel 8 sheet)
 ```
 
 **Mô tả các bước tương tác trong biểu đồ tuần tự:**
-- **Khởi đầu:** Người dùng thao tác trên màn hình.
-- **Xử lý nghiệp vụ:** Lớp Điều khiển (Controller) xác thực thông tin và kiểm tra tính hợp lệ trước khi thao tác xuống Cơ sở dữ liệu.
-- **Xử lý ngoại lệ / Rẽ nhánh:** Nếu vi phạm các ràng buộc nghiệp vụ (trùng mã, sai định dạng, thiếu điều kiện), hệ thống kích hoạt khối `else`, gửi thông báo cảnh báo và bảo toàn dữ liệu.
-- **Kết thúc:** Hệ thống phản hồi trạng thái hoàn tất thành công lên giao diện người dùng.
+- **Khởi đầu:** Quản trị viên truy cập Dashboard hoặc Báo cáo Tổng hợp DSS.
+- **Xử lý nghiệp vụ:** Hệ thống tổng hợp số liệu liên thông từ toàn bộ các phân hệ, trình bày qua 7 tab và cho phép kết xuất báo cáo Excel 8 sheet.
+- **Kết thúc:** Ban lãnh đạo nắm bắt toàn diện chỉ số vận hành nhân sự.
 
 ---
 
-### 25.2. 2. 2. 2. Sơ đồ Tuần tự cho UC-SYS-01-02: Điều chỉnh Tham số Nghiệp vụ Động (SystemSetting)
-> **Mục tiêu ca sử dụng:** Cho phép quản trị viên điều chỉnh các tỷ lệ luật định (Tỷ lệ BHXH, Mức giảm trừ gia cảnh, Số công chuẩn) trực tiếp từ giao diện mà không phải sửa mã nguồn khi chính sách thay đổi.  
-> **Tác nhân tương tác:** Quản trị viên (Admin). | **Sự kiện kích hoạt:** 
+### 25.2. Sơ đồ Tuần tự cho UC-SYS-01-02: Điều chỉnh Tham số Nghiệp vụ Động (`SystemParameters`)
+> **Mục tiêu ca sử dụng:** Quản trị viên cấu hình toàn bộ tham số định lượng thuộc **5 nhóm nghiệp vụ** (Lương & Bảo hiểm 3 quỹ + Công đoàn, Chấm công & OT, Hợp đồng & Nghỉ phép, Tuyển dụng & Thực tập, KPI) dưới 2 chế độ Lưới/Bảng, theo dõi biến đổi chưa lưu (`dirty state`), popup xác nhận đối chiếu `Giá trị cũ -> Giá trị mới` khi đổi tham số nhạy cảm, hoặc khôi phục mặc định pháp luật.  
+> **Tác nhân tương tác:** Quản trị viên (Admin). | **Sự kiện kích hoạt:** Chỉnh sửa tham số và bấm "Lưu cấu hình" hoặc "Mặc định pháp luật".
 
 ```mermaid
 sequenceDiagram
     autonumber
     actor User as Quản trị viên (Admin)
-    participant UI as Dashboard và Tham số
+    participant UI as Giao diện Tham số Nghiệp vụ
     participant Ctrl as Bộ điều khiển Quản trị Hệ thống
-    participant DB as CSDL Tham số và Audit Log
+    participant DB as CSDL Tham số (SystemSetting)
 
-    User->>UI: Chọn bản ghi và yêu cầu Điều chỉnh Tham số Nghiệp vụ Động (SystemSetting)
-    UI->>Ctrl: Yêu cầu nạp chi tiết bản ghi hiện tại
-    Ctrl->>DB: Truy vấn thông tin bản ghi
-    DB-->>Ctrl: Trả về thông tin gốc
-    Ctrl-->>UI: Đổ dữ liệu vào biểu mẫu chỉnh sửa
-    User->>UI: Hiệu chỉnh dữ liệu và nhấn Lưu thay đổi
-    UI->>Ctrl: Gửi thông tin hiệu chỉnh
-    Ctrl->>Ctrl: Kiểm tra tính toàn vẹn và quy tắc ràng buộc
-    alt Dữ liệu cập nhật hợp lệ
-        Ctrl->>DB: Cập nhật bản ghi vào CSDL
+    User->>UI: Lọc theo 5 nhóm, chỉnh sửa giá trị tham số (giao diện Lưới hoặc Bảng)
+    UI->>UI: Đánh dấu trạng thái Đã chỉnh sửa (Dirty tracking) & hiện thanh hành động nổi
+    User->>UI: Nhấn "Lưu cấu hình" (hoặc "Mặc định pháp luật")
+    opt Có sửa đổi tham số thuộc nhóm Lương / Bảo hiểm nhạy cảm hoặc Reset mặc định
+        UI->>UI: Hiển thị popup tóm tắt đối chiếu "Giá trị cũ -> Giá trị mới" để xác nhận lại
+        User->>UI: Xác nhận lưu các thay đổi
+    end
+    UI->>Ctrl: Gửi danh sách tham số thay đổi (lưu hàng loạt hoặc khôi phục mặc định)
+    Ctrl->>Ctrl: Kiểm tra tính hợp lệ kiểu số học & phạm vi từng tham số
+    alt Dữ liệu tham số hợp lệ
+        Ctrl->>DB: Cập nhật các bản ghi SystemSetting & ghi Audit Log chi tiết cũ/mới
         DB-->>Ctrl: Xác nhận cập nhật thành công
-        Ctrl-->>UI: Báo cập nhật thành công
-        UI->>UI: Làm mới giao diện với thông tin mới
-    else Phát hiện xung đột hoặc lỗi logic nghiệp vụ
-        Ctrl-->>UI: Báo lỗi logic nghiệp vụ
-        UI->>UI: Giữ nguyên màn hình và hiển thị hướng dẫn
+        Ctrl-->>UI: Báo lưu cấu hình thành công
+        UI->>UI: Tắt trạng thái Dirty và áp dụng tham số mới cho toàn hệ thống
+    else Giá trị tham số sai định dạng hoặc âm không hợp lệ
+        Ctrl-->>UI: Báo lỗi ràng buộc tham số
+        UI->>UI: Hiển thị cảnh báo trên ô nhập liệu
     end
 ```
 
 **Mô tả các bước tương tác trong biểu đồ tuần tự:**
-- **Khởi đầu:** Người dùng thao tác trên màn hình.
-- **Xử lý nghiệp vụ:** Lớp Điều khiển (Controller) xác thực thông tin và kiểm tra tính hợp lệ trước khi thao tác xuống Cơ sở dữ liệu.
-- **Xử lý ngoại lệ / Rẽ nhánh:** Nếu vi phạm các ràng buộc nghiệp vụ (trùng mã, sai định dạng, thiếu điều kiện), hệ thống kích hoạt khối `else`, gửi thông báo cảnh báo và bảo toàn dữ liệu.
-- **Kết thúc:** Hệ thống phản hồi trạng thái hoàn tất thành công lên giao diện người dùng.
+- **Khởi đầu:** Quản trị viên điều chỉnh tham số nghiệp vụ trong 5 nhóm cấu hình.
+- **Xử lý nghiệp vụ:** Giao diện theo dõi trạng thái đã sửa, bắt buộc đối chiếu giá trị cũ/mới đối với tham số lương/bảo hiểm nhạy cảm trước khi lưu hàng loạt.
+- **Kết thúc:** Tham số mới có hiệu lực ngay với các phân hệ Lương, Bảo hiểm, Chấm công và KPI.
 
 ---
 
-### 25.3. 3. 3. 3. Sơ đồ Tuần tự cho UC-SYS-01-03: Tra cứu Nhật ký Kiểm toán Hệ thống (Audit Logs)
-> **Mục tiêu ca sử dụng:** Giám sát và truy cứu trách nhiệm mọi hành vi nhạy cảm trên hệ thống (Thêm nhân viên, Sửa lương, Phê duyệt đơn, Xóa phòng ban, Khóa kỳ lương).  
-> **Tác nhân tương tác:** Quản trị viên (Admin). | **Sự kiện kích hoạt:** 
+### 25.3. Sơ đồ Tuần tự cho UC-SYS-01-03: Tra cứu, Ghi nhận & Xuất Nhật ký Kiểm toán (`AuditLogs`)
+> **Mục tiêu ca sử dụng:** Giám sát mọi thao tác nhạy cảm trên hệ thống qua **9 Tab phân hệ** (tách riêng Chấm công và Nghỉ phép), **4 nhóm thao tác**, lọc theo khoảng ngày (giữ nguyên bộ lọc khi đổi tab), hỗ trợ ghi log client phát sinh và xuất tệp Excel an toàn (`<= 2.000` dòng kèm bảo vệ chống công thức Excel).  
+> **Tác nhân tương tác:** Quản trị viên (Admin). | **Sự kiện kích hoạt:** Mở màn hình Nhật ký Kiểm toán Hệ thống.
 
 ```mermaid
 sequenceDiagram
     autonumber
     actor User as Quản trị viên (Admin)
-    participant UI as Dashboard và Tham số
+    participant UI as Giao diện Nhật ký Kiểm toán
     participant Ctrl as Bộ điều khiển Quản trị Hệ thống
-    participant DB as CSDL Tham số và Audit Log
+    participant DB as CSDL AuditLog
 
-    User->>UI: Yêu cầu Tra cứu Nhật ký Kiểm toán Hệ thống (Audit Logs)
-    UI->>Ctrl: Gửi yêu cầu nạp dữ liệu kèm bộ lọc
-    Ctrl->>DB: Thực thi truy vấn danh mục và kiểm tra phân quyền
-    DB-->>Ctrl: Trả về tập dữ liệu bản ghi
-    Ctrl->>Ctrl: Xử lý định dạng dữ liệu, tính toán chỉ số và phân trang
-    Ctrl-->>UI: Phản hồi tập dữ liệu kết quả
-    UI->>UI: Hiển thị bảng dữ liệu trực quan trên màn hình
+    User->>UI: Chọn 1 trong 9 Tab phân hệ, Nhóm thao tác (4 nút), Khoảng ngày hoặc Từ khóa
+    UI->>Ctrl: Gửi truy vấn lịch sử kiểm toán
+    Ctrl->>DB: Truy vấn bảng AuditLog theo phân hệ, hành động & người thực hiện
+    DB-->>Ctrl: Trả về tập nhật ký tiếng Việt chuẩn hóa kèm chi tiết JSON
+    Ctrl-->>UI: Hiển thị bảng Nhật ký Kiểm toán (giữ bộ lọc khi chuyển Tab)
+    opt Bấm Xuất Excel nhật ký
+        UI->>UI: Giới hạn tối đa 2.000 dòng & vô hiệu hóa ký tự công thức (=,+,-,@) trước khi xuất .xlsx
+    end
 ```
 
 **Mô tả các bước tương tác trong biểu đồ tuần tự:**
-- **Khởi đầu:** Người dùng thao tác trên màn hình.
-- **Xử lý nghiệp vụ:** Lớp Điều khiển (Controller) xác thực thông tin và kiểm tra tính hợp lệ trước khi thao tác xuống Cơ sở dữ liệu.
-- **Xử lý ngoại lệ / Rẽ nhánh:** Nếu vi phạm các ràng buộc nghiệp vụ (trùng mã, sai định dạng, thiếu điều kiện), hệ thống kích hoạt khối `else`, gửi thông báo cảnh báo và bảo toàn dữ liệu.
-- **Kết thúc:** Hệ thống phản hồi trạng thái hoàn tất thành công lên giao diện người dùng.
+- **Khởi đầu:** Quản trị viên lọc và tra cứu nhật ký kiểm toán trên 9 tab phân hệ.
+- **Xử lý nghiệp vụ:** Hệ thống phân nhóm 9 phân hệ (tách Chấm công và Nghỉ phép), giữ bộ lọc liên tục giữa các tab và hỗ trợ xuất Excel có bảo vệ chống công thức (tối đa 2.000 dòng).
+- **Kết thúc:** Mọi thao tác hệ thống được kiểm toán minh bạch và an toàn.
 
 ---
 
@@ -3815,7 +3687,7 @@ sequenceDiagram
 ## 26. SƠ ĐỒ TUẦN TỰ PHÂN HỆ ESS-01 (CHẤM CÔNG & GIẢI TRÌNH CÁ NHÂN - Attendance.jsx)
 ---
 
-### 26.1. 1. 1. 1. Sơ đồ Tuần tự cho UC-ESS-01-01: Đồng bộ dữ liệu Chấm công từ Máy vân tay / Khuôn mặt (Chặn tự điểm danh online)
+### 26.1. Sơ đồ Tuần tự cho UC-ESS-01-01: Đồng bộ dữ liệu Chấm công từ Máy vân tay / Khuôn mặt (Chặn tự điểm danh online)
 > **Mục tiêu ca sử dụng:** Hiển thị dữ liệu chấm công đồng bộ từ thiết bị phần cứng (chỉ đọc) trên cổng ESS và chặn mọi thao tác tự điểm danh online từ tài khoản Nhân viên.  
 > **Tác nhân tương tác:** Nhân viên. | **Sự kiện kích hoạt:** Mở màn hình Chấm công cá nhân hoặc phát sinh yêu cầu tự điểm danh trực tuyến.
 
@@ -3846,7 +3718,7 @@ sequenceDiagram
 
 ---
 
-### 26.2. 2. 2. 2. Sơ đồ Tuần tự cho UC-ESS-01-02: Tra cứu Log vân tay & Lịch sử ngày công cá nhân
+### 26.2. Sơ đồ Tuần tự cho UC-ESS-01-02: Tra cứu Log vân tay & Lịch sử ngày công cá nhân
 > **Mục tiêu ca sử dụng:** Tự kiểm tra lịch sử quẹt vân tay, giờ In/Out và số ngày công tích lũy theo từng tháng.  
 > **Tác nhân tương tác:** Nhân viên. | **Sự kiện kích hoạt:** Chọn Tháng/Năm trên màn hình Chấm công cá nhân.
 
@@ -3875,7 +3747,7 @@ sequenceDiagram
 
 ---
 
-### 26.3. 3. 3. 3. Sơ đồ Tuần tự cho UC-ESS-01-03: Lập Đơn xin xác nhận chấm công & In biên bản A4
+### 26.3. Sơ đồ Tuần tự cho UC-ESS-01-03: Lập Đơn xin xác nhận chấm công & In biên bản A4
 > **Mục tiêu ca sử dụng:** Lập văn bản giải trình khi quên quẹt vân tay hoặc chưa làm dấu vân tay để trình Trưởng bộ phận ký xác nhận và nộp về phòng HCNS.  
 > **Tác nhân tương tác:** Nhân viên. | **Sự kiện kích hoạt:** Nhấn "Làm đơn giải trình quên chấm công" và chọn "In biên bản A4".
 
@@ -3887,7 +3759,7 @@ sequenceDiagram
     participant Ctrl as Bộ điều khiển Chấm công ESS
     participant DB as CSDL Đơn Từ Chấm Công
 
-    User->>UI: Nhập thông tin đơn xác nhận (Ngày quên quẹt, Giờ vào thực tế, Giờ ra thực tế, Lý do)
+    User->>UI: Chọn Ngày giải trình, Phân loại (FORGOT_CHECKIN / CHECKOUT / BOTH) và nhập Lý do
     UI->>Ctrl: Gửi đơn xin xác nhận chấm công lên hệ thống
     Ctrl->>DB: Kiểm tra trạng thái khóa sổ kỳ lương của ngày giải trình
     DB-->>Ctrl: Trả về trạng thái kỳ lương
@@ -3915,9 +3787,9 @@ sequenceDiagram
 
 ---
 
-### 26.4. 4. 4. 4. Sơ đồ Tuần tự cho UC-ESS-01-04: Lập Đơn xin phép đi muộn (Hạn mức 3 lần/tháng miễn phạt)
-> **Mục tiêu ca sử dụng:** Xin phép đến muộn từ 5 phút đến 1 tiếng theo đúng quy chuẩn Sổ tay vận hành LLA để được tính đủ ngày công và miễn phạt.  
-> **Tác nhân tương tác:** Nhân viên. | **Sự kiện kích hoạt:** Nhấn "Làm Đơn xin đi muộn" và chọn ngày, số phút muộn.
+### 26.4. Sơ đồ Tuần tự cho UC-ESS-01-04: Lập Đơn xin phép đi muộn / về sớm (Hạn mức 3 lần/tháng miễn phạt)
+> **Mục tiêu ca sử dụng:** Xin phép đến muộn (`LATE_PERMISSION`) hoặc về sớm (`EARLY_LEAVE_PERMISSION`) theo Sổ tay nhân sự LLA; hiển thị banner cảnh báo đỏ trực tiếp trên biểu mẫu nếu đã chạm ngưỡng `MAX_LATE_PERMISSION_PER_MONTH = 3` lần/tháng.  
+> **Tác nhân tương tác:** Nhân viên. | **Sự kiện kích hoạt:** Nhấn "Xin phép Đi muộn / Về sớm" và gửi đơn.
 
 ```mermaid
 sequenceDiagram
@@ -3927,34 +3799,30 @@ sequenceDiagram
     participant Ctrl as Bộ điều khiển Chấm công ESS
     participant DB as CSDL Đơn Từ Chấm Công
 
-    User->>UI: Nhập ngày xin muộn, số phút dự kiến muộn (<= 60 phút) và lý do cá nhân
-    UI->>Ctrl: Gửi đơn xin đi muộn
-    Ctrl->>DB: Đếm số lần nhân viên đã xin phép đi muộn trong tháng hiện tại
-    DB-->>Ctrl: Trả về số lượt đã dùng (ví dụ: N lần)
-    alt N < 3 (Còn trong hạn mức 3 lần/tháng miễn phạt)
-        Ctrl->>DB: Lưu đơn xin đi muộn với trạng thái Hợp lệ trong hạn mức
-        DB-->>Ctrl: Xác nhận lưu đơn thành công
-        Ctrl-->>UI: Thông báo gửi đơn thành công (Đã dùng N+1/3 lượt miễn phạt)
-        UI->>UI: Cập nhật thẻ theo dõi hạn mức đi muộn cá nhân
-    else N >= 3 (Đã hết hạn mức 3 lần miễn phạt)
-        Ctrl->>DB: Ghi nhận đơn kèm cảnh báo: Vượt hạn mức tháng (Sẽ áp dụng trừ thưởng/phạt theo quy chế)
-        DB-->>Ctrl: Xác nhận lưu đơn có gắn cờ cảnh báo
-        Ctrl-->>UI: Cảnh báo đã dùng hết 3 lượt miễn phạt trong tháng
-        UI->>UI: Hiển thị xác nhận đồng ý trừ theo quy chế trước khi gửi
+    User->>UI: Mở biểu mẫu Xin phép Đi muộn (LATE_PERMISSION) hoặc Về sớm (EARLY_LEAVE_PERMISSION)
+    UI->>Ctrl: Kiểm tra số lượt xin phép đã dùng trong tháng hiện tại (so với MAX_LATE_PERMISSION_PER_MONTH = 3)
+    DB-->>UI: Trả về số lượt N đã dùng trong tháng
+    opt N >= 3 (Đã chạm/vượt hạn mức miễn phạt)
+        UI->>UI: Hiển thị banner cảnh báo đỏ trực tiếp ngay trên biểu mẫu
     end
+    User->>UI: Chọn ngày, khoảng giờ xin phép, nhập lý do và nhấn Gửi đơn
+    UI->>Ctrl: Gửi đơn xin phép đi muộn / về sớm
+    Ctrl->>DB: Kiểm tra kỳ lương tháng chưa KHÓA & lưu AttendanceAdjustment (PENDING)
+    DB-->>Ctrl: Xác nhận lưu đơn thành công
+    Ctrl-->>UI: Thông báo gửi đơn thành công và cập nhật số lượt miễn phạt còn lại
+    UI->>UI: Hiển thị đơn mới trên bảng theo dõi cá nhân
 ```
 
 **Mô tả các bước tương tác trong biểu đồ tuần tự:**
-- **Khởi đầu:** Nhân viên xin phép đến muộn do lý do đột xuất.
-- **Xử lý nghiệp vụ:** Bộ điều khiển kiểm tra hạn mức 3 lần/tháng theo Sổ tay nhân sự LLA.
-- **Xử lý ngoại lệ / Rẽ nhánh:** Nếu vượt quá 3 lần, hệ thống cảnh báo rõ ràng về chế tài áp dụng trước khi cho phép nộp đơn.
-- **Kết thúc:** Đơn được ghi nhận chính xác và cập nhật vào hạn mức tháng.
+- **Khởi đầu:** Nhân viên mở biểu mẫu xin phép đến muộn hoặc về sớm.
+- **Xử lý nghiệp vụ:** Giao diện tự động đối chiếu số lần đã dùng trong tháng với trần `MAX_LATE_PERMISSION_PER_MONTH` (mặc định 3 lần) và hiện banner đỏ trực tiếp nếu đã đạt ngưỡng, không cần popup xác nhận phụ.
+- **Kết thúc:** Đơn được ghi nhận vào hàng đợi phê duyệt của Quản lý.
 
 ---
 
-### 26.5. 5. 5. 5. Sơ đồ Tuần tự cho UC-ESS-01-05: Đăng ký Làm thêm giờ OT (Tuân thủ 3 trần Điều 107 BLLĐ)
-> **Mục tiêu ca sử dụng:** Đăng ký làm thêm giờ kiểm soát chặt 3 trần Điều 107 BLLĐ (`<= 4h/ngày`, `<= 40h/tháng`, `<= 200h/năm`), kiểm tra không trùng ngày nghỉ phép đã duyệt và kỳ lương chưa khóa.  
-> **Tác nhân tương tác:** Nhân viên. | **Sự kiện kích hoạt:** Nhấn "Đăng ký làm thêm (OT)" và điền số giờ làm.
+### 26.5. Sơ đồ Tuần tự cho UC-ESS-01-05: Đăng ký & Tự hủy Làm thêm giờ OT (Tuân thủ 3 trần Điều 107 BLLĐ)
+> **Mục tiêu ca sử dụng:** Đăng ký làm thêm giờ kiểm soát chặt **3 trần Điều 107 BLLĐ** (`<= 4h/ngày`, `<= 40h/tháng`, `<= 200h/năm`), cảnh báo sớm khi đạt **80% trần tháng (`32h`)**, kiểm tra không trùng đơn nghỉ phép `PENDING`/`APPROVED`, kỳ lương chưa khóa và hỗ trợ tự hủy đơn `PENDING`.  
+> **Tác nhân tương tác:** Nhân viên. | **Sự kiện kích hoạt:** Nhấn "Đăng ký làm thêm (OT)" hoặc nhấn "Hủy đơn" trên đơn OT còn chờ duyệt.
 
 ```mermaid
 sequenceDiagram
@@ -3964,28 +3832,33 @@ sequenceDiagram
     participant Ctrl as Bộ điều khiển Chấm công ESS
     participant DB as CSDL OT, Phép & Kỳ lương
 
-    User->>UI: Nhập Ngày làm thêm, Số giờ OT, Nội dung công việc OT
-    UI->>Ctrl: Gửi đơn đăng ký OT
-    Ctrl->>DB: Kiểm tra khóa sổ kỳ lương và trùng ngày nghỉ phép đã duyệt
-    DB-->>Ctrl: Trả về trạng thái kỳ lương và đơn nghỉ phép
-    Ctrl->>Ctrl: Kiểm tra trần ngày (<= 4 giờ/ngày)
-    Ctrl->>DB: Truy vấn tổng giờ OT đã tích lũy trong tháng và trong năm
-    DB-->>Ctrl: Trả về tổng giờ OT tháng và tổng giờ OT năm
-    alt Hợp lệ cả 3 trần (<= 4h/ngày, <= 40h/tháng, <= 200h/năm) và không trùng phép/khóa sổ
-        Ctrl->>DB: Lưu đơn đăng ký OT ở trạng thái PENDING chờ duyệt
-        DB-->>Ctrl: Xác nhận lưu đơn thành công
-        Ctrl-->>UI: Thông báo đăng ký OT thành công
-        UI->>UI: Đóng hộp thoại và hiển thị đơn trên bảng theo dõi OT
-    else Vượt trần giờ OT hoặc kỳ lương đã khóa / trùng ngày nghỉ phép
-        Ctrl-->>UI: Trả về thông báo lỗi vi phạm trần Điều 107 BLLĐ hoặc xung đột lịch
-        UI->>UI: Hiển thị cảnh báo chi tiết để nhân viên điều chỉnh
+    User->>UI: Nhấn "Đăng ký làm thêm (OT)" (hoặc chọn "Hủy đơn" trên đơn OT PENDING)
+    alt Đăng ký OT mới
+        User->>UI: Nhập Ngày làm thêm, Số giờ OT & Lý do công việc
+        opt Tổng giờ OT tháng chạm ngưỡng cảnh báo >= 80% (32h/40h)
+            UI->>UI: Hiển thị cảnh báo sắp đạt giới hạn OT tháng
+        end
+        UI->>Ctrl: Gửi đơn đăng ký OT
+        Ctrl->>DB: Kiểm tra kỳ lương chưa KHÓA, không trùng đơn nghỉ phép PENDING/APPROVED & đủ 3 trần (4h/40h/200h)
+        DB-->>Ctrl: Trả về kết quả kiểm tra ràng buộc & giờ OT tích lũy
+        alt Hợp lệ mọi quy tắc và chưa vượt 3 trần Điều 107 BLLĐ
+            Ctrl->>DB: Lưu OTRequest ở trạng thái PENDING
+            DB-->>Ctrl: Xác nhận lưu thành công
+            Ctrl-->>UI: Thông báo đăng ký OT thành công
+        else Vượt trần giờ OT, trùng đơn phép PENDING/APPROVED hoặc kỳ lương đã khóa
+            Ctrl-->>UI: Trả về thông báo lỗi vi phạm trần Điều 107 BLLĐ hoặc xung đột lịch
+        end
+    else Tự hủy đơn OT đang PENDING
+        UI->>Ctrl: Gửi yêu cầu hủy đơn OT còn ở trạng thái PENDING
+        Ctrl->>DB: Xác thực chính chủ đang PENDING -> Xóa bản ghi đơn OT khỏi CSDL
+        Ctrl-->>UI: Thông báo đã hủy đơn OT thành công
     end
 ```
 
 **Mô tả các bước tương tác trong biểu đồ tuần tự:**
-- **Khởi đầu:** Nhân viên nộp kế hoạch làm thêm giờ cho dự án.
-- **Xử lý nghiệp vụ:** Hệ thống kiểm tra khóa sổ kỳ lương, trùng ngày nghỉ phép đã duyệt và đầy đủ 3 giới hạn Điều 107 BLLĐ (`4h/ngày`, `40h/tháng`, `200h/năm`).
-- **Kết thúc:** Đơn OT hợp lệ được chuyển vào danh sách chờ phê duyệt.
+- **Khởi đầu:** Nhân viên đăng ký OT mới hoặc tự hủy đơn OT đang chờ duyệt.
+- **Xử lý nghiệp vụ:** Hệ thống cảnh báo ngưỡng 80% tháng (32h), kiểm tra khóa kỳ lương, chặn trùng với đơn nghỉ phép `PENDING` lẫn `APPROVED`, kiểm tra đủ 3 trần Điều 107 BLLĐ và cho phép tự hủy khi còn `PENDING`.
+- **Kết thúc:** Đơn OT hợp lệ chuyển vào hàng đợi duyệt hoặc được gỡ bỏ an toàn.
 
 ---
 
@@ -3993,7 +3866,7 @@ sequenceDiagram
 ## 27. SƠ ĐỒ TUẦN TỰ PHÂN HỆ ESS-02 (NGHỈ PHÉP CÁ NHÂN - Leave.jsx)
 ---
 
-### 27.1. 1. 1. 1. Sơ đồ Tuần tự cho UC-ESS-02-01: Tra cứu quỹ phép năm & Ngày phép thâm niên
+### 27.1. Sơ đồ Tuần tự cho UC-ESS-02-01: Tra cứu quỹ phép năm & Ngày phép thâm niên
 > **Mục tiêu ca sử dụng:** Nắm rõ số ngày nghỉ phép năm được hưởng theo luật, số ngày đã sử dụng và số dư phép năm khả dụng.  
 > **Tác nhân tương tác:** Nhân viên. | **Sự kiện kích hoạt:** Truy cập màn hình Nghỉ phép cá nhân.
 
@@ -4007,9 +3880,9 @@ sequenceDiagram
 
     User->>UI: Truy cập phân hệ Nghỉ phép cá nhân
     UI->>Ctrl: Yêu cầu thông tin quỹ phép (Mã NV từ token đăng nhập)
-    Ctrl->>DB: Truy vấn quỹ phép năm (Phép chuẩn 12 ngày + Thâm niên + Phép tồn năm trước)
-    DB-->>Ctrl: Trả về số ngày phép tổng, số ngày đã nghỉ, số ngày đang tạm giữ (Soft-lock)
-    Ctrl->>Ctrl: Tính toán số dư khả dụng = Tổng quỹ - (Đã nghỉ + Đang tạm giữ)
+    Ctrl->>DB: Truy vấn quỹ phép năm (Phép chuẩn + Thâm niên + Phép tồn carryForwardDays - carryForwardUsed theo quy tắc ngày 15)
+    DB-->>Ctrl: Trả về số ngày phép tổng, phép tồn khả dụng, số ngày đã dùng & Soft-lock
+    Ctrl->>Ctrl: Tính toán số dư khả dụng = Tổng quỹ (gồm phép chuyển còn hạn) - (Đã nghỉ + Đang tạm giữ)
     Ctrl-->>UI: Trả về thông số quỹ phép chi tiết
     UI->>UI: Hiển thị các thẻ chỉ số: Tổng quỹ, Đã dùng, Tạm giữ và Số dư khả dụng
 ```
@@ -4022,8 +3895,8 @@ sequenceDiagram
 
 ---
 
-### 27.2. 2. 2. 2. Sơ đồ Tuần tự cho UC-ESS-02-02: Nộp đơn xin nghỉ phép (Kiểm tra khóa sổ, trùng lịch, bàn giao & Điều 115)
-> **Mục tiêu ca sử dụng:** Gửi yêu cầu xin nghỉ làm việc sau khi kiểm tra khóa sổ kỳ lương, trùng lịch nghỉ, quy định người bàn giao / duyệt BOD khi nghỉ `> 2` ngày và trần Điều 115 BLLĐ.  
+### 27.2. Sơ đồ Tuần tự cho UC-ESS-02-02: Nộp đơn xin nghỉ phép (Kiểm tra khóa sổ, trùng lịch, bàn giao & Điều 115)
+> **Mục tiêu ca sử dụng:** Gửi yêu cầu xin nghỉ làm việc sau khi loại trừ ngày Lễ, Chủ Nhật & Thứ 7 nghỉ (`SATURDAY_WORK_MODE = ALTERNATING`), kiểm tra khóa sổ kỳ lương, trùng lịch nghỉ, người bàn giao / duyệt BGĐ khi vượt ngưỡng động `LEAVE_APPROVAL_THRESHOLD` và trần Điều 115 BLLĐ.  
 > **Tác nhân tương tác:** Nhân viên. | **Sự kiện kích hoạt:** Nhấn "+ Tạo đơn xin nghỉ" và điền thông tin.
 
 ```mermaid
@@ -4032,18 +3905,18 @@ sequenceDiagram
     actor User as Nhân viên
     participant UI as Cổng ESS Nghỉ phép
     participant Ctrl as Bộ điều khiển Nghỉ phép ESS
-    participant DB as CSDL Phép, Lễ & Kỳ lương
+    participant DB as CSDL Phép, Lễ & Tham số
 
-    User->>UI: Chọn Loại nghỉ, Thời gian, Ca nghỉ, Người bàn giao (nếu > 2 ngày) và Lý do
+    User->>UI: Chọn Loại nghỉ, Thời gian, Ca nghỉ, Người bàn giao & Lý do
     UI->>Ctrl: Gửi yêu cầu tạo đơn xin nghỉ phép
-    Ctrl->>DB: Kiểm tra khóa sổ kỳ lương, trùng lịch (Overlap) và ngày Lễ (Điều 112)
-    DB-->>Ctrl: Trả về kết quả kiểm tra khóa sổ, trùng lịch và số ngày nghỉ thực tế
-    Ctrl->>Ctrl: Kiểm tra trần Điều 115 (maxDaysPerOccasion) và điều kiện bàn giao (> 2 ngày)
+    Ctrl->>DB: Đọc tham số LEAVE_APPROVAL_THRESHOLD, SATURDAY_WORK_MODE (ALTERNATING), ngày Lễ & kiểm tra khóa sổ / trùng lịch
+    DB-->>Ctrl: Trả về kết quả kiểm tra & số ngày nghỉ thực tế
+    Ctrl->>Ctrl: Kiểm tra trần Điều 115 (maxDaysPerOccasion) và điều kiện bàn giao (> LEAVE_APPROVAL_THRESHOLD)
     Ctrl->>DB: Kiểm tra số dư phép khả dụng
     DB-->>Ctrl: Trả về số dư khả dụng
     alt Hợp lệ mọi ràng buộc và đủ số dư phép
         Ctrl->>DB: Tạo đơn nghỉ phép (PENDING) và Soft-lock số ngày phép tương ứng
-        opt Tổng ngày nghỉ > 2 ngày
+        opt Tổng ngày nghỉ vượt ngưỡng LEAVE_APPROVAL_THRESHOLD
             Ctrl->>DB: Đánh dấu yêu cầu luồng phê duyệt cấp Ban Giám đốc (BOD)
         end
         DB-->>Ctrl: Xác nhận lưu đơn và khóa tạm số dư thành công
@@ -4057,12 +3930,12 @@ sequenceDiagram
 
 **Mô tả các bước tương tác trong biểu đồ tuần tự:**
 - **Khởi đầu:** Nhân viên điền thông tin đơn xin nghỉ phép trên cổng ESS.
-- **Xử lý nghiệp vụ:** Bộ điều khiển tự động trừ ngày cuối tuần/ngày lễ, kiểm tra khóa sổ kỳ lương, chống trùng lịch, kiểm tra người bàn giao (nếu nghỉ trên 2 ngày), trần Điều 115 BLLĐ và số dư phép khả dụng.
+- **Xử lý nghiệp vụ:** Bộ điều khiển loại trừ Chủ Nhật, Thứ 7 nghỉ luân phiên `ALTERNATING` và ngày Lễ, kiểm tra khóa sổ kỳ lương, chống trùng lịch, người bàn giao khi vượt `LEAVE_APPROVAL_THRESHOLD`, trần Điều 115 BLLĐ và số dư phép khả dụng.
 - **Kết thúc:** Đơn hợp lệ được lưu ở trạng thái chờ duyệt kèm Soft-lock số ngày phép.
 
 ---
 
-### 27.3. 3. 3. 3. Sơ đồ Tuần tự cho UC-ESS-02-03: Ràng buộc tồn quỹ phép & Đăng ký Nghỉ không lương (UNPAID)
+### 27.3. Sơ đồ Tuần tự cho UC-ESS-02-03: Ràng buộc tồn quỹ phép & Đăng ký Nghỉ không lương (UNPAID)
 > **Mục tiêu ca sử dụng:** Chặn nộp đơn nghỉ có lương khi vượt tồn quỹ phép khả dụng và hỗ trợ nhân viên chủ động chọn loại Nghỉ không lương (`UNPAID`).  
 > **Tác nhân tương tác:** Nhân viên. | **Sự kiện kích hoạt:** Gửi đơn vượt quỹ phép hoặc chọn loại Nghỉ không lương.
 
@@ -4097,7 +3970,7 @@ sequenceDiagram
 
 ---
 
-### 27.4. 4. 4. 4. Sơ đồ Tuần tự cho UC-ESS-02-04: Theo dõi tiến trình & Tự hủy đơn PENDING (Xóa đơn + Giải phóng Soft-lock)
+### 27.4. Sơ đồ Tuần tự cho UC-ESS-02-04: Theo dõi tiến trình & Tự hủy đơn PENDING (Xóa đơn + Giải phóng Soft-lock)
 > **Mục tiêu ca sử dụng:** Cho phép nhân viên theo dõi trạng thái duyệt và tự hủy đơn khi còn ở trạng thái `PENDING` bằng cách xóa hẳn bản ghi đơn khỏi CSDL và giải phóng Soft-lock.  
 > **Tác nhân tương tác:** Nhân viên. | **Sự kiện kích hoạt:** Nhấn nút "Hủy đơn" trên dòng đơn đang ở trạng thái Chờ duyệt.
 
@@ -4138,9 +4011,9 @@ sequenceDiagram
 ## 28. SƠ ĐỒ TUẦN TỰ PHÂN HỆ ESS-03 (PHIẾU LƯƠNG ĐIỆN TỬ - Payslip.jsx)
 ---
 
-### 28.1. 1. 1. 1. Sơ đồ Tuần tự cho UC-ESS-03-01: Xem danh sách phiếu lương các tháng
-> **Mục tiêu ca sử dụng:** Người lao động theo dõi lịch sử thu nhập hàng tháng của bản thân.  
-> **Tác nhân tương tác:** Nhân viên. | **Sự kiện kích hoạt:** 
+### 28.1. Sơ đồ Tuần tự cho UC-ESS-03-01: Xem danh sách phiếu lương các tháng
+> **Mục tiêu ca sử dụng:** Người lao động tra cứu lịch sử phiếu lương hàng tháng của chính bản thân trên cổng ESS.  
+> **Tác nhân tương tác:** Nhân viên. | **Sự kiện kích hoạt:** Truy cập màn hình Phiếu lương điện tử (`Payslip`).
 
 ```mermaid
 sequenceDiagram
@@ -4150,26 +4023,24 @@ sequenceDiagram
     participant Ctrl as Bộ điều khiển ESS Anti-IDOR
     participant DB as CSDL Phiếu lương Cá nhân
 
-    User->>UI: Yêu cầu Xem danh sách phiếu lương các tháng
-    UI->>Ctrl: Gửi yêu cầu nạp dữ liệu kèm bộ lọc
-    Ctrl->>DB: Thực thi truy vấn danh mục và kiểm tra phân quyền
-    DB-->>Ctrl: Trả về tập dữ liệu bản ghi
-    Ctrl->>Ctrl: Xử lý định dạng dữ liệu, tính toán chỉ số và phân trang
-    Ctrl-->>UI: Phản hồi tập dữ liệu kết quả
-    UI->>UI: Hiển thị bảng dữ liệu trực quan trên màn hình
+    User->>UI: Truy cập màn hình Phiếu lương điện tử
+    UI->>Ctrl: Gửi yêu cầu tải danh sách phiếu lương cá nhân (EmployeeId từ phiên đăng nhập)
+    Ctrl->>DB: Truy vấn bảng Payslip kèm PayrollPeriod thuộc về chính nhân viên này
+    DB-->>Ctrl: Trả về danh sách phiếu lương qua các kỳ (giải mã LLA_META)
+    Ctrl-->>UI: Phản hồi danh sách các kỳ lương của cá nhân
+    UI->>UI: Hiển thị danh sách tháng lương & mở chi tiết kỳ mới nhất
 ```
 
 **Mô tả các bước tương tác trong biểu đồ tuần tự:**
-- **Khởi đầu:** Người dùng thao tác trên màn hình.
-- **Xử lý nghiệp vụ:** Lớp Điều khiển (Controller) xác thực thông tin và kiểm tra tính hợp lệ trước khi thao tác xuống Cơ sở dữ liệu.
-- **Xử lý ngoại lệ / Rẽ nhánh:** Nếu vi phạm các ràng buộc nghiệp vụ (trùng mã, sai định dạng, thiếu điều kiện), hệ thống kích hoạt khối `else`, gửi thông báo cảnh báo và bảo toàn dữ liệu.
-- **Kết thúc:** Hệ thống phản hồi trạng thái hoàn tất thành công lên giao diện người dùng.
+- **Khởi đầu:** Nhân viên mở phân hệ Phiếu lương điện tử trên cổng ESS.
+- **Xử lý nghiệp vụ:** Bộ điều khiển truy xuất danh sách phiếu lương của đúng chủ tài khoản theo thứ tự kỳ gần nhất.
+- **Kết thúc:** Danh sách phiếu lương hiển thị rõ ràng giúp chọn xem từng tháng.
 
 ---
 
-### 28.2. 2. 2. 2. Sơ đồ Tuần tự cho UC-ESS-03-02: Xác thực quyền riêng tư (Chống xem trộm dữ liệu)
-> **Mục tiêu ca sử dụng:** Bảo vệ tính bí mật tiền lương trong doanh nghiệp, đảm bảo mỗi nhân viên chỉ nhìn thấy duy nhất phiếu lương của chính mình, tuyệt đối không thể xem trộm phiếu lương của người khác.  
-> **Tác nhân tương tác:** Nhân viên. | **Sự kiện kích hoạt:** 
+### 28.2. Sơ đồ Tuần tự cho UC-ESS-03-02: Xác thực quyền riêng tư Anti-IDOR
+> **Mục tiêu ca sử dụng:** Bảo vệ tuyệt đối tính bí mật tiền lương trong doanh nghiệp, kiểm tra chủ sở hữu tại lớp điều khiển để đảm bảo mỗi nhân viên chỉ nhìn thấy duy nhất phiếu lương của chính mình.  
+> **Tác nhân tương tác:** Nhân viên. | **Sự kiện kích hoạt:** Gửi yêu cầu xem phiếu lương cá nhân.
 
 ```mermaid
 sequenceDiagram
@@ -4179,12 +4050,13 @@ sequenceDiagram
     participant Ctrl as Bộ điều khiển ESS Anti-IDOR
     participant DB as CSDL Phiếu lương Cá nhân
 
-    User->>UI: Chọn xem chi tiết một phiếu lương theo tháng
-    UI->>Ctrl: Gửi yêu cầu truy xuất phiếu lương kèm mã định danh nhân viên từ phiên đăng nhập
-    Ctrl->>DB: Truy vấn phiếu lương và đối chiếu chủ sở hữu (Anti-IDOR)
-    DB-->>Ctrl: Trả về chủ sở hữu phiếu lương và dữ liệu lương
+    User->>UI: Chọn xem chi tiết một phiếu lương theo mã nhân viên
+    UI->>Ctrl: Gửi yêu cầu truy xuất phiếu lương kèm mã nhân viên từ phiên đăng nhập
+    Ctrl->>Ctrl: Kiểm tra đối chiếu Anti-IDOR (vai trò EMPLOYEE chỉ được khớp đúng EmployeeId của mình)
     alt Đúng chủ sở hữu phiếu lương (Chính nhân viên đang đăng nhập)
-        Ctrl-->>UI: Trả về chi tiết phiếu lương bảo mật của cá nhân
+        Ctrl->>DB: Truy vấn chi tiết phiếu lương bảo mật của cá nhân
+        DB-->>Ctrl: Trả về dữ liệu thu nhập và khấu trừ
+        Ctrl-->>UI: Trả về chi tiết phiếu lương cá nhân
         UI->>UI: Hiển thị đầy đủ phiếu lương cá nhân
     else Cố tình truy cập phiếu lương của nhân viên khác (Vi phạm Anti-IDOR)
         Ctrl-->>UI: Từ chối truy cập trái phép dữ liệu lương người khác
@@ -4193,16 +4065,15 @@ sequenceDiagram
 ```
 
 **Mô tả các bước tương tác trong biểu đồ tuần tự:**
-- **Khởi đầu:** Người dùng thao tác trên màn hình.
-- **Xử lý nghiệp vụ:** Lớp Điều khiển (Controller) xác thực thông tin và kiểm tra tính hợp lệ trước khi thao tác xuống Cơ sở dữ liệu.
-- **Xử lý ngoại lệ / Rẽ nhánh:** Nếu vi phạm các ràng buộc nghiệp vụ (trùng mã, sai định dạng, thiếu điều kiện), hệ thống kích hoạt khối `else`, gửi thông báo cảnh báo và bảo toàn dữ liệu.
-- **Kết thúc:** Hệ thống phản hồi trạng thái hoàn tất thành công lên giao diện người dùng.
+- **Khởi đầu:** Yêu cầu truy cập dữ liệu phiếu lương được gửi từ giao diện ESS.
+- **Xử lý nghiệp vụ:** Lớp điều khiển kiểm tra chéo danh tính phiên làm việc trước khi truy xuất dữ liệu.
+- **Kết thúc:** Dữ liệu thu nhập cá nhân được bảo mật tuyệt đối khỏi việc xem chéo.
 
 ---
 
-### 28.3. 3. 3. 3. Sơ đồ Tuần tự cho UC-ESS-03-03: Xem chi tiết thu nhập và Ngày công thực tế
-> **Mục tiêu ca sử dụng:** Minh bạch số ngày công thực tế và các khoản tiền làm thêm giờ.  
-> **Tác nhân tương tác:** Nhân viên. | **Sự kiện kích hoạt:** 
+### 28.3. Sơ đồ Tuần tự cho UC-ESS-03-03: Xem chi tiết thu nhập, Ngày công & Phân rã chặng lương
+> **Mục tiêu ca sử dụng:** Minh bạch cơ cấu thu nhập: Ngày công chuẩn/thực tế, Lương theo ngày công (kèm bảng phân rã chặng `splitSegments` nếu đổi hợp đồng giữa tháng), Phụ cấp mặc định `500.000đ`, Công tác phí, Thưởng KPI, Lương OT (150%/200%/300%) và Tổng thu nhập Gross.  
+> **Tác nhân tương tác:** Nhân viên. | **Sự kiện kích hoạt:** Chọn kỳ lương trên màn hình Phiếu lương.
 
 ```mermaid
 sequenceDiagram
@@ -4212,26 +4083,24 @@ sequenceDiagram
     participant Ctrl as Bộ điều khiển ESS Anti-IDOR
     participant DB as CSDL Phiếu lương Cá nhân
 
-    User->>UI: Yêu cầu Xem chi tiết thu nhập và Ngày công thực tế
-    UI->>Ctrl: Gửi yêu cầu nạp dữ liệu kèm bộ lọc
-    Ctrl->>DB: Thực thi truy vấn danh mục và kiểm tra phân quyền
-    DB-->>Ctrl: Trả về tập dữ liệu bản ghi
-    Ctrl->>Ctrl: Xử lý định dạng dữ liệu, tính toán chỉ số và phân trang
-    Ctrl-->>UI: Phản hồi tập dữ liệu kết quả
-    UI->>UI: Hiển thị bảng dữ liệu trực quan trên màn hình
+    User->>UI: Mở chi tiết phiếu lương của kỳ Tháng/Năm đã chọn
+    UI->>Ctrl: Yêu cầu giải mã chi tiết thu nhập và phân rã chặng công
+    Ctrl->>DB: Đọc chi tiết Payslip & LLA_META (splitSegments, phụ cấp, KPI, quyết định thưởng, OT)
+    DB-->>Ctrl: Trả về cấu trúc các khoản thu nhập
+    Ctrl-->>UI: Phản hồi đầy đủ Ngày công, Bảng phân rã chặng, Phụ cấp, Thưởng KPI, OT & Gross
+    UI->>UI: Hiển thị chi tiết từng dòng thu nhập cấu thành Tổng lương Gross
 ```
 
 **Mô tả các bước tương tác trong biểu đồ tuần tự:**
-- **Khởi đầu:** Người dùng thao tác trên màn hình.
-- **Xử lý nghiệp vụ:** Lớp Điều khiển (Controller) xác thực thông tin và kiểm tra tính hợp lệ trước khi thao tác xuống Cơ sở dữ liệu.
-- **Xử lý ngoại lệ / Rẽ nhánh:** Nếu vi phạm các ràng buộc nghiệp vụ (trùng mã, sai định dạng, thiếu điều kiện), hệ thống kích hoạt khối `else`, gửi thông báo cảnh báo và bảo toàn dữ liệu.
-- **Kết thúc:** Hệ thống phản hồi trạng thái hoàn tất thành công lên giao diện người dùng.
+- **Khởi đầu:** Nhân viên mở xem chi tiết một phiếu lương tháng.
+- **Xử lý nghiệp vụ:** Hiển thị đầy đủ ngày công chuẩn/thực tế, phân rã từng chặng hợp đồng (nếu có), phụ cấp, thưởng KPI và lương OT.
+- **Kết thúc:** Người lao động đối soát minh bạch toàn bộ phần thu nhập Gross.
 
 ---
 
-### 28.4. 4. 4. 4. Sơ đồ Tuần tự cho UC-ESS-03-04: Xem chi tiết trích đóng Bảo hiểm 10.5%
-> **Mục tiêu ca sử dụng:** Người lao động nắm rõ các khoản bảo hiểm bắt buộc trích nộp theo luật.  
-> **Tác nhân tương tác:** Nhân viên. | **Sự kiện kích hoạt:** 
+### 28.4. Sơ đồ Tuần tự cho UC-ESS-03-04: Xem chi tiết Khấu trừ 3 quỹ Bảo hiểm, Công đoàn & Cột O
+> **Mục tiêu ca sử dụng:** Nhân viên nắm rõ 3 quỹ bảo hiểm tách riêng (`BHXH 8%`, `BHYT 1.5%` trần 46.8tr; `BHTN 1%` trần 99.2tr; kèm giải thích trễ 3 tháng / ngày 15 / nghỉ >= 14 ngày), **Quỹ Công đoàn 100.000đ**, Tạm ứng và **Ghi chú Cột O** (chỉ ghi nhận tham chiếu số lần đi muộn > 3, không trừ vào Thực lĩnh Net).  
+> **Tác nhân tương tác:** Nhân viên. | **Sự kiện kích hoạt:** Xem mục Khấu trừ & Ghi chú kỷ luật trên Phiếu lương.
 
 ```mermaid
 sequenceDiagram
@@ -4241,26 +4110,51 @@ sequenceDiagram
     participant Ctrl as Bộ điều khiển ESS Anti-IDOR
     participant DB as CSDL Phiếu lương Cá nhân
 
-    User->>UI: Yêu cầu Xem chi tiết trích đóng Bảo hiểm 10.5%
-    UI->>Ctrl: Gửi yêu cầu nạp dữ liệu kèm bộ lọc
-    Ctrl->>DB: Thực thi truy vấn danh mục và kiểm tra phân quyền
-    DB-->>Ctrl: Trả về tập dữ liệu bản ghi
-    Ctrl->>Ctrl: Xử lý định dạng dữ liệu, tính toán chỉ số và phân trang
-    Ctrl-->>UI: Phản hồi tập dữ liệu kết quả
-    UI->>UI: Hiển thị bảng dữ liệu trực quan trên màn hình
+    User->>UI: Xem mục "Các khoản trích nộp & Khấu trừ" trên Phiếu lương
+    UI->>Ctrl: Yêu cầu hiển thị chi tiết từng quỹ bảo hiểm, Công đoàn và Cột O
+    Ctrl->>DB: Truy xuất thông số tách 3 quỹ BHXH (8%), BHYT (1.5%), BHTN (1%), Công đoàn & Cột O từ LLA_META
+    DB-->>Ctrl: Trả về số tiền từng quỹ, trạng thái miễn đóng (nếu có) & ghi chú Cột O
+    Ctrl-->>UI: Phản hồi chi tiết từng dòng khấu trừ (không có thuế TNCN)
+    UI->>UI: Hiển thị tách bạch BHXH, BHYT, BHTN, Công đoàn 100k, Tạm ứng & Ghi chú Cột O (không trừ Net)
 ```
 
 **Mô tả các bước tương tác trong biểu đồ tuần tự:**
-- **Khởi đầu:** Người dùng thao tác trên màn hình.
-- **Xử lý nghiệp vụ:** Lớp Điều khiển (Controller) xác thực thông tin và kiểm tra tính hợp lệ trước khi thao tác xuống Cơ sở dữ liệu.
-- **Xử lý ngoại lệ / Rẽ nhánh:** Nếu vi phạm các ràng buộc nghiệp vụ (trùng mã, sai định dạng, thiếu điều kiện), hệ thống kích hoạt khối `else`, gửi thông báo cảnh báo và bảo toàn dữ liệu.
-- **Kết thúc:** Hệ thống phản hồi trạng thái hoàn tất thành công lên giao diện người dùng.
+- **Khởi đầu:** Nhân viên kiểm tra phần trích nộp và khấu trừ trên phiếu lương.
+- **Xử lý nghiệp vụ:** Bóc tách riêng biệt BHXH 8%, BHYT 1.5%, BHTN 1%, Quỹ Công đoàn 100.000đ và ghi chú rõ Cột O chỉ ghi nhận không trừ vào lương Net (bảng lương LLA không khấu trừ thuế TNCN).
+- **Kết thúc:** Người lao động nắm rõ mọi khoản trích nộp đúng quy chế LLA.
 
 ---
 
-### 28.5. 5. 5. 5. Sơ đồ Tuần tự cho UC-ESS-03-05: Xem chi tiết thuế TNCN đã khấu trừ
-> **Mục tiêu ca sử dụng:** Hiểu rõ cách tính thuế thu nhập cá nhân của bản thân.  
-> **Tác nhân tương tác:** Nhân viên. | **Sự kiện kích hoạt:** 
+### 28.5. Sơ đồ Tuần tự cho UC-ESS-03-05: In Phiếu lương A4, Ẩn/Hiện số tiền & Gửi thắc mắc lương
+> **Mục tiêu ca sử dụng:** Hỗ trợ bảo mật thông tin lương khi xem tại văn phòng bằng nút **Ẩn/Hiện số tiền**, xuất bản in **Phiếu lương chuẩn A4** và gửi email **Thắc mắc lương** trực tiếp tới bộ phận C&B (`cb@lla.vn`).  
+> **Tác nhân tương tác:** Nhân viên. | **Sự kiện kích hoạt:** Nhấn nút "Ẩn/Hiện số tiền", "In Phiếu lương A4" hoặc "Thắc mắc lương".
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor User as Nhân viên
+    participant UI as Cổng ESS Phiếu lương
+
+    User->>UI: Chọn thao tác tiện ích trên giao diện Phiếu lương
+    alt Bấm nút Ẩn / Hiện số tiền (Con mắt)
+        UI->>UI: Đảo trạng thái che/hiện toàn bộ giá trị tiền tệ thành ký tự bảo mật
+    else Bấm nút In Phiếu lương (A4)
+        UI->>UI: Chuyển bố cục chuẩn in A4 và mở hộp thoại In / Lưu PDF của trình duyệt
+    else Bấm nút Gửi thắc mắc lương
+        UI->>UI: Mở trình gửi thư (mailto tới cb@lla.vn) điền sẵn mã nhân viên & kỳ lương cần đối soát
+    end
+```
+
+**Mô tả các bước tương tác trong biểu đồ tuần tự:**
+- **Khởi đầu:** Nhân viên sử dụng các công cụ hỗ trợ trên màn hình Phiếu lương điện tử.
+- **Xử lý nghiệp vụ:** Thực hiện tức thì trên giao diện client để bảo vệ quyền riêng tư màn hình, in ấn chuẩn A4 hoặc gửi phản hồi tới C&B (`cb@lla.vn`).
+- **Kết thúc:** Thao tác in, che số tiền hoặc gửi thắc mắc hoàn tất thuận tiện.
+
+---
+
+### 28.6. Sơ đồ Tuần tự cho UC-ESS-03-06: Xem số tiền thực nhận (Net Salary) & Thông tin chuyển khoản
+> **Mục tiêu ca sử dụng:** Xác nhận số tiền Thực lĩnh (`Net Salary = Gross - BHXH - BHYT - BHTN - Công đoàn - Tạm ứng`), trạng thái kỳ lương (`DRAFT` / `LOCKED` / Tạm giữ chi trả) và tài khoản ngân hàng nhận lương.  
+> **Tác nhân tương tác:** Nhân viên. | **Sự kiện kích hoạt:** Xem thẻ Thực lĩnh Net trên Phiếu lương.
 
 ```mermaid
 sequenceDiagram
@@ -4268,51 +4162,20 @@ sequenceDiagram
     actor User as Nhân viên
     participant UI as Cổng ESS Phiếu lương
     participant Ctrl as Bộ điều khiển ESS Anti-IDOR
-    participant DB as CSDL Phiếu lương Cá nhân
+    participant DB as CSDL Phiếu lương & Nhân sự
 
-    User->>UI: Yêu cầu Xem chi tiết thuế TNCN đã khấu trừ
-    UI->>Ctrl: Gửi yêu cầu nạp dữ liệu kèm bộ lọc
-    Ctrl->>DB: Thực thi truy vấn danh mục và kiểm tra phân quyền
-    DB-->>Ctrl: Trả về tập dữ liệu bản ghi
-    Ctrl->>Ctrl: Xử lý định dạng dữ liệu, tính toán chỉ số và phân trang
-    Ctrl-->>UI: Phản hồi tập dữ liệu kết quả
-    UI->>UI: Hiển thị bảng dữ liệu trực quan trên màn hình
+    User->>UI: Xem mục tổng kết "Thực lĩnh chuyển khoản (Net)" trên Phiếu lương
+    UI->>Ctrl: Yêu cầu lấy thông số Thực lĩnh, Tài khoản ngân hàng & Trạng thái kỳ lương
+    Ctrl->>DB: Truy xuất Net Salary, số tài khoản/ngân hàng của nhân viên & cờ Tạm giữ chi trả (nếu có)
+    DB-->>Ctrl: Trả về dữ liệu tổng kết thanh toán
+    Ctrl-->>UI: Phản hồi Số tiền thực lĩnh Net, Tài khoản đích & Huy hiệu trạng thái (DRAFT/LOCKED/Tạm giữ)
+    UI->>UI: Hiển thị số tiền thực nhận chuyển về tài khoản ngân hàng
 ```
 
 **Mô tả các bước tương tác trong biểu đồ tuần tự:**
-- **Khởi đầu:** Người dùng thao tác trên màn hình.
-- **Xử lý nghiệp vụ:** Lớp Điều khiển (Controller) xác thực thông tin và kiểm tra tính hợp lệ trước khi thao tác xuống Cơ sở dữ liệu.
-- **Xử lý ngoại lệ / Rẽ nhánh:** Nếu vi phạm các ràng buộc nghiệp vụ (trùng mã, sai định dạng, thiếu điều kiện), hệ thống kích hoạt khối `else`, gửi thông báo cảnh báo và bảo toàn dữ liệu.
-- **Kết thúc:** Hệ thống phản hồi trạng thái hoàn tất thành công lên giao diện người dùng.
-
----
-
-### 28.6. 6. 6. 6. Sơ đồ Tuần tự cho UC-ESS-03-06: Xem số tiền thực nhận (Net Salary)
-> **Mục tiêu ca sử dụng:** Xác nhận số tiền thực nhận chuyển về tài khoản ngân hàng.  
-> **Tác nhân tương tác:** Nhân viên. | **Sự kiện kích hoạt:** 
-
-```mermaid
-sequenceDiagram
-    autonumber
-    actor User as Nhân viên
-    participant UI as Cổng ESS Phiếu lương
-    participant Ctrl as Bộ điều khiển ESS Anti-IDOR
-    participant DB as CSDL Phiếu lương Cá nhân
-
-    User->>UI: Yêu cầu Xem số tiền thực nhận (Net Salary)
-    UI->>Ctrl: Gửi yêu cầu nạp dữ liệu kèm bộ lọc
-    Ctrl->>DB: Thực thi truy vấn danh mục và kiểm tra phân quyền
-    DB-->>Ctrl: Trả về tập dữ liệu bản ghi
-    Ctrl->>Ctrl: Xử lý định dạng dữ liệu, tính toán chỉ số và phân trang
-    Ctrl-->>UI: Phản hồi tập dữ liệu kết quả
-    UI->>UI: Hiển thị bảng dữ liệu trực quan trên màn hình
-```
-
-**Mô tả các bước tương tác trong biểu đồ tuần tự:**
-- **Khởi đầu:** Người dùng thao tác trên màn hình.
-- **Xử lý nghiệp vụ:** Lớp Điều khiển (Controller) xác thực thông tin và kiểm tra tính hợp lệ trước khi thao tác xuống Cơ sở dữ liệu.
-- **Xử lý ngoại lệ / Rẽ nhánh:** Nếu vi phạm các ràng buộc nghiệp vụ (trùng mã, sai định dạng, thiếu điều kiện), hệ thống kích hoạt khối `else`, gửi thông báo cảnh báo và bảo toàn dữ liệu.
-- **Kết thúc:** Hệ thống phản hồi trạng thái hoàn tất thành công lên giao diện người dùng.
+- **Khởi đầu:** Nhân viên xem kết quả cuối cùng của phiếu lương tháng.
+- **Xử lý nghiệp vụ:** Hiển thị số tiền Thực lĩnh Net sau mọi khoản trừ hợp lệ, tài khoản ngân hàng thụ hưởng và cảnh báo nếu kỳ chưa khóa sổ hoặc đang tạm giữ chi trả.
+- **Kết thúc:** Người lao động xác nhận chính xác số tiền nhận thực tế.
 
 ---
 
@@ -4320,7 +4183,7 @@ sequenceDiagram
 ## 29. SƠ ĐỒ TUẦN TỰ PHÂN HỆ ESS-04 (TỰ ĐÁNH GIÁ KPI - KPI.jsx)
 ---
 
-### 29.1. 1. 1. 1. Sơ đồ Tuần tự cho UC-ESS-04-01: Xem danh mục mục tiêu KPI được giao theo chu kỳ
+### 29.1. Sơ đồ Tuần tự cho UC-ESS-04-01: Xem danh mục mục tiêu KPI được giao theo chu kỳ
 > **Mục tiêu ca sử dụng:** Người lao động nắm rõ các chỉ tiêu công việc và tỷ lệ trọng số chịu trách nhiệm trong kỳ.  
 > **Tác nhân tương tác:** Nhân viên. | **Sự kiện kích hoạt:** Truy cập phân hệ Mục tiêu & Đánh giá KPI.
 
@@ -4349,7 +4212,7 @@ sequenceDiagram
 
 ---
 
-### 29.2. 2. 2. 2. Sơ đồ Tuần tự cho UC-ESS-04-02: Cập nhật kết quả thực tế đạt được (Achieved)
+### 29.2. Sơ đồ Tuần tự cho UC-ESS-04-02: Cập nhật kết quả thực tế đạt được (Achieved)
 > **Mục tiêu ca sử dụng:** Ghi nhận sản lượng hoặc tiến độ thực tế hoàn thành định kỳ.  
 > **Tác nhân tương tác:** Nhân viên. | **Sự kiện kích hoạt:** Nhập giá trị vào cột Thực tế (Achieved) và bấm "Cập nhật tiến độ".
 
@@ -4383,9 +4246,9 @@ sequenceDiagram
 
 ---
 
-### 29.3. 3. 3. 3. Sơ đồ Tuần tự cho UC-ESS-04-03: Tự động tính điểm tự đánh giá theo trọng số (Self Score)
-> **Mục tiêu ca sử dụng:** Minh bạch hóa điểm số năng lực cá nhân thời gian thực và đồng bộ sang màn hình chấm điểm của Quản lý.  
-> **Tác nhân tương tác:** Nhân viên. | **Sự kiện kích hoạt:** Sau khi cập nhật giá trị Achieved thành công.
+### 29.3. Sơ đồ Tuần tự cho UC-ESS-04-03: Tính điểm tự động 3 hướng đo & Gửi Tự đánh giá (`SELF_REVIEWED`)
+> **Mục tiêu ca sử dụng:** Tính tiến độ từng tiêu chí theo **3 hướng đo** (`HIGHER_IS_BETTER`, `LOWER_IS_BETTER` hỗ trợ `target = 0`, `BOOLEAN`; giới hạn trần 120%) qua `calculateKpiProgress()`, sau đó nhân viên bấm Gửi tự đánh giá kèm nhận xét cá nhân (`selfComment`) để chuyển phiếu sang `SELF_REVIEWED`.  
+> **Tác nhân tương tác:** Nhân viên. | **Sự kiện kích hoạt:** Cập nhật `Achieved` và nhấn "Gửi Tự đánh giá".
 
 ```mermaid
 sequenceDiagram
@@ -4393,34 +4256,28 @@ sequenceDiagram
     actor User as Nhân viên
     participant UI as Cổng ESS KPI
     participant Ctrl as Bộ điều khiển KPI ESS
-    participant DB as CSDL KPI Cá Nhân
+    participant DB as CSDL KPI & Đánh giá
 
-    User->>UI: Cập nhật giá trị thực tế đạt được (Achieved)
-    UI->>Ctrl: Gửi yêu cầu tính lại Điểm tự chấm (Self Score)
-    Ctrl->>DB: Lấy danh sách toàn bộ tiêu chí của nhân viên trong chu kỳ (Target_i, Achieved_i, Weight_i)
+    User->>UI: Cập nhật sản lượng Achieved, nhập nhận xét tự đánh giá và nhấn "Gửi Tự đánh giá"
+    UI->>Ctrl: Gửi yêu cầu tổng hợp điểm KPI & nộp tự đánh giá chu kỳ
+    Ctrl->>DB: Lấy danh sách tiêu chí KPI của nhân viên (Target, Achieved, Weight, Hướng đo)
     DB-->>Ctrl: Trả về tập dữ liệu các chỉ tiêu
-    alt Target_i > 0 và Achieved_i hợp lệ
-        Ctrl->>Ctrl: Tính Tỷ lệ hoàn thành = min(Achieved_i / Target_i, mức trần)
-        Ctrl->>Ctrl: Tính Điểm tự chấm tổng hợp = SUM(Tỷ lệ * Weight_i)
-        Ctrl->>DB: Lưu điểm tự đánh giá vào bảng đánh giá hiệu suất
-        DB-->>Ctrl: Xác nhận đồng bộ dữ liệu điểm thành công
-        Ctrl-->>UI: Cập nhật điểm tự chấm thời gian thực
-        UI->>UI: Hiển thị điểm số tự chấm và đồng bộ sang Quản trị viên
-    else Target_i <= 0 hoặc giá trị nhập âm không hợp lệ
-        Ctrl-->>UI: Áp dụng giá trị an toàn (0 điểm) hoặc báo lỗi dữ liệu nhập
-        UI->>UI: Hiển thị cảnh báo kiểm tra lại số liệu thực tế
-    end
+    Ctrl->>Ctrl: Tính tiến độ từng tiêu chí theo 3 hướng đo (HIGHER / LOWER hỗ trợ target=0 / BOOLEAN, trần 120%)
+    Ctrl->>Ctrl: Tổng hợp autoKpiScore có trọng số (thang 100)
+    Ctrl->>DB: Lưu autoKpiScore, selfComment & chuyển PerformanceReview -> SELF_REVIEWED
+    DB-->>Ctrl: Xác nhận đồng bộ dữ liệu thành công
+    Ctrl-->>UI: Phản hồi điểm KPI tự tính & trạng thái SELF_REVIEWED
+    UI->>UI: Hiển thị trạng thái Đã gửi tự đánh giá (chờ Quản lý chấm điểm)
 ```
 
 **Mô tả các bước tương tác trong biểu đồ tuần tự:**
-- **Khởi đầu:** Động cơ tính điểm tự động kích hoạt ngay khi kết quả thực tế được ghi nhận.
-- **Xử lý nghiệp vụ:** Hệ thống áp dụng công thức: Tổng điểm = Tổng các (Kết quả / Chỉ tiêu * Trọng số).
-- **Xử lý ngoại lệ / Rẽ nhánh:** Nếu điểm vượt trần hoặc trường hợp chia cho 0, hệ thống áp dụng giá trị mặc định an toàn.
-- **Kết thúc:** Điểm tự chấm được đồng bộ tức thì sang màn hình chấm điểm của Quản lý trực tiếp (`/internal/performance/reviews`).
+- **Khởi đầu:** Nhân viên cập nhật kết quả thực tế và bấm Gửi tự đánh giá cuối kỳ.
+- **Xử lý nghiệp vụ:** Hệ thống xử lý cả 3 hướng đo mục tiêu (kể cả tiêu chí nghịch có `target = 0`), chặn trần 120%, rồi chuyển phiếu đánh giá sang `SELF_REVIEWED`.
+- **Kết thúc:** Phiếu tự đánh giá sẵn sàng trên màn hình chấm điểm của Quản lý trực tiếp.
 
 ---
 
-### 29.4. 4. 4. 4. Sơ đồ Tuần tự cho UC-ESS-04-04: Khóa cứng Target & Trọng số chống gian lận
+### 29.4. Sơ đồ Tuần tự cho UC-ESS-04-04: Khóa cứng Target & Trọng số chống gian lận
 > **Mục tiêu ca sử dụng:** Bảo toàn tính liêm chính dữ liệu đánh giá hiệu suất, ngăn chặn nhân viên tự ý thay đổi chỉ tiêu và tỷ lệ phân bổ.  
 > **Tác nhân tương tác:** Nhân viên. | **Sự kiện kích hoạt:** Mở giao diện Đánh giá KPI hoặc gửi yêu cầu can thiệp Target/Weight.
 
@@ -4458,8 +4315,8 @@ sequenceDiagram
 ## 30. SƠ ĐỒ TUẦN TỰ PHÂN HỆ ESS-05 (HỒ SƠ CÁ NHÂN & BẢO MẬT - Profile.jsx)
 ---
 
-### 30.1. 1. 1. 1. Sơ đồ Tuần tự cho UC-ESS-05-01: Xem chi tiết lý lịch 9 Tab thông tin
-> **Mục tiêu ca sử dụng:** Người lao động tra cứu hồ sơ 360° gồm 9 Tab thông tin (bao gồm Tab Tài liệu đính kèm) của chính mình trong doanh nghiệp.  
+### 30.1. Sơ đồ Tuần tự cho UC-ESS-05-01: Xem chi tiết lý lịch 10 Tab thông tin (`Profile`)
+> **Mục tiêu ca sử dụng:** Người lao động tra cứu hồ sơ 360° của chính mình gồm **10 Tab thông tin** (bổ sung Tab #10 Tài khoản & Bảo mật) với cơ chế bảo vệ danh tính Anti-IDOR.  
 > **Tác nhân tương tác:** Nhân viên. | **Sự kiện kích hoạt:** Truy cập phân hệ Hồ sơ cá nhân.
 
 ```mermaid
@@ -4468,27 +4325,26 @@ sequenceDiagram
     actor User as Nhân viên
     participant UI as Cổng ESS Hồ sơ cá nhân
     participant Ctrl as Bộ điều khiển Hồ sơ ESS
-    participant DB as CSDL Hồ sơ Nhân viên
+    participant DB as CSDL Hồ sơ & Nhật ký Bảo mật
 
     User->>UI: Truy cập màn hình Hồ sơ cá nhân
     UI->>Ctrl: Gửi yêu cầu lấy hồ sơ 360 độ (Mã NV từ phiên xác thực)
-    Ctrl->>DB: Truy vấn dữ liệu từ 9 phân khu hồ sơ (Chung, Công việc, Hợp đồng, Tài chính/Thuế, Người thân, Học vấn, Tài sản, Quyết định, Tài liệu đính kèm)
-    DB-->>Ctrl: Trả về toàn bộ gói dữ liệu hồ sơ cá nhân
-    Ctrl-->>UI: Phản hồi cấu trúc hồ sơ phân theo 9 Tab thông tin
-    UI->>UI: Trình bày trực quan hồ sơ 360 độ kèm trạng thái xác thực
+    Ctrl->>DB: Truy vấn dữ liệu từ 10 phân khu hồ sơ (Chung, Công việc, Hợp đồng, Ngân hàng/BH, Người thân, Học vấn, Tài sản, Quyết định, Tài liệu & #10 Tài khoản/Bảo mật)
+    DB-->>Ctrl: Trả về toàn bộ gói dữ liệu hồ sơ cá nhân & lịch sử đăng nhập
+    Ctrl-->>UI: Phản hồi cấu trúc hồ sơ phân theo 10 Tab thông tin
+    UI->>UI: Trình bày trực quan hồ sơ 360 độ gồm 10 Tab
 ```
 
 **Mô tả các bước tương tác trong biểu đồ tuần tự:**
 - **Khởi đầu:** Nhân viên mở trang Hồ sơ cá nhân trên cổng ESS.
-- **Xử lý nghiệp vụ:** Lớp Điều khiển áp dụng cơ chế xác thực danh tính để đảm bảo nhân viên chỉ đọc đúng hồ sơ của chính mình.
-- **Xử lý ngoại lệ / Rẽ nhánh:** Nếu phiên đăng nhập hết hạn, hệ thống chuyển hướng về trang đăng nhập.
-- **Kết thúc:** 9 tab dữ liệu (bao gồm Tab Tài liệu đính kèm) hiển thị trọn vẹn và bảo mật.
+- **Xử lý nghiệp vụ:** Lớp Điều khiển xác thực danh tính và tổng hợp đủ 10 phân khu hồ sơ bao gồm cả mục Tài khoản & Bảo mật.
+- **Kết thúc:** 10 tab dữ liệu hiển thị trọn vẹn và an toàn.
 
 ---
 
-### 30.2. 2. 2. 2. Sơ đồ Tuần tự cho UC-ESS-05-02: Chỉnh sửa thông tin liên lạc & STK ngân hàng
-> **Mục tiêu ca sử dụng:** Cập nhật thông tin khi thay đổi chỗ ở, số điện thoại hoặc tài khoản nhận lương.  
-> **Tác nhân tương tác:** Nhân viên. | **Sự kiện kích hoạt:** Nhấn "Chỉnh sửa hồ sơ" và lưu thay đổi.
+### 30.2. Sơ đồ Tuần tự cho UC-ESS-05-02: Cập nhật thông tin liên hệ (Lưu ngay) vs Đề xuất sửa thông tin nhạy cảm (`ProfileChangeRequest`)
+> **Mục tiêu ca sử dụng:** Phân tách 2 tầng cập nhật hồ sơ: thông tin liên hệ/chỗ ở hiện tại được lưu trực tiếp, còn **22+ trường nhạy cảm** (Số tài khoản/Tên ngân hàng, CCCD, Mã số thuế, Địa chỉ thường trú, Họ tên, Ngày sinh...) phải tạo yêu cầu `ProfileChangeRequest` chờ HR duyệt.  
+> **Tác nhân tương tác:** Nhân viên. | **Sự kiện kích hoạt:** Nhấn "Chỉnh sửa" hoặc "Gửi đề xuất thay đổi thông tin nhạy cảm".
 
 ```mermaid
 sequenceDiagram
@@ -4496,65 +4352,64 @@ sequenceDiagram
     actor User as Nhân viên
     participant UI as Cổng ESS Hồ sơ cá nhân
     participant Ctrl as Bộ điều khiển Hồ sơ ESS
-    participant DB as CSDL Hồ sơ Nhân viên
+    participant DB as CSDL Hồ sơ & Yêu cầu Thay đổi
 
-    User->>UI: Nhập thông tin mới (Số điện thoại, Email, Địa chỉ tạm trú, Tên ngân hàng, STK)
-    UI->>Ctrl: Gửi yêu cầu cập nhật thông tin liên hệ và tài chính
-    Ctrl->>Ctrl: Kiểm tra định dạng (Số điện thoại 10 chữ số, Email hợp lệ, STK ngân hàng)
+    User->>UI: Cập nhật thông tin liên hệ (SĐT, Email cá nhân, Chỗ ở hiện tại) hoặc 22+ trường nhạy cảm (STK ngân hàng, CCCD, Thường trú...)
+    UI->>Ctrl: Gửi dữ liệu thay đổi kèm lý do (nếu là nhóm nhạy cảm)
+    Ctrl->>Ctrl: Phân loại nhóm trường thông tin gửi lên
+    alt Nhóm thông tin liên hệ được phép tự sửa ngay
+        Ctrl->>DB: Cập nhật trực tiếp vào bảng Employee & ghi Audit Log
+        DB-->>Ctrl: Xác nhận cập nhật thành công
+        Ctrl-->>UI: Thông báo đã lưu thay đổi trực tiếp trên hồ sơ
+    else Nhóm 22+ trường nhạy cảm (bankAccount, bankName, cccd, taxCode, permanentAddress, fullName...)
+        Ctrl->>DB: Tạo yêu cầu ProfileChangeRequest ở trạng thái PENDING (giữ nguyên dữ liệu gốc)
+        DB-->>Ctrl: Xác nhận tạo yêu cầu thành công
+        Ctrl-->>UI: Thông báo đã gửi yêu cầu thay đổi chờ Bộ phận Nhân sự phê duyệt
+    end
+    UI->>UI: Làm mới trạng thái hồ sơ trên giao diện
+```
+
+**Mô tả các bước tương tác trong biểu đồ tuần tự:**
+- **Khởi đầu:** Nhân viên điều chỉnh thông tin cá nhân trên trang Hồ sơ ESS.
+- **Xử lý nghiệp vụ:** Hệ thống tách 2 tầng xử lý: lưu trực tiếp các trường liên hệ/tạm trú; còn mọi thông tin tài chính/định danh nhạy cảm đều tạo phiếu chờ HR duyệt để chống tự ý thay đổi trái phép.
+- **Kết thúc:** Hồ sơ cá nhân được cập nhật hoặc đưa vào quy trình kiểm duyệt an toàn.
+
+---
+
+### 30.3. Sơ đồ Tuần tự cho UC-ESS-05-03: Khai báo Thông tin Người thân & Liên hệ khẩn cấp (`Relative`)
+> **Mục tiêu ca sử dụng:** Nhân viên tự khai báo thông tin người thân (`Relative`) và liên hệ khẩn cấp (`isEmergencyContact`) trong hồ sơ cá nhân (bảng lương LLA hiện không áp dụng giảm trừ gia cảnh thuế TNCN).  
+> **Tác nhân tương tác:** Nhân viên. | **Sự kiện kích hoạt:** Vào Tab "Gia đình & Người thân" và nhấn "+ Thêm người thân".
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor User as Nhân viên
+    participant UI as Cổng ESS Hồ sơ cá nhân
+    participant Ctrl as Bộ điều khiển Hồ sơ ESS
+    participant DB as CSDL Hồ sơ & Thân nhân
+
+    User->>UI: Nhập thông tin người thân (Họ tên, Quan hệ, SĐT, Ngày sinh, cờ Liên hệ khẩn cấp)
+    UI->>Ctrl: Gửi thông tin khai báo người thân
+    Ctrl->>Ctrl: Kiểm tra tính đầy đủ của Họ tên và Mối quan hệ
     alt Dữ liệu hợp lệ
-        Ctrl->>DB: Cập nhật thông tin liên hệ và STK ngân hàng vào hồ sơ
-        DB-->>Ctrl: Xác nhận cập nhật CSDL thành công
-        Ctrl-->>UI: Thông báo cập nhật thông tin cá nhân thành công
-        UI->>UI: Khóa biểu mẫu và hiển thị thông tin mới cập nhật
-    else Dữ liệu định dạng sai (SĐT không hợp lệ hoặc để trống STK)
-        Ctrl-->>UI: Cảnh báo sai quy chuẩn định dạng số điện thoại hoặc số tài khoản
-        UI->>UI: Báo lỗi và giữ nguyên trường nhập liệu để nhân viên sửa
-    end
-```
-
-**Mô tả các bước tương tác trong biểu đồ tuần tự:**
-- **Khởi đầu:** Nhân viên chủ động cập nhật số điện thoại hoặc tài khoản nhận lương.
-- **Xử lý nghiệp vụ:** Bộ điều khiển xác thực định dạng số điện thoại, email và số tài khoản ngân hàng.
-- **Xử lý ngoại lệ / Rẽ nhánh:** Nếu dữ liệu sai định dạng chuẩn, hệ thống chặn lưu và thông báo lỗi tương ứng.
-- **Kết thúc:** Hồ sơ được cập nhật mới nhất, đảm bảo tính chuẩn xác cho kỳ trả lương tiếp theo.
-
----
-
-### 30.3. 3. 3. 3. Sơ đồ Tuần tự cho UC-ESS-05-03: Đăng ký Người phụ thuộc giảm trừ gia cảnh thuế TNCN
-> **Mục tiêu ca sử dụng:** Đăng ký người thân (con nhỏ, cha mẹ già) để được giảm trừ 4.400.000 đ/người/tháng vào thu nhập tính thuế TNCN trên Bảng lương.  
-> **Tác nhân tương tác:** Nhân viên. | **Sự kiện kích hoạt:** Vào Tab "Người thân & Phụ thuộc" và nhấn "+ Thêm người thân".
-
-```mermaid
-sequenceDiagram
-    autonumber
-    actor User as Nhân viên
-    participant UI as Cổng ESS Hồ sơ cá nhân
-    participant Ctrl as Bộ điều khiển Hồ sơ ESS
-    participant DB as CSDL Hồ sơ Nhân viên
-
-    User->>UI: Nhập thông tin người thân (Họ tên, Quan hệ, Ngày sinh, Số CCCD/Định danh, MST, Tháng áp dụng)
-    UI->>Ctrl: Gửi hồ sơ đăng ký người phụ thuộc giảm trừ gia cảnh
-    Ctrl->>Ctrl: Kiểm tra tính hợp lệ của số định danh cá nhân và ngày sinh
-    alt Thông tin người phụ thuộc hợp lệ
-        Ctrl->>DB: Lưu bản ghi người phụ thuộc kèm cờ Giảm trừ gia cảnh thuế TNCN
+        Ctrl->>DB: Lưu bản ghi Relative gắn với Employee hiện tại & ghi Audit Log
         DB-->>Ctrl: Xác nhận lưu bản ghi thành công
-        Ctrl-->>UI: Thông báo đăng ký người phụ thuộc thành công
-        UI->>UI: Bổ sung dòng người thân vào danh sách và cập nhật mức giảm trừ dự kiến
-    else Thông tin không đầy đủ hoặc thiếu mã số định danh
-        Ctrl-->>UI: Cảnh báo thiếu mã định danh hoặc ngày sinh không hợp lệ
-        UI->>UI: Hiển thị thông báo yêu cầu cung cấp đầy đủ căn cứ pháp lý
+        Ctrl-->>UI: Thông báo thêm thông tin người thân thành công
+        UI->>UI: Bổ sung dòng người thân vào danh sách trên hồ sơ
+    else Thiếu Họ tên hoặc Mối quan hệ bắt buộc
+        Ctrl-->>UI: Cảnh báo thiếu thông tin bắt buộc
+        UI->>UI: Hiển thị thông báo yêu cầu bổ sung
     end
 ```
 
 **Mô tả các bước tương tác trong biểu đồ tuần tự:**
-- **Khởi đầu:** Nhân viên khai báo thông tin người phụ thuộc để hưởng chính sách thuế.
-- **Xử lý nghiệp vụ:** Lớp Điều khiển xác thực các trường thông tin pháp lý bắt buộc (CCCD/Mã định danh cá nhân, ngày sinh).
-- **Xử lý ngoại lệ / Rẽ nhánh:** Nếu thiếu thông tin định danh, hệ thống từ chối ghi nhận người phụ thuộc giảm trừ gia cảnh.
-- **Kết thúc:** Bản ghi người phụ thuộc được đồng bộ vào động cơ tính thuế TNCN trên bảng lương hàng tháng (giảm trừ 4.400.000 đ/người).
+- **Khởi đầu:** Nhân viên khai báo thông tin người thân và đầu mối liên hệ khẩn cấp.
+- **Xử lý nghiệp vụ:** Lớp Điều khiển xác thực thông tin bắt buộc và lưu bản ghi `Relative` gắn với nhân viên.
+- **Kết thúc:** Thông tin gia đình và liên hệ khẩn cấp cập nhật tức thì trên hồ sơ.
 
 ---
 
-### 30.4. 4. 4. 4. Sơ đồ Tuần tự cho UC-ESS-05-04: Tải lên & Quản lý file scan Bằng cấp, Chứng chỉ
+### 30.4. Sơ đồ Tuần tự cho UC-ESS-05-04: Tải lên & Quản lý file scan Bằng cấp, Chứng chỉ
 > **Mục tiêu ca sử dụng:** Lưu trữ và cập nhật các văn bằng tốt nghiệp, chứng chỉ nghề nghiệp mới hoàn thành.  
 > **Tác nhân tương tác:** Nhân viên. | **Sự kiện kích hoạt:** Vào Tab "Học vấn & Bằng cấp", tải tệp scan văn bằng lên hệ thống.
 
@@ -4593,7 +4448,7 @@ sequenceDiagram
 ## 31. SƠ ĐỒ TUẦN TỰ PHÂN HỆ CAN-01 (CỔNG ỨNG VIÊN & MAGIC LINK)
 ---
 
-### 31.1. 1. 1. 1. Sơ đồ Tuần tự cho UC-CAN-01-01: Xem việc làm và Nộp CV trực tuyến (Không cần OTP)
+### 31.1. Sơ đồ Tuần tự cho UC-CAN-01-01: Xem việc làm và Nộp CV trực tuyến (Không cần OTP)
 > **Mục tiêu ca sử dụng:** Ứng viên xem các tin tuyển dụng đang mở công khai trên Trang Tuyển dụng và nộp hồ sơ trực tuyến ngay không cần tài khoản hay OTP.  
 > **Tác nhân tương tác:** Ứng viên. | **Sự kiện kích hoạt:** Truy cập Trang Tuyển dụng công khai và nhấn "Nộp CV".
 
@@ -4610,30 +4465,29 @@ sequenceDiagram
     Ctrl->>DB: Truy vấn JobPosting trạng thái PUBLISHED
     DB-->>Ctrl: Trả về danh sách việc làm đang mở
     Ctrl-->>UI: Hiển thị danh sách việc làm công khai
-    User->>UI: Nhấn "Nộp CV", nhập Họ tên, Email, SĐT, file CV và bấm Gửi
+    User->>UI: Nhấn "Nộp CV", nhập Họ tên, Email, SĐT, tải tệp CV lên và bấm Gửi
     UI->>Ctrl: Gửi dữ liệu nộp hồ sơ ứng tuyển
-    Ctrl->>DB: Kiểm tra tin còn PUBLISHED & Email chưa từng nộp vào vị trí này
-    DB-->>Ctrl: Trả về kết quả kiểm tra trùng lặp
-    alt Hợp lệ & Chưa từng nộp
-        Ctrl->>DB: Lưu Candidate (trạng thái cố định APPLIED) & sinh mã tra cứu LLA-APP-...
+    Ctrl->>DB: Kiểm tra tin còn PUBLISHED, còn chỉ tiêu tuyển (open slots) & Email chưa nộp vào vị trí này
+    DB-->>Ctrl: Trả về kết quả kiểm tra điều kiện nộp hồ sơ
+    alt Hợp lệ, còn chỉ tiêu & Chưa từng nộp
+        Ctrl->>DB: Lưu tệp CV, tạo Candidate (trạng thái APPLIED) & sinh mã tra cứu (LLA-XXXXXXXX)
         DB-->>Ctrl: Xác nhận lưu hồ sơ thành công
-        Ctrl-->>UI: Trả về Mã tra cứu hồ sơ
+        Ctrl-->>UI: Trả về Mã tra cứu hồ sơ (LLA-XXXXXXXX, dự phòng client LLA-APP-...)
         UI->>UI: Thông báo nộp CV thành công kèm Mã tra cứu
-    else Đã nộp trước đó hoặc tin đã đóng
-        Ctrl-->>UI: Trả về thông báo lỗi trùng hồ sơ / tin đã đóng
+    else Đã nộp trước đó, tin đã đóng hoặc hết chỉ tiêu
+        Ctrl-->>UI: Trả về thông báo lỗi trùng hồ sơ / tin đã đóng / đủ chỉ tiêu
         UI->>UI: Hiển thị cảnh báo lỗi
     end
 ```
 
 **Mô tả các bước tương tác trong biểu đồ tuần tự:**
 - **Khởi đầu:** Ứng viên duyệt việc làm và bấm Nộp CV.
-- **Xử lý nghiệp vụ:** Kiểm tra tin đang `PUBLISHED`, chống trùng `Email + Vị trí`, cấp mã tra cứu `LLA-APP-...` không cần OTP.
-- **Xử lý ngoại lệ / Rẽ nhánh:** Trùng hồ sơ hoặc tin đóng sẽ từ chối tiếp nhận.
+- **Xử lý nghiệp vụ:** Kiểm tra tin đang `PUBLISHED` & còn chỉ tiêu mở, lưu file CV tải lên, chống trùng `Email + Vị trí`, cấp mã tra cứu `LLA-XXXXXXXX` không cần OTP.
 - **Kết thúc:** Hồ sơ được ghi nhận ở trạng thái `APPLIED`.
 
 ---
 
-### 31.2. 2. 2. 2. Sơ đồ Tuần tự cho UC-CAN-01-02: Đăng ký tài khoản Ứng viên & Xác thực OTP Email
+### 31.2. Sơ đồ Tuần tự cho UC-CAN-01-02: Đăng ký tài khoản Ứng viên & Xác thực OTP Email
 > **Mục tiêu ca sử dụng:** Ứng viên đăng ký tài khoản riêng trên Cổng Ứng viên với mã OTP 6 số (hiệu lực 5 phút) gửi qua Email.  
 > **Tác nhân tương tác:** Ứng viên. | **Sự kiện kích hoạt:** Chọn "Đăng ký tài khoản" trên Cổng Ứng viên.
 
@@ -4648,36 +4502,35 @@ sequenceDiagram
 
     User->>UI: Nhập Email đăng ký và nhấn "Gửi mã OTP"
     UI->>Ctrl: Yêu cầu phát hành mã OTP xác thực email
-    Ctrl->>DB: Kiểm tra Email chưa tồn tại tài khoản CandidateUser
+    Ctrl->>DB: Kiểm tra Email chưa tồn tại tài khoản & không vi phạm thời gian chờ gửi lại 60 giây (Cooldown)
     Ctrl->>DB: Sinh OTP 6 số (hạn 5 phút / 300 giây) lưu vào bảng OTP
     Ctrl->>Mail: Gửi email chứa mã OTP 6 số đến ứng viên
     Mail-->>Ctrl: Xác nhận đã gửi email chứa mã OTP
-    Ctrl-->>UI: Thông báo đã gửi mã OTP qua Email
+    Ctrl-->>UI: Thông báo đã gửi mã OTP qua Email (bắt đầu đếm ngược 60s chống spam)
     UI->>UI: Hiển thị thông báo kiểm tra email và nhập OTP
     User->>UI: Nhập mã OTP 6 số và Mật khẩu mới để hoàn tất đăng ký
     UI->>Ctrl: Gửi thông tin xác thực OTP & đăng ký
     Ctrl->>DB: Kiểm tra mã OTP khớp và còn trong hạn 5 phút
     DB-->>Ctrl: Trả về kết quả xác thực OTP
     alt OTP hợp lệ và còn hạn
-        Ctrl->>DB: Tạo CandidateUser & liên kết các hồ sơ Candidate cùng Email
+        Ctrl->>DB: Tạo CandidateUser & khởi tạo phiên đăng nhập (hồ sơ đối soát động theo Email khi xem /my-applications)
         DB-->>Ctrl: Xác nhận tạo tài khoản thành công
         Ctrl-->>UI: Trả về kết quả đăng ký & đăng nhập thành công
-        UI->>UI: Chuyển vào trang quản lý hồ sơ cá nhân
-    else OTP sai hoặc hết hạn
-        Ctrl-->>UI: Báo lỗi mã OTP không hợp lệ hoặc đã hết hạn
-        UI->>UI: Yêu cầu nhập lại hoặc gửi lại mã mới
+        UI->>UI: Chuyển vào trang theo dõi hồ sơ ứng tuyển cá nhân
+    else OTP sai, hết hạn hoặc gửi lại quá nhanh (< 60 giây)
+        Ctrl-->>UI: Báo lỗi mã OTP không hợp lệ / hết hạn / chờ hết 60 giây
+        UI->>UI: Yêu cầu nhập lại hoặc chờ gửi mã mới
     end
 ```
 
 **Mô tả các bước tương tác trong biểu đồ tuần tự:**
 - **Khởi đầu:** Ứng viên yêu cầu mã OTP khi đăng ký tài khoản.
-- **Xử lý nghiệp vụ:** Sinh OTP 6 số hiệu lực 5 phút, gửi qua Email, xác thực và tạo tài khoản `CandidateUser`.
-- **Xử lý ngoại lệ / Rẽ nhánh:** Sai hoặc hết hạn OTP sẽ yêu cầu gửi lại mã mới.
-- **Kết thúc:** Tài khoản ứng viên được kích hoạt và đồng bộ hồ sơ cũ.
+- **Xử lý nghiệp vụ:** Áp dụng thời gian chờ gửi lại 60 giây chống spam, sinh OTP 6 số hiệu lực 5 phút và tạo tài khoản `CandidateUser` (các hồ sơ đã nộp sẽ tự động khớp động theo Email khi mở danh sách hồ sơ của tôi).
+- **Kết thúc:** Tài khoản ứng viên được kích hoạt an toàn.
 
 ---
 
-### 31.3. 3. 3. 3. Sơ đồ Tuần tự cho UC-CAN-01-03: Tra cứu tiến độ & Phản hồi Lịch phỏng vấn (Magic Link 1-chạm)
+### 31.3. Sơ đồ Tuần tự cho UC-CAN-01-03: Tra cứu tiến độ & Phản hồi Lịch phỏng vấn (Magic Link 1-chạm)
 > **Mục tiêu ca sử dụng:** Ứng viên tra cứu tiến độ (Email + Mã hồ sơ/SĐT) hoặc mở Magic Link 24h trong email mời phỏng vấn để Xác nhận (`CONFIRM`) / Xin dời lịch (`RESCHEDULE`) / Từ chối (`DECLINE`).  
 > **Tác nhân tương tác:** Ứng viên. | **Sự kiện kích hoạt:** Tra cứu hồ sơ hoặc mở Magic Link phỏng vấn.
 
@@ -4690,14 +4543,14 @@ sequenceDiagram
     participant DB as CSDL Lịch Phỏng vấn
 
     User->>UI: Mở Magic Link từ Email (hoặc nhập Email + SĐT/Mã hồ sơ để tra cứu)
-    UI->>Ctrl: Gửi yêu cầu xác thực Magic Link / Tra cứu hồ sơ
+    UI->>Ctrl: Gửi yêu cầu kiểm tra Magic Link ở chế độ Chỉ đọc (xem chi tiết lịch PV)
     Ctrl->>DB: Kiểm tra chữ ký token & thời hạn 24h của InterviewRound
     DB-->>Ctrl: Trả về thông tin lịch phỏng vấn
     alt Token hợp lệ và còn hạn 24h
-        Ctrl-->>UI: Hiển thị chi tiết lịch PV & 3 nút phản hồi 1-chạm
-        User->>UI: Chọn CONFIRM / RESCHEDULE (kèm giờ đề xuất) / DECLINE
+        Ctrl-->>UI: Hiển thị chi tiết lịch PV & 3 nút phản hồi 1-chạm (chưa ghi thay đổi CSDL)
+        User->>UI: Chọn CONFIRM / RESCHEDULE (kèm giờ đề xuất) / DECLINE và nhấn Gửi
         UI->>Ctrl: Gửi phản hồi 1-chạm của ứng viên
-        Ctrl->>DB: Cập nhật trạng thái phản hồi vào InterviewRound
+        Ctrl->>DB: Cập nhật CONFIRM hoặc đặt InterviewRound -> DECLINED (cho cả RESCHEDULE / DECLINE kèm tiền tố ghi chú)
         DB-->>Ctrl: Xác nhận lưu phản hồi thành công
         Ctrl-->>UI: Thông báo ghi nhận phản hồi thành công
         UI->>UI: Hiển thị xác nhận đã gửi phản hồi cho HR
@@ -4709,13 +4562,12 @@ sequenceDiagram
 
 **Mô tả các bước tương tác trong biểu đồ tuần tự:**
 - **Khởi đầu:** Ứng viên bấm Magic Link hoặc tra cứu hồ sơ.
-- **Xử lý nghiệp vụ:** Xác thực token 24h và ghi nhận phản hồi 1-chạm không cần đăng nhập.
-- **Xử lý ngoại lệ / Rẽ nhánh:** Quá hạn 24h hoặc sai token sẽ chặn phản hồi.
+- **Xử lý nghiệp vụ:** Bước mở trang chỉ đọc để xác thực chữ ký và hạn 24h (an toàn trước trình quét liên kết tự động của email); khi ứng viên chủ động gửi phản hồi, hệ thống mới cập nhật `CONFIRM` hoặc chuyển `InterviewRound` sang `DECLINED` kèm tiền tố lý do cho cả dời lịch và từ chối.
 - **Kết thúc:** Trạng thái phản hồi lịch phỏng vấn đồng bộ về cho Admin.
 
 ---
 
-### 31.4. 4. 4. 4. Sơ đồ Tuần tự cho UC-CAN-01-04 & 01-05: Phản hồi Offer qua Magic Link & Khai báo Pre-Onboarding
+### 31.4. Sơ đồ Tuần tự cho UC-CAN-01-04 & 01-05: Phản hồi Offer qua Magic Link & Khai báo Pre-Onboarding
 > **Mục tiêu ca sử dụng:** Ứng viên mở Magic Link Offer để Từ chối (`REJECT`) hoặc Đồng ý (`ACCEPT`) kèm khai báo luôn hồ sơ Pre-Onboarding (CCCD 12 số, ngân hàng, liên hệ khẩn cấp) trong cùng Transaction.  
 > **Tác nhân tương tác:** Ứng viên. | **Sự kiện kích hoạt:** Nhấn Magic Link trong Email Thư mời nhận việc.
 
@@ -4769,7 +4621,7 @@ sequenceDiagram
 ## 32. SƠ ĐỒ TUẦN TỰ QUY TRÌNH NGHIỆP VỤ LIÊN HOÀN (CROSS-ACTOR END-TO-END)
 ---
 
-### 32.1. 1. 1. Quy trình Liên hoàn: Tuyển dụng -> Phỏng vấn Magic Link -> Offer & Pre-Onboarding -> Nhân viên mới
+### 32.1. Quy trình Liên hoàn: Tuyển dụng -> Phỏng vấn Magic Link -> Offer & Pre-Onboarding -> Nhân viên mới
 > **Mục tiêu ca sử dụng:** Mô tả luồng tương tác xuyên suốt từ lúc Quản trị viên đăng tin tuyển dụng, Ứng viên nộp CV và phản hồi Magic Link (Phỏng vấn & Offer + Pre-Onboarding), đến khi Quản trị viên duyệt 1-chạm chuyển đổi thành Nhân viên chính thức.  
 > **Tác nhân tương tác:** Quản trị viên (Admin), Ứng viên. | **Sự kiện kích hoạt:** Tạo yêu cầu tuyển dụng và xuất bản tin.
 
@@ -4787,23 +4639,23 @@ sequenceDiagram
     UI->>Ctrl: Kiểm tra định biên phòng ban và mở tin công khai
     Ctrl->>DB: Lưu JobPosting (PUBLISHED)
     Cand->>UI: Xem tin công khai và nộp CV trực tuyến (không cần OTP)
-    UI->>Ctrl: Kiểm tra trùng Email + Vị trí
-    Ctrl->>DB: Lưu Candidate (APPLIED) và sinh mã LLA-APP-...
+    UI->>Ctrl: Kiểm tra còn chỉ tiêu mở & trùng Email + Vị trí
+    Ctrl->>DB: Lưu Candidate (APPLIED) và sinh mã tra cứu LLA-XXXXXXXX
     Admin->>UI: Kéo thả ATS sang Lên lịch phỏng vấn & gửi lời mời
     Ctrl->>DB: Tạo InterviewRound kèm Magic Link 24h
     Ctrl->>Mail: Gửi email mời phỏng vấn chứa Magic Link
     Cand->>UI: Mở Magic Link 1-chạm phản hồi (CONFIRM / RESCHEDULE / DECLINE)
-    Admin->>UI: Chấm điểm phỏng vấn (thang 1–10) hoặc đánh dấu Vắng mặt (NO_SHOW)
+    Admin->>UI: Chấm điểm phỏng vấn (thang 1–10) hoặc đánh dấu Vắng mặt (CANCELLED [NO_SHOW])
     alt Đạt phỏng vấn & Gửi Thư mời Offer (>= 85% BLLĐ)
         Ctrl->>Mail: Gửi email Thư mời nhận việc kèm Magic Link Offer
         Cand->>UI: Mở Magic Link Offer
         alt Ứng viên Đồng ý (ACCEPT) & Khai báo Pre-Onboarding (CCCD 12 số, STK)
             Ctrl->>DB: Lưu JobOffer (ACCEPTED) và PreOnboardingProfile
             Admin->>UI: Nhấn "Accept & Onboard" tại Pre-Onboarding Hub
-            Ctrl->>DB: Giao dịch tạo Employee, Account, Contract, Checklist & tăng quân số phòng ban
+            Ctrl->>DB: Giao dịch tạo Employee, Account, Contract, Lịch sử & đóng tin nếu đủ quota (Checklist sinh khi mở OnboardingMgmt)
             Ctrl-->>UI: Hoàn tất chuyển đổi Ứng viên thành Nhân viên mới
         else Ứng viên Từ chối (REJECT) hoặc Offer quá hạn
-            Ctrl->>DB: Cập nhật JobOffer -> REJECTED/EXPIRED và đóng hồ sơ ứng viên
+            Ctrl->>DB: Cập nhật JobOffer -> REJECTED và đóng hồ sơ ứng viên
             Ctrl-->>UI: Thông báo kết thúc quy trình Offer
         end
     else Không đạt phỏng vấn / Vắng mặt không lý do
@@ -4819,7 +4671,7 @@ sequenceDiagram
 
 ---
 
-### 32.2. 2. 2. . Quy trình Liên hoàn: Xin nghỉ phép -> Phê duyệt / Thu hồi -> Đồng bộ Bảng công & Quỹ phép
+### 32.2. Quy trình Liên hoàn: Xin nghỉ phép -> Phê duyệt / Thu hồi -> Đồng bộ Bảng công & Quỹ phép
 > **Mục tiêu ca sử dụng:** Mô tả luồng phối hợp giữa Nhân viên và Quản trị viên trong chu trình xin nghỉ phép, kiểm tra khóa sổ, Soft-lock quỹ phép, phê duyệt đồng bộ bảng công và thu hồi hoàn phép.  
 > **Tác nhân tương tác:** Nhân viên, Quản trị viên (Admin). | **Sự kiện kích hoạt:** Nhân viên tạo đơn xin nghỉ phép trên cổng ESS.
 
@@ -4852,7 +4704,7 @@ sequenceDiagram
 
 ---
 
-### 32.3. 3. 3. Quy trình Liên hoàn: Đăng ký OT -> Đối soát Log chấm công -> Phê duyệt
+### 32.3. Quy trình Liên hoàn: Đăng ký OT -> Đối soát Log chấm công -> Phê duyệt
 > **Mục tiêu ca sử dụng:** Mô tả quy trình liên hoàn từ lúc Nhân viên đăng ký làm thêm giờ tuân thủ 3 trần Điều 107 BLLĐ đến lúc Quản trị viên đối soát log máy chấm công thực tế và phê duyệt hệ số Điều 98 BLLĐ.  
 > **Tác nhân tương tác:** Nhân viên, Quản trị viên (Admin). | **Sự kiện kích hoạt:** Nhân viên gửi đơn đăng ký OT.
 
@@ -4891,7 +4743,7 @@ sequenceDiagram
 
 ---
 
-### 32.4. 4. 4. Quy trình Liên hoàn: Chu kỳ Đánh giá KPI (Giao mẫu -> Tự chấm -> Xếp loại & Đổ thưởng)
+### 32.4. Quy trình Liên hoàn: Chu kỳ Đánh giá KPI (Giao mẫu -> Tự chấm -> Xếp loại & Đổ thưởng)
 > **Mục tiêu ca sử dụng:** Mô tả luồng phối hợp khép kín một chu kỳ đánh giá KPI từ khi Quản trị viên giao chỉ tiêu từ mẫu chuẩn, Nhân viên tự chấm kết quả thực tế, đến khi Quản trị viên chấm điểm, xếp loại A/B/C/D và chốt kỳ đánh giá.  
 > **Tác nhân tương tác:** Quản trị viên (Admin), Nhân viên. | **Sự kiện kích hoạt:** Khởi tạo và giao mục tiêu KPI chu kỳ mới.
 
@@ -4931,8 +4783,8 @@ sequenceDiagram
 
 ---
 
-### 32.5. 5. 5. Quy trình Liên hoàn: Tính lương 16 cột (Tách chặng) -> Khóa sổ -> Xem Phiếu lương điện tử
-> **Mục tiêu ca sử dụng:** Mô tả luồng liên hoàn từ lúc Quản trị viên chạy tính lương 16 cột (tách chặng hợp đồng, BHXH, thuế TNCN) và khóa sổ kỳ lương, đến lúc Nhân viên tra cứu phiếu lương điện tử bảo mật trên cổng ESS.  
+### 32.5. Quy trình Liên hoàn: Tính lương LLA (17 cột UI / 24 cột Excel) -> Khóa sổ -> Phiếu lương ESS
+> **Mục tiêu ca sử dụng:** Mô tả luồng liên hoàn từ lúc Quản trị viên chạy tính lương chuẩn LLA (tách chặng hợp đồng, phụ cấp 500k, KPI Cột G, Cột O chỉ ghi nhận không trừ Net, **3 quỹ BHXH 8% / BHYT 1.5% / BHTN 1% kèm trễ 3 tháng**, **Công đoàn 100k**, **không thuế TNCN**) và khóa sổ kỳ lương, đến lúc Nhân viên tra cứu phiếu lương điện tử bảo mật Anti-IDOR trên cổng ESS.  
 > **Tác nhân tương tác:** Quản trị viên (Admin), Nhân viên. | **Sự kiện kích hoạt:** Chạy tính lương kỳ tháng mới.
 
 ```mermaid
@@ -4942,26 +4794,27 @@ sequenceDiagram
     actor Emp as Nhân viên
     participant UI as Bảng lương & Cổng ESS Phiếu lương
     participant Ctrl as Động cơ Tính lương Gross-Net
-    participant DB as CSDL Lương, Công & Thuế
+    participant DB as CSDL Lương, Công, OT & KPI
 
-    Admin->>UI: Chọn Tháng/Năm và chạy tính toán bảng lương 16 cột
+    Admin->>UI: Chọn Tháng/Năm và chạy tính toán bảng lương LLA (17 cột UI)
     Ctrl->>DB: Kiểm tra trạng thái khóa sổ kỳ lương
     alt Kỳ lương chưa khóa (DRAFT / mới)
-        Ctrl->>DB: Tổng hợp công chuẩn động, tách chặng hợp đồng, OT, BHXH & thuế TNCN 7 bậc
-        opt Nếu nhân sự mới thiếu hồ sơ > 7 ngày và chưa có BOD Override
+        Ctrl->>DB: Tổng hợp công chuẩn động, tách chặng hợp đồng, phụ cấp 500k, KPI Cột G, OT & Cột O chỉ ghi nhận
+        Ctrl->>Ctrl: Áp dụng 3 quỹ BHXH/BHYT/BHTN (trễ 3 tháng, ngày 15, >= 14 ngày), Công đoàn 100k (taxDeduction = 0)
+        opt Nếu nhân sự mới thiếu hồ sơ > 7 ngày lịch và chưa có BOD Override
             Ctrl->>Ctrl: Gắn cờ Tạm giữ chi trả lương trên phiếu lương
         end
         Ctrl->>DB: Lưu bảng lương kỳ (DRAFT)
-        Admin->>UI: Kiểm tra số liệu và nhấn Khóa sổ kỳ lương (LOCKED)
+        Admin->>UI: Đối soát số liệu (hỗ trợ Xuất Excel 24 cột) và nhấn Khóa sổ kỳ lương (LOCKED)
         Ctrl->>DB: Đóng băng kỳ lương và các dữ liệu công/phép/OT liên quan
     else Kỳ lương đã khóa (LOCKED)
         Ctrl-->>UI: Từ chối tính lại cho tới khi mở khóa sổ
     end
-    Emp->>UI: Mở mục Phiếu lương điện tử trên cổng ESS
+    Emp->>UI: Mở mục Phiếu lương điện tử trên cổng ESS (Ẩn/Hiện số tiền, In A4, Thắc mắc C&B)
     UI->>Ctrl: Yêu cầu xem chi tiết phiếu lương tháng
     Ctrl->>Ctrl: Xác thực quyền sở hữu Anti-IDOR
     alt Đúng chủ sở hữu phiếu lương
-        Ctrl->>DB: Truy xuất chi tiết thu nhập, BHXH 10.5%, thuế TNCN và thực nhận (Net)
+        Ctrl->>DB: Truy xuất chi tiết thu nhập, 3 quỹ BHXH/BHYT/BHTN, Công đoàn, Cột O & Thực nhận (Net)
         Ctrl-->>UI: Hiển thị phiếu lương điện tử chi tiết cho Nhân viên
     else Truy cập trái phép phiếu lương người khác
         Ctrl-->>UI: Từ chối trả dữ liệu (Vi phạm bảo mật Anti-IDOR)
@@ -4969,9 +4822,9 @@ sequenceDiagram
 ```
 
 **Mô tả các bước tương tác trong biểu đồ tuần tự:**
-- **Khởi đầu:** Quản trị viên tổng hợp và tính toán bảng lương 16 cột cho toàn công ty.
-- **Xử lý nghiệp vụ:** Sau khi khóa sổ (`LOCKED`), dữ liệu được đóng băng an toàn; Nhân viên truy cập phiếu lương cá nhân qua lớp kiểm soát Anti-IDOR.
-- **Kết thúc:** Phiếu lương minh bạch đến từng khoản thu nhập, bảo hiểm và thuế TNCN.
+- **Khởi đầu:** Quản trị viên tổng hợp và tính toán bảng lương chuẩn LLA cho toàn công ty.
+- **Xử lý nghiệp vụ:** Sau khi khóa sổ (`LOCKED`), dữ liệu được đóng băng an toàn; Nhân viên truy cập phiếu lương cá nhân qua lớp kiểm soát Anti-IDOR, đối soát đầy đủ 3 quỹ bảo hiểm, Công đoàn 100k và ghi chú Cột O.
+- **Kết thúc:** Phiếu lương minh bạch đến từng khoản thu nhập và trích nộp thực tế.
 
 ---
 
@@ -4979,9 +4832,9 @@ sequenceDiagram
 ## 33. SƠ ĐỒ TUẦN TỰ CÁC CHỨC NĂNG BỔ SUNG ĐỒNG BỘ MÃ NGUỒN
 ---
 
-### 33.1. 1. 1. 1. 1. Sơ đồ Tuần tự: Đăng nhập hệ thống nội bộ & Kiểm tra khóa tài khoản
-> **Mục tiêu ca sử dụng:** Xác thực tài khoản nội bộ (`Quản trị viên (Admin)` hoặc `Nhân viên`), kiểm tra trạng thái khóa tài khoản (`isActive`) và điều hướng về đúng cổng làm việc.  
-> **Tác nhân tương tác:** Quản trị viên (Admin), Nhân viên. | **Sự kiện kích hoạt:** Nhập tên đăng nhập/email và mật khẩu tại màn hình Đăng nhập.
+### 33.1. Sơ đồ Tuần tự: Đăng nhập theo Cổng (`ADMIN` / `EMPLOYEE`), Kiểm tra khóa & Đổi mật khẩu lần đầu
+> **Mục tiêu ca sử dụng:** Xác thực tài khoản nội bộ đúng với cổng đăng nhập (`ADMIN` hoặc `EMPLOYEE`), kiểm tra cờ khóa tài khoản (`isActive`) và bắt buộc điều hướng đổi mật khẩu lần đầu nếu bật `mustChangePassword`.  
+> **Tác nhân tương tác:** Quản trị viên (Admin), Nhân viên. | **Sự kiện kích hoạt:** Nhập tên đăng nhập/email và mật khẩu tại màn hình Đăng nhập cổng tương ứng.
 
 ```mermaid
 sequenceDiagram
@@ -4991,30 +4844,35 @@ sequenceDiagram
     participant Ctrl as Bộ điều khiển Xác thực
     participant DB as CSDL Tài khoản & Nhân sự
 
-    User->>UI: Nhập tài khoản, mật khẩu và nhấn Đăng nhập
-    UI->>Ctrl: Gửi thông tin xác thực đăng nhập
-    Ctrl->>DB: Tìm kiếm tài khoản và đối chiếu mật khẩu đã băm
-    DB-->>Ctrl: Trả về thông tin tài khoản và trạng thái isActive
-    alt Thông tin đúng và tài khoản đang hoạt động (isActive = true)
-        Ctrl->>Ctrl: Khởi tạo phiên làm việc theo vai trò (ADMIN hoặc EMPLOYEE)
-        Ctrl-->>UI: Phản hồi đăng nhập thành công kèm vai trò cổng truy cập
-        UI->>UI: Điều hướng vào cổng Quản trị (/internal) hoặc Cổng ESS (/employee)
-    else Sai mật khẩu hoặc tài khoản đã bị khóa (isActive = false)
+    User->>UI: Nhập tài khoản, mật khẩu tại Cổng (ADMIN hoặc EMPLOYEE) và nhấn Đăng nhập
+    UI->>Ctrl: Gửi thông tin xác thực kèm loại cổng truy cập (portal)
+    Ctrl->>DB: Tìm kiếm tài khoản, đối chiếu mật khẩu băm, vai trò khớp Cổng & trạng thái isActive
+    DB-->>Ctrl: Trả về thông tin tài khoản, isActive và cờ mustChangePassword
+    alt Thông tin đúng, khớp cổng (portal) và tài khoản đang hoạt động (isActive = true)
+        Ctrl->>Ctrl: Khởi tạo phiên làm việc theo vai trò & ghi Audit Log đăng nhập
+        alt Lần đầu đăng nhập (mustChangePassword = true)
+            Ctrl-->>UI: Phản hồi yêu cầu đổi mật khẩu lần đầu
+            UI->>UI: Chuyển hướng sang trang Đổi mật khẩu lần đầu bắt buộc
+        else Đã đổi mật khẩu trước đó
+            Ctrl-->>UI: Phản hồi đăng nhập thành công kèm vai trò cổng truy cập
+            UI->>UI: Điều hướng vào cổng Quản trị hoặc Cổng ESS
+        end
+    else Sai mật khẩu, sai cổng đăng nhập hoặc tài khoản đã bị khóa (isActive = false)
         Ctrl-->>UI: Từ chối đăng nhập và trả về thông báo lỗi tương ứng
-        UI->>UI: Hiển thị cảnh báo sai thông tin hoặc tài khoản đã bị vô hiệu hóa
+        UI->>UI: Hiển thị cảnh báo sai thông tin, sai cổng hoặc tài khoản đã bị khóa
     end
 ```
 
 **Mô tả các bước tương tác trong biểu đồ tuần tự:**
-- **Khởi đầu:** Người dùng nội bộ nhập thông tin đăng nhập trên màn hình Login.
-- **Xử lý nghiệp vụ:** Hệ thống đối chiếu thông tin xác thực và kiểm tra cờ `isActive` (tài khoản bị khóa do thôi việc hoặc trượt thử việc sẽ bị chặn).
-- **Kết thúc:** Điều hướng đúng cổng Quản trị hoặc cổng ESS theo vai trò tài khoản.
+- **Khởi đầu:** Người dùng nội bộ đăng nhập tại cổng Admin hoặc cổng Nhân viên ESS.
+- **Xử lý nghiệp vụ:** Hệ thống kiểm tra khớp vai trò với cổng truy cập (`ADMIN` vs `EMPLOYEE`), kiểm tra `isActive` và bắt buộc chuyển sang đổi mật khẩu lần đầu nếu `mustChangePassword = true`.
+- **Kết thúc:** Điều hướng đúng cổng làm việc an toàn.
 
 ---
 
-### 33.2. 2. 2. 2. 2. Sơ đồ Tuần tự: Đổi mật khẩu cá nhân
-> **Mục tiêu ca sử dụng:** Cho phép người dùng nội bộ chủ động thay đổi mật khẩu đăng nhập sau khi xác thực mật khẩu hiện tại.  
-> **Tác nhân tương tác:** Quản trị viên (Admin), Nhân viên. | **Sự kiện kích hoạt:** Mở chức năng Đổi mật khẩu và gửi biểu mẫu.
+### 33.2. Sơ đồ Tuần tự: Đổi mật khẩu lần đầu & Đổi mật khẩu cá nhân
+> **Mục tiêu ca sử dụng:** Phân tách 2 luồng: (1) Đổi mật khẩu bắt buộc lần đầu (cấm giữ mật khẩu mặc định `'123456'`, tắt `mustChangePassword` và cấp lại phiên mới); (2) Chủ động đổi mật khẩu từ menu Avatar sau khi xác thực mật khẩu cũ.  
+> **Tác nhân tương tác:** Quản trị viên (Admin), Nhân viên. | **Sự kiện kích hoạt:** Bị chuyển hướng đổi mật khẩu lần đầu hoặc mở chức năng Đổi mật khẩu.
 
 ```mermaid
 sequenceDiagram
@@ -5024,30 +4882,30 @@ sequenceDiagram
     participant Ctrl as Bộ điều khiển Tài khoản
     participant DB as CSDL Tài khoản
 
-    User->>UI: Nhập Mật khẩu cũ, Mật khẩu mới và Xác nhận mật khẩu mới
-    UI->>Ctrl: Gửi yêu cầu đổi mật khẩu cá nhân
-    Ctrl->>DB: Truy vấn mật khẩu hiện tại của tài khoản đang đăng nhập
-    DB-->>Ctrl: Trả về dữ liệu mật khẩu đã băm
-    Ctrl->>Ctrl: Kiểm tra mật khẩu cũ khớp và độ mạnh/khớp mật khẩu mới
-    alt Mật khẩu cũ đúng và mật khẩu mới hợp lệ
-        Ctrl->>DB: Lưu mật khẩu mới đã mã hóa an toàn vào CSDL
-        DB-->>Ctrl: Xác nhận cập nhật thành công
+    User->>UI: Nhập Mật khẩu mới (>= 6 ký tự) & Mật khẩu cũ (nếu đổi từ menu Avatar)
+    UI->>Ctrl: Gửi yêu cầu đổi mật khẩu (lần đầu hoặc đổi chủ động)
+    Ctrl->>DB: Truy vấn mật khẩu hiện tại và cờ mustChangePassword của tài khoản
+    DB-->>Ctrl: Trả về thông tin tài khoản hiện hành
+    alt Đổi mật khẩu lần đầu hợp lệ (Mật khẩu mới != '123456' & >= 6 ký tự)
+        Ctrl->>DB: Băm mật khẩu mới, đặt mustChangePassword = false & cấp lại phiên đăng nhập mới
+        Ctrl-->>UI: Thông báo kích hoạt tài khoản thành công & vào Portal
+    else Đổi mật khẩu chủ động hợp lệ (Khớp mật khẩu cũ & mật khẩu mới >= 6 ký tự)
+        Ctrl->>DB: Lưu mật khẩu mới đã mã hóa vào CSDL & ghi Audit Log
         Ctrl-->>UI: Thông báo đổi mật khẩu thành công
-        UI->>UI: Hiển thị xác nhận và đóng biểu mẫu
-    else Mật khẩu cũ không đúng hoặc xác nhận không khớp
+    else Sai mật khẩu cũ, trùng '123456' hoặc xác nhận không khớp
         Ctrl-->>UI: Trả về thông báo lỗi xác thực mật khẩu
         UI->>UI: Yêu cầu kiểm tra và nhập lại mật khẩu
     end
 ```
 
 **Mô tả các bước tương tác trong biểu đồ tuần tự:**
-- **Khởi đầu:** Người dùng nhập mật khẩu hiện tại và mật khẩu mới.
-- **Xử lý nghiệp vụ:** Bộ điều khiển xác thực mật khẩu cũ trước khi mã hóa và lưu mật khẩu mới.
-- **Kết thúc:** Mật khẩu được cập nhật an toàn.
+- **Khởi đầu:** Người dùng đổi mật khẩu bắt buộc lần đầu hoặc chủ động đổi mật khẩu từ menu cá nhân.
+- **Xử lý nghiệp vụ:** Luồng lần đầu cấm sử dụng lại `'123456'`, tắt cờ `mustChangePassword` và làm mới phiên đăng nhập; luồng chủ động đối chiếu mật khẩu cũ trước khi ghi đè.
+- **Kết thúc:** Mật khẩu mới được mã hóa lưu trữ an toàn.
 
 ---
 
-### 33.3. 3. 3. 3. 3. Sơ đồ Tuần tự: Nhập hàng loạt Phòng ban & Vị trí từ file Excel (Bulk Import)
+### 33.3. Sơ đồ Tuần tự: Nhập hàng loạt Phòng ban & Vị trí từ file Excel (Bulk Import)
 > **Mục tiêu ca sử dụng:** Cho phép Quản trị viên nhập hàng loạt dữ liệu Phòng ban hoặc Vị trí chức danh từ tệp Excel mẫu để khởi tạo nhanh cơ cấu tổ chức.  
 > **Tác nhân tương tác:** Quản trị viên (Admin). | **Sự kiện kích hoạt:** Chọn tệp Excel và nhấn "Nhập dữ liệu (Import)".
 
@@ -5082,7 +4940,7 @@ sequenceDiagram
 
 ---
 
-### 33.4. 4. 4. 4. 4. Sơ đồ Tuần tự: Cấu hình Loại nghỉ phép (Tự động sinh mã LP01 & Chỉnh sửa)
+### 33.4. Sơ đồ Tuần tự: Cấu hình Loại nghỉ phép (Tự động sinh mã LP01 & Chỉnh sửa)
 > **Mục tiêu ca sử dụng:** Quản trị danh mục các loại nghỉ phép của công ty với cơ chế tự động sinh mã định danh tăng dần (`LP01`, `LP02`...) và cập nhật chính sách từng loại.  
 > **Tác nhân tương tác:** Quản trị viên (Admin). | **Sự kiện kích hoạt:** Mở màn hình Cấu hình Loại nghỉ phép và nhấn Thêm mới hoặc Sửa.
 
@@ -5116,9 +4974,9 @@ sequenceDiagram
 
 ---
 
-### 33.5. 5. 5. 5. 5. Sơ đồ Tuần tự: Khai báo & Quản lý Lịch nghỉ Lễ, Tết (Điều 112 BLLĐ)
-> **Mục tiêu ca sử dụng:** Thiết lập danh sách các ngày nghỉ Lễ, Tết trong năm theo Điều 112 BLLĐ để làm căn cứ tự động loại trừ khi tính số ngày nghỉ phép và áp dụng hệ số OT 300%.  
-> **Tác nhân tương tác:** Quản trị viên (Admin). | **Sự kiện kích hoạt:** Thêm, sửa hoặc xóa ngày nghỉ Lễ, Tết trên màn hình Cấu hình.
+### 33.5. Sơ đồ Tuần tự: Khai báo & Xóa Lịch nghỉ Lễ, Tết (Điều 112 BLLĐ)
+> **Mục tiêu ca sử dụng:** Thêm mới hoặc xóa các ngày nghỉ Lễ, Tết hưởng nguyên lương (có kiểm tra kỳ lương chưa khóa `LOCKED`, không hỗ trợ sửa trực tiếp) để hệ thống loại trừ khi tính phép năm, ghi `1.0` công `HOLIDAY` khi chạy quét công ngày / đồng bộ tháng, và áp dụng hệ số OT 300%.  
+> **Tác nhân tương tác:** Quản trị viên (Admin). | **Sự kiện kích hoạt:** Thêm mới hoặc Xóa ngày nghỉ Lễ, Tết trên màn hình Lịch nghỉ lễ.
 
 ```mermaid
 sequenceDiagram
@@ -5126,31 +4984,31 @@ sequenceDiagram
     actor User as Quản trị viên (Admin)
     participant UI as Giao diện Lịch nghỉ Lễ, Tết
     participant Ctrl as Bộ điều khiển Nghỉ lễ
-    participant DB as CSDL Ngày nghỉ Lễ
+    participant DB as CSDL Ngày nghỉ Lễ & Kỳ lương
 
-    User->>UI: Nhập Tên ngày lễ, Ngày bắt đầu/kết thúc hoặc yêu cầu xóa ngày lễ
-    UI->>Ctrl: Gửi yêu cầu lưu hoặc xóa bản ghi ngày nghỉ lễ
-    Ctrl->>DB: Kiểm tra trùng lặp ngày lễ trong cùng khoảng thời gian
-    DB-->>Ctrl: Trả về kết quả kiểm tra ngày lễ
-    alt Dữ liệu ngày lễ hợp lệ
-        Ctrl->>DB: Lưu mới / Cập nhật / Xóa bản ghi ngày nghỉ Lễ, Tết
+    User->>UI: Nhập Tên ngày lễ, Ngày áp dụng (Thêm mới) hoặc nhấn Xóa ngày lễ
+    UI->>Ctrl: Gửi yêu cầu thêm mới hoặc xóa bản ghi ngày nghỉ lễ
+    Ctrl->>DB: Kiểm tra kỳ lương tháng đó chưa KHÓA (LOCKED) & kiểm tra trùng ngày lễ
+    DB-->>Ctrl: Trả về kết quả kiểm tra kỳ lương và ngày lễ
+    alt Kỳ lương chưa khóa và dữ liệu ngày lễ hợp lệ
+        Ctrl->>DB: Lưu mới hoặc Xóa bản ghi Holiday & ghi Audit Log (công 1.0 Lễ áp dụng khi chạy Quét công / Đồng bộ tháng)
         DB-->>Ctrl: Xác nhận cập nhật lịch nghỉ lễ thành công
         Ctrl-->>UI: Phản hồi cập nhật Lịch nghỉ lễ thành công
         UI->>UI: Làm mới bảng Lịch nghỉ Lễ, Tết theo năm
-    else Ngày lễ bị trùng hoặc không hợp lệ
-        Ctrl-->>UI: Báo lỗi trùng ngày nghỉ lễ hoặc thiếu thông tin
+    else Kỳ lương đã khóa sổ hoặc trùng ngày lễ
+        Ctrl-->>UI: Báo lỗi trùng ngày nghỉ lễ hoặc kỳ lương đã khóa
         UI->>UI: Hiển thị cảnh báo lỗi trên biểu mẫu
     end
 ```
 
 **Mô tả các bước tương tác trong biểu đồ tuần tự:**
-- **Khởi đầu:** Quản trị viên khai báo hoặc điều chỉnh lịch nghỉ Lễ, Tết hàng năm.
-- **Xử lý nghiệp vụ:** Dữ liệu ngày lễ được lưu tập trung để bộ phận chấm công, nghỉ phép và OT tham chiếu tự động.
-- **Kết thúc:** Hệ thống tự động nhận diện ngày lễ theo Điều 112 BLLĐ trong toàn bộ quy trình công/lương.
+- **Khởi đầu:** Quản trị viên thêm mới hoặc xóa ngày nghỉ Lễ, Tết hàng năm.
+- **Xử lý nghiệp vụ:** Hệ thống kiểm tra khóa sổ kỳ lương và chống trùng ngày; khi chạy quét công ngày hoặc đồng bộ tháng, bảng công tự ghi nhận `1.0` công Lễ cho nhân sự đang làm việc, đồng thời loại trừ khi tính phép và áp dụng hệ số OT 300%.
+- **Kết thúc:** Lịch nghỉ Lễ, Tết được áp dụng đồng bộ trên toàn hệ thống.
 
 ---
 
-### 33.6. 6. 6. 6. 6. Sơ đồ Tuần tự: Gửi & Duyệt Yêu cầu thay đổi thông tin hồ sơ (ProfileChangeRequest)
+### 33.6. Sơ đồ Tuần tự: Gửi & Duyệt Yêu cầu thay đổi thông tin hồ sơ (ProfileChangeRequest)
 > **Mục tiêu ca sử dụng:** Nhân viên gửi yêu cầu thay đổi các thông tin định danh/hồ sơ nhạy cảm cần kiểm duyệt, và Quản trị viên xem xét Phê duyệt (tự động cập nhật hồ sơ) hoặc Từ chối kèm lý do.  
 > **Tác nhân tương tác:** Nhân viên, Quản trị viên (Admin). | **Sự kiện kích hoạt:** Nhân viên gửi yêu cầu cập nhật hồ sơ hoặc Quản trị viên nhấn Duyệt/Từ chối yêu cầu.
 

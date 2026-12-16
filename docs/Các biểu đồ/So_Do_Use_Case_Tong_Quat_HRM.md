@@ -15,9 +15,9 @@
 
 | STT | Tác nhân (Actor) | Biểu tượng | Phạm vi truy cập | Vai trò & Trách nhiệm nghiệp vụ |
 | :-: | :--- | :---: | :--- | :--- |
-| **1** | **Ứng viên** *(Candidate)* | | Cổng Tuyển dụng Công khai | Tra cứu vị trí việc làm, nộp hồ sơ CV (không cần OTP), đăng ký tài khoản bằng OTP 6 số, theo dõi tiến độ phỏng vấn, phản hồi qua Magic Link và khai báo hồ sơ Pre-Onboarding. |
-| **2** | **Nhân viên** *(Employee)* | | Cổng Tự phục vụ (ESS) | Theo dõi công đồng bộ từ máy chấm công, gửi đơn giải trình công/đi muộn, quản lý hồ sơ 9 Tab & gửi yêu cầu chỉnh sửa, nộp đơn nghỉ phép, đăng ký OT, tra cứu phiếu lương và tự đánh giá KPI. |
-| **3** | **Quản trị viên** *(Admin)* | | Cổng Quản trị Doanh nghiệp | Vận hành toàn diện các phân hệ: Cơ cấu tổ chức (kèm Bulk Import Excel), Phễu tuyển dụng ATS 6 cột, Hội nhập 4 nhóm & Đánh giá thử việc, Hồ sơ 14 Tab & Quyết định/Hợp đồng, Chấm công/Ca/Lễ, Nghỉ phép & OT, KPI, Bảng lương 16 cột, Tài sản BM-01/02, Thôi việc và Tham số hệ thống. |
+| **1** | **Ứng viên** *(Candidate)* | | Cổng Tuyển dụng Công khai (`/`) | Tra cứu vị trí việc làm, nộp hồ sơ CV (không cần OTP, chặn spam 60s khi gửi OTP), đăng ký tài khoản bằng OTP 6 số, theo dõi tiến độ phỏng vấn, phản hồi qua Magic Link (GET chỉ đọc, POST xác nhận) và khai báo hồ sơ Pre-Onboarding. |
+| **2** | **Nhân viên** *(Employee)* | | Cổng Tự phục vụ (`/employee`) | Bắt buộc đổi mật khẩu lần đầu nếu cần, xem Dashboard ESS, tra cứu công chỉ đọc (Lịch/Bảng), gửi giải trình 3 loại & đơn OT, quản lý hồ sơ 10 Tab (3 tầng sửa), nộp đơn nghỉ phép, xem & in Phiếu lương A4 (không PIT) và tự đánh giá KPI. |
+| **3** | **Quản trị viên** *(Admin)* | | Cổng Quản trị Doanh nghiệp (`/admin`, `/internal`) | Vận hành toàn diện các phân hệ: Dashboard điều hành, Cơ cấu tổ chức (Bulk Import Excel), ATS Kanban 6 cột, Hội nhập 4 nhóm & BOD Override, Hồ sơ 15 mục & Quyết định (8 loại)/Hợp đồng (kèm Đánh giá thử việc), Chấm công (Import máy chấm công `.xlsx/.csv` UTC+7)/Ca/Lễ, Nghỉ phép/Chính sách phép & OT, KPI & Thưởng KPI, Kỳ lương & Bảng lương LLA (tách 3 quỹ BH, Công đoàn, không PIT, xuất Excel 24 cột), Kho tài sản SKU/Serial & Bàn giao/Thu hồi BM-01/02, Thôi việc & Cron 18:00, Báo cáo 7 Tab (8 sheet), Tham số động & Nhật ký kiểm toán 9 phân hệ. |
 
 ---
 
@@ -38,28 +38,30 @@ flowchart LR
         end
 
         subgraph PORTAL_EMP ["CỔNG NHÂN VIÊN TỰ PHỤC VỤ (Employee ESS Portal)"]
-            UC_E1(["Đồng bộ Chấm công & Giải trình công"])
-            UC_E2(["Quản lý hồ sơ 9 Tab & Yêu cầu chỉnh sửa"])
-            UC_E3(["Quản lý nghỉ phép & Đăng ký OT"])
-            UC_E4(["Tra cứu phiếu lương điện tử"])
+            UC_E0(["Tổng quan ESS & Đổi mật khẩu lần đầu"])
+            UC_E1(["Chấm công chỉ đọc, Giải trình 3 loại & Đăng ký OT"])
+            UC_E2(["Quản lý hồ sơ 10 Tab (3 tầng sửa & Đề nghị HR duyệt)"])
+            UC_E3(["Quản lý nghỉ phép & Quỹ phép thâm niên"])
+            UC_E4(["Tra cứu & In phiếu lương điện tử A4 (Không PIT)"])
             UC_E5(["Mục tiêu & Tự đánh giá KPI"])
         end
 
         subgraph PORTAL_ADMIN ["CỔNG QUẢN TRỊ DOANH NGHIỆP (Admin / Internal Portal)"]
-            UC_M1(["1. Quản lý Cơ cấu Tổ chức"])
-            UC_M2(["2. Quản lý Tuyển dụng & ATS Kanban"])
-            UC_M3(["3. Quản lý Hội nhập (Onboarding)"])
-            UC_M4(["4. Quản lý Nhân sự & Hợp đồng (Core HR)"])
-            UC_M5(["5. Quản lý Chấm công & Ca làm"])
-            UC_M6(["6. Quản lý Nghỉ phép & Làm thêm giờ"])
-            UC_M7(["7. Quản lý Đánh giá Hiệu suất (KPI)"])
-            UC_M8(["8. Quản lý Tiền lương & Phúc lợi"])
-            UC_M9(["9. Quản lý Tài sản & Thiết bị (BM-01/02)"])
-            UC_M10(["10. Quản lý Thôi việc & Bàn giao"])
-            UC_M11(["11. Báo cáo Thống kê & Quản trị Hệ thống"])
+            UC_M0(["0. Dashboard Điều hành Tổng quan"])
+            UC_M1(["1. Quản lý Cơ cấu Tổ chức (Bulk Import Excel)"])
+            UC_M2(["2. Quản lý Tuyển dụng & ATS Kanban 6 cột"])
+            UC_M3(["3. Quản lý Hội nhập (Pre-Onboarding & Checklist 4 nhóm)"])
+            UC_M4(["4. Quản lý Nhân sự 15 mục, Quyết định & HĐLĐ (Thử việc)"])
+            UC_M5(["5. Quản lý Chấm công (Import máy UTC+7), Ca làm & OT"])
+            UC_M6(["6. Quản lý Nghỉ phép, Chính sách phép & Ngày lễ"])
+            UC_M7(["7. Quản lý Đánh giá Hiệu suất KPI & Thưởng KPI"])
+            UC_M8(["8. Quản lý Kỳ lương & Bảng lương LLA (Tách BH, Không PIT)"])
+            UC_M9(["9. Quản lý Kho SKU/Serial & Bàn giao/Thu hồi BM-01/02"])
+            UC_M10(["10. Quản lý Thôi việc, Bàn giao & Cron khóa 18:00"])
+            UC_M11(["11. Báo cáo 7 Tab (8 sheet), Tham số & Audit Log 9 phân hệ"])
         end
 
-        UC_AUTH(["Xác thực & Đăng nhập hệ thống"])
+        UC_AUTH(["Xác thực đa cổng (Portal Check ADMIN/EMPLOYEE, OTP 60s, Đổi MK lần đầu)"])
     end
 
     CAND --> UC_AUTH
@@ -68,6 +70,7 @@ flowchart LR
     CAND --> UC_C3
 
     EMP --> UC_AUTH
+    EMP --> UC_E0
     EMP --> UC_E1
     EMP --> UC_E2
     EMP --> UC_E3
@@ -75,6 +78,7 @@ flowchart LR
     EMP --> UC_E5
 
     ADMIN --> UC_AUTH
+    ADMIN --> UC_M0
     ADMIN --> UC_M1
     ADMIN --> UC_M2
     ADMIN --> UC_M3
@@ -96,8 +100,8 @@ flowchart LR
     class CAND,EMP,ADMIN actor;
     class UC_AUTH auth;
     class UC_C1,UC_C2,UC_C3 ucCand;
-    class UC_E1,UC_E2,UC_E3,UC_E4,UC_E5 ucEmp;
-    class UC_M1,UC_M2,UC_M3,UC_M4,UC_M5,UC_M6,UC_M7,UC_M8,UC_M9,UC_M10,UC_M11 ucAdmin;
+    class UC_E0,UC_E1,UC_E2,UC_E3,UC_E4,UC_E5 ucEmp;
+    class UC_M0,UC_M1,UC_M2,UC_M3,UC_M4,UC_M5,UC_M6,UC_M7,UC_M8,UC_M9,UC_M10,UC_M11 ucAdmin;
 ```
 
 ---
@@ -114,8 +118,8 @@ flowchart LR
     ADMIN["Quản trị viên (Admin)"]
 
     subgraph MOD_ORG ["PHÂN HỆ: CƠ CẤU TỔ CHỨC (Organization Management)"]
-        UC_SUB_DEPT(["Quản lý Phòng ban"])
-        UC_SUB_POS(["Quản lý Vị trí Chức danh & Dải lương"])
+        UC_SUB_DEPT(["Quản lý Phòng ban (kèm Bulk Import Excel)"])
+        UC_SUB_POS(["Quản lý Vị trí Chức danh & Dải lương (kèm Bulk Import Excel)"])
         UC_SUB_CHART(["Xem & Tra cứu Sơ đồ Cây Tổ chức"])
     end
 
@@ -141,10 +145,10 @@ flowchart LR
     subgraph FUNC_DEPT ["CHỨC NĂNG: QUẢN LÝ PHÒNG BAN (Departments)"]
         UC1(["UC-ORG-01-01: Xem danh sách phòng ban"])
         UC2(["UC-ORG-01-02: Tìm kiếm & Lọc phòng ban"])
-        UC3(["UC-ORG-01-03: Thêm mới phòng ban & Gán định biên"])
-        UC4(["UC-ORG-01-04: Cập nhật thông tin phòng ban"])
-        UC5(["UC-ORG-01-05: Khóa / Đóng băng phòng ban"])
-        UC6(["UC-ORG-01-06: Xóa phòng ban"])
+        UC3(["UC-ORG-01-03: Thêm mới & Bulk Import Excel phòng ban"])
+        UC4(["UC-ORG-01-04: Cập nhật thông tin (kiểm tra vòng lặp & hạ quota)"])
+        UC5(["UC-ORG-01-05: Khóa / Mở khóa phòng ban"])
+        UC6(["UC-ORG-01-06: Xóa đơn lẻ / Xóa hàng loạt phòng ban"])
     end
 
     ADMIN --> UC1
@@ -260,9 +264,9 @@ flowchart LR
 
     subgraph FUNC_POS ["CHỨC NĂNG: QUẢN LÝ VỊ TRÍ CHỨC DANH (Positions)"]
         UC1(["UC-ORG-02-01: Xem danh mục vị trí"])
-        UC2(["UC-ORG-02-02: Thêm mới vị trí & Khung lương"])
+        UC2(["UC-ORG-02-02: Thêm mới & Bulk Import Excel vị trí/khung lương"])
         UC3(["UC-ORG-02-03: Cập nhật thông tin chức danh"])
-        UC4(["UC-ORG-02-04: Khóa / Đóng băng vị trí"])
+        UC4(["UC-ORG-02-04: Khóa / Mở khóa vị trí"])
         UC5(["UC-ORG-02-05: Xóa vị trí chức danh"])
     end
 
@@ -527,12 +531,12 @@ flowchart LR
 | :--- | :--- |
 | **Mã Use Case** | `UC-REC-01-03` |
 | **Tên Use Case** | Chỉnh sửa yêu cầu tuyển dụng |
-| **Mục tiêu** | Cập nhật lại yêu cầu kinh nghiệm, dải lương hoặc thời gian nộp hồ sơ khi tin còn ở trạng thái Bản nháp (`DRAFT`). |
+| **Mục tiêu** | Cập nhật lại mô tả công việc, hạn nộp hoặc chuyển trạng thái tin tuyển dụng (kể cả khi `PUBLISHED` hoặc `CLOSED` với các trường được phép). |
 | **Tác nhân chính** | Quản trị viên (Admin). |
 | **Tiền điều kiện** | Quản trị viên đã đăng nhập Cổng Quản trị hệ thống (/internal). |
 | **Kích hoạt (Trigger)** | Người dùng thao tác tại chức năng "Chỉnh sửa yêu cầu tuyển dụng". |
-| **Luồng chính (Basic Flow)** | Chọn icon "Sửa" tại phiếu tuyển dụng ở trạng thái `DRAFT` $\rightarrow$ Cập nhật thông tin $\rightarrow$ Lưu thay đổi. |
-| **Luồng ngoại lệ** | Tin đã xuất bản (`PUBLISHED`) bị khóa chỉnh sửa trực tiếp $\rightarrow$ Hệ thống thông báo không thể sửa tin đang công khai. |
+| **Luồng chính (Basic Flow)** | Chọn icon "Sửa" tại phiếu tuyển dụng (`DRAFT` / `PUBLISHED` / `CLOSED`) $\rightarrow$ Chỉnh sửa trường được phép (khi `PUBLISHED` khóa trường cốt lõi như vị trí/số lượng, cho gia hạn hạn nộp/mô tả hoặc chuyển `CLOSED`) $\rightarrow$ Lưu thay đổi. |
+| **Luồng ngoại lệ** | Đã có ứng viên nộp mà cố hạ về `DRAFT` khi đang `PUBLISHED`, hạ số lượng `< hiredCount`, hoặc đổi vị trí/phòng ban khi `hasCandidates` $\rightarrow$ Hệ thống từ chối và thông báo lỗi. |
 | **Hậu điều kiện** | Hệ thống hoàn tất xử lý nghiệp vụ "Chỉnh sửa yêu cầu tuyển dụng" và cập nhật trạng thái hiển thị. |
 
 ##### UC-REC-01-04: Xuất bản tin ra Cổng Tuyển dụng Công khai
@@ -572,9 +576,9 @@ flowchart LR
 flowchart LR
     ADMIN["Quản trị viên (Admin)"]
 
-    subgraph FUNC_ATS ["CHỨC NĂNG: PHỄU ỨNG VIÊN ATS KANBAN 6 CỘT"]
-        UC1(["UC-REC-02-01: Xem bảng Kanban 6 cột"])
-        UC2(["UC-REC-02-02: Kéo thả theo ma trận hợp lệ"])
+    subgraph FUNC_ATS ["CHỨC NĂNG: PHỄU ỨNG VIÊN ATS (KANBAN / BẢNG)"]
+        UC1(["UC-REC-02-01: Xem bảng Kanban 6 cột / Dạng bảng & Xuất CSV"])
+        UC2(["UC-REC-02-02: Kéo thả chuyển giai đoạn & Thêm ứng viên thủ công"])
         UC3(["UC-REC-02-03: Xem chi tiết CV & Đánh giá"])
         UC4(["UC-REC-02-04: Loại bỏ / Từ chối hồ sơ"])
     end
@@ -598,11 +602,11 @@ flowchart LR
 | :--- | :--- |
 | **Mã Use Case** | `UC-REC-02-01` |
 | **Tên Use Case** | Xem bảng Kanban phân loại 6 cột |
-| **Mục tiêu** | Theo dõi toàn bộ ứng viên theo đúng 6 cột trạng thái: *Mới ứng tuyển (`APPLIED`) $\rightarrow$ Sơ loại (`SCREENING`) $\rightarrow$ Phỏng vấn (`INTERVIEW`) $\rightarrow$ Đề nghị nhận việc (`OFFER`) $\rightarrow$ Đã tuyển (`HIRED`) / Từ chối (`REJECTED`)*. |
+| **Mục tiêu** | Theo dõi toàn bộ ứng viên trên màn hình Kanban hoặc Dạng Bảng theo đúng 6 cột: *Sàng lọc hồ sơ (`SOURCED` — gộp `APPLIED`+`SOURCED`) $\rightarrow$ Sơ loại (`SCREENING`) $\rightarrow$ Phỏng vấn (`INTERVIEWING`) $\rightarrow$ Đề nghị nhận việc (`OFFERING`) $\rightarrow$ Đã tuyển (`HIRED`) / Từ chối (`REJECTED`)*. |
 | **Tác nhân chính** | Quản trị viên (Admin). |
 | **Tiền điều kiện** | Quản trị viên đã đăng nhập Cổng Quản trị hệ thống (/internal). |
 | **Kích hoạt (Trigger)** | Người dùng thao tác tại chức năng "Xem bảng Kanban phân loại 6 cột". |
-| **Luồng chính (Basic Flow)** | Mở màn hình ATS $\rightarrow$ Xem bảng 6 cột, mỗi ứng viên hiển thị dạng thẻ card tóm tắt (Họ tên, Mã tra cứu `LLA-APP-...`, Email, SĐT, Điểm phỏng vấn). |
+| **Luồng chính (Basic Flow)** | Mở màn hình ATS $\rightarrow$ Chuyển đổi giữa chế độ Kanban 6 cột hoặc Bảng dữ liệu (hỗ trợ lọc, thêm ứng viên thủ công `+ Thêm Ứng viên` và `Xuất CSV`); mỗi thẻ hiển thị Họ tên, Mã tra cứu (`LLA-...`), Email, SĐT, Điểm phỏng vấn. |
 | **Luồng ngoại lệ** | Dữ liệu nhập không hợp lệ hoặc vi phạm ràng buộc nghiệp vụ $\rightarrow$ Hệ thống từ chối thực hiện và hiển thị thông báo lỗi. |
 | **Hậu điều kiện** | Hệ thống hoàn tất xử lý nghiệp vụ "Xem bảng Kanban phân loại 6 cột" và cập nhật trạng thái hiển thị. |
 
@@ -703,7 +707,7 @@ flowchart LR
 | **Tác nhân chính** | Quản trị viên (Admin). |
 | **Tiền điều kiện** | Quản trị viên đã đăng nhập Cổng Quản trị hệ thống (/internal). |
 | **Kích hoạt (Trigger)** | Người dùng thao tác tại chức năng "Tạo lịch phỏng vấn & Gửi Magic Link xác nhận tự động (24h)". |
-| **Luồng chính (Basic Flow)** | Chọn ứng viên $\rightarrow$ Chọn Vòng phỏng vấn, Ngày giờ, Địa điểm/Link họp, Người phỏng vấn $\rightarrow$ Lưu lịch $\rightarrow$ Hệ thống sinh Magic Link 24h và tự động gửi email mời phỏng vấn đến ứng viên. |
+| **Luồng chính (Basic Flow)** | Chọn ứng viên $\rightarrow$ Chọn Vòng phỏng vấn, Ngày giờ, Địa điểm/Link họp, chọn một hoặc nhiều Người phỏng vấn nội bộ (hệ thống cảnh báo quy tắc tự hủy sau 24h) $\rightarrow$ Lưu lịch $\rightarrow$ Hệ thống sinh Magic Link 24h và tự động gửi email mời phỏng vấn đến ứng viên. |
 | **Luồng ngoại lệ** | Thời gian phỏng vấn không hợp lệ hoặc thiếu người phỏng vấn $\rightarrow$ Hệ thống báo lỗi và yêu cầu bổ sung. |
 | **Hậu điều kiện** | Hệ thống hoàn tất xử lý nghiệp vụ "Tạo lịch phỏng vấn & Gửi Magic Link xác nhận tự động (24h)" và cập nhật trạng thái hiển thị. |
 
@@ -713,11 +717,11 @@ flowchart LR
 | :--- | :--- |
 | **Mã Use Case** | `UC-REC-03-03` |
 | **Tên Use Case** | Đánh dấu Ứng viên Vắng mặt không lý do (No-show) |
-| **Mục tiêu** | Ghi nhận tình trạng ứng viên không tham gia buổi phỏng vấn đã hẹn để làm căn cứ loại hồ sơ hoặc xử lý lại. |
+| **Mục tiêu** | Ghi nhận tình trạng ứng viên không tham gia buổi phỏng vấn đã hẹn để hủy/loại hồ sơ hoặc dời lịch lại. |
 | **Tác nhân chính** | Quản trị viên (Admin). |
 | **Tiền điều kiện** | Quản trị viên đã đăng nhập Cổng Quản trị hệ thống (/internal). |
-| **Kích hoạt (Trigger)** | Người dùng thao tác tại chức năng "Đánh dấu Ứng viên Vắng mặt không lý do (No-show)". |
-| **Luồng chính (Basic Flow)** | Chọn buổi phỏng vấn $\rightarrow$ Nhấn "Đánh dấu Vắng mặt (`NO_SHOW`)" và ghi chú $\rightarrow$ Hệ thống cập nhật trạng thái vòng phỏng vấn sang `NO_SHOW`. |
+| **Kích hoạt (Trigger)** | Người dùng thao tác tại chức năng "Báo ứng viên bùng hẹn / vắng mặt". |
+| **Luồng chính (Basic Flow)** | Chọn buổi phỏng vấn $\rightarrow$ Nhấn nút báo vắng mặt, chọn **`Loại hồ sơ (Bùng lịch)`** (chuyển vòng sang `CANCELLED` và từ chối ứng viên `REJECTED`) hoặc **`Dời lại lịch hẹn`** (giữ trạng thái ứng viên để lên lịch mới). |
 | **Luồng ngoại lệ** | Dữ liệu nhập không hợp lệ hoặc vi phạm ràng buộc nghiệp vụ $\rightarrow$ Hệ thống từ chối thực hiện và hiển thị thông báo lỗi. |
 | **Hậu điều kiện** | Hệ thống hoàn tất xử lý nghiệp vụ "Đánh dấu Ứng viên Vắng mặt không lý do (No-show)" và cập nhật trạng thái hiển thị. |
 
@@ -727,11 +731,11 @@ flowchart LR
 | :--- | :--- |
 | **Mã Use Case** | `UC-REC-03-04` |
 | **Tên Use Case** | Nhập điểm và Nhận xét đánh giá (Thang 1–10) |
-| **Mục tiêu** | Ghi nhận kết quả đánh giá năng lực ứng viên theo thang điểm 1–10 làm căn cứ đề xuất phát hành Thư mời nhận việc. |
+| **Mục tiêu** | Ghi nhận kết quả đánh giá năng lực ứng viên theo thang điểm 1–10 và đề xuất chuyển nhanh sang `OFFERING` hoặc `REJECTED`. |
 | **Tác nhân chính** | Quản trị viên (Admin). |
 | **Tiền điều kiện** | Quản trị viên đã đăng nhập Cổng Quản trị hệ thống (/internal). |
 | **Kích hoạt (Trigger)** | Người dùng thao tác tại chức năng "Nhập điểm và Nhận xét đánh giá (Thang 1–10)". |
-| **Luồng chính (Basic Flow)** | Mở lịch phỏng vấn $\rightarrow$ Nhập điểm số theo thang **1–10** $\rightarrow$ Ghi nhận xét chi tiết và chọn kết luận (Đạt / Không đạt) $\rightarrow$ Nhấn "Lưu kết quả". |
+| **Luồng chính (Basic Flow)** | Mở lịch phỏng vấn $\rightarrow$ Kéo thanh điểm nguyên thang **1–10** và nhập nhận xét chi tiết $\rightarrow$ Nhấn "Lưu kết quả" $\rightarrow$ Sau khi lưu điểm, hệ thống bật hộp thoại hỏi nhanh chuyển ứng viên sang **`Chốt Offer` (`OFFERING`)**, **`Từ chối (Loại)` (`REJECTED`)**, hoặc **`Để sau`**. |
 | **Luồng ngoại lệ** | Điểm nhập ngoài khoảng 1–10 $\rightarrow$ Hệ thống từ chối lưu và yêu cầu nhập lại đúng thang điểm. |
 | **Hậu điều kiện** | Hệ thống hoàn tất xử lý nghiệp vụ "Nhập điểm và Nhận xét đánh giá (Thang 1–10)" và cập nhật trạng thái hiển thị. |
 
@@ -788,7 +792,7 @@ flowchart LR
 | **Tác nhân chính** | Quản trị viên (Admin). |
 | **Tiền điều kiện** | Quản trị viên đã đăng nhập Cổng Quản trị hệ thống (/internal). |
 | **Kích hoạt (Trigger)** | Người dùng thao tác tại chức năng "Xem danh sách Thư mời nhận việc". |
-| **Luồng chính (Basic Flow)** | Mở "Quản lý Offer" $\rightarrow$ Xem danh sách: Tên ứng viên, Vị trí tuyển dụng, Lương cơ bản, Lương thử việc, Ngày đi làm dự kiến, Hạn phản hồi, Trạng thái (`PENDING`, `ACCEPTED`, `REJECTED`, `EXPIRED`). |
+| **Luồng chính (Basic Flow)** | Mở "Quản lý Offer" $\rightarrow$ Xem danh sách: Tên ứng viên, Vị trí tuyển dụng, Lương cơ bản, Lương thử việc, Ngày đi làm dự kiến, Hạn phản hồi, Trạng thái (`PENDING`, `ACCEPTED`, `REJECTED` — hiển thị *"Từ chối / Quá hạn"* nếu hết hạn). |
 | **Luồng ngoại lệ** | Dữ liệu nhập không hợp lệ hoặc vi phạm ràng buộc nghiệp vụ $\rightarrow$ Hệ thống từ chối thực hiện và hiển thị thông báo lỗi. |
 | **Hậu điều kiện** | Hệ thống hoàn tất xử lý nghiệp vụ "Xem danh sách Thư mời nhận việc" và cập nhật trạng thái hiển thị. |
 
@@ -812,25 +816,25 @@ flowchart LR
 | :--- | :--- |
 | **Mã Use Case** | `UC-REC-04-03` |
 | **Tên Use Case** | Theo dõi & Xử lý Offer Quá hạn |
-| **Mục tiêu** | Giám sát thời hạn phản hồi `OFFER_EXPIRY_DAYS`; tự động đánh dấu quá hạn (`EXPIRED`) hoặc cho phép gia hạn khi hết hạn mà ứng viên chưa trả lời. |
+| **Mục tiêu** | Giám sát thời hạn phản hồi `OFFER_EXPIRY_DAYS`; tự động chuyển các Offer quá hạn chưa phản hồi sang `REJECTED` (kèm trạng thái ứng viên `REJECTED`). |
 | **Tác nhân chính** | Quản trị viên (Admin). |
 | **Tiền điều kiện** | Quản trị viên đã đăng nhập Cổng Quản trị hệ thống (/internal). |
-| **Kích hoạt (Trigger)** | Người dùng thao tác tại chức năng "Theo dõi & Xử lý Offer Quá hạn". |
-| **Luồng chính (Basic Flow)** | Hệ thống đối chiếu thời hạn Offer. Nếu quá hạn `OFFER_EXPIRY_DAYS` mà chưa phản hồi $\rightarrow$ Chuyển trạng thái Offer sang `EXPIRED` (không cho phép ứng viên phản hồi qua Magic Link cũ nữa trừ khi được gia hạn). |
+| **Kích hoạt (Trigger)** | Hệ thống quét tự động (`checkAndExpireOffers`) khi tải danh sách Offer hoặc khi ứng viên truy cập trang theo dõi. |
+| **Luồng chính (Basic Flow)** | Hệ thống đối chiếu thời hạn Offer (`expiresAt`). Nếu quá hạn `OFFER_EXPIRY_DAYS` mà chưa phản hồi $\rightarrow$ Chuyển trạng thái Offer sang `REJECTED` (ghi lý do quá hạn) và đóng hồ sơ ứng viên (`REJECTED`), hiển thị trên UI là *"Từ chối / Quá hạn"*. |
 | **Luồng ngoại lệ** | Dữ liệu nhập không hợp lệ hoặc vi phạm ràng buộc nghiệp vụ $\rightarrow$ Hệ thống từ chối thực hiện và hiển thị thông báo lỗi. |
 | **Hậu điều kiện** | Hệ thống hoàn tất xử lý nghiệp vụ "Theo dõi & Xử lý Offer Quá hạn" và cập nhật trạng thái hiển thị. |
 
-##### UC-REC-04-04: Duyệt tiếp nhận Pre-Onboarding & Chuyển đổi thành Nhân viên
+##### UC-REC-04-04: Duyệt tiếp nhận Pre-Onboarding & Chuyển đổi thành Nhân viên (Tại `PreOnboardingHub`)
 
 | Thành phần | Nội dung chi tiết |
 | :--- | :--- |
 | **Mã Use Case** | `UC-REC-04-04` |
 | **Tên Use Case** | Duyệt tiếp nhận Pre-Onboarding & Chuyển đổi thành Nhân viên |
-| **Mục tiêu** | Tiếp nhận ứng viên đã đồng ý Offer và khai báo xong hồ sơ Pre-Onboarding để chuyển đổi 1-chạm thành Nhân viên chính thức. |
+| **Mục tiêu** | Tiếp nhận ứng viên đã đồng ý Offer tại màn hình `PreOnboardingHub.jsx` để chuyển đổi 1-chạm thành Nhân viên chính thức (cho phép HR bổ sung CCCD 12 số nếu ứng viên chưa tự kê khai). |
 | **Tác nhân chính** | Quản trị viên (Admin). |
 | **Tiền điều kiện** | Quản trị viên đã đăng nhập Cổng Quản trị hệ thống (/internal). |
-| **Kích hoạt (Trigger)** | Người dùng thao tác tại chức năng "Duyệt tiếp nhận Pre-Onboarding & Chuyển đổi thành Nhân viên". |
-| **Luồng chính (Basic Flow)** | Sau khi ứng viên `ACCEPT` Offer và nộp hồ sơ Pre-Onboarding $\rightarrow$ Quản trị viên kiểm tra và nhấn "Accept & Onboard" $\rightarrow$ Hệ thống tự động tạo Hồ sơ Nhân viên, Tài khoản đăng nhập, Hợp đồng, Checklist Hội nhập và tăng quân số phòng ban trong cùng một giao dịch. |
+| **Kích hoạt (Trigger)** | Người dùng thao tác "Accept & Onboard" tại `PreOnboardingHub.jsx` (`/internal/onboarding/pre-onboarding`). |
+| **Luồng chính (Basic Flow)** | Sau khi ứng viên `ACCEPT` Offer $\rightarrow$ Quản trị viên kiểm tra tại `PreOnboardingHub` và nhấn "Accept & Onboard" (nhập CCCD 12 số nếu thiếu) $\rightarrow$ Hệ thống tạo Hồ sơ Nhân viên (`ONBOARDING`), Tài khoản đăng nhập ESS (mật khẩu tạm ngẫu nhiên `LLA@...`, `mustChangePassword: true`), Hợp đồng và tăng quân số phòng ban trong cùng Transaction. |
 | **Luồng ngoại lệ** | Dữ liệu nhập không hợp lệ hoặc vi phạm ràng buộc nghiệp vụ $\rightarrow$ Hệ thống từ chối thực hiện và hiển thị thông báo lỗi. |
 | **Hậu điều kiện** | Hệ thống hoàn tất xử lý nghiệp vụ "Duyệt tiếp nhận Pre-Onboarding & Chuyển đổi thành Nhân viên" và cập nhật trạng thái hiển thị. |
 
@@ -924,7 +928,7 @@ flowchart LR
 | **Tác nhân chính** | Quản trị viên (Admin). |
 | **Tiền điều kiện** | Quản trị viên đã đăng nhập Cổng Quản trị hệ thống (/internal). |
 | **Kích hoạt (Trigger)** | Người dùng thao tác tại chức năng "Phê duyệt 1-chạm: Tự động tạo Nhân viên, Cấp tài khoản & Hợp đồng". |
-| **Luồng chính (Basic Flow)** | 1. Người dùng nhấn nút "Phê duyệt tiếp nhận nhân sự".<br>2. Hệ thống tự động thực hiện chuỗi giao dịch nguyên tử:<br>- Tự động cấp Mã nhân viên mới (ví dụ: `NV0145`).<br>- Chuyển toàn bộ dữ liệu cá nhân sang hồ sơ nhân viên chính thức.<br>- Khởi tạo tài khoản đăng nhập Cổng Tự phục vụ ESS với mật khẩu mặc định an toàn.<br>- Tự động lập Hợp đồng thử việc theo đúng mức lương đã chốt trên Offer.<br>- Gửi email chào mừng kèm thông tin đăng nhập đến hòm thư nhân viên mới.<br>3. Hệ thống thông báo thành công: *"Đã tiếp nhận nhân viên mới và khởi tạo tài khoản thành công!"*. |
+| **Luồng chính (Basic Flow)** | 1. Người dùng nhấn nút "Phê duyệt tiếp nhận nhân sự" (chọn ngày nhận việc, bổ sung CCCD 12 số nếu thiếu).<br>2. Hệ thống tự động thực hiện chuỗi giao dịch nguyên tử:<br>- Tự động cấp Mã nhân viên mới (ví dụ: `NV0145`).<br>- Chuyển toàn bộ dữ liệu cá nhân sang hồ sơ nhân viên (`ONBOARDING`).<br>- Khởi tạo tài khoản đăng nhập Cổng Tự phục vụ ESS với mật khẩu tạm sinh ngẫu nhiên dạng `LLA@...` (`mustChangePassword = true`) và hiển thị modal bàn giao cho HR.<br>- Tự động lập Hợp đồng thử việc/chính thức theo mức lương đã chốt trên Offer.<br>- Gửi email chào mừng kèm thông tin đăng nhập đến hòm thư nhân viên mới.<br>3. Hệ thống thông báo thành công: *"Đã tiếp nhận nhân viên mới và khởi tạo tài khoản thành công!"*. |
 | **Luồng ngoại lệ** | Dữ liệu nhập không hợp lệ hoặc vi phạm ràng buộc nghiệp vụ $\rightarrow$ Hệ thống từ chối thực hiện và hiển thị thông báo lỗi. |
 | **Hậu điều kiện** | Hệ thống hoàn tất xử lý nghiệp vụ "Phê duyệt 1-chạm: Tự động tạo Nhân viên, Cấp tài khoản & Hợp đồng" và cập nhật trạng thái hiển thị. |
 
@@ -944,72 +948,57 @@ flowchart LR
 
 ---
 
-### 3.3.2. Chức năng Checklist Hội nhập & Đánh giá Thử việc (`OnboardingMgmt.jsx`)
+### 3.3.2. Chức năng Checklist Hội nhập 4 Nhóm (`OnboardingMgmt.jsx`)
+*(Ghi chú: Nghiệp vụ **Đánh giá kết thúc Thử việc / Thực tập `PASSED/FAILED`** được thực hiện trực tiếp tại phân hệ **Hợp đồng `3.4.3 Contracts.jsx / ContractDetail.jsx`**.)*
 
-#### A. Sơ đồ Use Case Cấp 3: Checklist Hội nhập 4 Nhóm & Đánh giá Thử việc
+#### A. Sơ đồ Use Case Cấp 3: Checklist Hội nhập 4 Nhóm
 ```mermaid
 flowchart LR
     ADMIN["Quản trị viên (Admin)"]
 
-    subgraph FUNC_ONB_CHK ["CHỨC NĂNG: CHECKLIST HỘI NHẬP & ĐÁNH GIÁ THỬ VIỆC"]
-        UC1(["UC-ONB-02-01: Giám sát tiến độ 4 nhóm liên phòng ban"])
-        UC2(["UC-ONB-02-02: Hoàn thành hạng mục & BOD Override"])
-        UC3(["UC-ONB-02-03: Đánh giá kết thúc Thử việc / Thực tập"])
+    subgraph FUNC_ONB_CHK ["CHỨC NĂNG: CHECKLIST HỘI NHẬP 4 NHÓM (OnboardingMgmt)"]
+        UC1(["UC-ONB-02-01: Giám sát tiến độ 4 nhóm - 12 đầu việc"])
+        UC2(["UC-ONB-02-02: Hoàn thành hạng mục & BOD Override mở giữ lương"])
     end
 
     ADMIN --> UC1
     ADMIN --> UC2
-    ADMIN --> UC3
 
     classDef actor fill:#0284c7,stroke:#38bdf8,stroke-width:2px,color:#ffffff,font-weight:bold;
     classDef uc fill:#f8fafc,stroke:#334155,stroke-width:1.5px,color:#0f172a;
     class ADMIN actor;
-    class UC1,UC2,UC3 uc;
+    class UC1,UC2 uc;
 ```
 
 #### B. Bản đặc tả chi tiết nghiệp vụ từng Use Case con:
 
-##### UC-ONB-02-01: Giám sát tiến độ hội nhập qua 4 giai đoạn liên phòng ban
+##### UC-ONB-02-01: Giám sát tiến độ hội nhập qua 4 nhóm liên phòng ban (12 đầu việc)
 
 | Thành phần | Nội dung chi tiết |
 | :--- | :--- |
 | **Mã Use Case** | `UC-ONB-02-01` |
-| **Tên Use Case** | Giám sát tiến độ hội nhập qua 4 giai đoạn liên phòng ban |
-| **Mục tiêu** | Theo dõi tiến độ hoàn thành checklist hội nhập theo 4 nhóm trách nhiệm liên phòng ban (`IT`, `Hành chính`, `Nhân sự`, `Quản lý trực tiếp`) và 4 mốc thời gian. |
+| **Tên Use Case** | Giám sát tiến độ hội nhập qua 4 nhóm liên phòng ban (12 đầu việc) |
+| **Mục tiêu** | Theo dõi tiến độ hoàn thành checklist hội nhập gồm 12 đầu việc chia theo 4 nhóm trách nhiệm (`IT_SUPPORT`: 3 việc, `ADMIN`: 3 việc, `HR`: 3 việc, `MANAGER`: 3 việc). |
 | **Tác nhân chính** | Quản trị viên (Admin). |
 | **Tiền điều kiện** | Quản trị viên đã đăng nhập Cổng Quản trị hệ thống (/internal). |
-| **Kích hoạt (Trigger)** | Người dùng thao tác tại chức năng "Giám sát tiến độ hội nhập qua 4 giai đoạn liên phòng ban". |
-| **Luồng chính (Basic Flow)** | Mở màn hình Quản lý Hội nhập $\rightarrow$ Theo dõi thanh tiến độ % hoàn thành các đầu việc theo 4 nhóm và cảnh báo quá hạn nộp hồ sơ (> 7 ngày làm việc). |
+| **Kích hoạt (Trigger)** | Người dùng thao tác tại chức năng "Giám sát tiến độ hội nhập". |
+| **Luồng chính (Basic Flow)** | Mở màn hình Quản lý Hội nhập $\rightarrow$ Theo dõi thanh tiến độ % hoàn thành 12 đầu việc theo 4 nhóm và cảnh báo quá hạn nộp hồ sơ (> 7 ngày kể từ ngày nhận việc). |
 | **Luồng ngoại lệ** | Dữ liệu nhập không hợp lệ hoặc vi phạm ràng buộc nghiệp vụ $\rightarrow$ Hệ thống từ chối thực hiện và hiển thị thông báo lỗi. |
-| **Hậu điều kiện** | Hệ thống hoàn tất xử lý nghiệp vụ "Giám sát tiến độ hội nhập qua 4 giai đoạn liên phòng ban" và cập nhật trạng thái hiển thị. |
+| **Hậu điều kiện** | Hệ thống hoàn tất xử lý nghiệp vụ "Giám sát tiến độ hội nhập" và cập nhật trạng thái hiển thị. |
 
-##### UC-ONB-02-02: Đánh dấu hoàn thành các hạng mục nhận việc & BOD Override
+##### UC-ONB-02-02: Đánh dấu hoàn thành các hạng mục nhận việc, Chốt hội nhập & BOD Override
 
 | Thành phần | Nội dung chi tiết |
 | :--- | :--- |
 | **Mã Use Case** | `UC-ONB-02-02` |
-| **Tên Use Case** | Đánh dấu hoàn thành các hạng mục nhận việc & BOD Override |
-| **Mục tiêu** | Ghi nhận hoàn tất từng đầu việc hội nhập hoặc thực hiện ngoại lệ mở khóa giữ lương (BOD Override) cho nhân sự quá hạn bổ sung hồ sơ. |
+| **Tên Use Case** | Đánh dấu hoàn thành các hạng mục nhận việc, Chốt hội nhập & BOD Override |
+| **Mục tiêu** | Ghi nhận hoàn tất từng đầu việc hội nhập, hoàn tất hội nhập (`complete`), hoặc thực hiện ngoại lệ mở khóa giữ lương (BOD Override) cho nhân sự quá hạn bổ sung hồ sơ. |
 | **Tác nhân chính** | Quản trị viên (Admin). |
 | **Tiền điều kiện** | Quản trị viên đã đăng nhập Cổng Quản trị hệ thống (/internal). |
 | **Kích hoạt (Trigger)** | Người dùng thao tác tại chức năng "Đánh dấu hoàn thành các hạng mục nhận việc & BOD Override". |
-| **Luồng chính (Basic Flow)** | Tích chọn hoàn thành hạng mục $\rightarrow$ Hệ thống cập nhật phần trăm tiến độ. Nếu nhân sự bị tạm giữ lương do thiếu hồ sơ > 7 ngày, Quản trị viên có thể thực hiện `BOD Override` kèm lý do để mở khóa chi trả lương. |
+| **Luồng chính (Basic Flow)** | Tích chọn hoàn thành từng đầu việc trong 12 task $\rightarrow$ Khi đủ 100%, nhấn "Hoàn tất hội nhập". Nếu nhân sự bị tạm giữ lương do thiếu hồ sơ > 7 ngày, Quản trị viên có thể thực hiện `BOD Override` kèm lý do để mở khóa chi trả lương trên các phiếu lương. |
 | **Luồng ngoại lệ** | Dữ liệu nhập không hợp lệ hoặc vi phạm ràng buộc nghiệp vụ $\rightarrow$ Hệ thống từ chối thực hiện và hiển thị thông báo lỗi. |
 | **Hậu điều kiện** | Hệ thống hoàn tất xử lý nghiệp vụ "Đánh dấu hoàn thành các hạng mục nhận việc & BOD Override" và cập nhật trạng thái hiển thị. |
-
-##### UC-ONB-02-03: Đánh giá kết thúc Thử việc / Thực tập (Đạt hoặc Không đạt)
-
-| Thành phần | Nội dung chi tiết |
-| :--- | :--- |
-| **Mã Use Case** | `UC-ONB-02-03` |
-| **Tên Use Case** | Đánh giá kết thúc Thử việc / Thực tập (Đạt hoặc Không đạt) |
-| **Mục tiêu** | Chốt kết quả cuối kỳ thử việc/thực tập (`PASSED` hoặc `FAILED`) và tự động xử lý trạng thái hợp đồng, nhân sự, tài khoản tương ứng. |
-| **Tác nhân chính** | Quản trị viên (Admin). |
-| **Tiền điều kiện** | Quản trị viên đã đăng nhập Cổng Quản trị hệ thống (/internal). |
-| **Kích hoạt (Trigger)** | Người dùng thao tác tại chức năng "Đánh giá kết thúc Thử việc / Thực tập (Đạt hoặc Không đạt)". |
-| **Luồng chính (Basic Flow)** | Chọn nhân sự $\rightarrow$ Nhập nhận xét và chọn kết quả:<br>- Nếu **Đạt (`PASSED`)**: Lưu đánh giá Đạt, sẵn sàng ký hợp đồng chính thức.<br>- Nếu **Không đạt (`FAILED`)**: Hệ thống tự động thanh lý hợp đồng đang hiệu lực, chuyển trạng thái nhân viên sang `RESIGNED` và vô hiệu hóa tài khoản (`isActive = false`). |
-| **Luồng ngoại lệ** | Dữ liệu nhập không hợp lệ hoặc vi phạm ràng buộc nghiệp vụ $\rightarrow$ Hệ thống từ chối thực hiện và hiển thị thông báo lỗi. |
-| **Hậu điều kiện** | Hệ thống hoàn tất xử lý nghiệp vụ "Đánh giá kết thúc Thử việc / Thực tập (Đạt hoặc Không đạt)" và cập nhật trạng thái hiển thị. |
 
 ---
 
@@ -1021,9 +1010,9 @@ flowchart LR
     ADMIN["Quản trị viên (Admin)"]
 
     subgraph MOD_CORE ["PHÂN HỆ: CORE HR"]
-        UC_SUB_EMP(["Quản lý Hồ sơ Nhân sự 14 Tab"])
-        UC_SUB_DEC(["Quản lý Quyết định Nhân sự (7 Loại UI / Điều chuyển)"])
-        UC_SUB_CTR(["Quản lý Hợp đồng & Phụ lục HĐLĐ"])
+        UC_SUB_EMP(["Quản lý Hồ sơ Nhân sự 15 mục & Import/Export Excel"])
+        UC_SUB_DEC(["Quản lý Quyết định Nhân sự (8 loại DB / 7 loại tạo mới)"])
+        UC_SUB_CTR(["Quản lý Hợp đồng, Phụ lục & Đánh giá Thử việc"])
     end
 
     ADMIN --> UC_SUB_EMP
@@ -1046,12 +1035,12 @@ flowchart LR
     ADMIN["Quản trị viên (Admin)"]
 
     subgraph FUNC_EMP ["CHỨC NĂNG: HỒ SƠ NHÂN SỰ 360°"]
-        UC1(["UC-CORE-01-01: Xem danh sách & Lọc nhân sự"])
-        UC2(["UC-CORE-01-02: Xem chi tiết hồ sơ 14 Tab"])
+        UC1(["UC-CORE-01-01: Xem danh sách, Lọc & Import/Export Excel"])
+        UC2(["UC-CORE-01-02: Xem chi tiết hồ sơ 15 mục (kèm Tài khoản ESS)"])
         UC3(["UC-CORE-01-03: Cập nhật định danh cá nhân"])
-        UC4(["UC-CORE-01-04: Đăng ký Người thân giảm trừ thuế"])
+        UC4(["UC-CORE-01-04: Quản lý Người thân & Người phụ thuộc"])
         UC5(["UC-CORE-01-05: Quản lý Bằng cấp & Chứng chỉ"])
-        UC6(["UC-CORE-01-06: Đóng băng hồ sơ (Inactive)"])
+        UC6(["UC-CORE-01-06: Đóng băng hồ sơ / Quản trị Tài khoản ESS"])
     end
 
     ADMIN --> UC1
@@ -1083,19 +1072,19 @@ flowchart LR
 | **Luồng ngoại lệ** | Dữ liệu nhập không hợp lệ hoặc vi phạm ràng buộc nghiệp vụ $\rightarrow$ Hệ thống từ chối thực hiện và hiển thị thông báo lỗi. |
 | **Hậu điều kiện** | Hệ thống hoàn tất xử lý nghiệp vụ "Xem danh sách & Lọc nhân sự đa tiêu chí" và cập nhật trạng thái hiển thị. |
 
-##### UC-CORE-01-02: Xem chi tiết hồ sơ 14 Tab chuyên sâu
+##### UC-CORE-01-02: Xem chi tiết hồ sơ 15 mục chuyên sâu
 
 | Thành phần | Nội dung chi tiết |
 | :--- | :--- |
 | **Mã Use Case** | `UC-CORE-01-02` |
-| **Tên Use Case** | Xem chi tiết hồ sơ 14 Tab chuyên sâu |
-| **Mục tiêu** | Nắm bắt trọn vẹn lý lịch 360° của người lao động qua 14 tab thông tin. |
+| **Tên Use Case** | Xem chi tiết hồ sơ 15 mục chuyên sâu |
+| **Mục tiêu** | Nắm bắt trọn vẹn lý lịch 360° của người lao động qua 15 phân mục điều hướng (bao gồm quản trị Tài khoản & Bảo mật ESS). |
 | **Tác nhân chính** | Quản trị viên (Admin). |
 | **Tiền điều kiện** | Quản trị viên đã đăng nhập Cổng Quản trị hệ thống (/internal). |
-| **Kích hoạt (Trigger)** | Người dùng thao tác tại chức năng "Xem chi tiết hồ sơ 14 Tab chuyên sâu". |
-| **Luồng chính (Basic Flow)** | Bấm vào tên nhân viên $\rightarrow$ Xem chi tiết 14 nhóm thông tin: *Định danh cá nhân, Công tác, Hợp đồng & Lương, Người thân giảm trừ thuế, Học vấn, Chứng chỉ, Lịch sử đào tạo, Khen thưởng, Kỷ luật, Quá trình bổ nhiệm, Quá trình điều chuyển, Tài sản đang giữ và Hồ sơ đính kèm*. |
+| **Kích hoạt (Trigger)** | Người dùng thao tác tại chức năng "Xem chi tiết hồ sơ 15 mục chuyên sâu". |
+| **Luồng chính (Basic Flow)** | Bấm vào tên nhân viên $\rightarrow$ Xem chi tiết 15 mục: *Tổng quan, Liên hệ, Phân công công việc, Cư trú, Ngân hàng/Thuế/BHXH, Người thân & Phụ thuộc, Đào tạo, Bằng cấp, Chứng chỉ, Kinh nghiệm làm việc, Hợp đồng & Lương, Tài sản, Quá trình công tác nội bộ, Hồ sơ đính kèm, và Tài khoản & Bảo mật (cấp/khóa/reset mật khẩu/xem log bảo mật ESS)*. |
 | **Luồng ngoại lệ** | Dữ liệu nhập không hợp lệ hoặc vi phạm ràng buộc nghiệp vụ $\rightarrow$ Hệ thống từ chối thực hiện và hiển thị thông báo lỗi. |
-| **Hậu điều kiện** | Hệ thống hoàn tất xử lý nghiệp vụ "Xem chi tiết hồ sơ 14 Tab chuyên sâu" và cập nhật trạng thái hiển thị. |
+| **Hậu điều kiện** | Hệ thống hoàn tất xử lý nghiệp vụ "Xem chi tiết hồ sơ 15 mục chuyên sâu" và cập nhật trạng thái hiển thị. |
 
 ##### UC-CORE-01-03: Cập nhật thông tin định danh cá nhân
 
@@ -1111,19 +1100,19 @@ flowchart LR
 | **Luồng ngoại lệ** | Dữ liệu nhập không hợp lệ hoặc vi phạm ràng buộc nghiệp vụ $\rightarrow$ Hệ thống từ chối thực hiện và hiển thị thông báo lỗi. |
 | **Hậu điều kiện** | Hệ thống hoàn tất xử lý nghiệp vụ "Cập nhật thông tin định danh cá nhân" và cập nhật trạng thái hiển thị. |
 
-##### UC-CORE-01-04: Đăng ký Người thân & Giảm trừ gia cảnh thuế TNCN
+##### UC-CORE-01-04: Quản lý Thông tin Thân nhân & Người phụ thuộc
 
 | Thành phần | Nội dung chi tiết |
 | :--- | :--- |
 | **Mã Use Case** | `UC-CORE-01-04` |
-| **Tên Use Case** | Đăng ký Người thân & Giảm trừ gia cảnh thuế TNCN |
-| **Mục tiêu** | Ghi nhận thông tin thân nhân (Bố, Mẹ, Vợ, Con) và đăng ký người phụ thuộc để giảm trừ 4.400.000 VNĐ/tháng khi tính thuế TNCN. |
+| **Tên Use Case** | Quản lý Thông tin Thân nhân & Người phụ thuộc |
+| **Mục tiêu** | Lưu trữ thông tin gia đình (Bố, Mẹ, Vợ/Chồng, Con) và danh sách người phụ thuộc phục vụ hồ sơ nhân khẩu học & liên hệ khẩn cấp *(động cơ lương LLA hiện đặt thuế TNCN = `0`, không tính giảm trừ gia cảnh)*. |
 | **Tác nhân chính** | Quản trị viên (Admin). |
 | **Tiền điều kiện** | Quản trị viên đã đăng nhập Cổng Quản trị hệ thống (/internal). |
-| **Kích hoạt (Trigger)** | Người dùng thao tác tại chức năng "Đăng ký Người thân & Giảm trừ gia cảnh thuế TNCN". |
-| **Luồng chính (Basic Flow)** | Vào tab "Người thân & Phụ thuộc" $\rightarrow$ Nhấn "+ Thêm thân nhân" $\rightarrow$ Nhập Họ tên, Quan hệ, Ngày sinh, Mã số thuế thân nhân $\rightarrow$ Tích chọn "Người phụ thuộc giảm trừ gia cảnh" $\rightarrow$ Chọn Ngày bắt đầu giảm trừ $\rightarrow$ Lưu thông tin. |
+| **Kích hoạt (Trigger)** | Người dùng thao tác tại chức năng "Quản lý Thông tin Thân nhân & Người phụ thuộc". |
+| **Luồng chính (Basic Flow)** | Vào tab "Người thân & Phụ thuộc" $\rightarrow$ Nhấn "+ Thêm thân nhân" $\rightarrow$ Nhập Họ tên, Quan hệ, Ngày sinh, Mã số thuế, tích chọn người phụ thuộc (nếu có) $\rightarrow$ Lưu thông tin vào bảng `Relative`. |
 | **Luồng ngoại lệ** | Dữ liệu nhập không hợp lệ hoặc vi phạm ràng buộc nghiệp vụ $\rightarrow$ Hệ thống từ chối thực hiện và hiển thị thông báo lỗi. |
-| **Hậu điều kiện** | Hệ thống hoàn tất xử lý nghiệp vụ "Đăng ký Người thân & Giảm trừ gia cảnh thuế TNCN" và cập nhật trạng thái hiển thị. |
+| **Hậu điều kiện** | Hệ thống hoàn tất xử lý nghiệp vụ "Quản lý Thông tin Thân nhân & Người phụ thuộc" và cập nhật trạng thái hiển thị. |
 
 ##### UC-CORE-01-05: Quản lý Bằng cấp & Chứng chỉ chuyên môn
 
@@ -1194,7 +1183,7 @@ flowchart LR
 | **Tác nhân chính** | Quản trị viên (Admin). |
 | **Tiền điều kiện** | Quản trị viên đã đăng nhập Cổng Quản trị hệ thống (/internal). |
 | **Kích hoạt (Trigger)** | Người dùng thao tác tại chức năng "Xem danh mục văn bản quyết định". |
-| **Luồng chính (Basic Flow)** | Mở "Quyết định nhân sự" $\rightarrow$ Xem danh sách: Số hiệu quyết định, Tiêu đề văn bản, Loại quyết định, Nhân viên thụ hưởng, Ngày có hiệu lực và Trạng thái (`PENDING`, `APPROVED`, `REVOKED`). |
+| **Luồng chính (Basic Flow)** | Mở "Quyết định nhân sự" (`8` loại gồm `RECRUITMENT` và `7` loại tạo mới trên `DecisionCreate.jsx`) $\rightarrow$ Xem danh sách: Số hiệu quyết định, Tiêu đề văn bản, Loại quyết định, Nhân viên thụ hưởng, Ngày có hiệu lực và Trạng thái (`DRAFT`, `PENDING`, `APPROVED`, `REJECTED`, `CANCELLED`). |
 | **Luồng ngoại lệ** | Dữ liệu nhập không hợp lệ hoặc vi phạm ràng buộc nghiệp vụ $\rightarrow$ Hệ thống từ chối thực hiện và hiển thị thông báo lỗi. |
 | **Hậu điều kiện** | Hệ thống hoàn tất xử lý nghiệp vụ "Xem danh mục văn bản quyết định" và cập nhật trạng thái hiển thị. |
 
@@ -1222,7 +1211,7 @@ flowchart LR
 | **Tác nhân chính** | Quản trị viên (Admin) |
 | **Tiền điều kiện** | Quản trị viên đã đăng nhập Cổng Quản trị hệ thống (/internal) và tồn tại dự thảo quyết định. |
 | **Kích hoạt (Trigger)** | Nhấn "Phê duyệt" hoặc "Thu hồi" tại chi tiết quyết định nhân sự. |
-| **Luồng chính (Basic Flow)** | 1. Chọn quyết định `PENDING` và nhấn "Phê duyệt" $\rightarrow$ Hệ thống sinh số hiệu văn bản, cập nhật đồng bộ Lương/Đơn vị/Chức danh vào Hồ sơ nhân viên, ghi 01 dòng `EmploymentHistory` và tự động sinh Phụ lục HĐLĐ (nếu thay đổi lương/chức danh).<br>2. Nếu nhấn "Thu hồi (`REVOKED`)" trên quyết định đã duyệt $\rightarrow$ Hệ thống hoàn tác nguyên trạng Lương, Phòng ban và Chức danh cũ cho nhân viên, đồng thời hủy Phụ lục HĐLĐ liên kết. |
+| **Luồng chính (Basic Flow)** | 1. Chọn quyết định `PENDING` và nhấn "Phê duyệt" $\rightarrow$ Hệ thống cập nhật đồng bộ Lương/Đơn vị/Chức danh vào Hồ sơ nhân viên, ghi `EmploymentHistory`, tự động sinh Phụ lục HĐLĐ (nếu đổi lương/chức danh) hoặc đồng bộ sang quy trình Thôi việc (nếu là `TERMINATION` / `DISCIPLINE` Sa thải); hỗ trợ xem trước/In văn bản A4 & tải bản scan.<br>2. Nếu nhấn "Thu hồi (`CANCELLED`)" trên quyết định đã duyệt $\rightarrow$ Hệ thống hoàn tác nguyên trạng Lương, Phòng ban và Chức danh cũ cho nhân viên, đồng thời hủy Phụ lục HĐLĐ liên kết. |
 | **Luồng ngoại lệ** | Quyết định không ở trạng thái hợp lệ để duyệt/thu hồi $\rightarrow$ Hệ thống từ chối thao tác và thông báo lỗi. |
 | **Hậu điều kiện** | Hồ sơ nhân sự, lịch sử công tác và phụ lục hợp đồng được đồng bộ hoặc hoàn tác nhất quán. |
 
@@ -1235,12 +1224,13 @@ flowchart LR
 flowchart LR
     ADMIN["Quản trị viên (Admin)"]
 
-    subgraph FUNC_CTR ["CHỨC NĂNG: HỢP ĐỒNG LAO ĐỘNG (Contracts)"]
+    subgraph FUNC_CTR ["CHỨC NĂNG: HỢP ĐỒNG LAO ĐỘNG (Contracts / ContractDetail)"]
         UC1(["UC-CORE-03-01: Xem danh sách hợp đồng (Anti-IDOR)"])
         UC2(["UC-CORE-03-02: Ký mới / Gia hạn HĐLĐ (BLLĐ 2019)"])
-        UC3(["UC-CORE-03-03: Quản lý Phụ lục HĐLĐ"])
+        UC3(["UC-CORE-03-03: Quản lý Phụ lục & In HĐ A4 / Upload Scan"])
         UC4(["UC-CORE-03-04: Cảnh báo HĐLĐ sắp hết hạn 30 ngày"])
         UC5(["UC-CORE-03-05: Chấm dứt HĐLĐ (TERMINATED)"])
+        UC6(["UC-CORE-03-06: Đánh giá kết thúc Thử việc / Thực tập (PASSED/FAILED)"])
     end
 
     ADMIN --> UC1
@@ -1248,11 +1238,12 @@ flowchart LR
     ADMIN --> UC3
     ADMIN --> UC4
     ADMIN --> UC5
+    ADMIN --> UC6
 
     classDef actor fill:#0284c7,stroke:#38bdf8,stroke-width:2px,color:#ffffff,font-weight:bold;
     classDef uc fill:#f8fafc,stroke:#334155,stroke-width:1.5px,color:#0f172a;
     class ADMIN actor;
-    class UC1,UC2,UC3,UC4,UC5 uc;
+    class UC1,UC2,UC3,UC4,UC5,UC6 uc;
 ```
 
 #### B. Bản đặc tả chi tiết nghiệp vụ từng Use Case con:
@@ -1313,6 +1304,20 @@ flowchart LR
 | **Luồng ngoại lệ** | Dữ liệu nhập không hợp lệ hoặc vi phạm ràng buộc nghiệp vụ $\rightarrow$ Hệ thống từ chối thực hiện và hiển thị thông báo lỗi. |
 | **Hậu điều kiện** | Hệ thống hoàn tất xử lý nghiệp vụ "Thanh lý / Chấm dứt hợp đồng lao động (Chuyển trạng thái, Không xóa cứng)" và cập nhật trạng thái hiển thị. |
 
+##### UC-CORE-03-06: Đánh giá kết thúc Thử việc / Thực tập (`PASSED` / `FAILED`)
+
+| Thành phần | Nội dung chi tiết |
+| :--- | :--- |
+| **Mã Use Case** | `UC-CORE-03-06` |
+| **Tên Use Case** | Đánh giá kết thúc Thử việc / Thực tập (`PASSED` / `FAILED`) |
+| **Mục tiêu** | Chốt kết quả cuối kỳ thử việc/thực tập tại màn hình Hợp đồng (`Contracts.jsx` / `ContractDetail.jsx`) để ký hợp đồng chính thức hoặc thanh lý nghỉ việc an toàn. |
+| **Tác nhân chính** | Quản trị viên (Admin). |
+| **Tiền điều kiện** | Nhân viên đang có hợp đồng Thực tập hoặc Thử việc hiệu lực. |
+| **Kích hoạt (Trigger)** | Nhấn đánh giá thử việc (`openSignModal` / `POST /api/contracts`). |
+| **Luồng chính (Basic Flow)** | Chọn nhân sự $\rightarrow$ Chọn kết quả:<br>- Nếu **Đạt (`PASSED`)**: Lưu đánh giá Đạt và tiếp tục ký Hợp đồng chính thức.<br>- Nếu **Không đạt (`FAILED`)**: Hệ thống kiểm tra 0 tài sản đang giữ (`ACTIVE`), thanh lý hợp đồng đang hiệu lực (`TERMINATED`), chuyển trạng thái nhân viên sang `RESIGNED` và khóa tài khoản nếu bật tham số tương ứng. |
+| **Luồng ngoại lệ** | Nhân viên chưa bàn giao hết tài sản đang giữ $\rightarrow$ Hệ thống chặn đánh giá `FAILED` và yêu cầu thu hồi tài sản trước. |
+| **Hậu điều kiện** | Trạng thái hợp đồng, nhân sự và tài khoản được đồng bộ an toàn. |
+
 ---
 
 ## 3.5. PHÂN HỆ 5: CA LÀM VIỆC & CHẤM CÔNG (TIME & ATTENDANCE)
@@ -1348,11 +1353,11 @@ flowchart LR
     ADMIN["Quản trị viên (Admin)"]
 
     subgraph FUNC_ATT ["CHỨC NĂNG: BẢNG CHẤM CÔNG (Attendance)"]
-        UC1(["UC-ATT-01-01: Xem bảng công toàn công ty"])
-        UC2(["UC-ATT-01-02: Lọc theo phòng ban & Trạng thái"])
-        UC3(["UC-ATT-01-03: Quét chốt công & Tính ngày công chuẩn"])
-        UC4(["UC-ATT-01-04: Tự động ghi nhận công Lễ Điều 112 BLLĐ"])
-        UC5(["UC-ATT-01-05: Xuất bảng chấm công sang Excel"])
+        UC1(["UC-ATT-01-01: Xem Ma trận, Nhật ký ngày & Tổng hợp tháng"])
+        UC2(["UC-ATT-01-02: Lọc phòng ban, Trạng thái & Cảnh báo WFH"])
+        UC3(["UC-ATT-01-03: Đồng bộ tháng, Import máy .xlsx/.csv (UTC+7) & Sửa tay"])
+        UC4(["UC-ATT-01-04: Quét chốt công ngày & Ghi nhận Lễ Điều 112 BLLĐ"])
+        UC5(["UC-ATT-01-05: Xuất bảng chấm công CSV"])
     end
 
     ADMIN --> UC1
@@ -1379,7 +1384,7 @@ flowchart LR
 | **Tác nhân chính** | Quản trị viên (Admin). |
 | **Tiền điều kiện** | Quản trị viên đã đăng nhập Cổng Quản trị hệ thống (/internal). |
 | **Kích hoạt (Trigger)** | Người dùng thao tác tại chức năng "Xem bảng công toàn công ty theo tháng". |
-| **Luồng chính (Basic Flow)** | Mở "Bảng công" $\rightarrow$ Chọn Tháng/Năm $\rightarrow$ Hệ thống hiển thị ma trận chấm công gồm: Mã NV, Họ tên, Phòng ban, các cột ngày từ mùng 1 đến ngày cuối tháng (hiển thị giờ vào/ra, ký hiệu công: Đ đủ công, N nghỉ phép, M đi muộn, V vắng mặt) và cột Tổng công thực tế. |
+| **Luồng chính (Basic Flow)** | Mở "Bảng công" $\rightarrow$ Chọn Tháng/Năm và chuyển đổi 3 tab hiển thị (`Ma trận`, `Nhật ký theo ngày`, `Tổng hợp công tháng`) $\rightarrow$ Hệ thống hiển thị giờ vào/ra, cảnh báo đi muộn/về sớm/thiếu giờ ra, và các ký hiệu công thực tế: **`P`** (1.0 công), **`P/2`** (0.5 công), **`KL`** (nghỉ không lương), **`Lễ`** (HOLIDAY), **`KP`** (ABSENT), **`WFH`** (cảnh báo nếu vượt ngưỡng `WFH_ALERT_THRESHOLD` 30%) cùng Tổng công thực tế. |
 | **Luồng ngoại lệ** | Dữ liệu nhập không hợp lệ hoặc vi phạm ràng buộc nghiệp vụ $\rightarrow$ Hệ thống từ chối thực hiện và hiển thị thông báo lỗi. |
 | **Hậu điều kiện** | Hệ thống hoàn tất xử lý nghiệp vụ "Xem bảng công toàn công ty theo tháng" và cập nhật trạng thái hiển thị. |
 
@@ -1397,17 +1402,17 @@ flowchart LR
 | **Luồng ngoại lệ** | Dữ liệu nhập không hợp lệ hoặc vi phạm ràng buộc nghiệp vụ $\rightarrow$ Hệ thống từ chối thực hiện và hiển thị thông báo lỗi. |
 | **Hậu điều kiện** | Hệ thống hoàn tất xử lý nghiệp vụ "Lọc bảng công theo phòng ban & Trạng thái" và cập nhật trạng thái hiển thị. |
 
-##### UC-ATT-01-03: Quét chốt công & Tự động tính ngày công chuẩn
+##### UC-ATT-01-03: Đồng bộ tháng, Import file máy chấm công (.xlsx/.csv) & Điều chỉnh công thủ công
 
 | Thành phần | Nội dung chi tiết |
 | :--- | :--- |
 | **Mã Use Case** | `UC-ATT-01-03` |
-| **Tên Use Case** | Quét chốt công & Tự động tính ngày công chuẩn |
-| **Mục tiêu** | Tự động so khớp thời gian check-in/out thực tế với ca làm việc để quy đổi thành số ngày công (1.0 công, 0.5 công). |
+| **Tên Use Case** | Đồng bộ tháng, Import file máy chấm công (.xlsx/.csv) & Điều chỉnh công thủ công |
+| **Mục tiêu** | Nạp dữ liệu vân tay/khuôn mặt từ file xuất máy chấm công (chuẩn hóa giờ Việt Nam UTC+7), đồng bộ Thứ 7 cách tuần `x2` công hoặc sửa tay ô công trên ma trận (có ghi AuditLog). |
 | **Tác nhân chính** | Quản trị viên (Admin). |
 | **Tiền điều kiện** | Quản trị viên đã đăng nhập Cổng Quản trị hệ thống (/internal). |
-| **Kích hoạt (Trigger)** | Người dùng thao tác tại chức năng "Quét chốt công & Tự động tính ngày công chuẩn". |
-| **Luồng chính (Basic Flow)** | Hệ thống quét dữ liệu điểm danh: Đi làm đủ 8 tiếng quy đổi thành 1.0 công; Đi làm từ 4 đến dưới 8 tiếng quy đổi thành 0.5 công; Vắng không lý do tính 0 công. |
+| **Kích hoạt (Trigger)** | Nhấn "Import file máy", "Đồng bộ máy chấm công" hoặc click trực tiếp vào một ô công để điều chỉnh. |
+| **Luồng chính (Basic Flow)** | 1. Chọn "Import file máy" tải lên `.xlsx/.xls/.csv` $\rightarrow$ Hệ thống chuẩn hóa múi giờ `+07:00`, bảo vệ không ghi đè ngày Lễ / Nghỉ phép cả ngày, tính công theo ca và cập nhật theo batch.<br>2. Hoặc click ô công để sửa tay (`POST /api/attendance/manual`) kèm ghi chú vào `AuditLog`. |
 | **Luồng ngoại lệ** | Dữ liệu nhập không hợp lệ hoặc vi phạm ràng buộc nghiệp vụ $\rightarrow$ Hệ thống từ chối thực hiện và hiển thị thông báo lỗi. |
 | **Hậu điều kiện** | Hệ thống hoàn tất xử lý nghiệp vụ "Quét chốt công & Tự động tính ngày công chuẩn" và cập nhật trạng thái hiển thị. |
 
@@ -1425,17 +1430,17 @@ flowchart LR
 | **Luồng ngoại lệ** | Dữ liệu nhập không hợp lệ hoặc vi phạm ràng buộc nghiệp vụ $\rightarrow$ Hệ thống từ chối thực hiện và hiển thị thông báo lỗi. |
 | **Hậu điều kiện** | Hệ thống hoàn tất xử lý nghiệp vụ "Tự động ghi nhận công Nghỉ Lễ theo Điều 112 BLLĐ" và cập nhật trạng thái hiển thị. |
 
-##### UC-ATT-01-05: Xuất bảng chấm công sang file Excel
+##### UC-ATT-01-05: Xuất bảng chấm công sang file CSV
 
 | Thành phần | Nội dung chi tiết |
 | :--- | :--- |
 | **Mã Use Case** | `UC-ATT-01-05` |
-| **Tên Use Case** | Xuất bảng chấm công sang file Excel |
-| **Mục tiêu** | Xuất bảng công dạng bảng tính để đối soát hoặc lưu trữ hồ sơ thanh tra lao động. |
+| **Tên Use Case** | Xuất bảng chấm công sang file CSV |
+| **Mục tiêu** | Xuất bảng công dạng CSV chi tiết ngày hoặc tổng hợp tháng để đối soát/lưu trữ. |
 | **Tác nhân chính** | Quản trị viên (Admin). |
 | **Tiền điều kiện** | Quản trị viên đã đăng nhập Cổng Quản trị hệ thống (/internal). |
-| **Kích hoạt (Trigger)** | Người dùng thao tác tại chức năng "Xuất bảng chấm công sang file Excel". |
-| **Luồng chính (Basic Flow)** | Nhấn nút "Xuất Excel" $\rightarrow$ Hệ thống tạo file bảng tính chi tiết ngày công từng ngày và tải về máy tính. |
+| **Kích hoạt (Trigger)** | Người dùng thao tác tại chức năng "Xuất bảng chấm công". |
+| **Luồng chính (Basic Flow)** | Nhấn nút "Xuất Excel/CSV" $\rightarrow$ Trình duyệt tạo trực tiếp file `Bang_Cong_Ngay_*.csv` hoặc `Tong_Hop_Cong_Thang_*.csv` và tải về máy tính. |
 | **Luồng ngoại lệ** | Dữ liệu nhập không hợp lệ hoặc vi phạm ràng buộc nghiệp vụ $\rightarrow$ Hệ thống từ chối thực hiện và hiển thị thông báo lỗi. |
 | **Hậu điều kiện** | Hệ thống hoàn tất xử lý nghiệp vụ "Xuất bảng chấm công sang file Excel" và cập nhật trạng thái hiển thị. |
 
@@ -1663,17 +1668,17 @@ flowchart LR
 | **Luồng ngoại lệ** | Dữ liệu nhập không hợp lệ hoặc vi phạm ràng buộc nghiệp vụ $\rightarrow$ Hệ thống từ chối thực hiện và hiển thị thông báo lỗi. |
 | **Hậu điều kiện** | Hệ thống hoàn tất xử lý nghiệp vụ "Xem danh sách đơn xin nghỉ phép" và cập nhật trạng thái hiển thị. |
 
-##### UC-LEA-01-02: Quản lý Danh mục Loại nghỉ phép (Tự sinh mã) & Lịch nghỉ lễ
+##### UC-LEA-01-02: Quản lý Loại nghỉ phép, Chính sách phép & Lịch nghỉ lễ (`LeaveTypes` / `LeavePolicies` / `Holidays`)
 
 | Thành phần | Nội dung chi tiết |
 | :--- | :--- |
 | **Mã Use Case** | `UC-LEA-01-02` |
-| **Tên Use Case** | Quản lý Danh mục Loại nghỉ phép (Tự sinh mã) & Lịch nghỉ lễ |
-| **Mục tiêu** | Cấu hình danh mục Loại nghỉ phép (tự động sinh mã `LP01`, `LP02`...) và quản lý Lịch nghỉ Lễ, Tết theo Điều 112 BLLĐ để loại trừ khi trừ phép. |
+| **Tên Use Case** | Quản lý Loại nghỉ phép, Chính sách phép & Lịch nghỉ lễ |
+| **Mục tiêu** | Cấu hình Loại nghỉ phép (tự sinh mã `LP01`, `LP02`...), xem quy tắc Chính sách phép SOP-91 (`LeavePolicies.jsx`), và khai báo/xóa Lịch nghỉ Lễ, Tết Điều 112 BLLĐ (`Holidays.jsx`). |
 | **Tác nhân chính** | Quản trị viên (Admin). |
 | **Tiền điều kiện** | Quản trị viên đã đăng nhập Cổng Quản trị hệ thống (/internal). |
-| **Kích hoạt (Trigger)** | Người dùng thao tác tại chức năng "Quản lý Danh mục Loại nghỉ phép (Tự sinh mã) & Lịch nghỉ lễ". |
-| **Luồng chính (Basic Flow)** | Mở Cấu hình Loại nghỉ phép / Lịch nghỉ lễ $\rightarrow$ Thêm mới (hệ thống tự sinh mã `LPxx`) hoặc chỉnh sửa chính sách từng loại nghỉ và ngày nghỉ lễ trong năm. |
+| **Kích hoạt (Trigger)** | Người dùng thao tác tại các màn hình Cấu hình Loại nghỉ, Chính sách phép hoặc Lịch nghỉ lễ. |
+| **Luồng chính (Basic Flow)** | Mở Loại nghỉ phép (thêm/sửa/xóa, tự sinh mã `LPxx`), Chính sách phép (quy tắc báo trước 48h, bàn giao >=3 ngày, chuyển tồn tối đa 5 ngày đến 31/03, chốt ngày 15) hoặc Lịch nghỉ lễ (thêm/xóa ngày lễ; hệ thống kiểm tra kỳ lương chưa khóa). |
 | **Luồng ngoại lệ** | Dữ liệu nhập không hợp lệ hoặc vi phạm ràng buộc nghiệp vụ $\rightarrow$ Hệ thống từ chối thực hiện và hiển thị thông báo lỗi. |
 | **Hậu điều kiện** | Hệ thống hoàn tất xử lý nghiệp vụ "Quản lý Danh mục Loại nghỉ phép (Tự sinh mã) & Lịch nghỉ lễ" và cập nhật trạng thái hiển thị. |
 
@@ -1721,7 +1726,7 @@ flowchart LR
 
 ---
 
-### 3.6.2. Chức năng Làm thêm giờ OT (`OT.jsx` / `ot.routes.ts`)
+### 3.6.2. Chức năng Làm thêm giờ OT (`OTMgmt.jsx` / `ot.routes.ts`)
 
 #### A. Sơ đồ Use Case Cấp 3: Phê duyệt Làm thêm giờ OT
 ```mermaid
@@ -1906,11 +1911,11 @@ flowchart LR
 | :--- | :--- |
 | **Mã Use Case** | `UC-KPI-01-05` |
 | **Tên Use Case** | Chốt duyệt kỳ đánh giá hiệu suất |
-| **Mục tiêu** | Khóa kết quả đánh giá cuối kỳ làm căn cứ xét thưởng và tăng lương định kỳ. |
+| **Mục tiêu** | Khóa kết quả đánh giá cuối kỳ (`status = COMPLETED`) làm căn cứ xét thưởng KPI trên bảng lương LLA (`KPI_BONUS_GRADE_A/B/C/D`), tách khỏi công thức tính/trừ lương cơ bản. |
 | **Tác nhân chính** | Quản trị viên (Admin). |
 | **Tiền điều kiện** | Quản trị viên đã đăng nhập Cổng Quản trị hệ thống (/internal). |
-| **Kích hoạt (Trigger)** | Người dùng thao tác tại chức năng "Chốt duyệt kỳ đánh giá hiệu suất". |
-| **Luồng chính (Basic Flow)** | Bấm "Chốt kỳ đánh giá" $\rightarrow$ Kết quả được khóa lại và hiển thị trên Cổng ESS của nhân viên. |
+| **Kích hoạt (Trigger)** | Người dùng thao tác tại chức năng chấm điểm và hoàn tất đánh giá KPI (`PUT /api/kpi/reviews/:id`). |
+| **Luồng chính (Basic Flow)** | Quản lý nhập điểm năng lực & nhận xét $\rightarrow$ Hệ thống tự tổng hợp theo tỷ trọng 70% KPI + 30% Năng lực, xếp hạng `A/B/C/D`, chuyển `COMPLETED` và tự động đổ mức thưởng `KPI_BONUS_GRADE_A/B/C/D` (mặc định `1.000.000 / 500.000 / 0 / 0 đ`) vào Cột G (`ctpAndCommission`) trên Bảng lương LLA (không khấu trừ lương cơ bản nếu điểm thấp). |
 | **Luồng ngoại lệ** | Dữ liệu nhập không hợp lệ hoặc vi phạm ràng buộc nghiệp vụ $\rightarrow$ Hệ thống từ chối thực hiện và hiển thị thông báo lỗi. |
 | **Hậu điều kiện** | Hệ thống hoàn tất xử lý nghiệp vụ "Chốt duyệt kỳ đánh giá hiệu suất" và cập nhật trạng thái hiển thị. |
 
@@ -2086,47 +2091,47 @@ flowchart LR
 
 ---
 
-## 3.8. PHÂN HỆ 8: TIỀN LƯƠNG & GROSS-TO-NET (PAYROLL ENGINE)
+## 3.8. PHÂN HỆ 8: TIỀN LƯƠNG & BẢNG LƯƠNG LLA (PAYROLL ENGINE)
 
 ### 3.8.0. Sơ đồ Use Case Cấp 2: Tiền lương & Phúc lợi
 ```mermaid
 flowchart LR
-    ADMIN["Quản trị viên (Admin)"]
+    ADMIN["Quản trị viên / Kế toán"]
 
-    subgraph MOD_PAY ["PHÂN HỆ: TIỀN LƯƠNG (Payroll)"]
-        UC_SUB_PER(["Quản lý & Thiết lập Kỳ lương"])
-        UC_SUB_CALC(["Chạy Động cơ Lương Gross-to-Net"])
-        UC_SUB_SLIP(["Xuất Bảng lương & Phiếu lương"])
-        UC_SUB_LOCK(["Phê duyệt & Khóa sổ Kỳ lương"])
+    subgraph MOD_PAY ["PHÂN HỆ: TIỀN LƯƠNG LLA (Payroll)"]
+        UC_SUB_PER(["Quản lý Kỳ lương & Khóa sổ (PayrollPeriods)"])
+        UC_SUB_CALC(["Chạy Động cơ Lương LLA (Tách chặng, 3 quỹ BH, Công đoàn, Không PIT)"])
+        UC_SUB_SLIP(["Sửa dòng LLA, In Phiếu lương A4 & Xuất Excel 24 cột"])
+        UC_SUB_HOLD(["Tạm khóa/Mở khóa chi trả & Che bảo mật số liệu"])
     end
 
     ADMIN --> UC_SUB_PER
     ADMIN --> UC_SUB_CALC
     ADMIN --> UC_SUB_SLIP
-    ADMIN --> UC_SUB_LOCK
+    ADMIN --> UC_SUB_HOLD
 
     classDef actor fill:#0284c7,stroke:#38bdf8,stroke-width:2px,color:#ffffff,font-weight:bold;
     classDef uc fill:#f8fafc,stroke:#334155,stroke-width:1.5px,color:#0f172a;
     class ADMIN actor;
-    class UC_SUB_PER,UC_SUB_CALC,UC_SUB_SLIP,UC_SUB_LOCK uc;
+    class UC_SUB_PER,UC_SUB_CALC,UC_SUB_SLIP,UC_SUB_HOLD uc;
 ```
 
 ---
 
-### 3.8.1. Chức năng Chạy Bảng lương Gross-to-Net (`Payroll.jsx`)
+### 3.8.1. Chức năng Chạy Bảng lương Chuẩn LLA (`Payroll.jsx` / `PayrollPeriods.jsx` / `PayslipDetail.jsx`)
 
-#### A. Sơ đồ Use Case Cấp 3: Bảng lương Gross-to-Net
+#### A. Sơ đồ Use Case Cấp 3: Bảng lương Chuẩn LLA
 ```mermaid
 flowchart LR
-    ADMIN["Quản trị viên (Admin)"]
+    ADMIN["Quản trị viên / Kế toán"]
 
-    subgraph FUNC_PAY ["CHỨC NĂNG: BẢNG LƯƠNG GROSS-TO-NET"]
-        UC1(["UC-PAY-01-01: Xem bảng lương tổng hợp"])
-        UC2(["UC-PAY-01-02: Chạy tính toán lương tự động"])
-        UC3(["UC-PAY-01-03: Khóa / Mở khóa sổ kỳ lương"])
+    subgraph FUNC_PAY ["CHỨC NĂNG: BẢNG LƯƠNG LLA & PHIẾU LƯƠNG"]
+        UC1(["UC-PAY-01-01: Xem bảng lương LLA 17 cột A-R & Che bảo mật"])
+        UC2(["UC-PAY-01-02: Tính lương tự động LLA (Tách BH 8/1.5/1%, Công đoàn, Không PIT)"])
+        UC3(["UC-PAY-01-03: Quản lý Kỳ lương & Khóa/Mở khóa sổ"])
         UC4(["UC-PAY-01-04: Tạm khóa chi trả do thiếu hồ sơ cứng"])
-        UC5(["UC-PAY-01-05: Xem chi tiết phiếu lương điện tử"])
-        UC6(["UC-PAY-01-06: Xuất file chi trả ngân hàng"])
+        UC5(["UC-PAY-01-05: Chỉnh sửa dòng lương LLA & Xem/In Phiếu lương A4"])
+        UC6(["UC-PAY-01-06: Xuất bảng lương Excel chuẩn LLA (24 cột)"])
     end
 
     ADMIN --> UC1
@@ -2144,33 +2149,33 @@ flowchart LR
 
 #### B. Bản đặc tả chi tiết nghiệp vụ từng Use Case con:
 
-##### UC-PAY-01-01: Xem bảng lương tổng hợp nhân viên
+##### UC-PAY-01-01: Xem bảng lương tổng hợp LLA (17 cột A–R & Che bảo mật)
 
 | Thành phần | Nội dung chi tiết |
 | :--- | :--- |
 | **Mã Use Case** | `UC-PAY-01-01` |
-| **Tên Use Case** | Xem bảng lương tổng hợp nhân viên |
-| **Mục tiêu** | Theo dõi chi tiết thu nhập, các khoản khấu trừ và số tiền thực lĩnh của toàn công ty theo từng kỳ lương. |
-| **Tác nhân chính** | Quản trị viên (Admin). |
+| **Tên Use Case** | Xem bảng lương tổng hợp LLA (17 cột A–R & Che bảo mật) |
+| **Mục tiêu** | Theo dõi chi tiết các khoản thu nhập, khấu trừ 3 quỹ BHXH/BHYT/BHTN, Quỹ Công đoàn, Cột O phạt đi muộn (không trừ lương) và Thực nhận Net của toàn công ty. |
+| **Tác nhân chính** | Quản trị viên (Admin / Kế toán). |
 | **Tiền điều kiện** | Quản trị viên đã đăng nhập Cổng Quản trị hệ thống (/internal). |
-| **Kích hoạt (Trigger)** | Người dùng thao tác tại chức năng "Xem bảng lương tổng hợp nhân viên". |
-| **Luồng chính (Basic Flow)** | Mở "Bảng lương" $\rightarrow$ Chọn Tháng/Năm $\rightarrow$ Xem bảng: Mã NV, Họ tên, Phòng ban, Lương cơ bản, Số ngày công thực tế, Tổng thu nhập Gross, Trừ bảo hiểm 10.5%, Giảm trừ gia cảnh, Thuế TNCN lũy tiến, Thực lĩnh Net, Trạng thái chi trả. |
+| **Kích hoạt (Trigger)** | Người dùng thao tác tại màn hình Bảng lương (`Payroll.jsx`). |
+| **Luồng chính (Basic Flow)** | Mở "Bảng lương" $\rightarrow$ Chọn Tháng/Năm $\rightarrow$ Xem bảng 17 cột dữ liệu (A–R, tách chặng Q/R Thực nhận + cột Thao tác): Mã NV, Họ tên, Lương CB, Công chuẩn/thực tế, Lương theo công, CTP/Thưởng KPI/OT, Phụ cấp cố định (`500k`), BHXH (8%), BHYT (1.5%), BHTN (1%), Tạm ứng, Phạt đi muộn (Cột O — chỉ ghi nhận không trừ Net), Quỹ Công đoàn (`100k`), Thực nhận Net và Trạng thái chi trả; hỗ trợ bật/tắt `Che bảo mật` (`maskSalary`). |
 | **Luồng ngoại lệ** | Dữ liệu nhập không hợp lệ hoặc vi phạm ràng buộc nghiệp vụ $\rightarrow$ Hệ thống từ chối thực hiện và hiển thị thông báo lỗi. |
-| **Hậu điều kiện** | Hệ thống hoàn tất xử lý nghiệp vụ "Xem bảng lương tổng hợp nhân viên" và cập nhật trạng thái hiển thị. |
+| **Hậu điều kiện** | Hệ thống hiển thị đúng bảng lương kỳ đang chọn và bảo mật số liệu khi bật chế độ che. |
 
-##### UC-PAY-01-02: Chạy tính toán lương tự động Gross-to-Net (Chuẩn 16 cột & Tách chặng)
+##### UC-PAY-01-02: Chạy tính toán lương tự động chuẩn LLA (Tách chặng, Không PIT)
 
 | Thành phần | Nội dung chi tiết |
 | :--- | :--- |
 | **Mã Use Case** | `UC-PAY-01-02` |
-| **Tên Use Case** | Chạy tính toán lương tự động Gross-to-Net (Chuẩn 16 cột & Tách chặng) |
-| **Mục tiêu** | Tính bảng lương chuẩn 16 cột theo ngày công chuẩn động của tháng, tách chặng lương/hợp đồng (Thực tập tháng 1: 800k, tháng 2–3: 1.5tr, Thử việc 85%, Chính thức 100%, mốc ngày 15 BHXH), trích bảo hiểm 10.5% và tính thuế TNCN 7 bậc. |
-| **Tác nhân chính** | Quản trị viên (Admin). |
+| **Tên Use Case** | Chạy tính toán lương tự động chuẩn LLA (Tách chặng, Không PIT) |
+| **Mục tiêu** | Tính bảng lương theo ngày công chuẩn động Thứ 7 cách tuần `x2`, tách chặng lương/hợp đồng, áp dụng phụ cấp cố định, thưởng KPI/OT, tách riêng 3 quỹ bảo hiểm (kèm trần riêng & thời gian chờ 3 tháng), Quỹ Công đoàn 100k và đặt `taxDeduction = 0` (không trừ PIT). |
+| **Tác nhân chính** | Quản trị viên (Admin / Kế toán). |
 | **Tiền điều kiện** | Kỳ lương chưa ở trạng thái Khóa sổ (`LOCKED`). |
-| **Kích hoạt (Trigger)** | Người dùng thao tác tại chức năng "Chạy tính toán lương tự động Gross-to-Net (Chuẩn 16 cột & Tách chặng)". |
-| **Luồng chính (Basic Flow)** | 1. Người dùng chọn Tháng/Năm và nhấn **"Tính toán bảng lương"**.<br>2. Hệ thống tự động tính toán:<br>- Xác định số ngày công chuẩn động của tháng và tách chặng hợp đồng (nếu có chuyển giai đoạn trong tháng).<br>- Tính phụ cấp theo quy tắc 0 công = 0 phụ cấp; cộng tiền OT (hệ số 150%/200%/300%).<br>- Trích nộp 10.5% bảo hiểm (miễn đóng nếu nghỉ không lương $\ge 14$ ngày hoặc qua mốc ngày 15).<br>- Áp dụng miễn thuế ăn trưa 730.000 VNĐ + phần OT vượt khung, trừ giảm trừ gia cảnh (11 triệu bản thân + 4.4 triệu/người phụ thuộc) và tính Thuế TNCN 7 bậc.<br>- Quét chế tài hồ sơ cứng: Nếu nhân sự mới quá 7 ngày chưa đủ hồ sơ và chưa có `BOD Override` $\rightarrow$ Gắn cờ tạm giữ lương.<br>3. Hệ thống lưu bảng lương chuẩn 16 cột và hiển thị lên màn hình. |
+| **Kích hoạt (Trigger)** | Nhấn nút **"Tính toán bảng lương"** (`POST /api/payroll/calculate`). |
+| **Luồng chính (Basic Flow)** | 1. Chọn Tháng/Năm và nhấn **"Tính toán bảng lương"**.<br>2. Động cơ lương LLA tự động tính:<br>- Tính ngày công chuẩn động (`SATURDAY_WORK_MODE=ALTERNATING`, `x2` Thứ 7) và tách chặng hợp đồng nếu chuyển giai đoạn (Thực tập M1 800k / M2–3 1.5tr, Thử việc 85%, Chính thức 100%, mốc ngày 15).<br>- Cộng Phụ cấp cố định (`DEFAULT_FIXED_ALLOWANCE = 500k`, 0 công = 0 phụ cấp), Thưởng KPI theo hạng hoàn tất (`KPI_BONUS_GRADE_A/B/C/D`), Quyết định khen thưởng (`REWARD`), OT (150%/200%/300%) và quyết toán phép tồn nghỉ việc.<br>- Trích nộp tách 3 quỹ: **BHXH `8%` + BHYT `1.5%`** (trần `46.800.000đ`), **BHTN `1%`** (trần `99.200.000đ`), áp dụng sau đủ `OFFICIAL_INSURANCE_DELAY_MONTHS = 3 tháng` chính thức (miễn nếu nghỉ không lương $\ge 14$ ngày hoặc qua mốc ngày 15).<br>- Khấu trừ **Quỹ Công đoàn `100.000đ`** sau khi đã ký HĐ chính thức (`totalWorkingDays > 0`).<br>- Đặt **`taxDeduction = 0`** (không tính Thuế TNCN); ghi nhận **Phạt đi muộn (Cột O)** chỉ để theo dõi, không trừ vào `netSalary`.<br>- Quét hồ sơ cứng: Nhân sự mới quá 7 ngày chưa đủ hồ sơ và chưa có `BOD Override` $\rightarrow$ Gắn cờ tạm giữ lương (`PAYMENT_HOLD`).<br>3. Lưu dữ liệu `Payslip` & `LLA_META` (`PayslipDetail`) và hiển thị lên bảng. |
 | **Luồng ngoại lệ** | Nếu kỳ lương đã bị khóa sổ (`LOCKED`) $\rightarrow$ Hệ thống từ chối tính lại. |
-| **Hậu điều kiện** | Hệ thống hoàn tất xử lý nghiệp vụ "Chạy tính toán lương tự động Gross-to-Net (Chuẩn 16 cột & Tách chặng)" và cập nhật trạng thái hiển thị. |
+| **Hậu điều kiện** | Toàn bộ bảng lương và chi tiết LLA của kỳ được tính toán và lưu trữ nhất quán. |
 
 ##### UC-PAY-01-03: Khóa / Mở khóa sổ kỳ lương (Strict Lockout Rule)
 
@@ -2200,33 +2205,33 @@ flowchart LR
 | **Luồng ngoại lệ** | Dữ liệu nhập không hợp lệ hoặc vi phạm ràng buộc nghiệp vụ $\rightarrow$ Hệ thống từ chối thực hiện và hiển thị thông báo lỗi. |
 | **Hậu điều kiện** | Hệ thống hoàn tất xử lý nghiệp vụ "Tạm khóa chi trả lương do chậm nộp hồ sơ cứng" và cập nhật trạng thái hiển thị. |
 
-##### UC-PAY-01-05: Xem chi tiết phiếu lương điện tử
+##### UC-PAY-01-05: Chỉnh sửa dòng lương LLA & Xem/In Phiếu lương A4 (`PayslipDetail.jsx`)
 
 | Thành phần | Nội dung chi tiết |
 | :--- | :--- |
 | **Mã Use Case** | `UC-PAY-01-05` |
-| **Tên Use Case** | Xem chi tiết phiếu lương điện tử |
-| **Mục tiêu** | Mở phiếu lương dạng phiếu chi tiết của từng nhân viên để đối soát hoặc in ấn. |
-| **Tác nhân chính** | Quản trị viên (Admin). |
+| **Tên Use Case** | Chỉnh sửa dòng lương LLA & Xem/In Phiếu lương A4 |
+| **Mục tiêu** | Cho phép Kế toán/HR hiệu chỉnh trực tiếp các khoản CTP, phụ cấp, tạm ứng, quỹ công đoàn hoặc tỷ lệ bảo hiểm trên dòng lương khi kỳ chưa khóa (`lla-adjust`) và mở trang chi tiết phiếu lương A4 để đối soát/in ấn. |
+| **Tác nhân chính** | Quản trị viên (Admin / Kế toán). |
 | **Tiền điều kiện** | Quản trị viên đã đăng nhập Cổng Quản trị hệ thống (/internal). |
-| **Kích hoạt (Trigger)** | Người dùng thao tác tại chức năng "Xem chi tiết phiếu lương điện tử". |
-| **Luồng chính (Basic Flow)** | Nhấn vào dòng nhân viên $\rightarrow$ Xem phiếu lương gồm 3 phần: Thu nhập Gross, Các khoản khấu trừ (BHXH 10.5%, Thuế TNCN), và Lương thực nhận Net. |
-| **Luồng ngoại lệ** | Dữ liệu nhập không hợp lệ hoặc vi phạm ràng buộc nghiệp vụ $\rightarrow$ Hệ thống từ chối thực hiện và hiển thị thông báo lỗi. |
-| **Hậu điều kiện** | Hệ thống hoàn tất xử lý nghiệp vụ "Xem chi tiết phiếu lương điện tử" và cập nhật trạng thái hiển thị. |
+| **Kích hoạt (Trigger)** | Nhấn sửa dòng trên bảng lương hoặc bấm xem chi tiết phiếu lương (`PayslipDetail.jsx`). |
+| **Luồng chính (Basic Flow)** | 1. Bấm sửa trực tiếp trên dòng nhân viên (khi kỳ `DRAFT`), hệ thống tính lại real-time `companyPayout`/`netSalary` và lưu qua `PUT /api/payroll/payslip/:id/lla-adjust`.<br>2. Bấm vào chi tiết để mở Phiếu lương A4 gồm 3 phần: Thu nhập & Phụ cấp/Thưởng KPI, Chi tiết 3 quỹ BHXH/BHYT/BHTN + Tạm ứng + Công đoàn + Cột O (không trừ lương), và Thực lĩnh Net kèm nút In A4. |
+| **Luồng ngoại lệ** | Kỳ lương đã khóa sổ (`LOCKED`) $\rightarrow$ Khóa toàn bộ thao tác sửa dòng lương. |
+| **Hậu điều kiện** | Số liệu điều chỉnh và bản in A4 được đồng bộ chính xác. |
 
-##### UC-PAY-01-06: Xuất file chi trả ngân hàng (CSV / Excel)
+##### UC-PAY-01-06: Xuất bảng lương Excel chuẩn LLA (24 cột)
 
 | Thành phần | Nội dung chi tiết |
 | :--- | :--- |
 | **Mã Use Case** | `UC-PAY-01-06` |
-| **Tên Use Case** | Xuất file chi trả ngân hàng (CSV / Excel) |
-| **Mục tiêu** | Xuất danh sách chi trả gồm Số tài khoản, Tên chủ tài khoản, Ngân hàng và Số tiền Net để chuyển sang hệ thống Ngân hàng điện tử. |
-| **Tác nhân chính** | Quản trị viên (Admin). |
-| **Tiền điều kiện** | Quản trị viên đã đăng nhập Cổng Quản trị hệ thống (/internal). |
-| **Kích hoạt (Trigger)** | Người dùng thao tác tại chức năng "Xuất file chi trả ngân hàng (CSV / Excel)". |
-| **Luồng chính (Basic Flow)** | Nhấn "Xuất file ngân hàng" $\rightarrow$ Hệ thống tạo file theo đúng định dạng chi trả lương ngân hàng. |
-| **Luồng ngoại lệ** | Dữ liệu nhập không hợp lệ hoặc vi phạm ràng buộc nghiệp vụ $\rightarrow$ Hệ thống từ chối thực hiện và hiển thị thông báo lỗi. |
-| **Hậu điều kiện** | Hệ thống hoàn tất xử lý nghiệp vụ "Xuất file chi trả ngân hàng (CSV / Excel)" và cập nhật trạng thái hiển thị. |
+| **Tên Use Case** | Xuất bảng lương Excel chuẩn LLA (24 cột) |
+| **Mục tiêu** | Xuất toàn bộ bảng lương tháng chuẩn LLA dạng `.xlsx` gồm 24 cột chi tiết (tách riêng Xếp loại/Điểm/Thưởng KPI, Lương đóng BHTN, 3 quỹ BHXH/BHYT/BHTN, Cột O phạt muộn và Thực nhận chặng/tổng) phục vụ lưu trữ và đối soát kế toán. |
+| **Tác nhân chính** | Quản trị viên (Admin / Kế toán). |
+| **Tiền điều kiện** | Đã có dữ liệu bảng lương trong kỳ đang xem. |
+| **Kích hoạt (Trigger)** | Nhấn nút **"Xuất Excel LLA"** trên thanh công cụ `Payroll.jsx`. |
+| **Luồng chính (Basic Flow)** | Nhấn "Xuất Excel LLA" $\rightarrow$ Trình duyệt tự động tổng hợp 24 cột chuẩn định dạng kế toán LLA và tải về tệp `BANG_LUONG_LLA_THANG_MM_YYYY.xlsx`. |
+| **Luồng ngoại lệ** | Kỳ lương chưa có dòng phiếu lương nào $\rightarrow$ Hệ thống thông báo chưa có dữ liệu để xuất. |
+| **Hậu điều kiện** | Tệp bảng lương Excel 24 cột được xuất thành công về máy người dùng. |
 
 ---
 
@@ -2308,21 +2313,21 @@ flowchart LR
 | **Tác nhân chính** | Quản trị viên (Admin). |
 | **Tiền điều kiện** | Quản trị viên đã đăng nhập Cổng Quản trị hệ thống (/internal). |
 | **Kích hoạt (Trigger)** | Người dùng thao tác tại chức năng "Lập Biên bản Bàn giao Onboarding (Biểu mẫu BM-01)". |
-| **Luồng chính (Basic Flow)** | 1. Chọn nhân viên mới và chọn gói combo thiết bị (Thân máy PC/Laptop, 02 Màn hình làm việc, Bàn phím chuột, Thẻ ra vào).<br>2. Hệ thống tự động sinh số biên bản: `Số/YYYY/BBBG-LLA`.<br>3. Nhấn "Xác nhận cấp phát & In biên bản".<br>4. Hệ thống chuyển trạng thái các thiết bị sang "Đang sử dụng", gắn trách nhiệm vật chất vào hồ sơ nhân viên và xuất mẫu in biên bản bàn giao có đầy đủ chữ ký 3 bên (Người giao, Người nhận, Trưởng bộ phận). |
-| **Luồng ngoại lệ** | Dữ liệu nhập không hợp lệ hoặc vi phạm ràng buộc nghiệp vụ $\rightarrow$ Hệ thống từ chối thực hiện và hiển thị thông báo lỗi. |
-| **Hậu điều kiện** | Hệ thống hoàn tất xử lý nghiệp vụ "Lập Biên bản Bàn giao Onboarding (Biểu mẫu BM-01)" và cập nhật trạng thái hiển thị. |
+| **Luồng chính (Basic Flow)** | 1. Chọn nhân viên mới và chọn chế độ cấp phát đơn lẻ hoặc trọn bộ Workstation theo 3 Preset (`FULL_WORKSTATION`: PC + 2 Màn hình + Arm F160 + Phím chuột; `BASIC_SINGLE_MONITOR`: PC + 1 Màn hình + Phím chuột; `MONITORS_ONLY`: 2 Màn hình + Arm F160 — hỗ trợ chọn 1 hoặc 2 màn hình và tách riêng Arm `TS-ARM-*` với Phím chuột `TS-KB-*`).<br>2. Hệ thống tự động sinh số biên bản (`BG-...`) và kiểm tra nguyên tử trạng thái `AVAILABLE` trong `$transaction` để chống cấp trùng.<br>3. Nhấn "Xác nhận cấp phát" và xuất bản in biên bản BM-01 (3 bên ký). |
+| **Luồng ngoại lệ** | Thiết bị đã bị người khác cấp phát hoặc chọn trùng 2 màn hình giống nhau $\rightarrow$ Hệ thống từ chối giao dịch và thông báo lỗi. |
+| **Hậu điều kiện** | Hệ thống chuyển các thiết bị sang `ASSIGNED`, gắn trách nhiệm vật chất vào hồ sơ nhân viên và lưu biên bản BM-01. |
 
-##### UC-AST-01-03: Thu hồi Thiết bị khi Thôi việc (Biểu mẫu BM-02)
+##### UC-AST-01-03: Thu hồi Thiết bị đơn lẻ / Hàng loạt khi Thôi việc (Biểu mẫu BM-02)
 
 | Thành phần | Nội dung chi tiết |
 | :--- | :--- |
 | **Mã Use Case** | `UC-AST-01-03` |
-| **Tên Use Case** | Thu hồi Thiết bị khi Thôi việc (Biểu mẫu BM-02) |
-| **Mục tiêu** | Thu hồi lại toàn bộ trang thiết bị khi nhân sự rời công ty để nhập lại kho. |
+| **Tên Use Case** | Thu hồi Thiết bị đơn lẻ / Hàng loạt khi Thôi việc (Biểu mẫu BM-02) |
+| **Mục tiêu** | Thu hồi một phần hoặc toàn bộ trang thiết bị của một nhân sự cùng lúc (`batch-return`) khi rời công ty để đưa về kho. |
 | **Tác nhân chính** | Quản trị viên (Admin). |
 | **Tiền điều kiện** | Quản trị viên đã đăng nhập Cổng Quản trị hệ thống (/internal). |
-| **Kích hoạt (Trigger)** | Người dùng thao tác tại chức năng "Thu hồi Thiết bị khi Thôi việc (Biểu mẫu BM-02)". |
-| **Luồng chính (Basic Flow)** | Chọn nhân sự thôi việc $\rightarrow$ Kiểm tra hiện trạng từng món thiết bị $\rightarrow$ Nhấn "Hoàn tất thu hồi" $\rightarrow$ Hệ thống nhập lại thiết bị vào kho ở trạng thái "Sẵn sàng cấp phát" và xuất biên bản thu hồi BM-02. |
+| **Kích hoạt (Trigger)** | Người dùng thao tác "Thu hồi" hoặc "Thu hồi hàng loạt theo nhân sự" (`POST /api/assets/assignments/batch-return`). |
+| **Luồng chính (Basic Flow)** | Chọn nhân sự / danh sách thiết bị đang giữ $\rightarrow$ Kiểm tra hiện trạng từng món, tiền bồi thường (nếu có) và xác nhận Security Wipe $\rightarrow$ Nhấn "Hoàn tất thu hồi" $\rightarrow$ Hệ thống đóng `AssetAssignment` (`RETURNED`), cập nhật trạng thái thiết bị (`AVAILABLE`/`DAMAGED`/`LOST`) và xuất biên bản thu hồi BM-02. |
 | **Luồng ngoại lệ** | Dữ liệu nhập không hợp lệ hoặc vi phạm ràng buộc nghiệp vụ $\rightarrow$ Hệ thống từ chối thực hiện và hiển thị thông báo lỗi. |
 | **Hậu điều kiện** | Hệ thống hoàn tất xử lý nghiệp vụ "Thu hồi Thiết bị khi Thôi việc (Biểu mẫu BM-02)" và cập nhật trạng thái hiển thị. |
 
@@ -2364,10 +2369,10 @@ flowchart LR
     ADMIN["Quản trị viên (Admin)"]
 
     subgraph FUNC_INV ["CHỨC NĂNG: KHO THIẾT BỊ (AssetInventory)"]
-        UC1(["UC-AST-02-01: Xem danh mục kho thiết bị"])
-        UC2(["UC-AST-02-02: Nhập mới thiết bị định danh Serial"])
-        UC3(["UC-AST-02-03: Cập nhật tình trạng & Bảo dưỡng"])
-        UC4(["UC-AST-02-04: Thanh lý / Hủy thiết bị cũ hỏng"])
+        UC1(["UC-AST-02-01: Xem Kho SKU (PRODUCT_CATALOG) / Cá thể (UNIT_LIST) & Ma trận"])
+        UC2(["UC-AST-02-02: Nhập mới, Nhập lô & Bulk Import Excel"])
+        UC3(["UC-AST-02-03: Quy trình Bảo trì 2 bước (Sửa chữa & Hoàn tất nhập kho)"])
+        UC4(["UC-AST-02-04: Thanh lý / Xóa mềm đơn lẻ & hàng loạt"])
     end
 
     ADMIN --> UC1
@@ -2393,49 +2398,49 @@ flowchart LR
 | **Tác nhân chính** | Quản trị viên (Admin). |
 | **Tiền điều kiện** | Quản trị viên đã đăng nhập Cổng Quản trị hệ thống (/internal). |
 | **Kích hoạt (Trigger)** | Người dùng thao tác tại chức năng "Xem danh mục kho thiết bị & Tình trạng sử dụng". |
-| **Luồng chính (Basic Flow)** | Mở "Kho tài sản" $\rightarrow$ Xem bảng: Mã tài sản, Tên thiết bị, Chủng loại (Laptop, PC, Màn hình, Thiết bị mạng), Số Serial / Service Tag, Giá trị ban đầu, Tình trạng (Mới, Đang sử dụng, Sẵn sàng cấp phát, Đang sửa chữa, Hỏng), Nhân viên đang nắm giữ. |
+| **Luồng chính (Basic Flow)** | Mở "Kho tài sản" $\rightarrow$ Chuyển đổi 2 chế độ xem: **`PRODUCT_CATALOG`** (mặc định: gom nhóm theo dòng sản phẩm SKU như `SP-PC-XEON`, `SP-MON-EDRA27`, `SP-ARM-F160`, `SP-KB-EDRA`, số lượng tồn/cấp/thanh lý + **Modal Ma trận phân bổ chi tiết**) hoặc **`UNIT_LIST`** (từng thiết bị định danh Mã TS, Chủng loại, Serial, Giá mua, Tình trạng, Người giữ), kèm nút Xuất Excel. |
 | **Luồng ngoại lệ** | Dữ liệu nhập không hợp lệ hoặc vi phạm ràng buộc nghiệp vụ $\rightarrow$ Hệ thống từ chối thực hiện và hiển thị thông báo lỗi. |
 | **Hậu điều kiện** | Hệ thống hoàn tất xử lý nghiệp vụ "Xem danh mục kho thiết bị & Tình trạng sử dụng" và cập nhật trạng thái hiển thị. |
 
-##### UC-AST-02-02: Nhập mới thiết bị định danh theo Serial/Model
+##### UC-AST-02-02: Nhập mới thiết bị đơn lẻ, theo lô & Bulk Import Excel
 
 | Thành phần | Nội dung chi tiết |
 | :--- | :--- |
 | **Mã Use Case** | `UC-AST-02-02` |
-| **Tên Use Case** | Nhập mới thiết bị định danh theo Serial/Model |
-| **Mục tiêu** | Nhập kho các lô máy móc thiết bị mới mua sắm, kiểm soát nghiêm ngặt theo số Serial duy nhất. |
-| **Tác nhân chính** | Quản trị viên (Admin). |
+| **Tên Use Case** | Nhập mới thiết bị đơn lẻ, theo lô & Bulk Import Excel |
+| **Mục tiêu** | Nhập kho từng máy hoặc hàng loạt thiết bị mới mua sắm qua form nhập lô hoặc tải file Excel (`POST /api/assets/bulk-import`), kiểm soát duy nhất theo Mã tài sản (`code`). |
+| **Tác nhân chính** | Quản trị viên (Admin / IT). |
 | **Tiền điều kiện** | Quản trị viên đã đăng nhập Cổng Quản trị hệ thống (/internal). |
-| **Kích hoạt (Trigger)** | Người dùng thao tác tại chức năng "Nhập mới thiết bị định danh theo Serial/Model". |
-| **Luồng chính (Basic Flow)** | Nhấn "+ Thêm tài sản" $\rightarrow$ Nhập Tên thiết bị, Hãng sản xuất, Model, Số Serial duy nhất, Ngày mua, Thời hạn bảo hành, Giá mua $\rightarrow$ Hệ thống kiểm tra số Serial không trùng lặp $\rightarrow$ Lưu vào kho ở trạng thái "Sẵn sàng cấp phát". |
-| **Luồng ngoại lệ** | Dữ liệu nhập không hợp lệ hoặc vi phạm ràng buộc nghiệp vụ $\rightarrow$ Hệ thống từ chối thực hiện và hiển thị thông báo lỗi. |
-| **Hậu điều kiện** | Hệ thống hoàn tất xử lý nghiệp vụ "Nhập mới thiết bị định danh theo Serial/Model" và cập nhật trạng thái hiển thị. |
+| **Kích hoạt (Trigger)** | Nhấn "+ Thêm tài sản" hoặc "Nhập Excel" (`UniversalImportModal`). |
+| **Luồng chính (Basic Flow)** | Nhấn "+ Thêm tài sản" (nhập Mã TS, Tên, Chủng loại, Số lượng lô, Serial, Vị trí, Giá mua) hoặc tải lên file Excel danh mục tài sản $\rightarrow$ Hệ thống kiểm tra trùng Mã tài sản (`code`) và lưu vào kho ở trạng thái `AVAILABLE` ("Sẵn sàng cấp phát"). |
+| **Luồng ngoại lệ** | Mã tài sản bị trùng, giá âm hoặc thiếu thông tin bắt buộc $\rightarrow$ Hệ thống báo lỗi chi tiết và không lưu. |
+| **Hậu điều kiện** | Danh mục tài sản mới được thêm vào kho và sẵn sàng cấp phát. |
 
-##### UC-AST-02-03: Cập nhật tình trạng kỹ thuật & Ghi nhận bảo dưỡng
+##### UC-AST-02-03: Quy trình Bảo trì 2 bước (Chuyển sửa chữa & Hoàn tất)
 
 | Thành phần | Nội dung chi tiết |
 | :--- | :--- |
 | **Mã Use Case** | `UC-AST-02-03` |
-| **Tên Use Case** | Cập nhật tình trạng kỹ thuật & Ghi nhận bảo dưỡng |
-| **Mục tiêu** | Theo dõi lịch sử bảo trì, nâng cấp linh kiện (RAM, SSD) hoặc sửa chữa hỏng hóc. |
-| **Tác nhân chính** | Quản trị viên (Admin). |
+| **Tên Use Case** | Quy trình Bảo trì 2 bước (Chuyển sửa chữa & Hoàn tất) |
+| **Mục tiêu** | Ghi nhận chuyển thiết bị đi sửa chữa/bảo dưỡng (tự động đóng biên bản đang cấp phát sang `DAMAGED` nếu máy đang giao) và hoàn tất bảo trì đưa lại về kho `AVAILABLE`. |
+| **Tác nhân chính** | Quản trị viên (Admin / IT). |
 | **Tiền điều kiện** | Quản trị viên đã đăng nhập Cổng Quản trị hệ thống (/internal). |
-| **Kích hoạt (Trigger)** | Người dùng thao tác tại chức năng "Cập nhật tình trạng kỹ thuật & Ghi nhận bảo dưỡng". |
-| **Luồng chính (Basic Flow)** | Chọn thiết bị $\rightarrow$ Cập nhật tình trạng (Đang sửa chữa / Đã bảo dưỡng xong) $\rightarrow$ Ghi nhật ký bảo trì $\rightarrow$ Lưu thông tin. |
-| **Luồng ngoại lệ** | Dữ liệu nhập không hợp lệ hoặc vi phạm ràng buộc nghiệp vụ $\rightarrow$ Hệ thống từ chối thực hiện và hiển thị thông báo lỗi. |
-| **Hậu điều kiện** | Hệ thống hoàn tất xử lý nghiệp vụ "Cập nhật tình trạng kỹ thuật & Ghi nhận bảo dưỡng" và cập nhật trạng thái hiển thị. |
+| **Kích hoạt (Trigger)** | Nhấn "Chuyển bảo trì" (`POST /api/assets/:id/maintenance`) hoặc "Hoàn tất bảo trì" (`POST /api/assets/:id/maintenance-complete`). |
+| **Luồng chính (Basic Flow)** | 1. Chọn thiết bị $\rightarrow$ Chuyển bảo trì (nhập lý do): hệ thống chuyển `Asset.status = MAINTENANCE` (nếu đang `ASSIGNED` sẽ đóng `AssetAssignment` sang `DAMAGED`).<br>2. Khi sửa xong, nhấn "Hoàn tất bảo trì" kèm chi phí bảo dưỡng (0đ hoặc số tiền thực tế) $\rightarrow$ Đưa máy về `AVAILABLE`. |
+| **Luồng ngoại lệ** | Dữ liệu chi phí âm hoặc trạng thái thiết bị không hợp lệ $\rightarrow$ Hệ thống từ chối thực hiện. |
+| **Hậu điều kiện** | Lịch sử bảo dưỡng và trạng thái kho thiết bị được cập nhật đồng bộ. |
 
-##### UC-AST-02-04: Thanh lý / Loại bỏ thiết bị hư hỏng khỏi kho
+##### UC-AST-02-04: Thanh lý / Xóa mềm đơn lẻ & hàng loạt
 
 | Thành phần | Nội dung chi tiết |
 | :--- | :--- |
 | **Mã Use Case** | `UC-AST-02-04` |
-| **Tên Use Case** | Thanh lý / Loại bỏ thiết bị hư hỏng khỏi kho |
-| **Mục tiêu** | Xóa sổ hoặc thanh lý các thiết bị đã hết khấu hao hoặc hư hỏng nặng không thể khắc phục. |
-| **Tác nhân chính** | Quản trị viên (Admin). |
+| **Tên Use Case** | Thanh lý / Xóa mềm đơn lẻ & hàng loạt |
+| **Mục tiêu** | Thanh lý và xóa mềm (`isDeleted = true`, `status = DISPOSED`) đối với các thiết bị hỏng hoặc hết khấu hao không còn cấp phát. |
+| **Tác nhân chính** | Quản trị viên (Admin / IT). |
 | **Tiền điều kiện** | Quản trị viên đã đăng nhập Cổng Quản trị hệ thống (/internal). |
-| **Kích hoạt (Trigger)** | Người dùng thao tác tại chức năng "Thanh lý / Loại bỏ thiết bị hư hỏng khỏi kho". |
-| **Luồng chính (Basic Flow)** | Chọn thiết bị ở trạng thái "Hỏng" $\rightarrow$ Nhấn "Thanh lý tài sản" $\rightarrow$ Nhập lý do và số tiền thu hồi thanh lý (nếu có) $\rightarrow$ Hệ thống cập nhật trạng thái "Đã thanh lý", xuất khỏi danh mục cấp phát. |
+| **Kích hoạt (Trigger)** | Chọn một hoặc nhiều dòng tài sản và nhấn "Thanh lý / Xóa". |
+| **Luồng chính (Basic Flow)** | Chọn thiết bị chưa có người giữ (`ACTIVE = 0`) $\rightarrow$ Xác nhận thanh lý $\rightarrow$ Hệ thống cập nhật `isDeleted = true, status = DISPOSED` để loại khỏi danh mục cấp phát nhưng vẫn bảo toàn lịch sử đối soát. |
 | **Luồng ngoại lệ** | Dữ liệu nhập không hợp lệ hoặc vi phạm ràng buộc nghiệp vụ $\rightarrow$ Hệ thống từ chối thực hiện và hiển thị thông báo lỗi. |
 | **Hậu điều kiện** | Hệ thống hoàn tất xử lý nghiệp vụ "Thanh lý / Loại bỏ thiết bị hư hỏng khỏi kho" và cập nhật trạng thái hiển thị. |
 
@@ -2474,9 +2479,9 @@ flowchart LR
     ADMIN["Quản trị viên (Admin)"]
 
     subgraph FUNC_OFFB ["CHỨC NĂNG: QUY TRÌNH THÔI VIỆC"]
-        UC1(["UC-OFFB-01-01: Khởi tạo hồ sơ thôi việc (13 đầu việc 4 nhóm)"])
-        UC2(["UC-OFFB-01-02: Chốt chặn bàn giao Công việc & Tài sản"])
-        UC3(["UC-OFFB-01-03: Khóa an ninh tài khoản ngay khi Hoàn tất"])
+        UC1(["UC-OFFB-01-01: Khởi tạo / Đồng bộ QĐ TERMINATION (13 đầu việc 4 nhóm)"])
+        UC2(["UC-OFFB-01-02: Chốt bàn giao 4 Tab, Thu hồi BM-02 & Ngoại lệ allowIncomplete"])
+        UC3(["UC-OFFB-01-03: Khóa an ninh tài khoản (Finalize & Cron 18:00 hàng ngày)"])
         UC4(["UC-OFFB-01-04: Quyết toán Thôi việc (Điều 35 & 48 BLLĐ)"])
     end
 
@@ -2499,39 +2504,39 @@ flowchart LR
 | :--- | :--- |
 | **Mã Use Case** | `UC-OFFB-01-01` |
 | **Tên Use Case** | Khởi tạo hồ sơ thôi việc (Sinh 13 đầu việc 4 nhóm) |
-| **Mục tiêu** | Tiếp nhận yêu cầu thôi việc, kiểm tra thời hạn báo trước theo Điều 35 BLLĐ (45/30/3 ngày) và tự động sinh bộ 13 đầu việc chia theo 4 nhóm (`Công việc`, `IT`, `Hành chính`, `Nhân sự`). |
+| **Mục tiêu** | Tiếp nhận yêu cầu thôi việc (hoặc tự đồng bộ từ Quyết định `TERMINATION`), kiểm tra thời hạn báo trước theo Điều 35 BLLĐ (45/30/3 ngày) và tự động sinh bộ 13 đầu việc chia theo 4 nhóm (`Chuyên môn`, `Tài sản & IT`, `Hành chính`, `Nhân sự & Pháp lý`). |
 | **Tác nhân chính** | Quản trị viên (Admin). |
 | **Tiền điều kiện** | Quản trị viên đã đăng nhập Cổng Quản trị hệ thống (/internal). |
-| **Kích hoạt (Trigger)** | Người dùng thao tác tại chức năng "Khởi tạo hồ sơ thôi việc (Sinh 13 đầu việc 4 nhóm)". |
-| **Luồng chính (Basic Flow)** | Nhập thông tin nhân sự nghỉ việc, Loại nghỉ việc, Ngày nộp đơn, Ngày làm việc cuối cùng $\rightarrow$ Hệ thống đối chiếu Điều 35 BLLĐ và tự động khởi tạo 13 đầu việc 4 nhóm. |
+| **Kích hoạt (Trigger)** | Người dùng thao tác khởi tạo thôi việc hoặc duyệt Quyết định `TERMINATION`. |
+| **Luồng chính (Basic Flow)** | Chọn nhân sự, Loại nghỉ việc, Ngày nộp đơn, Ngày làm việc cuối cùng (hoặc lập ngay `+ Quyết định Thôi việc`) $\rightarrow$ Hệ thống đối chiếu Điều 35 BLLĐ và khởi tạo checklist 13 đầu việc 4 nhóm. |
 | **Luồng ngoại lệ** | Dữ liệu nhập không hợp lệ hoặc vi phạm ràng buộc nghiệp vụ $\rightarrow$ Hệ thống từ chối thực hiện và hiển thị thông báo lỗi. |
 | **Hậu điều kiện** | Hệ thống hoàn tất xử lý nghiệp vụ "Khởi tạo hồ sơ thôi việc (Sinh 13 đầu việc 4 nhóm)" và cập nhật trạng thái hiển thị. |
 
-##### UC-OFFB-01-02: Chốt chặn bàn giao Công việc, Tài sản & Checklist 4 nhóm
+##### UC-OFFB-01-02: Chốt chặn bàn giao 4 Tab, Thu hồi nhanh BM-02 & Ngoại lệ `allowIncomplete`
 
 | Thành phần | Nội dung chi tiết |
 | :--- | :--- |
 | **Mã Use Case** | `UC-OFFB-01-02` |
-| **Tên Use Case** | Chốt chặn bàn giao Công việc, Tài sản & Checklist 4 nhóm |
-| **Mục tiêu** | Ngăn chặn thất thoát thiết bị hoặc bỏ dở công việc trước khi hoàn tất thôi việc. |
+| **Tên Use Case** | Chốt chặn bàn giao 4 Tab, Thu hồi nhanh BM-02 & Ngoại lệ `allowIncomplete` |
+| **Mục tiêu** | Ngăn chặn thất thoát thiết bị trước khi hoàn tất thôi việc, hỗ trợ thu hồi tài sản nhanh ngay trong tab Tài sản và cho phép HR xác nhận ngoại lệ checklist khi cần thiết. |
 | **Tác nhân chính** | Quản trị viên (Admin). |
 | **Tiền điều kiện** | Quản trị viên đã đăng nhập Cổng Quản trị hệ thống (/internal). |
-| **Kích hoạt (Trigger)** | Người dùng thao tác tại chức năng "Chốt chặn bàn giao Công việc, Tài sản & Checklist 4 nhóm". |
-| **Luồng chính (Basic Flow)** | Hệ thống kiểm tra 2 chốt chặn cứng: Hoàn thành 100% 13 đầu việc 4 nhóm + Thu hồi 100% tài sản đang cấp phát qua biên bản `BM-02`. Nếu còn tồn đọng, nút Hoàn tất thôi việc bị chặn. |
-| **Luồng ngoại lệ** | Dữ liệu nhập không hợp lệ hoặc vi phạm ràng buộc nghiệp vụ $\rightarrow$ Hệ thống từ chối thực hiện và hiển thị thông báo lỗi. |
-| **Hậu điều kiện** | Hệ thống hoàn tất xử lý nghiệp vụ "Chốt chặn bàn giao Công việc, Tài sản & Checklist 4 nhóm" và cập nhật trạng thái hiển thị. |
+| **Kích hoạt (Trigger)** | Thao tác trên Modal Handover 4 Tab (`OffboardingModals.jsx`). |
+| **Luồng chính (Basic Flow)** | Quản lý 4 tab (`Chuyên môn`, `Tài sản & IT BM-02`, `Hành chính`, `Nhân sự & Pháp lý`), thu hồi nhanh tài sản (`quick-return`) và in `BM-02`. Khi nhấn Hoàn tất (`finalize`): hệ thống **chặn cứng** nếu còn tài sản chưa thu hồi (`activeAssets > 0`); nếu còn đầu việc checklist chưa tick, hiển thị cảnh báo cho phép HR xác nhận ngoại lệ (`allowIncomplete = true`). |
+| **Luồng ngoại lệ** | Còn tài sản `ACTIVE` chưa thu hồi $\rightarrow$ Hệ thống bắt buộc thu hồi trước khi cho phép Hoàn tất. |
+| **Hậu điều kiện** | Hồ sơ bàn giao và tài sản được kiểm soát chặt chẽ trước khi khóa sổ nghỉ việc. |
 
-##### UC-OFFB-01-03: Khóa an ninh tài khoản khi Hoàn tất thôi việc
+##### UC-OFFB-01-03: Khóa an ninh tài khoản khi Hoàn tất & Cron tự động lúc 18:00 (UTC+7)
 
 | Thành phần | Nội dung chi tiết |
 | :--- | :--- |
 | **Mã Use Case** | `UC-OFFB-01-03` |
-| **Tên Use Case** | Khóa an ninh tài khoản khi Hoàn tất thôi việc |
-| **Mục tiêu** | Thu hồi ngay lập tức quyền truy cập hệ thống, chấm dứt hợp đồng và chuyển trạng thái nhân sự ngay tại thời điểm nhấn Hoàn tất thôi việc (`Finalize`). |
-| **Tác nhân chính** | Quản trị viên (Admin). |
-| **Tiền điều kiện** | Quản trị viên đã đăng nhập Cổng Quản trị hệ thống (/internal). |
-| **Kích hoạt (Trigger)** | Người dùng thao tác tại chức năng "Khóa an ninh tài khoản khi Hoàn tất thôi việc". |
-| **Luồng chính (Basic Flow)** | Khi nhấn "Hoàn tất thôi việc" (đã qua các chốt chặn bàn giao), hệ thống thực hiện khóa tài khoản đăng nhập ngay lập tức (`isActive = false`), chấm dứt các hợp đồng đang hiệu lực (`TERMINATED`) và chuyển nhân viên sang `RESIGNED`. |
+| **Tên Use Case** | Khóa an ninh tài khoản khi Hoàn tất & Cron tự động lúc 18:00 (UTC+7) |
+| **Mục tiêu** | Thu hồi quyền truy cập hệ thống ngay khi Hoàn tất thôi việc (`Finalize`), hoặc tự động quét khóa hàng ngày lúc **18:00 (UTC+7)** (và nút quét thủ công) đối với nhân sự đã đến ngày nghỉ việc cuối cùng. |
+| **Tác nhân chính** | Quản trị viên (Admin) & Hệ thống Cron tự động (`SYSTEM_18H_CRON`). |
+| **Tiền điều kiện** | Nhân sự đang trong quy trình thôi việc và bật tham số `AUTO_LOCK_RESIGNED_ACCOUNTS`. |
+| **Kích hoạt (Trigger)** | Nhấn "Hoàn tất thôi việc", bấm nút **"Quét an ninh khóa tài khoản"** (`trigger-daily-cutoff`), hoặc lịch tự động 18:00 mỗi ngày. |
+| **Luồng chính (Basic Flow)** | 1. Khi nhấn `Finalize`: khóa tài khoản ngay (`isActive = false`), chuyển hợp đồng sang `TERMINATED` và nhân viên sang `RESIGNED`.<br>2. Hàng ngày lúc 18:00 (UTC+7), Cron tự động gọi `runDailySecurityCutoff` để khóa toàn bộ tài khoản đến/quá `lastWorkingDate` và ghi `AuditLog`. |
 | **Luồng ngoại lệ** | Dữ liệu nhập không hợp lệ hoặc vi phạm ràng buộc nghiệp vụ $\rightarrow$ Hệ thống từ chối thực hiện và hiển thị thông báo lỗi. |
 | **Hậu điều kiện** | Hệ thống hoàn tất xử lý nghiệp vụ "Khóa an ninh tài khoản khi Hoàn tất thôi việc" và cập nhật trạng thái hiển thị. |
 
@@ -2551,19 +2556,21 @@ flowchart LR
 
 ---
 
-## 3.11. PHÂN HỆ 11: BÁO CÁO PHÂN TÍCH & QUẢN TRỊ HỆ THỐNG
+## 3.11. PHÂN HỆ 11: TỔNG QUAN ĐIỀU HÀNH, BÁO CÁO & QUẢN TRỊ HỆ THỐNG
 
-### 3.11.0. Sơ đồ Use Case Cấp 2: Báo cáo & Hệ thống
+### 3.11.0. Sơ đồ Use Case Cấp 2: Tổng quan, Báo cáo & Hệ thống
 ```mermaid
 flowchart LR
     ADMIN["Quản trị viên (Admin)"]
 
-    subgraph MOD_SYS ["PHÂN HỆ: BÁO CÁO & HỆ THỐNG (System & Analytics)"]
-        UC_SUB_REP(["Dashboard Báo cáo Nhân sự"])
-        UC_SUB_PAR(["Quản trị Tham số Nghiệp vụ Động"])
-        UC_SUB_AUD(["Tra cứu Nhật ký Kiểm toán (Audit Log)"])
+    subgraph MOD_SYS ["PHÂN HỆ: TỔNG QUAN, BÁO CÁO & HỆ THỐNG"]
+        UC_SUB_DSH(["Dashboard Điều hành Tổng quan (Dashboard.jsx)"])
+        UC_SUB_REP(["Báo cáo Phân tích 7 Tab & Xuất Excel 8 Sheet"])
+        UC_SUB_PAR(["Quản trị 5 Nhóm Tham số Nghiệp vụ Động"])
+        UC_SUB_AUD(["Tra cứu & Ghi chú Audit Log 9 Phân hệ"])
     end
 
+    ADMIN --> UC_SUB_DSH
     ADMIN --> UC_SUB_REP
     ADMIN --> UC_SUB_PAR
     ADMIN --> UC_SUB_AUD
@@ -2571,24 +2578,26 @@ flowchart LR
     classDef actor fill:#0284c7,stroke:#38bdf8,stroke-width:2px,color:#ffffff,font-weight:bold;
     classDef uc fill:#f8fafc,stroke:#334155,stroke-width:1.5px,color:#0f172a;
     class ADMIN actor;
-    class UC_SUB_REP,UC_SUB_PAR,UC_SUB_AUD uc;
+    class UC_SUB_DSH,UC_SUB_REP,UC_SUB_PAR,UC_SUB_AUD uc;
 ```
 
 ---
 
-### 3.11.1. Chức năng Báo cáo & Quản trị Hệ thống (`ReportsDashboard.jsx` / `SystemParameters.jsx`)
+### 3.11.1. Chức năng Tổng quan, Báo cáo & Quản trị Hệ thống (`Dashboard.jsx` / `ReportsDashboard.jsx` / `SystemParameters.jsx` / `AuditLogs.jsx`)
 
-#### A. Sơ đồ Use Case Cấp 3: Báo cáo & Hệ thống
+#### A. Sơ đồ Use Case Cấp 3: Tổng quan, Báo cáo & Hệ thống
 ```mermaid
 flowchart LR
     ADMIN["Quản trị viên (Admin)"]
 
-    subgraph FUNC_SYS ["CHỨC NĂNG: BÁO CÁO & HỆ THỐNG"]
-        UC1(["UC-SYS-01-01: Xem Dashboard Phân tích Nhân sự"])
-        UC2(["UC-SYS-01-02: Điều chỉnh Tham số Nghiệp vụ Động"])
-        UC3(["UC-SYS-01-03: Tra cứu Nhật ký Kiểm toán Audit Log"])
+    subgraph FUNC_SYS ["CHỨC NĂNG: TỔNG QUAN, BÁO CÁO & HỆ THỐNG"]
+        UC0(["UC-SYS-01-00: Xem Dashboard Điều hành Tổng quan (6 KPI & 8 Widget)"])
+        UC1(["UC-SYS-01-01: Xem Báo cáo 7 Tab & Xuất Excel 8 Sheet"])
+        UC2(["UC-SYS-01-02: Điều chỉnh 5 Nhóm Tham số Động (Diff & Khôi phục)"])
+        UC3(["UC-SYS-01-03: Tra cứu, Xuất Excel & Tạo ghi chú Audit Log 9 Phân hệ"])
     end
 
+    ADMIN --> UC0
     ADMIN --> UC1
     ADMIN --> UC2
     ADMIN --> UC3
@@ -2596,50 +2605,64 @@ flowchart LR
     classDef actor fill:#0284c7,stroke:#38bdf8,stroke-width:2px,color:#ffffff,font-weight:bold;
     classDef uc fill:#f8fafc,stroke:#334155,stroke-width:1.5px,color:#0f172a;
     class ADMIN actor;
-    class UC1,UC2,UC3 uc;
+    class UC0,UC1,UC2,UC3 uc;
 ```
 
 #### B. Bản đặc tả chi tiết nghiệp vụ từng Use Case con:
 
-##### UC-SYS-01-01: Xem Dashboard Phân tích Nhân sự (HR Analytics)
+##### UC-SYS-01-00: Xem Dashboard Điều hành Tổng quan (`Dashboard.jsx`)
+
+| Thành phần | Nội dung chi tiết |
+| :--- | :--- |
+| **Mã Use Case** | `UC-SYS-01-00` |
+| **Tên Use Case** | Xem Dashboard Điều hành Tổng quan (`Dashboard.jsx`) |
+| **Mục tiêu** | Cung cấp bức tranh vận hành thời gian thực theo Tháng hoặc Năm cho Ban Giám đốc & HR. |
+| **Tác nhân chính** | Quản trị viên (Admin / HR / Manager). |
+| **Tiền điều kiện** | Đã đăng nhập Cổng Quản trị (`/internal/dashboard`). |
+| **Kích hoạt (Trigger)** | Mở trang Tổng quan hoặc đổi bộ lọc Tháng / Năm. |
+| **Luồng chính (Basic Flow)** | Hệ thống gọi `GET /api/dashboard/overview` hiển thị 6 thẻ KPI điều hành, 3 biểu đồ (Quy mô 12 tháng, Cơ cấu cấp bậc, Biến động 6 tháng) và 8 widget cảnh báo (Việc chờ duyệt, Hợp đồng sắp hết hạn, Chấm công/Phép, Tuyển dụng, Hội nhập, Quy trình/Quyết định, Chất lượng hồ sơ...). |
+| **Luồng ngoại lệ** | Tài khoản không thuộc cấp quản trị bị từ chối quyền truy cập API dashboard. |
+| **Hậu điều kiện** | Số liệu điều hành được hiển thị trực quan theo thời gian thực. |
+
+##### UC-SYS-01-01: Xem Báo cáo Tổng hợp 7 Tab & Xuất Excel 8 Sheet (`ReportsDashboard.jsx`)
 
 | Thành phần | Nội dung chi tiết |
 | :--- | :--- |
 | **Mã Use Case** | `UC-SYS-01-01` |
-| **Tên Use Case** | Xem Dashboard Phân tích Nhân sự (HR Analytics) |
-| **Mục tiêu** | Cung cấp các biểu đồ thống kê trực quan về tổng quân số, tỷ lệ biến động nhân sự, cơ cấu theo phòng ban, độ tuổi, giới tính và thâm niên. |
-| **Tác nhân chính** | Quản trị viên (Admin). |
+| **Tên Use Case** | Xem Báo cáo Tổng hợp 7 Tab & Xuất Excel 8 Sheet |
+| **Mục tiêu** | Hợp nhất phân tích đa chiều phục vụ ra quyết định từ 7 phân hệ nghiệp vụ và xuất báo cáo Excel tổng hợp. |
+| **Tác nhân chính** | Quản trị viên (Admin / HR / Manager). |
 | **Tiền điều kiện** | Quản trị viên đã đăng nhập Cổng Quản trị hệ thống (/internal). |
-| **Kích hoạt (Trigger)** | Người dùng thao tác tại chức năng "Xem Dashboard Phân tích Nhân sự (HR Analytics)". |
-| **Luồng chính (Basic Flow)** | Mở "Báo cáo" $\rightarrow$ Xem các thẻ chỉ số đo lường hiệu quả (KPIs), biểu đồ tròn phân bổ nhân sự theo phòng ban, biểu đồ cột biến động nhân sự các tháng trong năm. |
-| **Luồng ngoại lệ** | Dữ liệu nhập không hợp lệ hoặc vi phạm ràng buộc nghiệp vụ $\rightarrow$ Hệ thống từ chối thực hiện và hiển thị thông báo lỗi. |
-| **Hậu điều kiện** | Hệ thống hoàn tất xử lý nghiệp vụ "Xem Dashboard Phân tích Nhân sự (HR Analytics)" và cập nhật trạng thái hiển thị. |
+| **Kích hoạt (Trigger)** | Mở "Báo cáo" (`ReportsDashboard.jsx`), chuyển tab hoặc bấm "Xuất Báo Cáo Excel (.xlsx)". |
+| **Luồng chính (Basic Flow)** | Mở "Báo cáo" $\rightarrow$ Chuyển đổi 7 tab: **`DEPT_QUOTA`** (Định biên), **`PAYROLL`** (Quỹ lương LLA — chọn từng kỳ hoặc lũy kế `ALL`, bóc tách BHXH 8%/BHYT 1.5%/BHTN 1%, Công đoàn, Tạm ứng, Cột O không trừ lương), **`DEMOGRAPHICS`** (Giới tính, Thâm niên, HĐLĐ, Cấp bậc), **`ASSETS`**, **`RECRUITMENT`**, **`ATTENDANCE`** (Toàn bộ hoặc theo tháng), **`KPI`** (chỉ tính phiếu `COMPLETED`) $\rightarrow$ Có thể bấm xuất file Excel gồm **8 sheet** (`1_Tong_Quan`..`8_KPI`, bao gồm toàn bộ các kỳ lương `allPayrollPeriods`). |
+| **Luồng ngoại lệ** | Dữ liệu nhập không hợp lệ hoặc mất kết nối $\rightarrow$ Hệ thống hiển thị trạng thái lỗi kèm nút tải lại. |
+| **Hậu điều kiện** | Dữ liệu phân tích 7 phân hệ và tệp Excel 8 sheet phản ánh đúng thực tế CSDL. |
 
-##### UC-SYS-01-02: Điều chỉnh Tham số Nghiệp vụ Động (`SystemSetting`)
+##### UC-SYS-01-02: Điều chỉnh 5 Nhóm Tham số Nghiệp vụ Động (`SystemParameters.jsx`)
 
 | Thành phần | Nội dung chi tiết |
 | :--- | :--- |
 | **Mã Use Case** | `UC-SYS-01-02` |
-| **Tên Use Case** | Điều chỉnh Tham số Nghiệp vụ Động (`SystemSetting`) |
-| **Mục tiêu** | Cho phép quản trị viên điều chỉnh các tỷ lệ luật định (Tỷ lệ BHXH, Mức giảm trừ gia cảnh, Số công chuẩn) trực tiếp từ giao diện mà không phải sửa mã nguồn khi chính sách thay đổi. |
-| **Tác nhân chính** | Quản trị viên (Admin). |
+| **Tên Use Case** | Điều chỉnh 5 Nhóm Tham số Nghiệp vụ Động (`SystemSetting`) |
+| **Mục tiêu** | Cho phép quản trị viên tùy biến các tham số quy chế LLA và pháp luật (BHXH `8%`, BHYT `1.5%`, BHTN `1%`, trần BHXH/BHTN, độ trễ `3 tháng`, Quỹ Công đoàn `100k`, Phụ cấp cố định `500k`, Thứ 7 cách tuần, OT, Phép, Tuyển dụng, Thưởng KPI, Khóa tài khoản 18h) trực tiếp từ giao diện 2 chế độ Grid/Table *(không còn các tham số giảm trừ thuế TNCN PIT)*. |
+| **Tác nhân chính** | Quản trị viên (Admin / HR). |
 | **Tiền điều kiện** | Quản trị viên đã đăng nhập Cổng Quản trị hệ thống (/internal). |
-| **Kích hoạt (Trigger)** | Người dùng thao tác tại chức năng "Điều chỉnh Tham số Nghiệp vụ Động (`SystemSetting`)". |
-| **Luồng chính (Basic Flow)** | Mở "Tham số hệ thống" $\rightarrow$ Điều chỉnh mức giảm trừ bản thân (11M) hoặc tỷ lệ đóng bảo hiểm (10.5%) $\rightarrow$ Nhấn "Lưu cấu hình". Động cơ tính lương sẽ tự động áp dụng giá trị mới ngay trong kỳ tiếp theo. |
-| **Luồng ngoại lệ** | Dữ liệu nhập không hợp lệ hoặc vi phạm ràng buộc nghiệp vụ $\rightarrow$ Hệ thống từ chối thực hiện và hiển thị thông báo lỗi. |
-| **Hậu điều kiện** | Hệ thống hoàn tất xử lý nghiệp vụ "Điều chỉnh Tham số Nghiệp vụ Động (`SystemSetting`)" và cập nhật trạng thái hiển thị. |
+| **Kích hoạt (Trigger)** | Sửa giá trị tham số trên `SystemParameters.jsx` hoặc nhấn "Mặc định pháp luật". |
+| **Luồng chính (Basic Flow)** | 1. Chọn chế độ xem lưới 2 cột (`GRID`) hoặc bảng (`TABLE`), lọc trong 5 nhóm (`PAYROLL`, `ATTENDANCE`, `HR`, `RECRUITMENT`, `PERFORMANCE`), bật lọc tham số đã sửa (`onlyDirty`) hoặc khác mặc định (`onlyCustomDefault`).<br>2. Thanh nổi hiển thị số thay đổi chưa lưu; khi lưu tham số nhạy cảm (`PAYROLL`/`SALARY`/`BONUS`), bật hộp thoại SweetAlert2 **đối chiếu Giá trị cũ $\rightarrow$ Giá trị mới** trước khi gọi `PUT /api/settings/bulk` (chỉ gửi các mục đã sửa).<br>3. Hỗ trợ khôi phục chuẩn mặc định qua `POST /api/settings/reset`. |
+| **Luồng ngoại lệ** | Định dạng giờ `HH:mm` hoặc giá trị số âm / vượt ngưỡng không hợp lệ $\rightarrow$ Hệ thống chặn lưu và cảnh báo. |
+| **Hậu điều kiện** | Tham số mới được lưu CSDL, ghi `AuditLog` diff và áp dụng cho các động cơ tính toán. |
 
-##### UC-SYS-01-03: Tra cứu Nhật ký Kiểm toán Hệ thống (Audit Logs)
+##### UC-SYS-01-03: Tra cứu, Xuất Excel & Tạo ghi chú Kiểm toán (`AuditLogs.jsx`)
 
 | Thành phần | Nội dung chi tiết |
 | :--- | :--- |
 | **Mã Use Case** | `UC-SYS-01-03` |
-| **Tên Use Case** | Tra cứu Nhật ký Kiểm toán Hệ thống (Audit Logs) |
-| **Mục tiêu** | Giám sát và truy cứu trách nhiệm mọi hành vi nhạy cảm trên hệ thống (Thêm nhân viên, Sửa lương, Phê duyệt đơn, Xóa phòng ban, Khóa kỳ lương). |
-| **Tác nhân chính** | Quản trị viên (Admin). |
+| **Tên Use Case** | Tra cứu, Xuất Excel & Tạo ghi chú Kiểm toán (`Audit Logs`) |
+| **Mục tiêu** | Giám sát truy vết toàn hệ thống theo 9 phân hệ nghiệp vụ và lưu trữ biên bản kiểm toán bất biến. |
+| **Tác nhân chính** | Quản trị viên (Admin / HR). |
 | **Tiền điều kiện** | Quản trị viên đã đăng nhập Cổng Quản trị hệ thống (/internal). |
-| **Kích hoạt (Trigger)** | Người dùng thao tác tại chức năng "Tra cứu Nhật ký Kiểm toán Hệ thống (Audit Logs)". |
-| **Luồng chính (Basic Flow)** | Mở "Nhật ký hệ thống" $\rightarrow$ Lọc theo Thời gian, Người thực hiện, Hành vi hoặc Bảng dữ liệu $\rightarrow$ Xem chi tiết dữ liệu trước và sau khi thay đổi được ghi vết bất biến. |
+| **Kích hoạt (Trigger)** | Mở "Nhật ký hệ thống" (`AuditLogs.jsx`). |
+| **Luồng chính (Basic Flow)** | Mở "Nhật ký hệ thống" $\rightarrow$ Lọc theo **9 Tab phân hệ** (`ALL`, `SECURITY`, `HR`, `ATTENDANCE`, `LEAVE`, `PAYROLL`, `KPI`, `RECRUITMENT`, `ASSET`), **4 nhóm thao tác** (`CREATE`, `UPDATE`, `APPROVE`, `DELETE`), mã bảng, hành động đã Việt hóa, khoảng ngày (`fromDate <= toDate`), tìm kiếm tự do $\rightarrow$ Xem chi tiết, xuất Excel `.xlsx` (chống formula injection, tối đa 2.000 dòng) hoặc tạo **Ghi chú kiểm toán thủ công** (`POST /api/settings/audit-logs`). |
 | **Luồng ngoại lệ** | Dữ liệu nhập không hợp lệ hoặc vi phạm ràng buộc nghiệp vụ $\rightarrow$ Hệ thống từ chối thực hiện và hiển thị thông báo lỗi. |
 | **Hậu điều kiện** | Hệ thống hoàn tất xử lý nghiệp vụ "Tra cứu Nhật ký Kiểm toán Hệ thống (Audit Logs)" và cập nhật trạng thái hiển thị. |
 
@@ -2653,13 +2676,15 @@ flowchart LR
     EMP["Nhân viên (Employee)"]
 
     subgraph MOD_ESS ["CỔNG NHÂN VIÊN TỰ PHỤC VỤ (ESS)"]
-        UC_SUB_ATT(["1. Đồng bộ Chấm công & Giải trình công"])
+        UC_SUB_DSH(["0. Dashboard Cá nhân ESS & Đổi mật khẩu lần đầu"])
+        UC_SUB_ATT(["1. Chấm công chỉ đọc, Giải trình 3 loại & Đăng ký OT"])
         UC_SUB_LEA(["2. Quản lý Nghỉ phép Cá nhân"])
-        UC_SUB_PAY(["3. Tra cứu Phiếu lương Bảo mật"])
+        UC_SUB_PAY(["3. Tra cứu & In Phiếu lương Bảo mật A4"])
         UC_SUB_KPI(["4. Mục tiêu & Tự đánh giá KPI"])
-        UC_SUB_PRF(["5. Quản lý Hồ sơ 9 Tab & Yêu cầu chỉnh sửa"])
+        UC_SUB_PRF(["5. Quản lý Hồ sơ 10 Tab (3 tầng sửa)"])
     end
 
+    EMP --> UC_SUB_DSH
     EMP --> UC_SUB_ATT
     EMP --> UC_SUB_LEA
     EMP --> UC_SUB_PAY
@@ -2669,12 +2694,12 @@ flowchart LR
     classDef actor fill:#0284c7,stroke:#38bdf8,stroke-width:2px,color:#ffffff,font-weight:bold;
     classDef uc fill:#f8fafc,stroke:#334155,stroke-width:1.5px,color:#0f172a;
     class EMP actor;
-    class UC_SUB_ATT,UC_SUB_LEA,UC_SUB_PAY,UC_SUB_KPI,UC_SUB_PRF uc;
+    class UC_SUB_DSH,UC_SUB_ATT,UC_SUB_LEA,UC_SUB_PAY,UC_SUB_KPI,UC_SUB_PRF uc;
 ```
 
 ---
 
-### 3.12.1. Chức năng Phiếu lương Cá nhân Bảo mật (`EmployeePayslip.jsx`)
+### 3.12.1. Chức năng Phiếu lương Cá nhân Bảo mật (`Payslip.jsx`)
 
 #### A. Sơ đồ Use Case Cấp 3: Phiếu lương Cá nhân ESS
 ```mermaid
@@ -2682,11 +2707,11 @@ flowchart LR
     EMP["Nhân viên (Employee)"]
 
     subgraph FUNC_ESS_PAY ["CỔNG ESS: PHIẾU LƯƠNG CÁ NHÂN"]
-        UC1(["UC-ESS-03-01: Xem danh sách phiếu lương các tháng"])
+        UC1(["UC-ESS-03-01: Xem danh sách phiếu lương & Ẩn/Hiện số tiền"])
         UC2(["UC-ESS-03-02: Xác thực quyền riêng tư (Chống xem trộm)"])
-        UC3(["UC-ESS-03-03: Xem chi tiết thu nhập & Ngày công"])
-        UC4(["UC-ESS-03-04: Xem chi tiết trích đóng Bảo hiểm 10.5%"])
-        UC5(["UC-ESS-03-05: Xem chi tiết thuế TNCN đã khấu trừ"])
+        UC3(["UC-ESS-03-03: Xem thu nhập, Ngày công, Tách chặng & Thưởng KPI"])
+        UC4(["UC-ESS-03-04: Xem tách 3 quỹ BH (8/1.5/1%), Tạm ứng & Công đoàn"])
+        UC5(["UC-ESS-03-05: In Phiếu lương A4 & Gửi thắc mắc lương"])
         UC6(["UC-ESS-03-06: Xem số tiền thực nhận (Net Salary)"])
     end
 
@@ -2747,33 +2772,33 @@ flowchart LR
 | **Luồng ngoại lệ** | Dữ liệu nhập không hợp lệ hoặc vi phạm ràng buộc nghiệp vụ $\rightarrow$ Hệ thống từ chối thực hiện và hiển thị thông báo lỗi. |
 | **Hậu điều kiện** | Hệ thống hoàn tất xử lý nghiệp vụ "Xem chi tiết thu nhập & Ngày công thực tế" và cập nhật trạng thái hiển thị. |
 
-##### UC-ESS-03-04: Xem chi tiết trích đóng Bảo hiểm 10.5%
+##### UC-ESS-03-04: Xem chi tiết tách 3 quỹ Bảo hiểm, Tạm ứng & Quỹ Công đoàn
 
 | Thành phần | Nội dung chi tiết |
 | :--- | :--- |
 | **Mã Use Case** | `UC-ESS-03-04` |
-| **Tên Use Case** | Xem chi tiết trích đóng Bảo hiểm 10.5% |
-| **Mục tiêu** | Người lao động nắm rõ các khoản bảo hiểm bắt buộc trích nộp theo luật. |
+| **Tên Use Case** | Xem chi tiết tách 3 quỹ Bảo hiểm, Tạm ứng & Quỹ Công đoàn |
+| **Mục tiêu** | Người lao động nắm rõ từng khoản khấu trừ theo chuẩn LLA *(không trừ Thuế TNCN)*. |
 | **Tác nhân chính** | Nhân viên. |
 | **Tiền điều kiện** | Nhân viên đã đăng nhập Cổng Tự phục vụ (ESS). |
-| **Kích hoạt (Trigger)** | Người dùng thao tác tại chức năng "Xem chi tiết trích đóng Bảo hiểm 10.5%". |
-| **Luồng chính (Basic Flow)** | Hiển thị Phần II: Chi tiết trích nộp BHXH 8%, BHYT 1.5%, BHTN 1%. |
+| **Kích hoạt (Trigger)** | Mở chi tiết một kỳ phiếu lương trên `Payslip.jsx`. |
+| **Luồng chính (Basic Flow)** | Hiển thị Phần II: Tách riêng 3 dòng bảo hiểm **BHXH (8%)**, **BHYT (1.5%)**, **BHTN (1%)**, **Tạm ứng**, **Quỹ Công đoàn (`100.000đ` sau khi ký HĐ chính thức)** và dòng theo dõi **Phạt đi muộn Cột O (không trừ vào lương Net)**. |
 | **Luồng ngoại lệ** | Dữ liệu nhập không hợp lệ hoặc vi phạm ràng buộc nghiệp vụ $\rightarrow$ Hệ thống từ chối thực hiện và hiển thị thông báo lỗi. |
-| **Hậu điều kiện** | Hệ thống hoàn tất xử lý nghiệp vụ "Xem chi tiết trích đóng Bảo hiểm 10.5%" và cập nhật trạng thái hiển thị. |
+| **Hậu điều kiện** | Hệ thống hiển thị minh bạch toàn bộ các khoản trích nộp và khấu trừ của kỳ lương. |
 
-##### UC-ESS-03-05: Xem chi tiết thuế TNCN đã khấu trừ
+##### UC-ESS-03-05: In Phiếu lương A4 & Gửi thắc mắc lương
 
 | Thành phần | Nội dung chi tiết |
 | :--- | :--- |
 | **Mã Use Case** | `UC-ESS-03-05` |
-| **Tên Use Case** | Xem chi tiết thuế TNCN đã khấu trừ |
-| **Mục tiêu** | Hiểu rõ cách tính thuế thu nhập cá nhân của bản thân. |
+| **Tên Use Case** | In Phiếu lương A4 & Gửi thắc mắc lương |
+| **Mục tiêu** | Cho phép nhân viên in lưu phiếu lương định dạng A4 hoặc phản hồi ngay cho bộ phận C&B khi phát hiện sai lệch. |
 | **Tác nhân chính** | Nhân viên. |
 | **Tiền điều kiện** | Nhân viên đã đăng nhập Cổng Tự phục vụ (ESS). |
-| **Kích hoạt (Trigger)** | Người dùng thao tác tại chức năng "Xem chi tiết thuế TNCN đã khấu trừ". |
-| **Luồng chính (Basic Flow)** | Hiển thị số người phụ thuộc được tính giảm trừ và số tiền thuế TNCN đã khấu trừ theo biểu lũy tiến. |
+| **Kích hoạt (Trigger)** | Nhấn nút "In phiếu lương" hoặc "Gửi thắc mắc lương". |
+| **Luồng chính (Basic Flow)** | Nhấn In phiếu lương để mở cửa sổ `window.print` khổ A4, hoặc bấm Gửi thắc mắc (`mailto:cb@lla.vn`) kèm tiêu đề kỳ lương và mã nhân viên; hỗ trợ nút ẩn/hiện số tiền bảo mật. |
 | **Luồng ngoại lệ** | Dữ liệu nhập không hợp lệ hoặc vi phạm ràng buộc nghiệp vụ $\rightarrow$ Hệ thống từ chối thực hiện và hiển thị thông báo lỗi. |
-| **Hậu điều kiện** | Hệ thống hoàn tất xử lý nghiệp vụ "Xem chi tiết thuế TNCN đã khấu trừ" và cập nhật trạng thái hiển thị. |
+| **Hậu điều kiện** | Nhân viên xuất được bản in A4 hoặc mở thư phản hồi C&B nhanh chóng. |
 
 ##### UC-ESS-03-06: Xem số tiền thực nhận (Net Salary)
 
@@ -2798,12 +2823,12 @@ flowchart LR
 flowchart LR
     EMP["Nhân viên (Employee)"]
 
-    subgraph FUNC_ESS_ATT ["CỔNG ESS: CHẤM CÔNG & GIẢI TRÌNH"]
+    subgraph FUNC_ESS_ATT ["CỔNG ESS: CHẤM CÔNG, GIẢI TRÌNH & OT"]
         UC1(["UC-ESS-01-01: Đồng bộ công từ Máy vân tay (Chặn tự điểm danh)"])
-        UC2(["UC-ESS-01-02: Tra cứu Log vân tay & Lịch sử ngày công"])
+        UC2(["UC-ESS-01-02: Tra cứu Log vân tay (Lịch tháng / Bảng)"])
         UC3(["UC-ESS-01-03: Lập Đơn xác nhận công & In biên bản A4"])
-        UC4(["UC-ESS-01-04: Lập Đơn xin đi muộn (Hạn mức 3 lần/tháng)"])
-        UC5(["UC-ESS-01-05: Đăng ký Làm thêm giờ OT (3 trần Điều 107 BLLĐ)"])
+        UC4(["UC-ESS-01-04: Lập Đơn xin đi muộn / về sớm (Hạn mức 3 lần)"])
+        UC5(["UC-ESS-01-05: Đăng ký & Tự hủy đơn Làm thêm giờ OT (EmployeeOT)"])
     end
 
     EMP --> UC1
@@ -2858,21 +2883,21 @@ flowchart LR
 | **Tác nhân chính** | Nhân viên. |
 | **Tiền điều kiện** | Nhân viên đã đăng nhập Cổng Tự phục vụ (ESS). |
 | **Kích hoạt (Trigger)** | Người dùng thao tác tại chức năng "Lập Đơn xin xác nhận chấm công & In biên bản A4". |
-| **Luồng chính (Basic Flow)** | Nhấn "Làm Đơn xác nhận công" $\rightarrow$ Chọn Ngày, Giờ vào/ra thực tế, Lý do $\rightarrow$ Hệ thống kiểm tra kỳ lương chưa khóa $\rightarrow$ Lưu đơn `PENDING` và hỗ trợ "In biên bản A4". |
+| **Luồng chính (Basic Flow)** | Nhấn "Làm Đơn xác nhận công" $\rightarrow$ Chọn Ngày, Loại giải trình (Quên Check-out / Quên Check-in / Chưa làm vân tay), Lý do (nhân viên không tự nhập giờ công, có xem trước biên bản A4) $\rightarrow$ Hệ thống kiểm tra kỳ lương chưa khóa $\rightarrow$ Lưu đơn `PENDING` và hỗ trợ "In biên bản A4". |
 | **Luồng ngoại lệ** | Kỳ lương đã khóa sổ (`LOCKED`) $\rightarrow$ Chặn gửi đơn giải trình. |
 | **Hậu điều kiện** | Hệ thống hoàn tất xử lý nghiệp vụ "Lập Đơn xin xác nhận chấm công & In biên bản A4" và cập nhật trạng thái hiển thị. |
 
-##### UC-ESS-01-04: Lập Đơn xin phép đi muộn (Hạn mức 3 lần/tháng miễn phạt)
+##### UC-ESS-01-04: Lập Đơn xin phép đi muộn / về sớm (Hạn mức 3 lần/tháng miễn phạt)
 
 | Thành phần | Nội dung chi tiết |
 | :--- | :--- |
 | **Mã Use Case** | `UC-ESS-01-04` |
-| **Tên Use Case** | Lập Đơn xin phép đi muộn (Hạn mức 3 lần/tháng miễn phạt) |
-| **Mục tiêu** | Xin phép đến muộn theo quy chuẩn LLA (tối đa 3 lần/tháng miễn phạt). |
+| **Tên Use Case** | Lập Đơn xin phép đi muộn / về sớm (Hạn mức 3 lần/tháng miễn phạt) |
+| **Mục tiêu** | Xin phép đến muộn (`LATE_PERMISSION`) hoặc về sớm (`EARLY_LEAVE_PERMISSION`) theo quy chuẩn LLA (hạn mức miễn phạt 3 lần/tháng). |
 | **Tác nhân chính** | Nhân viên. |
 | **Tiền điều kiện** | Nhân viên đã đăng nhập Cổng Tự phục vụ (ESS). |
-| **Kích hoạt (Trigger)** | Người dùng thao tác tại chức năng "Lập Đơn xin phép đi muộn (Hạn mức 3 lần/tháng miễn phạt)". |
-| **Luồng chính (Basic Flow)** | Nhấn "Làm Đơn xin đi muộn" $\rightarrow$ Chọn ngày, số phút muộn, lý do $\rightarrow$ Hệ thống kiểm tra hạn mức 3 lần/tháng $\rightarrow$ Gửi đơn lên hệ thống. |
+| **Kích hoạt (Trigger)** | Người dùng thao tác tại màn hình `AttendanceExplanations.jsx`. |
+| **Luồng chính (Basic Flow)** | Nhấn lập đơn đi muộn hoặc xin phép về sớm $\rightarrow$ Chọn ngày, khoảng thời gian (15 phút – 2 tiếng), lý do $\rightarrow$ Hiển thị cảnh báo nếu vượt hạn mức miễn phạt 3 lần/tháng $\rightarrow$ Gửi đơn lên hệ thống (`PENDING`). |
 | **Luồng ngoại lệ** | Dữ liệu nhập không hợp lệ hoặc vi phạm ràng buộc nghiệp vụ $\rightarrow$ Hệ thống từ chối thực hiện và hiển thị thông báo lỗi. |
 | **Hậu điều kiện** | Hệ thống hoàn tất xử lý nghiệp vụ "Lập Đơn xin phép đi muộn (Hạn mức 3 lần/tháng miễn phạt)" và cập nhật trạng thái hiển thị. |
 
@@ -3042,7 +3067,7 @@ flowchart LR
 | **Tác nhân chính** | Nhân viên. |
 | **Tiền điều kiện** | Nhân viên đã đăng nhập Cổng Tự phục vụ (ESS). |
 | **Kích hoạt (Trigger)** | Người dùng thao tác tại chức năng "Tự động tính điểm tự đánh giá theo trọng số (Self Score)". |
-| **Luồng chính (Basic Flow)** | Khi nhân viên nhập kết quả thực tế, hệ thống tự động tính tỷ lệ hoàn thành = $(\text{Achieved} / \text{Target}) \times \text{Weight}$, tổng hợp ra Điểm tự đánh giá cá nhân (thang điểm 100) và đồng bộ trực tiếp sang màn hình chấm điểm của Quản lý trực tiếp (`/internal/performance/reviews`). |
+| **Luồng chính (Basic Flow)** | Khi nhân viên nhập kết quả thực tế (`PUT /api/kpi/kpi/:id`), hệ thống tính % hoàn thành qua hàm `calculateKpiProgress` hỗ trợ 3 chiều (`HIGHER_IS_BETTER` trần `maxScoreCap=120%`, `LOWER_IS_BETTER` cho phép `target=0`, `BOOLEAN`). Sau đó nhân viên chủ động bấm "Gửi tự đánh giá" (`PUT /api/kpi/reviews/:id/self-review`) để ghi nhận `selfScore` và nhận xét tự đánh giá sang màn hình Quản lý (`/internal/performance/reviews`). |
 | **Luồng ngoại lệ** | Dữ liệu nhập không hợp lệ hoặc vi phạm ràng buộc nghiệp vụ $\rightarrow$ Hệ thống từ chối thực hiện và hiển thị thông báo lỗi. |
 | **Hậu điều kiện** | Hệ thống hoàn tất xử lý nghiệp vụ "Tự động tính điểm tự đánh giá theo trọng số (Self Score)" và cập nhật trạng thái hiển thị. |
 
@@ -3070,9 +3095,9 @@ flowchart LR
     EMP["Nhân viên (Employee)"]
 
     subgraph FUNC_ESS_PRF ["CỔNG ESS: HỒ SƠ CÁ NHÂN & THÂN NHÂN"]
-        UC1(["UC-ESS-05-01: Xem chi tiết lý lịch 9 Tab thông tin"])
-        UC2(["UC-ESS-05-02: Chỉnh sửa thông tin liên lạc & STK ngân hàng"])
-        UC3(["UC-ESS-05-03: Đăng ký Người phụ thuộc giảm trừ gia cảnh"])
+        UC1(["UC-ESS-05-01: Xem chi tiết lý lịch 10 Tab thông tin"])
+        UC2(["UC-ESS-05-02: Sửa 3 tầng (Lưu ngay vs Gửi HR duyệt ProfileChangeRequest)"])
+        UC3(["UC-ESS-05-03: Quản lý Người thân & Người phụ thuộc"])
         UC4(["UC-ESS-05-04: Tải lên & Quản lý scan Bằng cấp, Chứng chỉ"])
     end
 
@@ -3089,47 +3114,47 @@ flowchart LR
 
 #### B. Bản đặc tả chi tiết nghiệp vụ từng Use Case con:
 
-##### UC-ESS-05-01: Xem chi tiết lý lịch 9 Tab thông tin
+##### UC-ESS-05-01: Xem chi tiết lý lịch 10 Tab thông tin
 
 | Thành phần | Nội dung chi tiết |
 | :--- | :--- |
 | **Mã Use Case** | `UC-ESS-05-01` |
-| **Tên Use Case** | Xem chi tiết lý lịch 9 Tab thông tin |
-| **Mục tiêu** | Người lao động tra cứu hồ sơ 360° gồm 9 Tab thông tin (bao gồm Tab Tài liệu đính kèm) của chính mình trong doanh nghiệp. |
+| **Tên Use Case** | Xem chi tiết lý lịch 10 Tab thông tin |
+| **Mục tiêu** | Người lao động tra cứu hồ sơ 360° gồm 10 Tab thông tin (kèm thanh % hoàn thiện hồ sơ và Tài khoản & Bảo mật) của chính mình. |
 | **Tác nhân chính** | Nhân viên. |
 | **Tiền điều kiện** | Nhân viên đã đăng nhập Cổng Tự phục vụ (ESS). |
-| **Kích hoạt (Trigger)** | Người dùng thao tác tại chức năng "Xem chi tiết lý lịch 9 Tab thông tin". |
-| **Luồng chính (Basic Flow)** | Mở "Hồ sơ cá nhân" $\rightarrow$ Xem 9 nhóm thông tin: *Thông tin chung, Công việc & Vị trí, Hợp đồng lao động, Tài chính & Thuế/BHXH, Người thân & Phụ thuộc, Học vấn & Bằng cấp, Tài sản được cấp phát, Quyết định nhân sự, Tài liệu đính kèm*. |
+| **Kích hoạt (Trigger)** | Người dùng thao tác tại chức năng "Xem chi tiết lý lịch 10 Tab thông tin". |
+| **Luồng chính (Basic Flow)** | Mở "Hồ sơ cá nhân" (`Profile.jsx`) $\rightarrow$ Xem 10 nhóm thông tin: *Lý lịch & Liên hệ, Công việc & Tổ chức, Hợp đồng & Lương, Ngân hàng/Thuế/BHXH, Người thân & Phụ thuộc, Học vấn & Kinh nghiệm, Tài sản & Thiết bị, Quyết định & Lịch sử, Hồ sơ đính kèm, Tài khoản & Bảo mật*. |
 | **Luồng ngoại lệ** | Dữ liệu nhập không hợp lệ hoặc vi phạm ràng buộc nghiệp vụ $\rightarrow$ Hệ thống từ chối thực hiện và hiển thị thông báo lỗi. |
-| **Hậu điều kiện** | Hệ thống hoàn tất xử lý nghiệp vụ "Xem chi tiết lý lịch 9 Tab thông tin" và cập nhật trạng thái hiển thị. |
+| **Hậu điều kiện** | Hệ thống hoàn tất xử lý nghiệp vụ "Xem chi tiết lý lịch 10 Tab thông tin" và cập nhật trạng thái hiển thị. |
 
-##### UC-ESS-05-02: Chỉnh sửa thông tin liên lạc & STK ngân hàng
+##### UC-ESS-05-02: Chỉnh sửa thông tin hồ sơ theo 3 tầng bảo mật
 
 | Thành phần | Nội dung chi tiết |
 | :--- | :--- |
 | **Mã Use Case** | `UC-ESS-05-02` |
-| **Tên Use Case** | Chỉnh sửa thông tin liên lạc & STK ngân hàng |
-| **Mục tiêu** | Cập nhật thông tin khi thay đổi chỗ ở, số điện thoại hoặc tài khoản nhận lương. |
+| **Tên Use Case** | Chỉnh sửa thông tin hồ sơ theo 3 tầng bảo mật |
+| **Mục tiêu** | Phân tách rõ dữ liệu nhân viên tự cập nhật ngay với dữ liệu định danh/tài chính nhạy cảm bắt buộc gửi HR kiểm duyệt (`ProfileChangeRequest`). |
 | **Tác nhân chính** | Nhân viên. |
 | **Tiền điều kiện** | Nhân viên đã đăng nhập Cổng Tự phục vụ (ESS). |
-| **Kích hoạt (Trigger)** | Người dùng thao tác tại chức năng "Chỉnh sửa thông tin liên lạc & STK ngân hàng". |
-| **Luồng chính (Basic Flow)** | Bật chế độ "Chỉnh sửa hồ sơ" $\rightarrow$ Sửa SĐT cá nhân, Email cá nhân, Địa chỉ thường trú, Tạm trú, Tên ngân hàng, Số tài khoản ngân hàng $\rightarrow$ Bấm "Lưu thay đổi" $\rightarrow$ Dữ liệu cập nhật ngay lập tức. |
-| **Luồng ngoại lệ** | Dữ liệu nhập không hợp lệ hoặc vi phạm ràng buộc nghiệp vụ $\rightarrow$ Hệ thống từ chối thực hiện và hiển thị thông báo lỗi. |
-| **Hậu điều kiện** | Hệ thống hoàn tất xử lý nghiệp vụ "Chỉnh sửa thông tin liên lạc & STK ngân hàng" và cập nhật trạng thái hiển thị. |
+| **Kích hoạt (Trigger)** | Nhấn lưu chỉnh sửa trên `Profile.jsx` (`PUT /api/employees/:id`). |
+| **Luồng chính (Basic Flow)** | - Nhóm **Lưu ngay**: SĐT, Email cá nhân, Chỗ ở hiện tại/tạm trú, Liên hệ khẩn cấp, Kinh nghiệm, Tài liệu đính kèm $\rightarrow$ Cập nhật trực tiếp.<br>- Nhóm **Cần HR duyệt** (Địa chỉ thường trú, Tên/STK ngân hàng, CCCD, MST, BHXH, Họ tên, Ngày sinh...): Hệ thống **không ghi đè trực tiếp**, mà tự động tạo `ProfileChangeRequest` (`PENDING`) gửi lên HR xét duyệt. |
+| **Luồng ngoại lệ** | Dữ liệu nhập không hợp lệ hoặc thiếu minh chứng $\rightarrow$ Hệ thống từ chối và thông báo lỗi. |
+| **Hậu điều kiện** | Thông tin thường cập nhật ngay; thông tin nhạy cảm chờ HR phê duyệt an toàn. |
 
-##### UC-ESS-05-03: Đăng ký Người phụ thuộc giảm trừ gia cảnh thuế TNCN
+##### UC-ESS-05-03: Quản lý Danh sách Người thân & Người phụ thuộc
 
 | Thành phần | Nội dung chi tiết |
 | :--- | :--- |
 | **Mã Use Case** | `UC-ESS-05-03` |
-| **Tên Use Case** | Đăng ký Người phụ thuộc giảm trừ gia cảnh thuế TNCN |
-| **Mục tiêu** | Đăng ký người thân (con nhỏ, cha mẹ già) để được giảm trừ 4.400.000 đ/người/tháng vào thu nhập tính thuế TNCN trên Bảng lương. |
+| **Tên Use Case** | Quản lý Danh sách Người thân & Người phụ thuộc |
+| **Mục tiêu** | Lưu trữ thông tin người thân và người phụ thuộc trong hồ sơ cá nhân *(động cơ lương LLA hiện đặt thuế TNCN = `0`, không tính giảm trừ gia cảnh)*. |
 | **Tác nhân chính** | Nhân viên. |
 | **Tiền điều kiện** | Nhân viên đã đăng nhập Cổng Tự phục vụ (ESS). |
-| **Kích hoạt (Trigger)** | Người dùng thao tác tại chức năng "Đăng ký Người phụ thuộc giảm trừ gia cảnh thuế TNCN". |
-| **Luồng chính (Basic Flow)** | Vào tab "Người thân & Phụ thuộc" $\rightarrow$ Nhấn "+ Thêm người thân" $\rightarrow$ Nhập Họ tên, Mối quan hệ, Ngày sinh, Số CCCD/Mã định danh, Mã số thuế thân nhân, Thời điểm bắt đầu tính giảm trừ $\rightarrow$ Lưu thông tin. Hệ thống tự động tính giảm trừ trên động cơ tiền lương. |
+| **Kích hoạt (Trigger)** | Người dùng thao tác tại tab Người thân trên `Profile.jsx`. |
+| **Luồng chính (Basic Flow)** | Vào tab "Người thân & Phụ thuộc" $\rightarrow$ Nhấn "+ Thêm người thân" $\rightarrow$ Nhập Họ tên, Mối quan hệ, Ngày sinh, Số CCCD, Mã số thuế (nếu có) $\rightarrow$ Lưu vào `Relative`. |
 | **Luồng ngoại lệ** | Dữ liệu nhập không hợp lệ hoặc vi phạm ràng buộc nghiệp vụ $\rightarrow$ Hệ thống từ chối thực hiện và hiển thị thông báo lỗi. |
-| **Hậu điều kiện** | Hệ thống hoàn tất xử lý nghiệp vụ "Đăng ký Người phụ thuộc giảm trừ gia cảnh thuế TNCN" và cập nhật trạng thái hiển thị. |
+| **Hậu điều kiện** | Hệ thống hoàn tất xử lý nghiệp vụ "Quản lý Danh sách Người thân & Người phụ thuộc" và cập nhật trạng thái hiển thị. |
 
 ##### UC-ESS-05-04: Tải lên & Quản lý file scan Bằng cấp, Chứng chỉ
 
@@ -3213,35 +3238,35 @@ flowchart LR
 | **Tác nhân chính** | Ứng viên. |
 | **Tiền điều kiện** | Ứng viên truy cập Cổng Tuyển dụng Công khai hoặc mở Magic Link hợp lệ. |
 | **Kích hoạt (Trigger)** | Người dùng thao tác tại chức năng "Xem việc làm và Nộp CV trực tuyến (Không cần OTP)". |
-| **Luồng chính (Basic Flow)** | 1. Ứng viên tra cứu, lọc tin tuyển dụng đang `PUBLISHED`.<br>2. Nhấn "Nộp CV", điền Họ tên, Email, SĐT và tải lên file CV.<br>3. Hệ thống kiểm tra tin còn mở và Email chưa từng nộp vào vị trí này $\rightarrow$ Lưu `Candidate` trạng thái `APPLIED` và cấp mã tra cứu `LLA-APP-...`. |
-| **Luồng ngoại lệ** | Đã nộp vào vị trí này trước đó hoặc tin đã đóng $\rightarrow$ Hệ thống từ chối tiếp nhận và báo lỗi. |
+| **Luồng chính (Basic Flow)** | 1. Ứng viên tra cứu, lọc tin tuyển dụng đang `PUBLISHED`.<br>2. Nhấn "Nộp CV", điền Họ tên, Email, SĐT và tải file CV (`POST /api/candidates/upload-cv`, tối đa 5MB `.pdf/.doc/.docx`).<br>3. Hệ thống kiểm tra tin còn mở, còn chỉ tiêu trống (`assertJobHasOpenSlots`) và Email chưa từng nộp vào vị trí này $\rightarrow$ Lưu `Candidate` trạng thái `APPLIED` và cấp mã tra cứu `LLA-XXXXXXXX`. |
+| **Luồng ngoại lệ** | Đã nộp vào vị trí này trước đó, hết chỉ tiêu tuyển hoặc tin đã đóng $\rightarrow$ Hệ thống từ chối tiếp nhận và báo lỗi. |
 | **Hậu điều kiện** | Hệ thống hoàn tất xử lý nghiệp vụ "Xem việc làm và Nộp CV trực tuyến (Không cần OTP)" và cập nhật trạng thái hiển thị. |
 
-##### UC-CAN-01-02: Đăng ký tài khoản Ứng viên & Xác thực OTP Email
+##### UC-CAN-01-02: Đăng ký tài khoản Ứng viên & Xác thực OTP Email (Cooldown 60s)
 
 | Thành phần | Nội dung chi tiết |
 | :--- | :--- |
 | **Mã Use Case** | `UC-CAN-01-02` |
 | **Tên Use Case** | Đăng ký tài khoản Ứng viên & Xác thực OTP Email |
-| **Mục tiêu** | Ứng viên tạo tài khoản riêng trên Cổng Ứng viên với mã OTP 6 chữ số (hiệu lực 5 phút) gửi qua Email. |
+| **Mục tiêu** | Ứng viên tạo tài khoản riêng trên Cổng Ứng viên (`/candidate/register` hoặc Modal) với mã OTP 6 chữ số (hiệu lực 5 phút, chống spam gửi lại 60 giây). |
 | **Tác nhân chính** | Ứng viên. |
-| **Tiền điều kiện** | Ứng viên truy cập Cổng Tuyển dụng Công khai hoặc mở Magic Link hợp lệ. |
-| **Kích hoạt (Trigger)** | Người dùng thao tác tại chức năng "Đăng ký tài khoản Ứng viên & Xác thực OTP Email". |
-| **Luồng chính (Basic Flow)** | Nhập Email $\rightarrow$ Nhận mã OTP 6 số (hạn 5 phút) qua Email $\rightarrow$ Nhập OTP và Mật khẩu $\rightarrow$ Hệ thống tạo tài khoản `CandidateUser` và liên kết các hồ sơ cùng Email. |
-| **Luồng ngoại lệ** | OTP sai, hết hạn 5 phút hoặc Email đã có tài khoản $\rightarrow$ Hệ thống báo lỗi và yêu cầu gửi lại mã mới. |
-| **Hậu điều kiện** | Hệ thống hoàn tất xử lý nghiệp vụ "Đăng ký tài khoản Ứng viên & Xác thực OTP Email" và cập nhật trạng thái hiển thị. |
+| **Tiền điều kiện** | Ứng viên truy cập Cổng Tuyển dụng Công khai. |
+| **Kích hoạt (Trigger)** | Người dùng thao tác gửi OTP và đăng ký tài khoản. |
+| **Luồng chính (Basic Flow)** | Nhập Email $\rightarrow$ Nhận mã OTP 6 số (hạn 5 phút, cooldown gửi lại 60 giây — HTTP 429) $\rightarrow$ Nhập OTP, Họ tên và Mật khẩu ($\ge 6$ ký tự) $\rightarrow$ Hệ thống tạo `CandidateUser` và trả JWT riêng (`CANDIDATE`), khớp động hồ sơ ứng tuyển theo Email khi mở danh sách. |
+| **Luồng ngoại lệ** | OTP sai, hết hạn 5 phút, yêu cầu gửi lại trong < 60 giây hoặc Email đã có tài khoản $\rightarrow$ Hệ thống báo lỗi và từ chối. |
+| **Hậu điều kiện** | Tài khoản ứng viên được kích hoạt và đăng nhập thành công. |
 
-##### UC-CAN-01-03: Tra cứu tiến độ & Phản hồi Lịch phỏng vấn (Magic Link 1-chạm)
+##### UC-CAN-01-03: Tra cứu tiến độ & Phản hồi Lịch phỏng vấn (Magic Link GET Read-Only / POST Xác nhận)
 
 | Thành phần | Nội dung chi tiết |
 | :--- | :--- |
 | **Mã Use Case** | `UC-CAN-01-03` |
 | **Tên Use Case** | Tra cứu tiến độ & Phản hồi Lịch phỏng vấn (Magic Link 1-chạm) |
-| **Mục tiêu** | Ứng viên tự tra cứu tiến độ (Email + Mã hồ sơ/SĐT) hoặc mở Magic Link 24h trong email mời phỏng vấn để phản hồi 1-chạm (`CONFIRM` / `RESCHEDULE` / `DECLINE`). |
+| **Mục tiêu** | Ứng viên tự tra cứu tiến độ (Email + Mã `LLA-...`/SĐT) hoặc mở Magic Link 24h trong email mời phỏng vấn để phản hồi (`CONFIRM` / `RESCHEDULE` / `DECLINE`) mà không bị bot quét link kích hoạt nhầm. |
 | **Tác nhân chính** | Ứng viên. |
 | **Tiền điều kiện** | Ứng viên truy cập Cổng Tuyển dụng Công khai hoặc mở Magic Link hợp lệ. |
-| **Kích hoạt (Trigger)** | Người dùng thao tác tại chức năng "Tra cứu tiến độ & Phản hồi Lịch phỏng vấn (Magic Link 1-chạm)". |
-| **Luồng chính (Basic Flow)** | Mở Magic Link 24h (hoặc tra cứu 2 lớp) $\rightarrow$ Xem chi tiết lịch phỏng vấn và chọn Xác nhận / Xin dời lịch / Từ chối $\rightarrow$ Hệ thống cập nhật ngay vào `InterviewRound`. |
+| **Kích hoạt (Trigger)** | Người dùng mở Magic Link hoặc nhấn xác nhận trên `CandidateMagicResponse.jsx`. |
+| **Luồng chính (Basic Flow)** | Mở Magic Link 24h (`GET /magic-respond/:token` **chỉ đọc dữ liệu**, không sửa DB) $\rightarrow$ Nhấn nút chọn `CONFIRM` / `RESCHEDULE` / `DECLINE` gửi `POST /magic-respond/:token` $\rightarrow$ Hệ thống cập nhật vào `InterviewRound` (`CONFIRMED` hoặc `DECLINED` kèm tiền tố xin dời lịch/từ chối). |
 | **Luồng ngoại lệ** | Token sai hoặc quá hạn 24h $\rightarrow$ Hệ thống chặn phản hồi và thông báo liên kết hết hạn. |
 | **Hậu điều kiện** | Hệ thống hoàn tất xử lý nghiệp vụ "Tra cứu tiến độ & Phản hồi Lịch phỏng vấn (Magic Link 1-chạm)" và cập nhật trạng thái hiển thị. |
 
@@ -3302,22 +3327,22 @@ flowchart LR
 | Thành phần | Nội dung chi tiết |
 | :--- | :--- |
 | **Mã Use Case** | `UC-SYS-02-01` |
-| **Tên Use Case** | Đăng nhập hệ thống nội bộ & Kiểm tra khóa tài khoản |
-| **Mục tiêu** | Xác thực tài khoản nội bộ (Quản trị viên hoặc Nhân viên), kiểm tra trạng thái khóa tài khoản (`isActive`) và điều hướng về đúng cổng làm việc. |
+| **Tên Use Case** | Đăng nhập hệ thống nội bộ (Tách cổng `ADMIN`/`EMPLOYEE`) & Kiểm tra khóa tài khoản |
+| **Mục tiêu** | Xác thực tài khoản nội bộ theo đúng cổng đăng nhập (`ADMIN` tại `/admin` vs `EMPLOYEE` tại `/employee/login`, không có bypass), kiểm tra trạng thái khóa (`isActive`) và bắt buộc đổi mật khẩu lần đầu nếu `mustChangePassword = true`. |
 | **Tác nhân chính** | Quản trị viên (Admin), Nhân viên. |
 | **Tiền điều kiện** | Người dùng có tài khoản nội bộ trong hệ thống. |
 | **Kích hoạt (Trigger)** | Nhập tài khoản, mật khẩu và nhấn "Đăng nhập". |
-| **Luồng chính (Basic Flow)** | 1. Người dùng nhập tên đăng nhập/email và mật khẩu.<br>2. Hệ thống đối chiếu mật khẩu và kiểm tra trạng thái `isActive = true`.<br>3. Hệ thống điều hướng vào cổng Quản trị (`/internal`) hoặc cổng Nhân viên (`/employee`) theo vai trò. |
-| **Luồng ngoại lệ** | Sai mật khẩu hoặc tài khoản đã bị vô hiệu hóa (`isActive = false`) $\rightarrow$ Hệ thống từ chối đăng nhập và thông báo lỗi. |
-| **Hậu điều kiện** | Phiên làm việc hợp lệ được khởi tạo thành công. |
+| **Luồng chính (Basic Flow)** | 1. Người dùng nhập tên đăng nhập và mật khẩu tại cổng tương ứng (`portal = ADMIN` hoặc `EMPLOYEE`).<br>2. Hệ thống đối chiếu mật khẩu `bcryptjs`, kiểm tra `isActive = true` và vai trò khớp cổng đăng nhập.<br>3. Cấp JWT `INTERNAL` (`HS256`), ghi `AuditLog` (`LOGIN_SUCCESS`/`LOGIN_FAILED`/`LOGIN_BLOCKED`) và nếu `mustChangePassword = true` bắt buộc chuyển qua màn hình đổi mật khẩu lần đầu (cấm `'123456'`). |
+| **Luồng ngoại lệ** | Sai mật khẩu, sai cổng đăng nhập hoặc tài khoản đã khóa (`isActive = false`) $\rightarrow$ Hệ thống từ chối và ghi vết bảo mật. |
+| **Hậu điều kiện** | Phiên làm việc đúng cổng được khởi tạo an toàn. |
 
-##### UC-SYS-02-02: Đổi mật khẩu cá nhân
+##### UC-SYS-02-02: Đổi mật khẩu lần đầu & Đổi mật khẩu cá nhân
 
 | Thành phần | Nội dung chi tiết |
 | :--- | :--- |
 | **Mã Use Case** | `UC-SYS-02-02` |
-| **Tên Use Case** | Đổi mật khẩu cá nhân |
-| **Mục tiêu** | Cho phép người dùng nội bộ chủ động thay đổi mật khẩu đăng nhập an toàn. |
+| **Tên Use Case** | Đổi mật khẩu lần đầu & Đổi mật khẩu cá nhân |
+| **Mục tiêu** | Bắt buộc nhân sự mới đổi mật khẩu tạm lần đầu (`/first-time-change-password`, cấp JWT mới) và cho phép người dùng chủ động đổi mật khẩu cá nhân (`/change-password`). |
 | **Tác nhân chính** | Quản trị viên (Admin), Nhân viên. |
 | **Tiền điều kiện** | Người dùng đã đăng nhập hệ thống. |
 | **Kích hoạt (Trigger)** | Mở chức năng Đổi mật khẩu và nhấn "Lưu mật khẩu mới". |
@@ -3391,17 +3416,18 @@ flowchart LR
 | **BR-ORG-02** | Tổ chức | Chống vòng lặp cây | Phòng ban không được tự làm cha của chính mình và không chọn phòng con làm cha. |
 | **BR-ORG-03** | Tổ chức | An toàn khi xóa | Tuyệt đối không xóa phòng ban nếu đang có nhân sự, phòng con hoặc tin tuyển dụng liên kết; bật/tắt trạng thái `ACTIVE <-> INACTIVE` không chặn phụ thuộc. |
 | **BR-REC-01** | Tuyển dụng | Trần định biên quota | Mở tuyển dụng mới bắt buộc thỏa `nhân sự hiện có + đang tuyển + đề xuất <= quota`. |
-| **BR-REC-02** | Tuyển dụng | Lương thử việc 85% | Lương thử việc trên Offer tối thiểu bằng 85% lương chính thức theo Điều 26 BLLĐ. |
-| **BR-CORE-01** | Core HR | Trục quyết định | Lương và vị trí/phòng ban thay đổi bắt buộc qua Quyết định (bao gồm Điều chuyển), tự sinh Phụ lục HĐLĐ; hỗ trợ Thu hồi hoàn tác nguyên trạng. |
-| **BR-CORE-02** | Core HR | Tuân thủ BLLĐ hợp đồng | Thực tập tối đa 93 ngày; HĐ xác định thời hạn tối đa 2 lần liên tiếp (Điều 20 BLLĐ); thanh lý chuyển `TERMINATED` không xóa cứng. |
-| **BR-ATT-01** | Chấm công | Công lễ Điều 112 | Ngày nghỉ Lễ, Tết theo Điều 112 BLLĐ được loại trừ khỏi ngày nghỉ phép và áp dụng OT 300%. |
-| **BR-LEA-01** | Nghỉ phép | Phép năm & Điều 115 | Đủ 12 tháng được 12 ngày phép (+1 ngày/5 năm thâm niên); nghỉ $> 2$ ngày cần người bàn giao và duyệt BOD; kiểm tra trùng lịch và khóa sổ kỳ lương. |
-| **BR-LEA-02** | Nghỉ phép & OT | Trần & Hệ số OT | Tuân thủ 3 trần Điều 107 ($\le 4\text{h/ngày}$, $\le 40\text{h/tháng}$, $\le 200\text{h/năm}$); đối soát log máy chấm công; hệ số 150%/200%/300% (Điều 98). |
-| **BR-PAY-01** | Tiền lương | Bảo hiểm & Tách chặng | Trích 10.5% BHXH/BHYT/BHTN (miễn nếu nghỉ không lương $\ge 14$ ngày hoặc mốc ngày 15); hỗ trợ tách chặng lương Thực tập / Thử việc / Chính thức. |
-| **BR-PAY-02** | Tiền lương | Giảm trừ & Miễn thuế | Giảm trừ bản thân 11.000.000 VNĐ, người phụ thuộc 4.400.000 VNĐ; miễn thuế ăn trưa 730.000 VNĐ & phần OT vượt khung; tính thuế TNCN 7 bậc. |
+| **BR-REC-02** | Tuyển dụng | Lương thử việc 85% | Lương thử việc trên Offer tối thiểu bằng tham số `PROBATION_SALARY_PERCENT` (mặc định 85%) lương chính thức theo Điều 26 BLLĐ. |
+| **BR-CORE-01** | Core HR | Trục quyết định | Lương và vị trí/phòng ban thay đổi bắt buộc qua Quyết định (`TRANSFER`/`PROMOTION`/`DEMOTION` kiểm tra định biên), tự sinh Phụ lục HĐLĐ; thu hồi chuyển `CANCELLED` hoàn tác nguyên trạng; quyết định `TERMINATION`/`DISCIPLINE` (Sa thải) đồng bộ sang Offboarding. |
+| **BR-CORE-02** | Core HR | Tuân thủ BLLĐ hợp đồng | Thử việc tối đa 60/30 ngày theo trình độ; HĐ xác định thời hạn tối đa 2 lần liên tiếp (Điều 20 BLLĐ); đánh giá thử việc `FAILED` kiểm tra 0 tài sản trước khi thanh lý `TERMINATED`. |
+| **BR-ATT-01** | Chấm công | Công lễ Điều 112 & UTC+7 | Ngày nghỉ Lễ, Tết theo Điều 112 BLLĐ được loại trừ khỏi ngày nghỉ phép và áp dụng OT 300%; import log máy chấm công chuẩn hóa múi giờ UTC+7. |
+| **BR-LEA-01** | Nghỉ phép | Phép năm & Điều 115 | Đủ 12 tháng được 12 ngày phép (+1 ngày/5 năm thâm niên, cộng phép tồn `carryForward`); nghỉ $> 2$ ngày cần người bàn giao và duyệt BOD; kiểm tra trùng lịch và khóa sổ kỳ lương. |
+| **BR-LEA-02** | Nghỉ phép & OT | Trần & Hệ số OT | Tuân thủ 3 trần Điều 107 ($\le 4\text{h/ngày}$, $\le 40\text{h/tháng}$, $\le 200\text{h/năm}$); đối soát log máy chấm công; hệ số 150%/200%/300% tính khi chạy bảng lương. |
+| **BR-PAY-01** | Tiền lương | 3 quỹ BH, Trễ 3T & Công đoàn | Tách 3 quỹ `BHXH_RATE` (8%) + `BHYT_RATE` (1.5%) trần 46.8M và `BHTN_RATE` (1%) trần 99.2M, áp dụng sau `OFFICIAL_INSURANCE_DELAY_MONTHS` (3 tháng) chính thức (miễn nếu nghỉ không lương $\ge 14$ ngày hoặc qua mốc ngày 15); trích `UNION_FEE_RATE` (100k) sau HĐ chính thức; hỗ trợ tách chặng. |
+| **BR-PAY-02** | Tiền lương | LLA Không PIT, Cột O & KPI | Hệ thống lương LLA **không trừ Thuế TNCN (`taxDeduction = 0`)**; phụ cấp cố định `DEFAULT_FIXED_ALLOWANCE` (500k) theo ngày công; Phạt đi muộn Cột O chỉ ghi nhận theo dõi (không trừ Net); Thưởng KPI (`KPI_BONUS_GRADE_A/B/C/D`) cộng vào Cột G; công chuẩn động Thứ 7 cách tuần `x2`. |
 | **BR-PAY-03** | Tiền lương | Khóa sổ kỳ lương | Kỳ lương `LOCKED` đóng băng toàn bộ chấm công, nghỉ phép, OT và chặn tính lại bảng lương. |
-| **BR-PAY-04** | Tiền lương | Chế tài hồ sơ cứng | Nhân sự mới quá 7 ngày chưa đủ hồ sơ bị tạm giữ chi trả lương cho đến khi nộp đủ hoặc có `BOD Override`. |
-| **BR-AST-01** | Tài sản | Bồi thường & Security Wipe | Hư hỏng/mất mát bồi thường theo Điều 129 BLLĐ; thu hồi `BM-02` gắn cờ `securityWiped` + ghi chú xóa dữ liệu. |
-| **BR-OFFB-01** | Thôi việc | Chốt chặn bàn giao | Hoàn tất 13 đầu việc 4 nhóm và thu hồi 100% tài sản mới cho phép Hoàn tất thôi việc và quyết toán Điều 35 & Điều 48 BLLĐ. |
-| **BR-OFFB-02** | Thôi việc | Khóa tài khoản ngay | Ngay khi nhấn Hoàn tất thôi việc (hoặc đánh giá thử việc `FAILED`), hệ thống khóa tài khoản (`isActive = false`) ngay lập tức. |
-| **BR-ESS-01** | Cổng ESS | Riêng tư & Chỉ đọc công | Anti-IDOR bảo vệ phiếu lương/hợp đồng cá nhân; chặn nhân viên tự điểm danh online (chỉ đồng bộ máy chấm công). |
+| **BR-PAY-04** | Tiền lương | Chế tài hồ sơ cứng | Nhân sự mới quá 7 ngày chưa đủ hồ sơ bị tạm giữ chi trả lương (`PAYMENT_HOLD`) cho đến khi nộp đủ hoặc có `BOD Override`. |
+| **BR-AST-01** | Tài sản | Cấp phát nguyên tử & BM-02 | Cấp phát kiểm tra `AVAILABLE` nguyên tử trong transaction (3 Preset Workstation, tách Arm/Bàn phím); thu hồi `BM-02` hỗ trợ bồi thường Điều 129 BLLĐ & `securityWiped`. |
+| **BR-OFFB-01** | Thôi việc | Chốt chặn bàn giao | Thu hồi 100% tài sản `ACTIVE` (chặn cứng); checklist 13 đầu việc 4 nhóm hỗ trợ cờ ngoại lệ `allowIncomplete` khi HR xác nhận chốt. |
+| **BR-OFFB-02** | Thôi việc | Khóa tài khoản & Cron 18h | Khi Hoàn tất thôi việc, đánh giá thử việc `FAILED`, hoặc đến giờ quét **Cron 18:00 (UTC+7)** hàng ngày, hệ thống tự khóa tài khoản (`isActive = false`). |
+| **BR-AUTH-01** | Bảo mật | Cách ly Cổng & Token | Kiểm tra chặt `portal` (`ADMIN` vs `EMPLOYEE`), `tokenType: 'INTERNAL'`/`CANDIDATE`, `isActive` theo DB, OTP cooldown 60s và Magic Link GET chỉ đọc (chỉ POST mới ghi DB). |
+| **BR-ESS-01** | Cổng ESS | Riêng tư & 3 tầng sửa | Anti-IDOR bảo vệ phiếu lương/hợp đồng cá nhân; chặn tự điểm danh online; 22 trường hồ sơ nhạy cảm bắt buộc tạo `ProfileChangeRequest` chờ HR duyệt. |
