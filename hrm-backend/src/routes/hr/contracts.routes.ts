@@ -393,4 +393,224 @@ router.delete('/:id', cbOnly, async (req: Request, res: Response): Promise<any> 
   }
 });
 
+// POST: Nhập hàng loạt hợp đồng lao động từ Excel
+router.post('/bulk-import', cbOnly, async (req: Request, res: Response): Promise<any> => {
+  try {
+    const { contracts } = req.body;
+    if (!Array.isArray(contracts) || contracts.length === 0) {
+      return res.status(400).json({ error: 'Danh sách hợp đồng không hợp lệ hoặc rỗng.' });
+    }
+
+    const [employees, existingContracts] = await Promise.all([
+      prisma.employee.findMany({
+        select: { id: true, code: true, email: true, fullName: true, status: true, workLocation: true, officialJoinDate: true }
+      }),
+      prisma.contract.findMany({
+        select: { contractNumber: true }
+      })
+    ]);
+
+    const empByCode = new Map<string, (typeof employees)[0]>();
+    const empByEmail = new Map<string, (typeof employees)[0]>();
+    employees.forEach((e) => {
+      if (e.code) empByCode.set(e.code.trim().toUpperCase(), e);
+      if (e.email) empByEmail.set(e.email.trim().toLowerCase(), e);
+    });
+
+    const usedNumbers = new Set(
+      existingContracts.map((c) => (c.contractNumber || '').trim().toUpperCase()).filter(Boolean)
+    );
+
+    const parseDateVal = (val: any): Date | null => {
+      if (!val) return null;
+      if (typeof val === 'number') {
+        const d = new Date(Math.round((val - 25569) * 86400 * 1000));
+        return isNaN(d.getTime()) ? null : d;
+      }
+      const s = String(val).trim();
+      if (!s) return null;
+      if (s.includes('/')) {
+        const parts = s.split('/');
+        if (parts.length === 3) {
+          const parsed = new Date(`${parts[2]}-${parts[1].padStart(2, '0')}-${parts[0].padStart(2, '0')}`);
+          return isNaN(parsed.getTime()) ? null : parsed;
+        }
+      }
+      const d = new Date(s);
+      return isNaN(d.getTime()) ? null : d;
+    };
+
+    const normalizeContractType = (raw: any): 'INTERNSHIP' | 'PROBATION' | 'OFFICIAL_1Y' | 'INDEFINITE' | '' => {
+      const s = String(raw || '').trim().toUpperCase();
+      if (!s) return '';
+      if (s === 'INTERNSHIP' || s === 'PROBATION' || s === 'OFFICIAL_1Y' || s === 'INDEFINITE') return s;
+      if (s.includes('THỰC TẬP') || s.includes('THUC TAP') || s.includes('INTERN')) return 'INTERNSHIP';
+      if (s.includes('THỬ VIỆC') || s.includes('THU VIEC') || s.includes('PROBATION')) return 'PROBATION';
+      if (s.includes('KHÔNG XÁC ĐỊNH') || s.includes('VÔ THỜI HẠN') || s.includes('INDEFINITE')) return 'INDEFINITE';
+      if (s.includes('CHÍNH THỨC') || s.includes('CÓ THỜI HẠN') || s.includes('1 NĂM') || s.includes('OFFICIAL')) return 'OFFICIAL_1Y';
+      return '';
+    };
+
+    const parseSalaryNum = (raw: any, fallback = 0): number => {
+      if (raw === undefined || raw === null || raw === '') return fallback;
+      const cleaned = String(raw).replace(/[.,\s]/g, '').replace(/[^\d-]/g, '');
+      const n = Number(cleaned);
+      return Number.isFinite(n) && n >= 0 ? n : fallback;
+    };
+
+    const now = new Date();
+    now.setHours(0, 0, 0, 0);
+
+    const results = {
+      total: contracts.length,
+      successCount: 0,
+      skippedCount: 0,
+      errors: [] as string[]
+    };
+
+    for (let i = 0; i < contracts.length; i++) {
+      const row = contracts[i];
+      const rawCode = String(row.employeeCode || row.code || '').trim().toUpperCase();
+      const rawEmail = String(row.email || '').trim().toLowerCase();
+
+      const emp = (rawCode && empByCode.get(rawCode)) || (rawEmail && empByEmail.get(rawEmail));
+      if (!emp) {
+        results.skippedCount++;
+        results.errors.push(`Dòng ${i + 1}: Không tìm thấy nhân viên "${rawCode || rawEmail || '(trống)'}".`);
+        continue;
+      }
+
+      if (emp.status === 'RESIGNED') {
+        results.skippedCount++;
+        results.errors.push(`Dòng ${i + 1} (${emp.code}): Nhân viên đã thôi việc, không thể nhập hợp đồng.`);
+        continue;
+      }
+
+      const contractType = normalizeContractType(row.contractType);
+      if (!contractType) {
+        results.skippedCount++;
+        results.errors.push(`Dòng ${i + 1} (${emp.code}): Loại hợp đồng "${row.contractType || ''}" không hợp lệ.`);
+        continue;
+      }
+
+      const start = parseDateVal(row.startDate);
+      if (!start) {
+        results.skippedCount++;
+        results.errors.push(`Dòng ${i + 1} (${emp.code}): Ngày bắt đầu không hợp lệ.`);
+        continue;
+      }
+
+      let end = contractType === 'INDEFINITE' ? null : parseDateVal(row.endDate);
+      if ((contractType === 'PROBATION' || contractType === 'INTERNSHIP') && !end) {
+        results.skippedCount++;
+        results.errors.push(`Dòng ${i + 1} (${emp.code}): Hợp đồng ${contractType} bắt buộc có ngày kết thúc.`);
+        continue;
+      }
+      if (end && end < start) {
+        results.skippedCount++;
+        results.errors.push(`Dòng ${i + 1} (${emp.code}): Ngày kết thúc không thể trước ngày bắt đầu.`);
+        continue;
+      }
+
+      const baseSalary = parseSalaryNum(row.baseSalary, -1);
+      if (baseSalary < 0) {
+        results.skippedCount++;
+        results.errors.push(`Dòng ${i + 1} (${emp.code}): Lương cơ bản không hợp lệ.`);
+        continue;
+      }
+
+      const allowance = parseSalaryNum(row.allowance, 0);
+      const insuranceSalary =
+        row.insuranceSalary !== undefined && row.insuranceSalary !== null && String(row.insuranceSalary).trim() !== ''
+          ? parseSalaryNum(row.insuranceSalary, baseSalary)
+          : baseSalary;
+
+      let contractNumber = row.contractNumber ? String(row.contractNumber).trim() : '';
+      if (!contractNumber) {
+        contractNumber = `HĐLĐ-${start.getFullYear()}/${emp.code}-${String(i + 1).padStart(2, '0')}/LLA`;
+      }
+      if (usedNumbers.has(contractNumber.toUpperCase())) {
+        let suffix = 2;
+        while (usedNumbers.has(`${contractNumber}-${suffix}`.toUpperCase())) suffix++;
+        contractNumber = `${contractNumber}-${suffix}`;
+      }
+
+      const signDate = parseDateVal(row.signDate) || start;
+      const contractStart = new Date(start);
+      contractStart.setHours(0, 0, 0, 0);
+
+      try {
+        await prisma.$transaction(async (tx) => {
+          if (contractStart <= now) {
+            await tx.contract.updateMany({
+              where: { employeeId: emp.id, status: 'ACTIVE' },
+              data: { status: 'EXPIRED' }
+            });
+          }
+
+          await tx.contract.create({
+            data: {
+              employeeId: emp.id,
+              contractNumber,
+              contractType,
+              baseSalary,
+              allowance,
+              insuranceSalary,
+              paymentMethod: 'BANK_TRANSFER',
+              startDate: start,
+              endDate: end,
+              signBy: row.signBy ? String(row.signBy).trim() : 'Phạm Hoàng Long',
+              signDate,
+              workLocation: row.workLocation ? String(row.workLocation).trim() : (emp.workLocation || 'Trụ sở chính'),
+              appendixNote: row.appendixNote ? String(row.appendixNote).trim() : null,
+              status: 'ACTIVE'
+            }
+          });
+
+          if (contractType === 'INTERNSHIP') {
+            await tx.employee.update({
+              where: { id: emp.id },
+              data: { status: 'INTERNSHIP', probationEndDate: null }
+            });
+          } else if (contractType === 'PROBATION') {
+            await tx.employee.update({
+              where: { id: emp.id },
+              data: { status: 'PROBATION', probationStartDate: start, probationEndDate: end }
+            });
+          } else {
+            await tx.employee.update({
+              where: { id: emp.id },
+              data: { status: 'ACTIVE', officialJoinDate: emp.officialJoinDate || start }
+            });
+          }
+        });
+
+        usedNumbers.add(contractNumber.toUpperCase());
+        results.successCount++;
+      } catch (err: any) {
+        results.skippedCount++;
+        results.errors.push(`Dòng ${i + 1} (${emp.code}): ${err.message || 'Lỗi lưu hợp đồng'}`);
+      }
+    }
+
+    if (results.successCount > 0) {
+      await createAuditLog({
+        action: 'CREATE_CONTRACT_BATCH',
+        tableName: 'Contract',
+        recordId: 'BATCH_IMPORT',
+        accountId: (req as any).user?.accountId || 'ADMIN',
+        details: `Nhập hàng loạt ${results.successCount}/${results.total} hợp đồng lao động từ Excel.`
+      });
+    }
+
+    return res.status(200).json({
+      message: `Đã nạp thành công ${results.successCount}/${results.total} hợp đồng lao động.`,
+      ...results
+    });
+  } catch (error: any) {
+    console.error('Bulk Import Contracts Error:', error);
+    return res.status(500).json({ error: error.message || 'Lỗi khi nhập hàng loạt hợp đồng' });
+  }
+});
+
 export default router;

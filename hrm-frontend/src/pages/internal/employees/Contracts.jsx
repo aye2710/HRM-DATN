@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { 
   Search, 
   Plus, CheckCircle2, FileText, Calendar, Clock, AlertTriangle, AlertCircle, 
-  RefreshCw, FileSpreadsheet,
+  RefreshCw, FileSpreadsheet, Upload,
   ArrowUpDown, ArrowUp, ArrowDown
 } from 'lucide-react';
 import axios from 'axios';
@@ -12,11 +12,61 @@ import { TablePagination, usePagination } from '../../../components/common/Table
 import { formatDate } from '../../../utils/dateUtils';
 import { compareVietnameseNames } from '../../../utils/sortUtils';
 import { PageHeader } from '../../../components/common/PageHeader';
+import { UniversalImportModal } from '../../../components/common/UniversalImportModal';
+import { API_BASE_URL } from '../../../services/api';
 
 export const Contracts = () => {
   const navigate = useNavigate();
   const [employees, setEmployees] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [showImportModal, setShowImportModal] = useState(false);
+
+  const contractImportColumns = [
+    { key: 'employeeCode', label: 'Mã NV', required: true, sample: 'NV001' },
+    { key: 'contractNumber', label: 'Số hợp đồng (để trống tự sinh)', required: false, sample: 'HĐLĐ-2026/NV001/LLA' },
+    { key: 'contractType', label: 'Loại hợp đồng (INTERNSHIP/PROBATION/OFFICIAL_1Y/INDEFINITE)', required: true, sample: 'INDEFINITE' },
+    { key: 'baseSalary', label: 'Lương cơ bản (VNĐ)', required: true, sample: '25000000' },
+    { key: 'insuranceSalary', label: 'Lương đóng BHXH (VNĐ)', required: false, sample: '25000000' },
+    { key: 'allowance', label: 'Phụ cấp (VNĐ)', required: false, sample: '500000' },
+    { key: 'startDate', label: 'Ngày bắt đầu (DD/MM/YYYY)', required: true, sample: '01/03/2022' },
+    { key: 'endDate', label: 'Ngày kết thúc (DD/MM/YYYY)', required: false, sample: '' },
+    { key: 'workLocation', label: 'Địa điểm làm việc', required: false, sample: 'Trụ sở chính' },
+    { key: 'signBy', label: 'Người đại diện ký', required: false, sample: 'Phạm Hoàng Long' }
+  ];
+
+  const sampleContractData = [
+    {
+      employeeCode: 'NV001',
+      contractNumber: 'HĐLĐ-2022/NV001/LLA',
+      contractType: 'INDEFINITE',
+      baseSalary: '80000000',
+      insuranceSalary: '46800000',
+      allowance: '500000',
+      startDate: '01/03/2022',
+      endDate: '',
+      workLocation: 'Trụ sở chính',
+      signBy: 'Phạm Hoàng Long'
+    }
+  ];
+
+  const handleConfirmImportContracts = async (validRows) => {
+    const token = localStorage.getItem('token');
+    const headers = {
+      'Content-Type': 'application/json',
+      ...(token ? { Authorization: `Bearer ${token}` } : {})
+    };
+    const res = await fetch(`${API_BASE_URL}/api/contracts/bulk-import`, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({ contracts: validRows })
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      throw new Error(data.error || 'Lỗi khi nạp danh sách hợp đồng');
+    }
+    fetchEmployees();
+    return data;
+  };
   
   // Search & Filters
   const [searchTerm, setSearchTerm] = useState('');
@@ -412,6 +462,13 @@ export const Contracts = () => {
         subtitle="Theo dõi thời hạn hiệu lực, cảnh báo tái ký theo Luật Lao động và hồ sơ lưu trữ nhân sự"
         actions={
           <>
+            <button
+              onClick={() => setShowImportModal(true)}
+              className="btn btn-primary"
+              style={{ display: 'flex', alignItems: 'center', gap: '6px' }}
+            >
+              <Upload size={16} /> Nhập dữ liệu
+            </button>
             <button 
               onClick={handleExportCSV} 
               className="btn btn-outline"
@@ -690,6 +747,17 @@ export const Contracts = () => {
           flush={false}
         />
       </div>
+
+      <UniversalImportModal
+        isOpen={showImportModal}
+        onClose={() => setShowImportModal(false)}
+        title="Nhập danh sách Hợp đồng Lao động từ Excel"
+        subtitle="Tải file mẫu, điền Mã NV, loại hợp đồng, mức lương và ngày hiệu lực để nạp hàng loạt"
+        templateFileName="Mau_Nhap_Hop_Dong_Lao_Dong"
+        columns={contractImportColumns}
+        sampleData={sampleContractData}
+        onConfirmImport={handleConfirmImportContracts}
+      />
     </div>
   );
 };
