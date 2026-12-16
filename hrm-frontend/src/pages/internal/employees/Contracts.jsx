@@ -252,6 +252,9 @@ export const Contracts = () => {
       case 'PROBATION': return 'Thử việc';
       case 'INTERNSHIP': return 'Thực tập';
       case 'ONBOARDING': return 'Đang hội nhập';
+      case 'MATERNITY_LEAVE': return 'Nghỉ thai sản';
+      case 'UNPAID_LEAVE': return 'Nghỉ không lương';
+      case 'SUSPENDED': return 'Tạm đình chỉ';
       case 'RESIGNED': return 'Đã thôi việc';
       default: return status || '—';
     }
@@ -286,10 +289,11 @@ export const Contracts = () => {
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
-    link.setAttribute('download', `Danh_sach_hop_dong_${new Date().toISOString().split('T')[0]}.csv`);
+    link.setAttribute('download', `Danh_sach_hop_dong_${new Date().toLocaleDateString('en-CA')}.csv`);
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
+    URL.revokeObjectURL(url);
     toast.success('Đã xuất file báo cáo Hợp đồng thành công!');
   };
 
@@ -330,7 +334,7 @@ export const Contracts = () => {
           {diffDays !== null && (
             <div style={{ 
               fontSize: '0.7rem', 
-              color: diffDays < -30 ? '#7c3aed' : '#dc2626', 
+              color: (diffDays < -30 && contract.contractType === 'OFFICIAL_1Y') ? '#7c3aed' : '#dc2626', 
               display: 'flex', 
               alignItems: 'center', 
               gap: '3px', 
@@ -338,7 +342,7 @@ export const Contracts = () => {
               fontWeight: 500
             }}>
               <AlertTriangle size={11} />
-              {diffDays < -30 
+              {(diffDays < -30 && contract.contractType === 'OFFICIAL_1Y')
                 ? `Quá ${Math.abs(diffDays)} ngày (Vô thời hạn)` 
                 : `Quá hạn ${Math.abs(diffDays)} ngày`}
             </div>
@@ -537,7 +541,7 @@ export const Contracts = () => {
                   const isProb = emp.status === 'PROBATION' || emp.status === 'INTERNSHIP';
 
                   let isExpiring = false;
-                  if (activeContract?.endDate && activeContract.contractType !== 'INDEFINITE') {
+                  if (activeContract?.status === 'ACTIVE' && activeContract?.endDate && activeContract.contractType !== 'INDEFINITE') {
                     const today = new Date();
                     today.setHours(0, 0, 0, 0);
                     const end = new Date(activeContract.endDate);

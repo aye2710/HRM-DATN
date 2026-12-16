@@ -1,30 +1,18 @@
 import { Router, Request, Response } from 'express';
+import crypto from 'crypto';
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import { prisma } from '../../db';
+import { authenticateCandidateToken } from '../../middlewares/candidate-auth.middleware';
 import { checkAndExpireOffers } from '../recruitment/offer.routes';
+import { checkAndExpireInterviews } from '../recruitment/interview.routes';
+import { assertJobHasOpenSlots, RecruitmentLimitError } from '../../utils/recruitment.helper';
 import { sendCandidateVerificationOtpEmail } from '../../utils/mailer';
 
 const router = Router();
 const JWT_SECRET = process.env.JWT_SECRET || 'fallback_secret_key_hrm_2026';
 
-// Middleware xác thực Token dành cho Ứng viên
-export const authenticateCandidateToken = (req: any, res: Response, next: Function) => {
-  const authHeader = req.headers['authorization'];
-  const token = authHeader && authHeader.split(' ')[1];
-
-  if (!token) {
-    return res.status(401).json({ error: 'Vui lòng đăng nhập để thực hiện chức năng này.' });
-  }
-
-  jwt.verify(token, JWT_SECRET, (err: any, user: any) => {
-    if (err) {
-      return res.status(403).json({ error: 'Phiên đăng nhập đã hết hạn hoặc không hợp lệ.' });
-    }
-    req.candidateUser = user;
-    next();
-  });
-};
+export { authenticateCandidateToken };
 
 // 1. Gửi mã OTP xác thực email trước khi đăng ký
 router.post('/send-register-otp', async (req: Request, res: Response): Promise<any> => {
@@ -52,8 +40,15 @@ router.post('/send-register-otp', async (req: Request, res: Response): Promise<a
       return res.status(409).json({ error: 'Email này đã được đăng ký tài khoản ứng viên. Vui lòng chuyển sang tab Đăng nhập.' });
     }
 
-    // Tạo mã OTP ngẫu nhiên 6 chữ số
-    const otpCode = Math.floor(100000 + Math.random() * 900000).toString();
+    const existingOtp = await prisma.candidateVerificationOtp.findUnique({
+      where: { email: cleanEmail }
+    });
+    if (existingOtp && existingOtp.createdAt && Date.now() - new Date(existingOtp.createdAt).getTime() < 60 * 1000) {
+      return res.status(429).json({ error: 'Vui lòng đợi ít nhất 60 giây trước khi yêu cầu gửi lại mã OTP.' });
+    }
+
+    // Tạo mã OTP ngẫu nhiên an toàn 6 chữ số
+    const otpCode = String(crypto.randomInt(100000, 1000000));
     const expiresAt = new Date(Date.now() + 5 * 60 * 1000); // 5 phút
 
     // Lưu vào bảng xác thực
@@ -77,6 +72,9 @@ router.post('/send-register-otp', async (req: Request, res: Response): Promise<a
       name: name?.trim() || 'Ứng viên',
       otpCode
     });
+    if (!mailRes.success) {
+      return res.status(500).json({ error: 'Không thể gửi email xác thực OTP lúc này. Vui lòng thử lại sau.' });
+    }
 
     return res.json({
       message: `Mã xác thực OTP đã được gửi đến email ${cleanEmail}. Vui lòng kiểm tra hộp thư đến (hoặc hòm thư rác/spam).`,
@@ -102,7 +100,14 @@ router.post('/register', async (req: Request, res: Response): Promise<any> => {
       return res.status(400).json({ error: 'Vui lòng nhập mã xác thực OTP gửi về email.' });
     }
 
-    const cleanEmail = email.trim().toLowerCase();
+    const cleanEmail = String(email).trim().toLowerCase();
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRegex.test(cleanEmail)) {
+      return res.status(400).json({ error: 'Định dạng email không hợp lệ.' });
+    }
+    if (String(password).length < 6) {
+      return res.status(400).json({ error: 'Mật khẩu phải có tối thiểu 6 ký tự.' });
+    }
     const cleanOtp = String(otp).trim();
 
     // 1. Kiểm tra email đã đăng ký chưa
@@ -119,20 +124,16 @@ router.post('/register', async (req: Request, res: Response): Promise<any> => {
       where: { email: cleanEmail }
     });
 
-    const isDemoBypass = (cleanEmail.endsWith('@example.com') && cleanOtp === '123456');
+    if (!otpRecord) {
+      return res.status(400).json({ error: 'Chưa có yêu cầu gửi mã OTP cho email này hoặc mã đã hết hạn. Vui lòng bấm Gửi mã xác thực.' });
+    }
 
-    if (!isDemoBypass) {
-      if (!otpRecord) {
-        return res.status(400).json({ error: 'Chưa có yêu cầu gửi mã OTP cho email này hoặc mã đã hết hạn. Vui lòng bấm Gửi mã xác thực.' });
-      }
+    if (new Date() > new Date(otpRecord.expiresAt)) {
+      return res.status(400).json({ error: 'Mã xác thực OTP đã hết hạn (sau 5 phút). Vui lòng yêu cầu gửi mã mới.' });
+    }
 
-      if (new Date() > new Date(otpRecord.expiresAt)) {
-        return res.status(400).json({ error: 'Mã xác thực OTP đã hết hạn (sau 5 phút). Vui lòng yêu cầu gửi mã mới.' });
-      }
-
-      if (otpRecord.otp !== cleanOtp) {
-        return res.status(400).json({ error: 'Mã xác thực OTP không chính xác. Vui lòng kiểm tra kỹ email và nhập lại.' });
-      }
+    if (otpRecord.otp !== cleanOtp) {
+      return res.status(400).json({ error: 'Mã xác thực OTP không chính xác. Vui lòng kiểm tra kỹ email và nhập lại.' });
     }
 
     // 3. Xóa bản ghi OTP sau khi xác thực thành công
@@ -252,21 +253,8 @@ router.get('/my-applications', authenticateCandidateToken, async (req: any, res:
   try {
     const email = req.candidateUser.email;
 
-    // Tự động quét và hủy các lịch phỏng vấn và Offer đã quá 24h mà ứng viên chưa xác nhận
-    const now = new Date();
-    await prisma.interviewRound.updateMany({
-      where: {
-        status: 'PENDING_CONFIRMATION',
-        expiresAt: {
-          lte: now
-        }
-      },
-      data: {
-        status: 'CANCELLED',
-        candidateResponse: 'Hệ thống tự động hủy: Ứng viên không xác nhận trong vòng 24 giờ kể từ khi gửi lời mời.'
-      }
-    });
-
+    // Tự động quét và hủy các lịch phỏng vấn và Offer quá hạn
+    await checkAndExpireInterviews();
     await checkAndExpireOffers();
 
     const applications = await prisma.candidate.findMany({
@@ -319,8 +307,9 @@ router.post('/offers/:candidateId/accept', authenticateCandidateToken, async (re
       return res.status(400).json({ error: 'Số CCCD gắn chip không hợp lệ. Vui lòng nhập chính xác 12 chữ số.' });
     }
 
-    if (!dateOfBirth || isNaN(Date.parse(dateOfBirth))) {
-      return res.status(400).json({ error: 'Ngày sinh không hợp lệ.' });
+    const dobDate = new Date(dateOfBirth);
+    if (!dateOfBirth || isNaN(dobDate.getTime()) || dobDate > new Date()) {
+      return res.status(400).json({ error: 'Ngày sinh không hợp lệ hoặc không thể ở tương lai.' });
     }
 
     if (!address?.trim()) {
@@ -356,7 +345,10 @@ router.post('/offers/:candidateId/accept', authenticateCandidateToken, async (re
 
     const now = new Date();
     if (candidate.offer.status === 'REJECTED' || (candidate.offer.expiresAt && now > new Date(candidate.offer.expiresAt))) {
-      return res.status(400).json({ error: 'Thư mời nhận việc (Offer) đã quá thời hạn 24 giờ phản hồi và đã bị tự động hủy.' });
+      return res.status(400).json({ error: 'Thư mời nhận việc (Offer) đã quá thời hạn phản hồi hoặc đã bị hủy.' });
+    }
+    if (candidate.jobPostingId) {
+      await assertJobHasOpenSlots(prisma, candidate.jobPostingId);
     }
 
     // Thực hiện Transaction cập nhật Offer và lưu PreOnboardingProfile
@@ -444,7 +436,7 @@ router.post('/offers/:candidateId/reject', authenticateCandidateToken, async (re
     }
 
     if (candidate.offer.status === 'REJECTED' || (candidate.offer.expiresAt && new Date() > new Date(candidate.offer.expiresAt))) {
-      return res.status(400).json({ error: 'Thư mời nhận việc (Offer) đã quá thời hạn 24 giờ phản hồi.' });
+      return res.status(400).json({ error: 'Thư mời nhận việc (Offer) đã quá thời hạn phản hồi.' });
     }
 
     await prisma.$transaction(async (tx) => {
@@ -485,6 +477,10 @@ router.post('/interviews/:id/confirm', authenticateCandidateToken, async (req: a
 
     if (!interview || interview.candidate.email.toLowerCase() !== email.toLowerCase()) {
       return res.status(403).json({ error: 'Bạn không có quyền thao tác trên lịch hẹn này.' });
+    }
+
+    if (['COMPLETED', 'CANCELLED'].includes(String(interview.status || '').toUpperCase())) {
+      return res.status(400).json({ error: 'Lịch phỏng vấn này đã kết thúc hoặc đã bị hủy.' });
     }
 
     if (interview.status !== 'PENDING_CONFIRMATION') {
@@ -537,6 +533,10 @@ router.post('/interviews/:id/decline', authenticateCandidateToken, async (req: a
 
     if (!interview || interview.candidate.email.toLowerCase() !== email.toLowerCase()) {
       return res.status(403).json({ error: 'Bạn không có quyền thao tác trên lịch hẹn này.' });
+    }
+
+    if (['COMPLETED', 'CANCELLED'].includes(String(interview.status || '').toUpperCase())) {
+      return res.status(400).json({ error: 'Lịch phỏng vấn này đã kết thúc hoặc đã bị hủy.' });
     }
 
     const updated = await prisma.interviewRound.update({
@@ -601,29 +601,13 @@ router.get('/magic-respond/:token', async (req: Request, res: Response): Promise
         }
       });
 
-      if (!interview) {
+      if (!interview || interview.candidateId !== candidateId) {
         return res.status(404).json({ error: 'Không tìm thấy thông tin lịch phỏng vấn.' });
       }
 
-      // Kiểm tra xem đã quá 24h chưa
-      let isExpired = false;
-      if (interview.expiresAt && now > new Date(interview.expiresAt)) {
-        isExpired = true;
-        if (interview.status === 'PENDING_CONFIRMATION') {
-          await prisma.interviewRound.update({
-            where: { id: interview.id },
-            data: {
-              status: 'CANCELLED',
-              candidateResponse: 'Hệ thống tự động hủy: Ứng viên không xác nhận tham gia trong vòng 24 giờ.'
-            }
-          });
-          await prisma.candidate.update({
-            where: { id: interview.candidateId },
-            data: { status: 'REJECTED' }
-          });
-          interview.status = 'CANCELLED';
-        }
-      }
+      const isExpired = Boolean(
+        interview.status === 'CANCELLED' || (interview.expiresAt && now > new Date(interview.expiresAt))
+      );
 
       return res.json({
         type: 'INTERVIEW',
@@ -664,28 +648,13 @@ router.get('/magic-respond/:token', async (req: Request, res: Response): Promise
         }
       });
 
-      if (!offer) {
+      if (!offer || offer.candidateId !== candidateId) {
         return res.status(404).json({ error: 'Không tìm thấy thông tin Thư mời nhận việc (Offer).' });
       }
 
-      let isExpired = false;
-      if (offer.expiresAt && now > new Date(offer.expiresAt)) {
-        isExpired = true;
-        if (offer.status === 'PENDING') {
-          await prisma.jobOffer.update({
-            where: { id: offer.id },
-            data: {
-              status: 'REJECTED',
-              declineReason: 'Hệ thống tự động hủy: Quá thời hạn 24 giờ phản hồi Thư mời nhận việc (Offer).'
-            }
-          });
-          await prisma.candidate.update({
-            where: { id: offer.candidateId },
-            data: { status: 'REJECTED' }
-          });
-          offer.status = 'REJECTED';
-        }
-      }
+      const isExpired = Boolean(
+        offer.status === 'REJECTED' || (offer.expiresAt && now > new Date(offer.expiresAt))
+      );
 
       return res.json({
         type: 'OFFER',
@@ -761,6 +730,9 @@ router.post('/magic-respond/:token', async (req: Request, res: Response): Promis
       if (interview.status === 'CONFIRMED') {
         return res.status(400).json({ error: 'Bạn đã xác nhận tham gia buổi phỏng vấn này trước đó rồi.' });
       }
+      if (interview.status === 'COMPLETED' || interview.status === 'DECLINED') {
+        return res.status(400).json({ error: 'Lịch hẹn phỏng vấn này đã hoàn tất hoặc đã được phản hồi trước đó.' });
+      }
 
       if (interview.status === 'CANCELLED' || (interview.expiresAt && now > new Date(interview.expiresAt))) {
         return res.status(400).json({ error: 'Lịch hẹn phỏng vấn này đã quá thời hạn 24 giờ phản hồi và đã tự động hủy.' });
@@ -791,7 +763,14 @@ router.post('/magic-respond/:token', async (req: Request, res: Response): Promis
             ANY: 'Linh hoạt theo lịch sắp xếp của HR'
           };
           const slotText = timeSlotMap[proposedTimeSlot] || proposedTimeSlot || 'Linh hoạt';
-          const dateText = proposedDate ? ` ngày ${new Date(proposedDate).toLocaleDateString('vi-VN')}` : '';
+          let dateText = '';
+          if (proposedDate) {
+            const parsedProposed = new Date(proposedDate);
+            if (isNaN(parsedProposed.getTime())) {
+              return res.status(400).json({ error: 'Ngày đề xuất dời lịch không hợp lệ.' });
+            }
+            dateText = ` ngày ${parsedProposed.toLocaleDateString('vi-VN')}`;
+          }
           finalReason = `[XIN ĐỔI LỊCH] Lý do: ${reason || 'Trùng lịch bận'}. Đề xuất: ${dateText} - ${slotText}. Lời nhắn: ${candidateNotes || ''}`.trim();
         } else {
           finalReason = `[TỪ CHỐI PHỎNG VẤN] Lý do: ${reason || 'Lý do cá nhân'}. Lời nhắn: ${candidateNotes || ''}`.trim();
@@ -880,8 +859,9 @@ router.post('/magic-respond/:token', async (req: Request, res: Response): Promis
           return res.status(400).json({ error: 'Số CCCD gắn chip không hợp lệ. Vui lòng nhập chính xác 12 chữ số.' });
         }
 
-        if (!dateOfBirth || isNaN(Date.parse(dateOfBirth))) {
-          return res.status(400).json({ error: 'Vui lòng cung cấp ngày sinh hợp lệ.' });
+        const dobDate = new Date(dateOfBirth);
+        if (!dateOfBirth || isNaN(dobDate.getTime()) || dobDate > new Date()) {
+          return res.status(400).json({ error: 'Vui lòng cung cấp ngày sinh hợp lệ và không ở tương lai.' });
         }
 
         if (!address?.trim()) {
@@ -894,6 +874,10 @@ router.post('/magic-respond/:token', async (req: Request, res: Response): Promis
 
         if (!emergencyContactName?.trim() || !emergencyContactPhone?.trim() || !emergencyContactRelation?.trim()) {
           return res.status(400).json({ error: 'Vui lòng điền đầy đủ thông tin Người liên hệ khẩn cấp (Họ tên, SĐT, Mối quan hệ).' });
+        }
+
+        if (offer.candidate?.jobPostingId) {
+          await assertJobHasOpenSlots(prisma, offer.candidate.jobPostingId);
         }
 
         const result = await prisma.$transaction(async (tx) => {
@@ -959,7 +943,10 @@ router.post('/magic-respond/:token', async (req: Request, res: Response): Promis
     return res.status(400).json({ error: 'Loại phản hồi không hợp lệ.' });
   } catch (error: any) {
     console.error('Magic respond POST error:', error);
-    return res.status(500).json({ error: error.message || 'Lỗi hệ thống khi xử lý phản hồi.' });
+    if (error instanceof RecruitmentLimitError) {
+      return res.status(error.statusCode || 400).json({ error: error.message });
+    }
+    return res.status(500).json({ error: 'Lỗi hệ thống khi xử lý phản hồi.' });
   }
 });
 

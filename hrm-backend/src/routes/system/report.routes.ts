@@ -2,6 +2,9 @@ import { Router, Request, Response } from 'express';
 import { prisma } from '../../db';
 import { authenticateToken, requireRole } from '../../middlewares/auth.middleware';
 import { buildHierarchyStats } from '../../utils/hrAnalytics';
+import { extractLlaPayslipData } from '../payroll-kpi/payroll.routes';
+import { getSettingValue } from './setting.routes';
+import { getVnNowParts } from '../../utils/date';
 
 const router = Router();
 
@@ -10,26 +13,45 @@ router.use(authenticateToken);
 
 const managementOnly = requireRole('ADMIN', 'SUPER_ADMIN', 'HR_MANAGER', 'DEPARTMENT_HEAD', 'MANAGER', 'ACCOUNTANT');
 
+const parseMonthYear = (monthYear: string): { year: number; month: number } => {
+  const parts = String(monthYear || '').split(/[-/]/).map(Number);
+  if (parts.length === 2) {
+    if (parts[0] > 1000) return { year: parts[0] || 0, month: parts[1] || 0 };
+    return { year: parts[1] || 0, month: parts[0] || 0 };
+  }
+  return { year: 0, month: 0 };
+};
+
 // 1. GET /api/reports/overview - Báo cáo tổng hợp đa chiều (HR Analytics & DSS)
 router.get('/overview', managementOnly, async (req: Request, res: Response): Promise<any> => {
   try {
-    // 1. Thống kê quy mô nhân sự
-    const totalEmployees = await prisma.employee.count();
-    const activeEmployees = await prisma.employee.count({
-      where: { status: { not: 'RESIGNED' } }
-    });
-    const officialEmployees = await prisma.employee.count({
-      where: { status: 'ACTIVE' }
-    });
-    const probationEmployees = await prisma.employee.count({
-      where: { status: 'PROBATION' }
-    });
-    const internshipEmployees = await prisma.employee.count({
-      where: { status: 'INTERNSHIP' }
-    });
-    const resignedEmployees = await prisma.employee.count({
-      where: { status: 'RESIGNED' }
-    });
+    const queryMonth = req.query.month ? Number(req.query.month) : null;
+    const queryYear = req.query.year ? Number(req.query.year) : null;
+    const vnNow = getVnNowParts();
+    const hasAttendanceFilter = Boolean(
+      queryMonth && queryYear && queryMonth >= 1 && queryMonth <= 12 && queryYear >= 2000
+    );
+    const filterStartDate = hasAttendanceFilter ? new Date(Date.UTC(queryYear!, queryMonth! - 1, 1)) : null;
+    const filterEndDate = hasAttendanceFilter ? new Date(Date.UTC(queryYear!, queryMonth!, 0, 23, 59, 59, 999)) : null;
+
+    // 1. Thống kê quy mô nhân sự đầy đủ trạng thái
+    const [
+      totalEmployees,
+      activeEmployees,
+      officialEmployees,
+      probationEmployees,
+      internshipEmployees,
+      onboardingEmployees,
+      resignedEmployees
+    ] = await Promise.all([
+      prisma.employee.count(),
+      prisma.employee.count({ where: { status: { not: 'RESIGNED' } } }),
+      prisma.employee.count({ where: { status: 'ACTIVE' } }),
+      prisma.employee.count({ where: { status: 'PROBATION' } }),
+      prisma.employee.count({ where: { status: 'INTERNSHIP' } }),
+      prisma.employee.count({ where: { status: 'ONBOARDING' } }),
+      prisma.employee.count({ where: { status: 'RESIGNED' } })
+    ]);
 
     // 2. Cơ cấu phòng ban & Định biên (Quota vs Actual) - Loại trừ node gốc Công ty mẹ LLA
     const departments = await prisma.department.findMany({
@@ -44,7 +66,7 @@ router.get('/overview', managementOnly, async (req: Request, res: Response): Pro
 
     const departmentStats = departments.map(d => {
       const actual = d._count.employees;
-      const quota = (d as any).quota || 15;
+      const quota = (d as any).quota ?? 15;
       const fillRate = quota > 0 ? Math.round((actual / quota) * 100) : 100;
       const shortage = Math.max(0, quota - actual);
       return {
@@ -59,7 +81,6 @@ router.get('/overview', managementOnly, async (req: Request, res: Response): Pro
       };
     });
 
-    // Tìm các phòng ban thiếu hụt nghiêm trọng nhất
     const criticalShortages = departmentStats
       .filter(d => d.shortage > 0)
       .sort((a, b) => b.shortage - a.shortage)
@@ -78,15 +99,59 @@ router.get('/overview', managementOnly, async (req: Request, res: Response): Pro
       else genderStats.OTHER += g._count.id;
     });
 
-    // 4. Cơ cấu Hợp đồng Lao động
-    const contractTypes = await prisma.contract.groupBy({
-      by: ['contractType'],
-      _count: { id: true },
-      where: { status: 'ACTIVE' }
-    });
+    // 4. Cơ cấu Hợp đồng Lao động & Hợp đồng sắp hết hạn (trong 30 ngày tới)
+    const todayUtc = vnNow.utcDate;
+    const in30DaysUtc = new Date(todayUtc.getTime() + 30 * 24 * 60 * 60 * 1000);
+    in30DaysUtc.setUTCHours(23, 59, 59, 999);
+
+    const [contractTypes, expiringContractsRaw, expiringContractsTotal, totalOnboardingTasks, completedOnboardingTasks] = await Promise.all([
+      prisma.contract.groupBy({
+        by: ['contractType'],
+        _count: { id: true },
+        where: { status: 'ACTIVE', employee: { status: { not: 'RESIGNED' } } }
+      }),
+      prisma.contract.findMany({
+        where: {
+          status: 'ACTIVE',
+          endDate: { not: null, gte: todayUtc, lte: in30DaysUtc },
+          employee: { status: { not: 'RESIGNED' } }
+        },
+        include: {
+          employee: {
+            select: {
+              code: true,
+              fullName: true,
+              department: { select: { name: true } }
+            }
+          }
+        },
+        orderBy: { endDate: 'asc' },
+        take: 10
+      }),
+      prisma.contract.count({
+        where: {
+          status: 'ACTIVE',
+          endDate: { not: null, gte: todayUtc, lte: in30DaysUtc },
+          employee: { status: { not: 'RESIGNED' } }
+        }
+      }),
+      prisma.onboardingTask.count(),
+      prisma.onboardingTask.count({ where: { isCompleted: true } })
+    ]);
+
     const contractStats = contractTypes.map(c => ({
       type: c.contractType,
       count: c._count.id
+    }));
+
+    const expiringContracts = expiringContractsRaw.map(c => ({
+      id: c.id,
+      contractNumber: c.contractNumber,
+      contractType: c.contractType,
+      endDate: c.endDate,
+      employeeCode: c.employee?.code || '',
+      employeeName: c.employee?.fullName || '',
+      departmentName: c.employee?.department?.name || ''
     }));
 
     // 5. Thâm niên công tác & Cấp bậc
@@ -118,86 +183,234 @@ router.get('/overview', managementOnly, async (req: Request, res: Response): Pro
       { label: 'Trên 3 năm (Gắn bó lâu dài)', count: over3Years, percent: allEmployees.length > 0 ? Math.round((over3Years / allEmployees.length) * 100) : 0 }
     ];
 
-    // 6. Xu hướng Quỹ lương qua 6 kỳ gần nhất
-    const payrollPeriods = await prisma.payrollPeriod.findMany({
+    // 6. Xu hướng & Tổng hợp Quỹ lương theo từng kỳ (Sắp xếp đúng theo năm-tháng số học, bóc tách chuẩn LLA)
+    const allPeriods = await prisma.payrollPeriod.findMany({
       include: {
         payslips: {
-          select: { grossSalary: true, netSalary: true, baseSalary: true }
+          include: { details: true }
         }
-      },
-      orderBy: { monthYear: 'desc' },
-      take: 6
+      }
     });
 
-    const payrollTrends = payrollPeriods.reverse().map(p => {
-      const totalGross = p.payslips.reduce((sum, item) => sum + Math.max(0, Number(item.grossSalary || 0)), 0);
-      const rawNet = p.payslips.reduce((sum, item) => sum + Number(item.netSalary || 0), 0);
-      const totalNet = Math.max(0, rawNet);
-      const totalBase = p.payslips.reduce((sum, item) => sum + Math.max(0, Number(item.baseSalary || 0)), 0);
+    const summarizePeriod = (p: any) => {
+      let totalBase = 0;
+      let totalSalaryByDays = 0;
+      let totalAllowancesAndBonus = 0;
+      let totalGross = 0;
+      let totalBhxh = 0;
+      let totalBhyt = 0;
+      let totalBhtn = 0;
+      let totalInsurance = 0;
+      let totalCompanyPayout = 0;
+      let totalAdvance = 0;
+      let totalUnionFee = 0;
+      let totalLatePenalty = 0;
+      let totalNet = 0;
+      let splitEmployeesCount = 0;
+
+      for (const ps of p.payslips) {
+        const lla = extractLlaPayslipData(ps, p.standardWorkingDays || 26);
+        const gross = Math.max(0, Number(lla.salaryByDays || 0) + Number(lla.ctpAndCommission || 0) + Number(lla.fixedAllowance || 0) + Number(lla.otAndBonus || 0));
+        totalBase += Math.max(0, Number(lla.baseSalary || 0));
+        totalSalaryByDays += Math.max(0, Number(lla.salaryByDays || 0));
+        totalAllowancesAndBonus += Math.max(0, Number(lla.ctpAndCommission || 0) + Number(lla.fixedAllowance || 0) + Number(lla.otAndBonus || 0));
+        totalGross += gross;
+        totalBhxh += Math.max(0, Number(lla.bhxhDeduction || 0));
+        totalBhyt += Math.max(0, Number(lla.bhytDeduction || 0));
+        totalBhtn += Math.max(0, Number(lla.bhtnDeduction || 0));
+        totalInsurance += Math.max(0, Number(lla.insuranceDeduction || 0));
+        totalCompanyPayout += Math.max(0, Number(lla.companyPayout || 0));
+        totalAdvance += Math.max(0, Number(lla.advanceAmount || 0));
+        totalUnionFee += Math.max(0, Number(lla.unionFee || 0));
+        totalLatePenalty += Math.max(0, Number(lla.latePenaltyAmount || 0));
+        totalNet += Math.max(0, Number(lla.netSalary || 0));
+        if (lla.isSplitPeriod) splitEmployeesCount++;
+      }
+
+      const totalDeductions = totalInsurance + totalAdvance + totalUnionFee;
+
       return {
         id: p.id,
         monthYear: p.monthYear,
         name: `Tháng ${p.monthYear}`,
         employees: p.payslips.length,
-        totalGross,
-        totalNet,
+        splitEmployeesCount,
         totalBase,
+        totalSalaryByDays,
+        totalAllowancesAndBonus,
+        totalGross,
+        totalBhxh,
+        totalBhyt,
+        totalBhtn,
+        totalInsurance,
+        totalCompanyPayout,
+        totalAdvance,
+        totalUnionFee,
+        totalLatePenalty,
+        totalDeductions,
+        totalNet,
         status: p.status
       };
-    });
+    };
 
-    const latestPayroll = payrollTrends.length > 0 ? payrollTrends[payrollTrends.length - 1] : null;
+    const allSummariesDesc = [...allPeriods]
+      .sort((a, b) => {
+        const pa = parseMonthYear(a.monthYear);
+        const pb = parseMonthYear(b.monthYear);
+        return pb.year - pa.year || pb.month - pa.month;
+      })
+      .map(summarizePeriod);
 
-    // 7. Bóc tách thành phần chi phí lương kỳ gần nhất
-    const latestBaseSum = latestPayroll ? latestPayroll.totalBase : 0;
-    const latestGrossSum = latestPayroll ? latestPayroll.totalGross : 0;
-    const latestNetSum = latestPayroll ? latestPayroll.totalNet : 0;
-    const latestDeductionSum = Math.max(0, latestGrossSum - latestNetSum);
+    const payrollTrends = allSummariesDesc.slice(0, 6).reverse();
+    const availablePayrollPeriods = allSummariesDesc.map(p => ({
+      id: p.id,
+      monthYear: p.monthYear,
+      name: p.name,
+      status: p.status,
+      employees: p.employees,
+      hasWorkData: p.totalSalaryByDays > 0
+    }));
 
-    // 8. Tuyển dụng theo phễu (Recruitment Funnel)
-    const [totalJobPostings, openJobPostings, totalCandidates, hiredCandidates, candidatesByStatus] = await Promise.all([
+    const requestedPayrollPeriod = req.query.payrollPeriod ? String(req.query.payrollPeriod).trim() : '';
+    let selectedPayroll: any = null;
+
+    if (requestedPayrollPeriod === 'ALL' && allSummariesDesc.length > 0) {
+      selectedPayroll = allSummariesDesc.reduce(
+        (acc, p) => ({
+          id: 'ALL',
+          monthYear: 'ALL',
+          name: `Lũy kế ${allSummariesDesc.length} kỳ lương`,
+          employees: acc.employees + p.employees,
+          splitEmployeesCount: acc.splitEmployeesCount + p.splitEmployeesCount,
+          totalBase: acc.totalBase + p.totalBase,
+          totalSalaryByDays: acc.totalSalaryByDays + p.totalSalaryByDays,
+          totalAllowancesAndBonus: acc.totalAllowancesAndBonus + p.totalAllowancesAndBonus,
+          totalGross: acc.totalGross + p.totalGross,
+          totalBhxh: acc.totalBhxh + p.totalBhxh,
+          totalBhyt: acc.totalBhyt + p.totalBhyt,
+          totalBhtn: acc.totalBhtn + p.totalBhtn,
+          totalInsurance: acc.totalInsurance + p.totalInsurance,
+          totalCompanyPayout: acc.totalCompanyPayout + p.totalCompanyPayout,
+          totalAdvance: acc.totalAdvance + p.totalAdvance,
+          totalUnionFee: acc.totalUnionFee + p.totalUnionFee,
+          totalLatePenalty: acc.totalLatePenalty + p.totalLatePenalty,
+          totalDeductions: acc.totalDeductions + p.totalDeductions,
+          totalNet: acc.totalNet + p.totalNet,
+          status: 'ALL',
+          isCumulative: true
+        }),
+        {
+          id: 'ALL',
+          monthYear: 'ALL',
+          name: `Lũy kế ${allSummariesDesc.length} kỳ lương`,
+          employees: 0,
+          splitEmployeesCount: 0,
+          totalBase: 0,
+          totalSalaryByDays: 0,
+          totalAllowancesAndBonus: 0,
+          totalGross: 0,
+          totalBhxh: 0,
+          totalBhyt: 0,
+          totalBhtn: 0,
+          totalInsurance: 0,
+          totalCompanyPayout: 0,
+          totalAdvance: 0,
+          totalUnionFee: 0,
+          totalLatePenalty: 0,
+          totalDeductions: 0,
+          totalNet: 0,
+          status: 'ALL',
+          isCumulative: true
+        }
+      );
+    } else if (requestedPayrollPeriod) {
+      selectedPayroll = allSummariesDesc.find(
+        p => p.monthYear === requestedPayrollPeriod || p.id === requestedPayrollPeriod
+      ) || null;
+    }
+
+    if (!selectedPayroll && allSummariesDesc.length > 0) {
+      // Mặc định ưu tiên kỳ gần nhất đã có số liệu công thực tế hoặc đã khóa sổ; nếu không có mới lấy kỳ mới nhất
+      selectedPayroll =
+        allSummariesDesc.find(p => p.status === 'LOCKED' && p.totalSalaryByDays > 0) ||
+        allSummariesDesc.find(p => p.totalSalaryByDays > 0) ||
+        allSummariesDesc.find(p => p.status === 'LOCKED') ||
+        allSummariesDesc[0];
+    }
+
+    // 7. Bóc tách thành phần chi phí lương cho kỳ đang chọn (chuẩn LLA: bỏ Thuế TNCN, tách 3 quỹ BH + Công đoàn, Cột O không trừ)
+    const latestBaseSum = selectedPayroll ? selectedPayroll.totalBase : 0;
+    const latestGrossSum = selectedPayroll ? selectedPayroll.totalGross : 0;
+    const latestNetSum = selectedPayroll ? selectedPayroll.totalNet : 0;
+    const latestDeductionSum = selectedPayroll ? selectedPayroll.totalDeductions : 0;
+
+    // 8. Tuyển dụng theo phễu (Recruitment Funnel) & Quyết định nhân sự
+    const [
+      totalJobPostings,
+      openJobPostings,
+      openTargetAgg,
+      totalCandidates,
+      hiredCandidates,
+      rejectedCandidates,
+      candidatesByStatus,
+      totalInterviews,
+      offersByStatus
+    ] = await Promise.all([
       prisma.jobPosting.count(),
       prisma.jobPosting.count({ where: { status: 'PUBLISHED' } }),
+      prisma.jobPosting.aggregate({ where: { status: 'PUBLISHED' }, _sum: { amount: true } }),
       prisma.candidate.count(),
       prisma.candidate.count({ where: { status: 'HIRED' } }),
-      prisma.candidate.groupBy({ by: ['status'], _count: { _all: true } })
+      prisma.candidate.count({ where: { status: 'REJECTED' } }),
+      prisma.candidate.groupBy({ by: ['status'], _count: { _all: true } }),
+      prisma.interviewRound.count(),
+      prisma.jobOffer.groupBy({ by: ['status'], _count: { _all: true } })
     ]);
 
     const statusCountMap = new Map(candidatesByStatus.map((c) => [c.status, c._count._all]));
     const screeningCount = (statusCountMap.get('SCREENING') || 0) + (statusCountMap.get('INTERVIEWING') || 0) + (statusCountMap.get('OFFERING') || 0) + hiredCandidates;
     const interviewCount = (statusCountMap.get('INTERVIEWING') || 0) + (statusCountMap.get('OFFERING') || 0) + hiredCandidates;
     const offeredCount = (statusCountMap.get('OFFERING') || 0) + hiredCandidates;
+    const offerStatusMap = new Map(offersByStatus.map(o => [o.status, o._count._all]));
+    const totalOffers = offersByStatus.reduce((s, o) => s + o._count._all, 0);
+    const acceptedOffers = offerStatusMap.get('ACCEPTED') || 0;
 
-    // Phân rã phễu tuyển dụng 5 giai đoạn từ dữ liệu thực tế DB
     const funnelStats = {
       applied: totalCandidates,
       screening: screeningCount,
       interview: interviewCount,
       offered: offeredCount,
-      hired: hiredCandidates
+      hired: hiredCandidates,
+      rejected: rejectedCandidates
     };
 
-    // Quyết định nhân sự
-    const totalDecisions = await prisma.decision.count();
-    const decisionsByType = await prisma.decision.groupBy({
-      by: ['type'],
-      _count: { _all: true }
-    });
+    // Quyết định nhân sự (theo loại, trạng thái và tổng tiền thưởng)
+    const [totalDecisions, decisionsByType, decisionsByStatus, rewardAgg] = await Promise.all([
+      prisma.decision.count(),
+      prisma.decision.groupBy({ by: ['type'], _count: { _all: true } }),
+      prisma.decision.groupBy({ by: ['status'], _count: { _all: true } }),
+      prisma.decision.aggregate({ where: { type: 'REWARD', status: 'APPROVED' }, _sum: { rewardAmount: true } })
+    ]);
+    const decisionStatusMap = new Map(decisionsByStatus.map(d => [d.status, d._count._all]));
+    const approvedDecisionsCount = decisionStatusMap.get('APPROVED') || 0;
+    const pendingDecisionsCount = (decisionStatusMap.get('PENDING') || 0) + (decisionStatusMap.get('DRAFT') || 0);
+    const totalApprovedRewardAmount = Number(rewardAgg._sum.rewardAmount || 0);
 
-    // 9. Thống kê Tài sản & Phân bổ theo Phòng ban
-    const [totalAssets, availableAssets, assignedAssets, maintenanceAssets, assetValueAgg, assetCategories, activeAssignments] = await Promise.all([
+    // 9. Thống kê Tài sản & Phân bổ theo Phòng ban, Chủng loại & Trạng thái
+    const [totalAssets, availableAssets, assignedAssets, maintenanceAssets, assetValueAgg, assetCatStatusRows, activeAssignments] = await Promise.all([
       prisma.asset.count({ where: { isDeleted: false } }),
       prisma.asset.count({ where: { status: 'AVAILABLE', isDeleted: false } }),
       prisma.asset.count({ where: { status: 'ASSIGNED', isDeleted: false } }),
       prisma.asset.count({ where: { status: 'MAINTENANCE', isDeleted: false } }),
       prisma.asset.aggregate({ where: { isDeleted: false }, _sum: { price: true } }),
       prisma.asset.groupBy({
-        by: ['category'],
+        by: ['category', 'status'],
         _count: { _all: true },
+        _sum: { price: true },
         where: { isDeleted: false }
       }),
       prisma.assetAssignment.findMany({
-        where: { status: 'ACTIVE' },
+        where: { status: 'ACTIVE', asset: { isDeleted: false } },
         include: {
           employee: { select: { department: { select: { name: true, code: true } } } },
           asset: { select: { price: true } }
@@ -205,6 +418,45 @@ router.get('/overview', managementOnly, async (req: Request, res: Response): Pro
       })
     ]);
     const totalAssetValue = Number(assetValueAgg._sum.price || 0);
+
+    let availableValue = 0;
+    let assignedValue = 0;
+    let maintenanceValue = 0;
+    let disposedOrLostAssets = 0;
+    const catMap: Record<string, {
+      category: string;
+      count: number;
+      totalValue: number;
+      availableCount: number;
+      assignedCount: number;
+      maintenanceCount: number;
+    }> = {};
+
+    for (const row of assetCatStatusRows) {
+      const cnt = row._count._all;
+      const val = Number(row._sum.price || 0);
+      if (row.status === 'AVAILABLE') availableValue += val;
+      else if (row.status === 'ASSIGNED') assignedValue += val;
+      else if (row.status === 'MAINTENANCE') maintenanceValue += val;
+      else if (row.status === 'DISPOSED' || row.status === 'LOST') disposedOrLostAssets += cnt;
+
+      if (!catMap[row.category]) {
+        catMap[row.category] = {
+          category: row.category,
+          count: 0,
+          totalValue: 0,
+          availableCount: 0,
+          assignedCount: 0,
+          maintenanceCount: 0
+        };
+      }
+      catMap[row.category].count += cnt;
+      catMap[row.category].totalValue += val;
+      if (row.status === 'AVAILABLE') catMap[row.category].availableCount += cnt;
+      else if (row.status === 'ASSIGNED') catMap[row.category].assignedCount += cnt;
+      else if (row.status === 'MAINTENANCE') catMap[row.category].maintenanceCount += cnt;
+    }
+    const assetCategoryDetails = Object.values(catMap).sort((a, b) => b.totalValue - a.totalValue || b.count - a.count);
 
     const deptAssetMap: Record<string, { name: string; count: number; totalValue: number }> = {};
     activeAssignments.forEach(as => {
@@ -217,43 +469,179 @@ router.get('/overview', managementOnly, async (req: Request, res: Response): Pro
     });
     const deptAssets = Object.values(deptAssetMap).sort((a, b) => b.totalValue - a.totalValue);
 
-    // 10. Chuyên cần & Nghỉ phép
-    const [totalAttendances, normalAttendances, lateAttendances, earlyAttendances, approvedLeaves, pendingLeaves, paidLeaves, unpaidLeaves, otAgg] = await Promise.all([
-      prisma.attendance.count(),
-      prisma.attendance.count({ where: { status: 'NORMAL' } }),
-      prisma.attendance.count({ where: { status: 'LATE' } }),
-      prisma.attendance.count({ where: { status: 'EARLY_LEAVE' } }),
-      prisma.leaveRequest.count({ where: { status: 'APPROVED' } }),
-      prisma.leaveRequest.count({ where: { status: 'PENDING' } }),
-      prisma.leaveRequest.count({ where: { leaveType: 'PAID', status: 'APPROVED' } }),
-      prisma.leaveRequest.count({ where: { leaveType: 'UNPAID', status: 'APPROVED' } }),
-      prisma.oTRequest.aggregate({ where: { status: 'APPROVED' }, _sum: { actualHours: true } })
-    ]);
-    const totalOtHours = Number(otAgg._sum.actualHours || 0);
-    const punctualityRate = totalAttendances > 0 ? Math.round((normalAttendances / totalAttendances) * 100) : 98;
+    // 10. Chuyên cần, Nghỉ phép, Tăng ca & Giải trình công (Hỗ trợ lọc theo tháng/năm)
+    const attendanceDateWhere = hasAttendanceFilter ? { date: { gte: filterStartDate!, lte: filterEndDate! } } : {};
+    const leaveDateWhere = hasAttendanceFilter ? { startDate: { lte: filterEndDate! }, endDate: { gte: filterStartDate! } } : {};
+    const leaveBalanceYear = queryYear || vnNow.year;
 
-    // 11. Đánh giá KPI & Hiệu suất
-    const [totalReviews, gradeA, gradeB, gradeC, gradeD, totalKpis, completedKpis] = await Promise.all([
-      prisma.performanceReview.count(),
-      prisma.performanceReview.count({ where: { finalGrade: 'A' } }),
-      prisma.performanceReview.count({ where: { finalGrade: 'B' } }),
-      prisma.performanceReview.count({ where: { finalGrade: 'C' } }),
-      prisma.performanceReview.count({ where: { finalGrade: 'D' } }),
-      prisma.kPI.count(),
-      prisma.kPI.count({ where: { status: 'COMPLETED' } })
+    const [
+      totalAttendances,
+      normalAttendances,
+      lateAttendances,
+      earlyAttendances,
+      absentAttendances,
+      onLeaveAttendances,
+      workingDaysAgg,
+      approvedLeaves,
+      pendingLeaves,
+      rejectedLeaves,
+      paidLeaves,
+      unpaidLeaves,
+      leaveBalanceAgg,
+      approvedOtRows,
+      pendingOtRequests,
+      approvedOtRequests,
+      rejectedOtRequests,
+      pendingAdjustments,
+      approvedAdjustments,
+      rejectedAdjustments
+    ] = await Promise.all([
+      prisma.attendance.count({ where: attendanceDateWhere }),
+      prisma.attendance.count({ where: { ...attendanceDateWhere, status: 'NORMAL' } }),
+      prisma.attendance.count({ where: { ...attendanceDateWhere, status: 'LATE' } }),
+      prisma.attendance.count({ where: { ...attendanceDateWhere, status: 'EARLY_LEAVE' } }),
+      prisma.attendance.count({ where: { ...attendanceDateWhere, status: 'ABSENT' } }),
+      prisma.attendance.count({ where: { ...attendanceDateWhere, status: 'ON_LEAVE' } }),
+      prisma.attendance.aggregate({ where: attendanceDateWhere, _sum: { workingDay: true } }),
+      prisma.leaveRequest.count({ where: { ...leaveDateWhere, status: 'APPROVED' } }),
+      prisma.leaveRequest.count({ where: { ...leaveDateWhere, status: 'PENDING' } }),
+      prisma.leaveRequest.count({ where: { ...leaveDateWhere, status: 'REJECTED' } }),
+      prisma.leaveRequest.count({ where: { ...leaveDateWhere, leaveType: 'PAID', status: 'APPROVED' } }),
+      prisma.leaveRequest.count({ where: { ...leaveDateWhere, leaveType: 'UNPAID', status: 'APPROVED' } }),
+      prisma.leaveBalance.aggregate({
+        where: { year: leaveBalanceYear, employee: { status: { not: 'RESIGNED' } } },
+        _sum: { totalDays: true, usedDays: true, carryForwardDays: true, carryForwardUsed: true }
+      }),
+      prisma.oTRequest.findMany({
+        where: { ...attendanceDateWhere, status: 'APPROVED' },
+        select: { actualHours: true, requestHours: true }
+      }),
+      prisma.oTRequest.count({ where: { ...attendanceDateWhere, status: 'PENDING' } }),
+      prisma.oTRequest.count({ where: { ...attendanceDateWhere, status: 'APPROVED' } }),
+      prisma.oTRequest.count({ where: { ...attendanceDateWhere, status: 'REJECTED' } }),
+      prisma.attendanceAdjustment.count({ where: { ...attendanceDateWhere, status: 'PENDING' } }),
+      prisma.attendanceAdjustment.count({ where: { ...attendanceDateWhere, status: 'APPROVED' } }),
+      prisma.attendanceAdjustment.count({ where: { ...attendanceDateWhere, status: 'REJECTED' } })
     ]);
+    const totalOtHours = Number(
+      approvedOtRows
+        .reduce((sum, ot) => sum + Math.max(0, Number(ot.actualHours ?? ot.requestHours ?? 0)), 0)
+        .toFixed(1)
+    );
+    const totalWorkingDaysRecorded = Number(Number(workingDaysAgg._sum.workingDay || 0).toFixed(1));
+    const workStatusTotal = normalAttendances + lateAttendances + earlyAttendances + absentAttendances;
+    const punctualityRate = workStatusTotal > 0 ? Math.round((normalAttendances / workStatusTotal) * 100) : 0;
+    const totalLeaveDaysGranted = Number(leaveBalanceAgg._sum.totalDays || 0) + Number(leaveBalanceAgg._sum.carryForwardDays || 0);
+    const totalLeaveDaysUsed = Number(leaveBalanceAgg._sum.usedDays || 0) + Number(leaveBalanceAgg._sum.carryForwardUsed || 0);
+
+    // 11. Đánh giá KPI & Hiệu suất (kèm ngưỡng động từ SystemSetting, điểm trung bình, theo phòng ban & top nhân sự)
+    const [
+      allReviews,
+      totalKpis,
+      completedKpis,
+      reviewCyclesCount,
+      gradeAMin,
+      gradeBMin,
+      gradeCMin
+    ] = await Promise.all([
+      prisma.performanceReview.findMany({
+        include: {
+          employee: {
+            select: {
+              code: true,
+              fullName: true,
+              department: { select: { name: true } }
+            }
+          },
+          reviewCycle: { select: { name: true } }
+        },
+        orderBy: { score: 'desc' }
+      }),
+      prisma.kPI.count(),
+      prisma.kPI.count({ where: { status: 'COMPLETED' } }),
+      prisma.reviewCycle.count(),
+      getSettingValue('KPI_RATING_A_MIN', 90),
+      getSettingValue('KPI_RATING_B_MIN', 75),
+      getSettingValue('KPI_RATING_C_MIN', 60)
+    ]);
+
+    const totalReviews = allReviews.length;
+    const completedReviewsList = allReviews.filter(r => r.status === 'COMPLETED');
+    const completedReviews = completedReviewsList.length;
+    let gradeA = 0;
+    let gradeB = 0;
+    let gradeC = 0;
+    let gradeD = 0;
+    let scoreSum = 0;
+    const deptKpiMap: Record<string, { name: string; count: number; scoreSum: number; gradeACount: number; passCount: number }> = {};
+
+    for (const rv of completedReviewsList) {
+      const s = Number(rv.score ?? 0);
+      scoreSum += s;
+      const g = (rv.finalGrade || '').toUpperCase();
+      if (g === 'A') gradeA++;
+      else if (g === 'B') gradeB++;
+      else if (g === 'C') gradeC++;
+      else if (g === 'D') gradeD++;
+
+      const deptName = rv.employee?.department?.name || 'Khác';
+      if (!deptKpiMap[deptName]) {
+        deptKpiMap[deptName] = { name: deptName, count: 0, scoreSum: 0, gradeACount: 0, passCount: 0 };
+      }
+      deptKpiMap[deptName].count++;
+      deptKpiMap[deptName].scoreSum += s;
+      if (g === 'A') deptKpiMap[deptName].gradeACount++;
+      if (g === 'A' || g === 'B' || g === 'C') deptKpiMap[deptName].passCount++;
+    }
+
+    const avgReviewScore = completedReviews > 0 ? Number((scoreSum / completedReviews).toFixed(1)) : 0;
+    const reviewCompletionRate = totalReviews > 0 ? Math.round((completedReviews / totalReviews) * 100) : 0;
+    const kpiPassRate = completedReviews > 0 ? Math.round(((gradeA + gradeB + gradeC) / completedReviews) * 100) : 0;
+    const kpiCompletionRate = totalKpis > 0 ? Math.round((completedKpis / totalKpis) * 100) : 0;
+
+    const departmentKpis = Object.values(deptKpiMap)
+      .map(d => ({
+        name: d.name,
+        count: d.count,
+        avgScore: Number((d.scoreSum / d.count).toFixed(1)),
+        gradeACount: d.gradeACount,
+        passRate: Math.round((d.passCount / d.count) * 100)
+      }))
+      .sort((a, b) => b.avgScore - a.avgScore);
+
+    const topPerformers = completedReviewsList.slice(0, 5).map(rv => ({
+      id: rv.id,
+      employeeCode: rv.employee?.code || '',
+      fullName: rv.employee?.fullName || '',
+      departmentName: rv.employee?.department?.name || '—',
+      cycleName: rv.reviewCycle?.name || '—',
+      score: Number(rv.score ?? 0),
+      finalGrade: rv.finalGrade || 'D',
+      status: rv.status
+    }));
 
     // 12. Tỷ lệ thôi việc
     const turnoverRate = totalEmployees > 0 ? Math.round((resignedEmployees / totalEmployees) * 100) : 0;
 
     return res.json({
+      filter: {
+        month: hasAttendanceFilter ? queryMonth : null,
+        year: hasAttendanceFilter ? queryYear : null,
+        payrollPeriod: selectedPayroll?.monthYear || null
+      },
       summary: {
         totalEmployees,
         activeEmployees,
         officialEmployees,
         probationEmployees,
+        internshipEmployees,
+        onboardingEmployees,
         resignedEmployees,
         totalDepartments: departments.length,
+        latestPayrollPeriod: selectedPayroll?.monthYear || null,
+        latestPayrollPeriodName: selectedPayroll?.name || null,
+        latestPayrollStatus: selectedPayroll?.status || null,
+        latestPayrollEmployees: selectedPayroll?.employees || 0,
         latestNetPayroll: latestNetSum,
         latestGrossPayroll: latestGrossSum,
         latestBasePayroll: latestBaseSum,
@@ -270,19 +658,46 @@ router.get('/overview', managementOnly, async (req: Request, res: Response): Pro
         approvedLeaves,
         pendingLeaves,
         totalOtHours,
+        pendingOtRequests,
+        pendingAdjustments,
         turnoverRate,
-        punctualityRate
+        punctualityRate,
+        expiringContractsCount: expiringContractsTotal,
+        totalOnboardingTasks,
+        completedOnboardingTasks
       },
       departments: departmentStats,
       criticalShortages,
       genderStats,
       contractStats,
+      expiringContracts,
       seniorityStats,
       hierarchyStats,
+      availablePayrollPeriods,
+      allPayrollPeriods: allSummariesDesc,
+      selectedPayrollPeriod: selectedPayroll
+        ? {
+            id: selectedPayroll.id,
+            monthYear: selectedPayroll.monthYear,
+            name: selectedPayroll.name,
+            status: selectedPayroll.status,
+            employees: selectedPayroll.employees,
+            isCumulative: Boolean(selectedPayroll.isCumulative)
+          }
+        : null,
       payrollTrends,
       salaryBreakdown: {
         baseSalary: latestBaseSum,
-        allowancesBonus: Math.max(0, latestGrossSum - latestBaseSum),
+        salaryByDays: selectedPayroll?.totalSalaryByDays || 0,
+        allowancesBonus: selectedPayroll?.totalAllowancesAndBonus || 0,
+        bhxhDeduction: selectedPayroll?.totalBhxh || 0,
+        bhytDeduction: selectedPayroll?.totalBhyt || 0,
+        bhtnDeduction: selectedPayroll?.totalBhtn || 0,
+        insuranceDeduction: selectedPayroll?.totalInsurance || 0,
+        companyPayout: selectedPayroll?.totalCompanyPayout || 0,
+        advanceAmount: selectedPayroll?.totalAdvance || 0,
+        unionFee: selectedPayroll?.totalUnionFee || 0,
+        latePenaltyAmount: selectedPayroll?.totalLatePenalty || 0,
         deductions: latestDeductionSum,
         netPayout: latestNetSum
       },
@@ -291,41 +706,82 @@ router.get('/overview', managementOnly, async (req: Request, res: Response): Pro
         availableAssets,
         assignedAssets,
         maintenanceAssets,
+        disposedOrLostAssets,
         totalAssetValue,
+        availableValue,
+        assignedValue,
+        maintenanceValue,
         utilizationRate: totalAssets > 0 ? Math.round((assignedAssets / totalAssets) * 100) : 0,
-        categories: assetCategories.map(c => ({ category: c.category, count: c._count._all })),
+        categories: assetCategoryDetails,
         deptAllocation: deptAssets
       },
       decisionStats: decisionsByType.map(d => ({ type: d.type, count: d._count._all })),
+      decisionSummary: {
+        totalDecisions,
+        approvedCount: approvedDecisionsCount,
+        pendingCount: pendingDecisionsCount,
+        totalApprovedRewardAmount
+      },
       recruitmentStats: {
         totalJobPostings,
         openJobPostings,
+        openTargetHeadcount: Number(openTargetAgg._sum.amount || 0),
         totalCandidates,
         hiredCandidates,
+        rejectedCandidates,
+        totalInterviews,
+        totalOffers,
+        acceptedOffers,
         funnel: funnelStats,
         conversionRate: totalCandidates > 0 ? Math.round((hiredCandidates / totalCandidates) * 100) : 0
       },
       attendanceStats: {
         totalRecords: totalAttendances,
+        totalWorkingDaysRecorded,
         punctualityRate,
         normalCount: normalAttendances,
         lateCount: lateAttendances,
         earlyCount: earlyAttendances,
+        absentCount: absentAttendances,
+        onLeaveCount: onLeaveAttendances,
         totalOtHours,
+        pendingOtRequests,
+        approvedOtRequests,
+        rejectedOtRequests,
+        pendingAdjustments,
+        approvedAdjustments,
+        rejectedAdjustments,
         approvedLeaves,
         pendingLeaves,
+        rejectedLeaves,
         paidLeaves,
-        unpaidLeaves
+        unpaidLeaves,
+        leaveBalanceYear,
+        totalLeaveDaysGranted,
+        totalLeaveDaysUsed
       },
       kpiStats: {
         totalReviews,
+        completedReviews,
+        pendingReviews: Math.max(0, totalReviews - completedReviews),
+        avgReviewScore,
+        reviewCompletionRate,
+        kpiPassRate,
+        reviewCyclesCount,
         gradeA,
         gradeB,
         gradeC,
         gradeD,
         totalKpis,
         completedKpis,
-        kpiCompletionRate: totalKpis > 0 ? Math.round((completedKpis / totalKpis) * 100) : 0
+        kpiCompletionRate,
+        departmentKpis,
+        topPerformers,
+        thresholds: {
+          gradeAMin: Number(gradeAMin),
+          gradeBMin: Number(gradeBMin),
+          gradeCMin: Number(gradeCMin)
+        }
       }
     });
   } catch (error) {

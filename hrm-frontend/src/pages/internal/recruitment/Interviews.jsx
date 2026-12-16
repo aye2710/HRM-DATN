@@ -182,11 +182,16 @@ export const Interviews = () => {
     setModalMode('edit');
     setSelectedInterviewId(inv.id);
     setSelectedInterview(inv);
+    const d = new Date(inv.scheduledAt);
+    const pad2 = (n) => String(n).padStart(2, '0');
+    const localDateTime = isNaN(d.getTime())
+      ? ''
+      : `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}T${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
     setScheduleForm({
       candidateId: inv.candidateId,
       interviewerId: inv.interviewerId || '',
       roundName: inv.roundName || 'Phỏng vấn',
-      scheduledAt: new Date(inv.scheduledAt).toISOString().slice(0, 16),
+      scheduledAt: localDateTime,
       location: inv.location || 'Trực tuyến (Google Meet / Zoom)'
     });
     const parsed = parseInterviewerString(inv.interviewerId, employees);
@@ -211,7 +216,7 @@ export const Interviews = () => {
           toast.success("Đã hủy lịch phỏng vấn thành công!"); 
           fetchData(); 
         })
-        .catch(() => toast.error("Lỗi khi hủy lịch phỏng vấn"));
+        .catch((err) => toast.error(err.response?.data?.error || "Lỗi khi hủy lịch phỏng vấn"));
     }
   };
 
@@ -246,7 +251,7 @@ export const Interviews = () => {
           toast.success('Đã ghi nhận ứng viên vắng mặt và tự động loại hồ sơ.');
           fetchData();
         } catch (error) {
-          toast.error('Lỗi khi ghi nhận vắng mặt');
+          toast.error(error.response?.data?.error || 'Lỗi khi ghi nhận vắng mặt');
         }
       } else if (result.isDenied) {
         handleOpenEdit(inv);
@@ -267,7 +272,7 @@ export const Interviews = () => {
           fetchData();
           setShowScheduleModal(false);
         })
-        .catch(() => toast.error("Lỗi khi xếp lịch phỏng vấn"));
+        .catch((err) => toast.error(err.response?.data?.error || "Lỗi khi xếp lịch phỏng vấn"));
     } else {
       axios.put(`/api/interviews/${selectedInterviewId}`, scheduleForm)
         .then(() => {
@@ -275,7 +280,7 @@ export const Interviews = () => {
           fetchData();
           setShowScheduleModal(false);
         })
-        .catch(() => toast.error("Lỗi khi cập nhật lịch phỏng vấn"));
+        .catch((err) => toast.error(err.response?.data?.error || "Lỗi khi cập nhật lịch phỏng vấn"));
     }
   };
 
@@ -471,9 +476,10 @@ export const Interviews = () => {
             value={filterStatus} 
             onChange={e => { setFilterStatus(e.target.value); setCurrentPage(1); }}
           >
-            <option value="">Tất cả trạng thái xác nhận 24h</option>
+            <option value="">Tất cả trạng thái lịch hẹn</option>
             <option value="PENDING">Chờ ứng viên phản hồi</option>
             <option value="CONFIRMED">Đã xác nhận tham gia</option>
+            <option value="COMPLETED">Đã hoàn thành đánh giá</option>
             <option value="DECLINED">Đề xuất đổi lịch / Từ chối</option>
             <option value="CANCELLED">Đã hủy (quá hạn 24h)</option>
           </select>
@@ -855,10 +861,22 @@ export const Interviews = () => {
                         ) : (isCancelled || isDeclined) ? (
                           <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: '2px' }}>
                             <span style={{ fontSize: '0.78rem', color: '#94A3B8' }}>
-                              Không đánh giá
+                              Chưa đánh giá
                             </span>
-                            <span style={{ fontSize: '0.72rem', fontWeight: 500, color: '#64748B', backgroundColor: '#F8FAFC', padding: '2px 6px', borderRadius: '4px', border: '1px solid #E2E8F0' }}>
-                              Hồ sơ bị loại
+                            <span style={{
+                              fontSize: '0.72rem',
+                              fontWeight: 500,
+                              color: inv.candidateResponse?.includes('[XIN ĐỔI LỊCH]') && inv.candidate?.status !== 'REJECTED' ? '#B45309' : '#64748B',
+                              backgroundColor: inv.candidateResponse?.includes('[XIN ĐỔI LỊCH]') && inv.candidate?.status !== 'REJECTED' ? '#FFFBEB' : '#F8FAFC',
+                              padding: '2px 6px',
+                              borderRadius: '4px',
+                              border: `1px solid ${inv.candidateResponse?.includes('[XIN ĐỔI LỊCH]') && inv.candidate?.status !== 'REJECTED' ? '#FDE68A' : '#E2E8F0'}`
+                            }}>
+                              {inv.candidateResponse?.includes('[XIN ĐỔI LỊCH]') && inv.candidate?.status !== 'REJECTED'
+                                ? 'Chờ dời lịch'
+                                : inv.candidate?.status === 'REJECTED'
+                                  ? 'Hồ sơ bị loại'
+                                  : 'Đã hủy / Từ chối'}
                             </span>
                           </div>
                         ) : isPast ? (

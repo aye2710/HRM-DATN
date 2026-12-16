@@ -133,25 +133,35 @@ export const ContractDetail = () => {
     return new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(val);
   };
 
+  const formatLocalISO = (d) => {
+    const pad = (n) => String(n).padStart(2, '0');
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  };
+
   const calculateDefaultEndDate = (type, startStr, termMonths = 12) => {
     if (!startStr) return '';
     if (type === 'INDEFINITE') return '';
-    const d = new Date(startStr);
+    const d = new Date(`${startStr.slice(0, 10)}T00:00:00`);
     if (isNaN(d.getTime())) return '';
     if (type === 'PROBATION') {
+      const startCopy = new Date(d);
       d.setMonth(d.getMonth() + (policyConfig.probationDurationMonths || 2));
       d.setDate(d.getDate() - 1);
-      return d.toISOString().split('T')[0];
+      // BLLĐ 2019 Điều 25: Thử việc tối đa 60 ngày dương lịch
+      const maxEnd = new Date(startCopy);
+      maxEnd.setDate(maxEnd.getDate() + 59);
+      const finalDate = d > maxEnd ? maxEnd : d;
+      return formatLocalISO(finalDate);
     }
     if (type === 'OFFICIAL_1Y') {
       d.setMonth(d.getMonth() + Number(termMonths || 12));
       d.setDate(d.getDate() - 1);
-      return d.toISOString().split('T')[0];
+      return formatLocalISO(d);
     }
     if (type === 'INTERNSHIP') {
       d.setMonth(d.getMonth() + (policyConfig.internDurationMonths || 3));
       d.setDate(d.getDate() - 1);
-      return d.toISOString().split('T')[0];
+      return formatLocalISO(d);
     }
     return '';
   };
@@ -179,11 +189,11 @@ export const ContractDetail = () => {
       initType = 'OFFICIAL_1Y';
     }
 
-    let startStr = new Date().toISOString().split('T')[0];
+    let startStr = new Date().toLocaleDateString('en-CA');
     if (latestContract?.endDate) {
       const nextDay = new Date(latestContract.endDate);
       nextDay.setDate(nextDay.getDate() + 1);
-      startStr = nextDay.toISOString().split('T')[0];
+      startStr = formatLocalISO(nextDay);
     }
 
     const defaultEnd = calculateDefaultEndDate(initType, startStr, 12);
@@ -192,8 +202,8 @@ export const ContractDetail = () => {
 
     const isPromotingFromIntern = employee.status === 'INTERNSHIP' && initType === 'PROBATION';
     const defaultSalary = isPromotingFromIntern
-      ? (employee.salary && Number(employee.salary) > policyConfig.internMonth2_3Stipend ? Number(employee.salary) : 7000000)
-      : (latestContract?.baseSalary ? Number(latestContract.baseSalary) : (employee.salary ? Number(employee.salary) : 10000000));
+      ? 7000000
+      : (latestContract?.baseSalary ? Number(latestContract.baseSalary) : 10000000);
     const defaultAllowance = initType === 'PROBATION'
       ? (latestContract?.allowance && Number(latestContract.allowance) > 0 ? Number(latestContract.allowance) : policyConfig.defaultFixedAllowance)
       : (latestContract?.allowance ? Number(latestContract.allowance) : 0);
@@ -212,7 +222,7 @@ export const ContractDetail = () => {
       startDate: startStr,
       endDate: defaultEnd,
       signBy: latestContract?.signBy || 'Ban Giám Đốc',
-      signDate: new Date().toISOString().split('T')[0],
+      signDate: new Date().toLocaleDateString('en-CA'),
       workLocation: latestContract?.workLocation || employee.workLocation || 'Trụ sở chính',
       appendixNote: '',
       evaluationResult: isProbationEmp ? 'PASSED' : 'NONE',
@@ -348,7 +358,9 @@ export const ContractDetail = () => {
         contractType: formData.contractType,
         baseSalary: Number(formData.baseSalary),
         allowance: Number(formData.allowance || 0),
-        insuranceSalary: Number(formData.insuranceSalary || formData.baseSalary),
+        insuranceSalary: formData.insuranceSalary !== '' && formData.insuranceSalary !== null && formData.insuranceSalary !== undefined
+          ? Number(formData.insuranceSalary)
+          : Number(formData.baseSalary),
         paymentMethod: formData.paymentMethod,
         startDate: formData.startDate,
         endDate: formData.contractType === 'INDEFINITE' ? null : formData.endDate,
@@ -401,6 +413,13 @@ export const ContractDetail = () => {
   };
 
   const getContractStatusBadge = (status, endDate, contractType) => {
+    if (status === 'TERMINATED') {
+      return <span className="badge" style={{ backgroundColor: '#f1f5f9', color: '#475569', border: '1px solid #cbd5e1', padding: '3px 10px', borderRadius: '6px', fontSize: '0.75rem', fontWeight: 600 }}>Đã chấm dứt</span>;
+    }
+    if (status === 'EXPIRED') {
+      return <span className="badge" style={{ backgroundColor: '#fef2f2', color: '#b91c1c', border: '1px solid #fecaca', padding: '3px 10px', borderRadius: '6px', fontSize: '0.75rem', fontWeight: 600 }}>Hết hạn</span>;
+    }
+
     if (contractType === 'INDEFINITE') {
       return (
         <span className="badge" style={{ backgroundColor: '#f0fdf4', color: '#166534', border: '1px solid #bbf7d0', padding: '3px 10px', borderRadius: '6px', fontSize: '0.75rem', fontWeight: 600 }}>
@@ -416,7 +435,7 @@ export const ContractDetail = () => {
       end.setHours(0, 0, 0, 0);
       const diffDays = Math.ceil((end - today) / (1000 * 3600 * 24));
       
-      if (diffDays < -30) {
+      if (diffDays < -30 && contractType === 'OFFICIAL_1Y') {
         return (
           <span className="badge" title="Quá 30 ngày kể từ ngày hết hạn (K2 Đ20 BLLĐ 2019)" style={{ backgroundColor: '#f3e8ff', color: '#7e22ce', border: '1px solid #d8b4fe', padding: '3px 10px', borderRadius: '6px', fontSize: '0.75rem', fontWeight: 600 }}>
             Quá hạn {Math.abs(diffDays)} ngày (Vô thời hạn)
@@ -467,6 +486,9 @@ export const ContractDetail = () => {
       case 'PROBATION': return 'Thử việc';
       case 'INTERNSHIP': return 'Thực tập';
       case 'ONBOARDING': return 'Đang hội nhập';
+      case 'MATERNITY_LEAVE': return 'Nghỉ thai sản';
+      case 'UNPAID_LEAVE': return 'Nghỉ không lương';
+      case 'SUSPENDED': return 'Tạm đình chỉ';
       case 'RESIGNED': return 'Đã nghỉ việc';
       default: return status || '—';
     }
@@ -514,7 +536,7 @@ export const ContractDetail = () => {
     } catch (err) {
       toast.dismiss(t);
       console.error(err);
-      toast.error('Lỗi khi lưu tệp hợp đồng!');
+      toast.error(err.response?.data?.error || 'Lỗi khi lưu tệp hợp đồng!');
     }
   };
 
@@ -538,7 +560,7 @@ export const ContractDetail = () => {
       }
     } catch (err) {
       toast.dismiss(t);
-      toast.error('Lỗi khi xóa tệp!');
+      toast.error(err.response?.data?.error || 'Lỗi khi xóa tệp!');
     }
   };
 

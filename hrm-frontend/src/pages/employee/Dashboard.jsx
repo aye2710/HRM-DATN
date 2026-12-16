@@ -56,19 +56,33 @@ export const EmployeeDashboard = () => {
         if (attRes.data?.summary?.standardWorkingDays !== undefined) {
           setStandardWorkingDays(attRes.data.summary.standardWorkingDays);
         }
-        if (Array.isArray(adjRes.data)) setMyAdjustments(adjRes.data);
+        if (Array.isArray(adjRes.data)) {
+          setMyAdjustments(adjRes.data.filter(a => !a.employeeId || a.employeeId === employeeId));
+        }
         if (leaveRes.data?.balance) setLeaveBalance(leaveRes.data.balance);
         if (Array.isArray(leaveRes.data?.requests)) setMyLeaves(leaveRes.data.requests);
         if (otRes.data) {
           setOtData({
             requests: Array.isArray(otRes.data.requests) ? otRes.data.requests : [],
-            summary: otRes.data.summary || { monthHours: 0, yearHours: 0 }
+            summary: {
+              monthHours: Number(otRes.data.totalApprovedHours ?? otRes.data.summary?.monthHours ?? 0),
+              yearHours: Number(otRes.data.totalYearApprovedHours ?? otRes.data.summary?.yearHours ?? 0),
+              monthCap: Number(otRes.data.monthCap ?? 40),
+              yearCap: Number(otRes.data.yearCap ?? 200)
+            }
           });
         }
         const payslips = Array.isArray(payRes.data) ? payRes.data : (payRes.data?.payslips || []);
-        setPayslipsList(payslips);
-        if (payslips.length > 0) setLatestPayslip(payslips[0]);
-        if (Array.isArray(kpiRes.data)) setKpis(kpiRes.data);
+        const sortedPayslipsDesc = [...payslips].sort((a, b) => {
+          const [mA, yA] = String(a.payrollPeriod?.monthYear || '0-0').split('-').map(Number);
+          const [mB, yB] = String(b.payrollPeriod?.monthYear || '0-0').split('-').map(Number);
+          return (yB * 100 + mB) - (yA * 100 + mA);
+        });
+        setPayslipsList(sortedPayslipsDesc);
+        const latestClosed = sortedPayslipsDesc.find(p => p.payrollPeriod?.status !== 'DRAFT');
+        if (sortedPayslipsDesc.length > 0) setLatestPayslip(latestClosed || sortedPayslipsDesc[0]);
+        const kpiList = Array.isArray(kpiRes.data) ? kpiRes.data : (Array.isArray(kpiRes.data?.kpis) ? kpiRes.data.kpis : []);
+        setKpis(kpiList);
         const empAssets = Array.isArray(empRes.data?.assetAssignments)
           ? empRes.data.assetAssignments.filter(a => a.status === 'ACTIVE')
           : [];
@@ -82,12 +96,14 @@ export const EmployeeDashboard = () => {
     fetchOverview();
   }, [employeeId, token]);
 
-  const actualWorkingDays = attendanceRecords.reduce((acc, r) => acc + Number(r.workingDay || 0), 0);
+  const actualWorkingDays = Number(attendanceRecords.reduce((acc, r) => acc + Number(r.workingDay || 0), 0).toFixed(1));
   const now = new Date();
   const lateUsedCount = myAdjustments.filter(a => {
     if (!a.date || a.status === 'REJECTED') return false;
-    const d = new Date(a.date);
-    return d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear() && String(a.type || '').toLowerCase().includes('đi muộn');
+    const [yStr, mStr] = String(a.date).slice(0, 10).split('-');
+    const adjYear = Number(yStr);
+    const adjMonth = Number(mStr);
+    return adjMonth === (now.getMonth() + 1) && adjYear === now.getFullYear() && String(a.type || '').toLowerCase().includes('đi muộn');
   }).length;
   const pendingCount = myAdjustments.filter(a => a.status === 'PENDING').length;
 
@@ -106,10 +122,13 @@ export const EmployeeDashboard = () => {
       });
     }
     for (const o of otData.requests) {
+      const displayHours = o.status === 'APPROVED'
+        ? Number(o.actualHours ?? o.requestHours ?? o.hours ?? 0)
+        : Number(o.requestHours ?? o.hours ?? 0);
       items.push({
         id: `ot-${o.id}`,
         kind: 'Làm thêm OT',
-        title: `${Number(o.hours || 0)} giờ (${o.reason || 'Tăng ca'})`,
+        title: `${displayHours} giờ (${o.reason || 'Tăng ca'})`,
         date: o.date,
         status: o.status,
         to: '/employee/attendance/ot',
@@ -137,10 +156,13 @@ export const EmployeeDashboard = () => {
   const kpiAvgProgress = useMemo(() => {
     if (!kpis.length) return 0;
     const sum = kpis.reduce((acc, k) => {
+      if (k.progress !== undefined && k.progress !== null && Number.isFinite(Number(k.progress))) {
+        return acc + Math.max(0, Math.min(100, Math.round(Number(k.progress))));
+      }
       const target = Number(k.target || 0);
       const achieved = Number(k.achieved || 0);
       if (target <= 0) return acc;
-      return acc + Math.min(100, Math.round((achieved / target) * 100));
+      return acc + Math.max(0, Math.min(100, Math.round((achieved / target) * 100)));
     }, 0);
     return Math.round(sum / kpis.length);
   }, [kpis]);
@@ -149,7 +171,7 @@ export const EmployeeDashboard = () => {
     const counts = { ON_TIME: 0, LATE_EARLY: 0, ON_LEAVE: 0, OTHER: 0 };
     for (const r of attendanceRecords) {
       const st = String(r.status || '').toUpperCase();
-      if (st === 'PRESENT' || st === 'ON_TIME') counts.ON_TIME += 1;
+      if (st === 'NORMAL' || st === 'PRESENT' || st === 'ON_TIME') counts.ON_TIME += 1;
       else if (st === 'LATE' || st === 'EARLY_LEAVE') counts.LATE_EARLY += 1;
       else if (st === 'ON_LEAVE') counts.ON_LEAVE += 1;
       else counts.OTHER += 1;
@@ -181,12 +203,16 @@ export const EmployeeDashboard = () => {
       .slice(-6);
     const maxNet = Math.max(1, ...sorted.map(p => Number(p.netSalary || 0)));
     return {
-      items: sorted.map(p => ({
-        id: p.id,
-        label: p.payrollPeriod?.monthYear ? `T${p.payrollPeriod.monthYear.split('-')[0]}` : 'Kỳ',
-        net: Number(p.netSalary || 0),
-        heightPercent: Math.max(12, Math.round((Number(p.netSalary || 0) / maxNet) * 100))
-      }))
+      items: sorted.map(p => {
+        const [mStr, yStr] = String(p.payrollPeriod?.monthYear || '').split('-');
+        const net = Number(p.netSalary || 0);
+        return {
+          id: p.id,
+          label: mStr && yStr ? `T${mStr}/${String(yStr).slice(-2)}` : 'Kỳ',
+          net,
+          heightPercent: net > 0 ? Math.max(8, Math.round((net / maxNet) * 100)) : 0
+        };
+      })
     };
   }, [payslipsList]);
 
@@ -346,8 +372,8 @@ export const EmployeeDashboard = () => {
             <CalendarRange size={18} color="#2563EB" />
           </div>
           {(() => {
-            const carryRemain = Math.max(0, Number(leaveBalance.carryForwardDays || 0) - Number(leaveBalance.carryForwardUsed || 0));
-            const rawRemain = Number(leaveBalance.totalDays || 0) - Number(leaveBalance.usedDays || 0) + carryRemain;
+            const carryRemain = Number(Math.max(0, Number(leaveBalance.carryForwardDays || 0) - Number(leaveBalance.carryForwardUsed || 0)).toFixed(1));
+            const rawRemain = Number((Number(leaveBalance.totalDays || 0) - Number(leaveBalance.usedDays || 0) + carryRemain).toFixed(1));
             const isOver = rawRemain < 0;
             return (
               <>
@@ -728,10 +754,10 @@ export const EmployeeDashboard = () => {
             >
               <div style={{ fontSize: '0.75rem', color: '#64748B', fontWeight: 600 }}>Giờ OT đã ghi nhận</div>
               <div style={{ fontSize: '1.25rem', fontWeight: 800, color: '#2563EB', margin: '4px 0' }}>
-                {Number(otData.summary?.monthHours || 0)}h <span style={{ fontSize: '0.75rem', fontWeight: 500, color: '#64748B' }}>/ 40h tháng</span>
+                {Number(otData.summary?.monthHours || 0)}h <span style={{ fontSize: '0.75rem', fontWeight: 500, color: '#64748B' }}>/ {otData.summary?.monthCap ?? 40}h tháng</span>
               </div>
               <div style={{ fontSize: '0.72rem', color: '#64748B' }}>
-                Tích lũy năm: {Number(otData.summary?.yearHours || 0)} / 200 giờ
+                Tích lũy năm: {Number(otData.summary?.yearHours || 0)} / {otData.summary?.yearCap ?? 200} giờ
               </div>
             </div>
           </div>

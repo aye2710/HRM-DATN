@@ -13,6 +13,7 @@ export const Holidays = () => {
   const [holidays, setHolidays] = useState([]);
   const [searchTerm, setSearchTerm] = useState('');
   const [loading, setLoading] = useState(true);
+  const [submitting, setSubmitting] = useState(false);
   const [showModal, setShowModal] = useState(false);
   const [formData, setFormData] = useState({ name: '', date: '' });
 
@@ -20,7 +21,7 @@ export const Holidays = () => {
     setLoading(true);
     axios.get('/api/holidays')
       .then(res => setHolidays(res.data))
-      .catch(err => toast.error('Lỗi lấy danh sách nghỉ lễ'))
+      .catch(err => toast.error(err.response?.data?.error || 'Lỗi lấy danh sách nghỉ lễ'))
       .finally(() => setLoading(false));
   };
 
@@ -28,8 +29,15 @@ export const Holidays = () => {
     fetchHolidays();
   }, []);
 
+  const handleOpenCreate = () => {
+    setFormData({ name: '', date: '' });
+    setShowModal(true);
+  };
+
   const handleSubmit = (e) => {
     e.preventDefault();
+    if (submitting) return;
+    setSubmitting(true);
     axios.post('/api/holidays', formData)
       .then(() => {
         toast.success('Thêm ngày lễ thành công');
@@ -37,7 +45,8 @@ export const Holidays = () => {
         setFormData({ name: '', date: '' });
         fetchHolidays();
       })
-      .catch(err => toast.error('Lỗi khi thêm ngày lễ'));
+      .catch(err => toast.error(err.response?.data?.error || 'Lỗi khi thêm ngày lễ'))
+      .finally(() => setSubmitting(false));
   };
 
   const filteredHolidays = holidays.filter(h => h.name.toLowerCase().includes(searchTerm.toLowerCase()));
@@ -57,14 +66,17 @@ export const Holidays = () => {
   }, [searchTerm, resetPage]);
 
   const handleDelete = async (id) => {
+    if (submitting) return;
     const result = await Swal.fire({ title: 'Xóa ngày lễ?', text: "Hành động này không thể hoàn tác", icon: 'warning', showCancelButton: true, confirmButtonText: 'Xóa', cancelButtonText: 'Hủy' });
     if (result.isConfirmed) {
+      setSubmitting(true);
       axios.delete(`/api/holidays/${id}`)
         .then(() => {
           toast.success('Xóa thành công');
           fetchHolidays();
         })
-        .catch(err => toast.error('Lỗi khi xóa'));
+        .catch(err => toast.error(err.response?.data?.error || 'Lỗi khi xóa ngày lễ'))
+        .finally(() => setSubmitting(false));
     }
   };
 
@@ -75,7 +87,7 @@ export const Holidays = () => {
         title="Lịch Nghỉ Lễ"
         subtitle="Cấu hình các ngày nghỉ lễ có lương trong năm của Công ty và Quốc gia"
         actions={
-          <button className="btn btn-primary" onClick={() => setShowModal(true)}>
+          <button className="btn btn-primary" onClick={handleOpenCreate}>
             <Plus size={18} /> Thêm Ngày lễ
           </button>
         }
@@ -179,8 +191,10 @@ export const Holidays = () => {
                 <DateInput required className="form-input" style={{ width: '100%' }} value={formData.date} onChange={e => setFormData({...formData, date: e.target.value})} />
               </div>
               <div style={{ display: 'flex', gap: '1rem', marginTop: '1rem' }}>
-                <button type="button" className="btn btn-outline" style={{ flex: 1 }} onClick={() => setShowModal(false)}>Hủy</button>
-                <button type="submit" className="btn btn-primary" style={{ flex: 1 }}>Lưu</button>
+                <button type="button" className="btn btn-outline" style={{ flex: 1 }} onClick={() => setShowModal(false)} disabled={submitting}>Hủy</button>
+                <button type="submit" className="btn btn-primary" style={{ flex: 1 }} disabled={submitting}>
+                  {submitting ? 'Đang lưu...' : 'Lưu'}
+                </button>
               </div>
             </form>
           </div>

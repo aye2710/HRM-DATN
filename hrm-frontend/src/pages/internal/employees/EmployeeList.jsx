@@ -282,7 +282,7 @@ export const EmployeeList = () => {
       dateOfBirth: '',
       phone: '',
       email: '',
-      joinDate: new Date().toISOString().split('T')[0],
+      joinDate: new Date().toLocaleDateString('en-CA'),
       status: 'ACTIVE',
       departmentId: '',
       positionId: '',
@@ -291,7 +291,7 @@ export const EmployeeList = () => {
       workLocation: 'Văn phòng chính (Trụ sở)',
       employmentType: 'FULL_TIME',
       probationStartDate: '',
-      officialStartDate: '',
+      officialJoinDate: '',
       taxCode: '',
       socialInsurance: '',
       socialInsuranceNo: '',
@@ -334,7 +334,7 @@ export const EmployeeList = () => {
       workLocation: emp.workLocation || 'Văn phòng chính (Trụ sở)',
       employmentType: emp.employmentType || 'FULL_TIME',
       probationStartDate: emp.probationStartDate ? emp.probationStartDate.split('T')[0] : '',
-      officialStartDate: emp.officialStartDate ? emp.officialStartDate.split('T')[0] : '',
+      officialJoinDate: emp.officialJoinDate ? emp.officialJoinDate.split('T')[0] : '',
       taxCode: emp.taxCode || '',
       socialInsurance: emp.socialInsurance || emp.socialInsuranceNo || '',
       socialInsuranceNo: emp.socialInsurance || emp.socialInsuranceNo || '',
@@ -397,8 +397,8 @@ export const EmployeeList = () => {
   const employeeImportColumns = [
     { key: 'code', label: 'Mã NV (Để trống sẽ tự sinh)', required: false, sample: '' },
     { key: 'fullName', label: 'Họ và tên', required: true, sample: 'Trần Văn Cường' },
-    { key: 'cccd', label: 'Số CCCD', required: true, sample: '001201019922' },
-    { key: 'phone', label: 'Số điện thoại', required: true, sample: '0987654321' },
+    { key: 'cccd', label: 'Số CCCD', required: false, sample: '001201019922' },
+    { key: 'phone', label: 'Số điện thoại', required: false, sample: '0987654321' },
     { key: 'email', label: 'Email công ty', required: false, sample: 'cuong.tran@lla.vn' },
     { key: 'gender', label: 'Giới tính', required: false, sample: 'Nam' },
     { key: 'dateOfBirth', label: 'Ngày sinh (DD/MM/YYYY)', required: false, sample: '15/08/1995' },
@@ -477,7 +477,16 @@ export const EmployeeList = () => {
         bankName: emp.bankName || '',
         taxCode: emp.taxCode || '',
         socialInsurance: emp.socialInsurance || emp.socialInsuranceNo || '',
-        status: emp.status === 'ACTIVE' ? 'Đang làm việc' : emp.status === 'PROBATION' ? 'Thử việc' : emp.status === 'RESIGNED' ? 'Đã thôi việc' : emp.status
+        status: ({
+          ACTIVE: 'Chính thức',
+          PROBATION: 'Thử việc',
+          INTERNSHIP: 'Thực tập',
+          ONBOARDING: 'Đang hội nhập',
+          MATERNITY_LEAVE: 'Nghỉ thai sản',
+          UNPAID_LEAVE: 'Nghỉ không lương',
+          SUSPENDED: 'Tạm đình chỉ',
+          RESIGNED: 'Đã thôi việc'
+        }[emp.status] || emp.status)
       }));
 
       const columns = [
@@ -695,10 +704,12 @@ export const EmployeeList = () => {
             <option value="Intern">Intern</option>
             <option value="Fresher">Fresher</option>
             <option value="Junior">Junior</option>
-            <option value="Middle">Middle</option>
+            <option value="Staff">Staff</option>
+            <option value="Mid">Mid</option>
             <option value="Senior">Senior</option>
             <option value="Lead">Lead</option>
-            <option value="Expert">Expert</option>
+            <option value="Manager">Manager</option>
+            <option value="Director">Director</option>
           </select>
         </div>
 
@@ -1213,8 +1224,8 @@ export const EmployeeList = () => {
                     >
                       <option value="FULL_TIME">Toàn thời gian (Full-time)</option>
                       <option value="PART_TIME">Bán thời gian (Part-time)</option>
-                      <option value="COLLABORATOR">Cộng tác viên (CTV)</option>
-                      <option value="INTERN">Thực tập sinh (Intern)</option>
+                      <option value="INTERNSHIP">Thực tập sinh (Intern)</option>
+                      <option value="CONTRACT">Khoán việc / Cộng tác viên</option>
                     </select>
                   </div>
                   <div>

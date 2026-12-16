@@ -12,14 +12,20 @@ const JWT_SECRET = process.env.JWT_SECRET || 'fallback_secret_key_hrm_2026';
 router.post('/login', async (req: Request, res: Response): Promise<any> => {
   try {
     const { username, password, portal } = req.body;
+    const cleanUsername = String(username || '').trim();
 
-    if (!username || !password) {
+    if (!cleanUsername || !password) {
       return res.status(400).json({ error: 'Vui lòng nhập tài khoản và mật khẩu' });
+    }
+
+    const normalizedPortal = String(portal || '').trim().toUpperCase();
+    if (normalizedPortal !== 'EMPLOYEE' && normalizedPortal !== 'ADMIN') {
+      return res.status(400).json({ error: 'Thiếu hoặc sai thông tin cổng đăng nhập (portal).' });
     }
 
     // 1. Tìm Account theo username
     const account = await prisma.account.findUnique({
-      where: { username },
+      where: { username: cleanUsername },
       include: {
         role: {
           include: { permissions: { include: { permission: true } } }
@@ -31,10 +37,24 @@ router.post('/login', async (req: Request, res: Response): Promise<any> => {
     });
 
     if (!account) {
-      return res.status(401).json({ error: 'Tài khoản không tồn tại' });
+      await createAuditLog({
+        action: 'LOGIN_FAILED',
+        tableName: 'Account',
+        recordId: cleanUsername,
+        accountId: 'SYSTEM',
+        details: `Đăng nhập thất bại: Không tìm thấy tài khoản "${cleanUsername}".`
+      });
+      return res.status(401).json({ error: 'Tài khoản hoặc mật khẩu không chính xác' });
     }
 
     if (!account.isActive) {
+      await createAuditLog({
+        action: 'LOGIN_BLOCKED',
+        tableName: 'Account',
+        recordId: account.id,
+        accountId: account.id,
+        details: `Từ chối đăng nhập do tài khoản "${account.username}" đã bị khóa/vô hiệu hóa.`
+      });
       return res.status(403).json({ error: 'Tài khoản đã bị vô hiệu hóa hoặc bị khóa' });
     }
 
@@ -48,21 +68,41 @@ router.post('/login', async (req: Request, res: Response): Promise<any> => {
     }
     
     if (!isMatch) {
-      return res.status(401).json({ error: 'Mật khẩu không chính xác' });
+      await createAuditLog({
+        action: 'LOGIN_FAILED',
+        tableName: 'Account',
+        recordId: account.id,
+        accountId: account.id,
+        details: `Đăng nhập thất bại: Sai mật khẩu cho tài khoản "${account.username}".`
+      });
+      return res.status(401).json({ error: 'Tài khoản hoặc mật khẩu không chính xác' });
     }
 
     // 2.1 Kiểm tra đúng cổng đăng nhập (Tách biệt tuyệt đối Admin và Employee)
-    const normalizedPortal = String(portal || '').toUpperCase();
     const roleName = String(account.role.name || '').toUpperCase();
 
     if (normalizedPortal === 'EMPLOYEE') {
       if (roleName !== 'EMPLOYEE' || !account.employeeId) {
+        await createAuditLog({
+          action: 'LOGIN_BLOCKED',
+          tableName: 'Account',
+          recordId: account.id,
+          accountId: account.id,
+          details: `Từ chối đăng nhập sai cổng: Tài khoản "${account.username}" (${roleName}) thử vào Cổng Nhân viên.`
+        });
         return res.status(403).json({
           error: 'Tài khoản Quản trị viên không thể đăng nhập tại Cổng Nhân viên. Vui lòng sử dụng Cổng Quản trị (/admin).'
         });
       }
     } else if (normalizedPortal === 'ADMIN') {
-      if (roleName === 'EMPLOYEE') {
+      if (roleName === 'EMPLOYEE' || roleName === 'CANDIDATE') {
+        await createAuditLog({
+          action: 'LOGIN_BLOCKED',
+          tableName: 'Account',
+          recordId: account.id,
+          accountId: account.id,
+          details: `Từ chối đăng nhập sai cổng: Tài khoản "${account.username}" (${roleName}) thử vào Cổng Quản trị.`
+        });
         return res.status(403).json({
           error: 'Tài khoản Nhân viên không có quyền truy cập Cổng Quản trị. Vui lòng đăng nhập tại Cổng Nhân sự (/employee/login).'
         });
@@ -71,6 +111,7 @@ router.post('/login', async (req: Request, res: Response): Promise<any> => {
 
     // 3. Tạo Payload cho JWT
     const payload = {
+      tokenType: 'INTERNAL',
       accountId: account.id,
       employeeId: account.employeeId,
       username: account.username,
@@ -80,7 +121,7 @@ router.post('/login', async (req: Request, res: Response): Promise<any> => {
     };
 
     // 4. Ký Token (hết hạn sau 24h)
-    const token = jwt.sign(payload, JWT_SECRET, { expiresIn: '24h' });
+    const token = jwt.sign(payload, JWT_SECRET, { expiresIn: '24h', algorithm: 'HS256' });
 
     await createAuditLog({
       action: 'LOGIN_SUCCESS',
@@ -130,8 +171,8 @@ router.get('/me', authenticateToken, async (req: any, res: Response): Promise<an
       }
     });
 
-    if (!account) {
-      return res.status(404).json({ error: 'Không tìm thấy thông tin tài khoản' });
+    if (!account || !account.isActive) {
+      return res.status(403).json({ error: 'Tài khoản không tồn tại hoặc đã bị vô hiệu hóa' });
     }
 
     return res.json({
@@ -165,8 +206,8 @@ router.post('/change-password', authenticateToken, async (req: any, res: Respons
       where: { id: req.user?.accountId }
     });
 
-    if (!account) {
-      return res.status(404).json({ error: 'Không tìm thấy tài khoản' });
+    if (!account || !account.isActive) {
+      return res.status(403).json({ error: 'Tài khoản không tồn tại hoặc đã bị vô hiệu hóa' });
     }
 
     let isMatch = false;
@@ -216,10 +257,18 @@ router.post('/first-time-change-password', authenticateToken, async (req: any, r
     }
 
     const account = await prisma.account.findUnique({
-      where: { id: req.user?.accountId }
+      where: { id: req.user?.accountId },
+      include: {
+        role: {
+          include: { permissions: { include: { permission: true } } }
+        }
+      }
     });
-    if (!account) {
-      return res.status(404).json({ error: 'Không tìm thấy tài khoản.' });
+    if (!account || !account.isActive) {
+      return res.status(403).json({ error: 'Tài khoản không tồn tại hoặc đã bị vô hiệu hóa.' });
+    }
+    if (!account.mustChangePassword) {
+      return res.status(400).json({ error: 'Tài khoản không ở trạng thái bắt buộc đổi mật khẩu lần đầu. Vui lòng sử dụng chức năng Đổi mật khẩu chuẩn.' });
     }
 
     const hashedPassword = await bcrypt.hash(String(newPassword).trim(), 10);
@@ -239,9 +288,21 @@ router.post('/first-time-change-password', authenticateToken, async (req: any, r
       details: `Nhân viên ${account.username} đã hoàn tất thiết lập mật khẩu mới lần đầu khi đăng nhập.`
     });
 
+    const refreshedPayload = {
+      tokenType: 'INTERNAL',
+      accountId: account.id,
+      employeeId: account.employeeId,
+      username: account.username,
+      role: account.role.name,
+      mustChangePassword: false,
+      permissions: account.role.permissions.map((p: any) => p.permission.action)
+    };
+    const refreshedToken = jwt.sign(refreshedPayload, JWT_SECRET, { expiresIn: '24h', algorithm: 'HS256' });
+
     return res.json({
       message: 'Thiết lập mật khẩu mới thành công! Chào mừng bạn đến với Cổng nhân sự.',
-      mustChangePassword: false
+      mustChangePassword: false,
+      token: refreshedToken
     });
   } catch (error) {
     console.error('Error in first-time password setup:', error);

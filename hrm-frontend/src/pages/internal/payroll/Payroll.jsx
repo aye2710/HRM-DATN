@@ -10,6 +10,7 @@ import {
 import axios from 'axios';
 import toast from 'react-hot-toast';
 import Swal from 'sweetalert2';
+import * as XLSX from 'xlsx';
 import { TablePagination, usePagination } from '../../../components/common/TablePagination';
 import { PageHeader } from '../../../components/common/PageHeader';
 
@@ -40,9 +41,10 @@ export const PayrollMgmt = () => {
   // Bộ lọc tìm kiếm
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedDept, setSelectedDept] = useState('ALL');
+  const [togglingLock, setTogglingLock] = useState(false);
+  const [insCaps, setInsCaps] = useState({ maxInsuranceSalary: 46800000, maxBhtnSalary: 99200000 });
 
-  // Modal chi tiết phiếu lương nhân viên & Modal chỉnh sửa dòng lương LLA
-  const [selectedPayslip, setSelectedPayslip] = useState(null);
+  // Modal chỉnh sửa dòng lương LLA
   const [editingPayslip, setEditingPayslip] = useState(null);
   const [editForm, setEditForm] = useState({});
   const [savingEdit, setSavingEdit] = useState(false);
@@ -65,7 +67,6 @@ export const PayrollMgmt = () => {
     const salaryByDays = stdDays > 0 ? Math.round((appliedMonthSalary / stdDays) * actualWorkingDays) : 0;
     const fixedAllowance = 500000;
     const insDed = Number(pr.insuranceDeduction || 0);
-    const taxDed = Number(pr.taxDeduction || 0);
     const companyPayout = salaryByDays + fixedAllowance - insDed;
     return {
       contractType: 'OFFICIAL_1Y',
@@ -85,14 +86,74 @@ export const PayrollMgmt = () => {
       fixedAllowance,
       otAndBonus: 0,
       insuranceBaseSalary: insDed > 0 ? baseSalary : 0,
+      bhtnBaseSalary: insDed > 0 ? baseSalary : 0,
       insuranceDeduction: insDed,
+      bhxhDeduction: insDed > 0 ? Math.round((insDed * 8) / 10.5) : 0,
+      bhytDeduction: insDed > 0 ? Math.round((insDed * 1.5) / 10.5) : 0,
+      bhtnDeduction: insDed > 0 ? Math.max(0, insDed - Math.round((insDed * 8) / 10.5) - Math.round((insDed * 1.5) / 10.5)) : 0,
       companyPayout,
       advanceAmount: 0,
       latePenaltyAmount: 0,
       unionFee: 0,
-      taxDeduction: taxDed,
-      netSalary: Number(pr.netSalary ?? Math.max(0, companyPayout - taxDed))
+      taxDeduction: 0,
+      netSalary: Number(pr.netSalary ?? Math.max(0, companyPayout))
     };
+  };
+
+  // Chuẩn hóa danh sách dòng chặng hiển thị (1 dòng bình thường hoặc 2+ dòng tách chặng y hệt Excel LLA)
+  const getSegmentRows = (lla) => {
+    if (lla.isSplitPeriod && Array.isArray(lla.splitSegments) && lla.splitSegments.length > 1) {
+      return lla.splitSegments.map((seg, idx) => {
+        const isFirst = idx === 0;
+        const isLast = idx === lla.splitSegments.length - 1;
+        const fixedAllowance = seg.fixedAllowance !== undefined ? Number(seg.fixedAllowance) : (isFirst ? Number(lla.fixedAllowance || 0) : 0);
+        const ctpAndCommission = seg.ctpAndCommission !== undefined ? Number(seg.ctpAndCommission) : (isLast ? Number(lla.ctpAndCommission || 0) : 0);
+        const otAndBonus = seg.otAndBonus !== undefined ? Number(seg.otAndBonus) : (isLast ? Number(lla.otAndBonus || 0) : 0);
+        const insuranceBaseSalary = seg.insuranceBaseSalary !== undefined ? Number(seg.insuranceBaseSalary) : (isLast ? Number(lla.insuranceBaseSalary || 0) : 0);
+        const insuranceDeduction = seg.insuranceDeduction !== undefined ? Number(seg.insuranceDeduction) : (isLast ? Number(lla.insuranceDeduction || 0) : 0);
+        const companyPayout = seg.companyPayout !== undefined
+          ? Number(seg.companyPayout)
+          : Number(seg.salaryByDays || 0) + ctpAndCommission + fixedAllowance + otAndBonus - insuranceDeduction;
+        const advanceAmount = seg.advanceAmount !== undefined ? Number(seg.advanceAmount) : (isFirst ? Number(lla.advanceAmount || 0) : 0);
+        const latePenaltyAmount = seg.latePenaltyAmount !== undefined ? Number(seg.latePenaltyAmount) : (isFirst ? Number(lla.latePenaltyAmount || 0) : 0);
+        const unionFee = seg.unionFee !== undefined ? Number(seg.unionFee) : (isFirst ? Number(lla.unionFee || 0) : 0);
+        const segmentNetSalary = seg.segmentNetSalary !== undefined
+          ? Number(seg.segmentNetSalary)
+          : Math.max(0, companyPayout - advanceAmount - unionFee);
+
+        return {
+          ...seg,
+          fixedAllowance,
+          ctpAndCommission,
+          otAndBonus,
+          insuranceBaseSalary,
+          insuranceDeduction,
+          companyPayout,
+          advanceAmount,
+          latePenaltyAmount,
+          unionFee,
+          segmentNetSalary
+        };
+      });
+    }
+    return [{
+      stageCode: lla.stageCode,
+      stageLabel: lla.stageLabel,
+      baseSalary: lla.baseSalary,
+      appliedMonthSalary: lla.appliedMonthSalary,
+      workingDays: lla.actualWorkingDays,
+      salaryByDays: lla.salaryByDays,
+      ctpAndCommission: lla.ctpAndCommission,
+      fixedAllowance: lla.fixedAllowance,
+      otAndBonus: lla.otAndBonus,
+      insuranceBaseSalary: lla.insuranceBaseSalary,
+      insuranceDeduction: lla.insuranceDeduction,
+      companyPayout: lla.companyPayout,
+      advanceAmount: lla.advanceAmount,
+      latePenaltyAmount: lla.latePenaltyAmount,
+      unionFee: lla.unionFee,
+      segmentNetSalary: lla.netSalary
+    }];
   };
 
   const fetchData = async (autoGenerateIfEmpty = true) => {
@@ -122,6 +183,27 @@ export const PayrollMgmt = () => {
   };
 
   useEffect(() => {
+    axios.get('/api/parameters')
+      .then(res => {
+        const list = Array.isArray(res.data) ? res.data : (res.data?.parameters || []);
+        const maxIns = list.find(p => p.key === 'MAX_INSURANCE_SALARY')?.value;
+        const maxBhtn = list.find(p => p.key === 'MAX_BHTN_SALARY')?.value;
+        setInsCaps({
+          maxInsuranceSalary: maxIns !== undefined ? Number(maxIns) : 46800000,
+          maxBhtnSalary: maxBhtn !== undefined ? Number(maxBhtn) : 99200000
+        });
+      })
+      .catch(() => {});
+  }, []);
+
+  useEffect(() => {
+    const qMonth = searchParams.get('month') ? Number(searchParams.get('month')) : null;
+    const qYear = searchParams.get('year') ? Number(searchParams.get('year')) : null;
+    if (qMonth && qMonth !== month) setMonth(qMonth);
+    if (qYear && qYear !== year) setYear(qYear);
+  }, [searchParams]);
+
+  useEffect(() => {
     setSearchParams({ month: String(month), year: String(year) });
     setCurrentPage(1);
     fetchData(true);
@@ -148,6 +230,7 @@ export const PayrollMgmt = () => {
   };
 
   const handleTogglePeriodLock = async () => {
+    if (togglingLock) return;
     const isLocked = periodInfo.status === 'LOCKED';
     const actionText = isLocked ? 'MỞ KHÓA' : 'KHÓA SỔ';
     const confirmText = isLocked
@@ -165,6 +248,7 @@ export const PayrollMgmt = () => {
     });
 
     if (result.isConfirmed) {
+      setTogglingLock(true);
       try {
         const nextStatus = isLocked ? 'DRAFT' : 'LOCKED';
         await axios.post('/api/payroll/period/toggle-lock', {
@@ -175,7 +259,9 @@ export const PayrollMgmt = () => {
         toast.success(`Đã ${actionText} kỳ lương thành công!`);
         fetchData(false);
       } catch (err) {
-        toast.error('Lỗi khi đổi trạng thái khóa kỳ lương');
+        toast.error(err.response?.data?.error || 'Lỗi khi đổi trạng thái khóa kỳ lương');
+      } finally {
+        setTogglingLock(false);
       }
     }
   };
@@ -228,19 +314,24 @@ export const PayrollMgmt = () => {
       advanceAmount: lla.advanceAmount,
       latePenaltyAmount: lla.latePenaltyAmount,
       unionFee: lla.unionFee,
-      taxDeduction: lla.taxDeduction || 0
+      _insDirty: false
     });
   };
 
   const handleSaveLlaEdit = async (e) => {
     e.preventDefault();
-    if (!editingPayslip) return;
+    if (!editingPayslip || savingEdit) return;
     setSavingEdit(true);
     try {
-      await axios.put(`/api/payroll/payslip/${editingPayslip.id}/lla-adjust`, {
-        ...editForm,
+      const { _insDirty, insuranceDeduction, ...restForm } = editForm;
+      const payload = {
+        ...restForm,
         standardWorkingDays: periodInfo.standardWorkingDays || 26
-      });
+      };
+      if (_insDirty) {
+        payload.insuranceDeduction = insuranceDeduction;
+      }
+      await axios.put(`/api/payroll/payslip/${editingPayslip.id}/lla-adjust`, payload);
       toast.success(`Đã cập nhật bảng lương của ${editingPayslip.employee?.fullName}!`);
       setEditingPayslip(null);
       fetchData(false);
@@ -253,10 +344,9 @@ export const PayrollMgmt = () => {
 
   const handleExportExcel = () => {
     if (payrolls.length === 0) return toast.error("Không có dữ liệu để xuất");
-    
+
     const stdDays = periodInfo.standardWorkingDays || 26;
-    const titleRow1 = [`"CÔNG TY TNHH LLA - BẢNG LƯƠNG THÁNG ${String(month).padStart(2, '0')}/${year}"`];
-    const titleRow2 = [`"Ngày công : ${stdDays} ngày"`, "", "", "", `${stdDays}`];
+    const monthStr = String(month).padStart(2, '0');
 
     const headers = [
       "STT",
@@ -266,56 +356,96 @@ export const PayrollMgmt = () => {
       "Ngày công thực tế",
       "Tổng lương",
       "CTP + Hoa hồng + trách nhiệm + thưởng",
+      "Xếp loại KPI",
+      "Điểm KPI",
+      "Thưởng KPI",
       "Điện thoại + Xăng xe + Phụ cấp ăn trưa",
       "Lương làm thêm giờ + thưởng",
-      "Lương đóng BHXH",
-      "Trừ tiền BH",
+      "Lương đóng BHXH/BHYT",
+      "Lương đóng BHTN",
+      "BHXH (NLĐ)",
+      "BHYT (NLĐ)",
+      "BHTN (NLĐ)",
+      "Tổng trừ BH",
       "Công ty thanh toán",
       "Ứng Lương",
-      "Phạt đi muộn + phạt khác",
+      "Phạt đi muộn + phạt khác (ko trừ vào lương)",
       "Quỹ Công đoàn",
-      "Thuế TNCN",
-      "Thực nhận"
+      "Thực nhận (Chặng)",
+      "Thực nhận (Tổng)"
     ];
 
-    const rows = payrolls.map((pr, index) => {
+    const sheetRows = [
+      [`CÔNG TY TNHH LLA — BẢNG LƯƠNG THÁNG ${monthStr}/${year}`],
+      [`Ngày công : ${stdDays} ngày`, "", "", "", "", stdDays],
+      headers
+    ];
+    const merges = [
+      { s: { r: 0, c: 0 }, e: { r: 0, c: headers.length - 1 } }, // Tiêu đề
+      { s: { r: 1, c: 0 }, e: { r: 1, c: 4 } }                    // Ngày công : XX ngày
+    ];
+
+    let currentRowIdx = 3;
+    payrolls.forEach((pr, index) => {
       const lla = getLla(pr);
-      return [
-        index + 1,
-        `"${pr.employee?.fullName || ''}"`,
-        lla.baseSalary || 0,
-        lla.appliedMonthSalary || 0,
-        lla.actualWorkingDays || 0,
-        lla.salaryByDays || 0,
-        lla.ctpAndCommission || '',
-        lla.fixedAllowance || 0,
-        lla.otAndBonus || '',
-        lla.insuranceBaseSalary || '',
-        lla.insuranceDeduction || '',
-        lla.companyPayout || 0,
-        lla.advanceAmount || '',
-        lla.latePenaltyAmount || '',
-        lla.unionFee || '',
-        lla.taxDeduction || '',
-        lla.netSalary || 0
-      ];
+      const segs = getSegmentRows(lla);
+      const startRow = currentRowIdx;
+
+      segs.forEach((seg, sIdx) => {
+        sheetRows.push([
+          sIdx === 0 ? index + 1 : "",
+          sIdx === 0 ? (pr.employee?.fullName || "") : "",
+          Number(seg.baseSalary || 0),
+          Number(seg.appliedMonthSalary || 0),
+          Number(seg.workingDays || 0),
+          Number(seg.salaryByDays || 0),
+          Number(seg.ctpAndCommission || 0) || "",
+          sIdx === 0 ? (lla.kpiGrade || "") : "",
+          sIdx === 0 && lla.kpiScore !== null && lla.kpiScore !== undefined ? Number(lla.kpiScore) : "",
+          sIdx === 0 ? (Number(lla.kpiBonus || 0) || "") : "",
+          Number(seg.fixedAllowance || 0) || "",
+          Number(seg.otAndBonus || 0) || "",
+          Number(seg.insuranceBaseSalary || 0) || "",
+          sIdx === segs.length - 1 ? (Number(lla.bhtnBaseSalary ?? seg.insuranceBaseSalary ?? 0) || "") : "",
+          sIdx === segs.length - 1 ? (Number(lla.bhxhDeduction || 0) || "") : "",
+          sIdx === segs.length - 1 ? (Number(lla.bhytDeduction || 0) || "") : "",
+          sIdx === segs.length - 1 ? (Number(lla.bhtnDeduction || 0) || "") : "",
+          Number(seg.insuranceDeduction || 0) || "",
+          Number(seg.companyPayout || 0),
+          Number(seg.advanceAmount || 0) || "",
+          Number(seg.latePenaltyAmount || 0) || "",
+          Number(seg.unionFee || 0) || "",
+          Number(seg.segmentNetSalary || 0),
+          sIdx === 0 ? Number(lla.netSalary || 0) : ""
+        ]);
+        currentRowIdx++;
+      });
+
+      if (segs.length > 1) {
+        const endRow = currentRowIdx - 1;
+        merges.push({ s: { r: startRow, c: 0 }, e: { r: endRow, c: 0 } });   // STT
+        merges.push({ s: { r: startRow, c: 1 }, e: { r: endRow, c: 1 } });   // Họ tên
+        merges.push({ s: { r: startRow, c: 23 }, e: { r: endRow, c: 23 } }); // Tổng thực nhận
+      } else {
+        merges.push({ s: { r: startRow, c: 22 }, e: { r: startRow, c: 23 } });
+      }
     });
 
-    const csvContent = "\uFEFF" + [
-      titleRow1.join(","),
-      titleRow2.join(","),
-      headers.join(","),
-      ...rows.map(row => row.join(","))
-    ].join("\n");
+    const ws = XLSX.utils.aoa_to_sheet(sheetRows);
+    ws["!merges"] = merges;
+    ws["!cols"] = [
+      { wch: 6 }, { wch: 24 }, { wch: 14 }, { wch: 14 }, { wch: 14 },
+      { wch: 14 }, { wch: 18 }, { wch: 12 }, { wch: 10 }, { wch: 14 },
+      { wch: 18 }, { wch: 16 }, { wch: 16 }, { wch: 16 },
+      { wch: 13 }, { wch: 13 }, { wch: 13 }, { wch: 14 },
+      { wch: 16 }, { wch: 12 }, { wch: 18 }, { wch: 13 },
+      { wch: 15 }, { wch: 16 }
+    ];
 
-    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.setAttribute('download', `BANG_LUONG_LLA_THANG_${String(month).padStart(2, '0')}_${year}.csv`);
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, `BangLuong_T${monthStr}_${year}`);
+    XLSX.writeFile(wb, `BANG_LUONG_LLA_THANG_${monthStr}_${year}.xlsx`);
+    toast.success(`Đã xuất bảng lương Excel chuẩn LLA tháng ${monthStr}/${year}!`);
   };
 
   // Format số chuẩn Excel LLA (VD: 7,000,000 hoặc để trống nếu = 0 cho các cột phụ)
@@ -335,9 +465,9 @@ export const PayrollMgmt = () => {
   const totalBase = useMemo(() => payrolls.reduce((sum, p) => sum + Number(getLla(p).baseSalary || 0), 0), [payrolls, periodInfo]);
   const totalCompanyPayout = useMemo(() => payrolls.reduce((sum, p) => sum + Number(getLla(p).companyPayout || 0), 0), [payrolls, periodInfo]);
   const totalNet = useMemo(() => payrolls.reduce((sum, p) => sum + Number(getLla(p).netSalary || 0), 0), [payrolls, periodInfo]);
-  const totalDeduction = useMemo(() => payrolls.reduce((sum, p) => {
+    const totalDeduction = useMemo(() => payrolls.reduce((sum, p) => {
     const lla = getLla(p);
-    return sum + Number(lla.insuranceDeduction || 0) + Number(lla.advanceAmount || 0) + Number(lla.latePenaltyAmount || 0) + Number(lla.unionFee || 0);
+    return sum + Number(lla.insuranceDeduction || 0) + Number(lla.advanceAmount || 0) + Number(lla.unionFee || 0);
   }, 0), [payrolls, periodInfo]);
   const lockedCount = useMemo(() => payrolls.filter(p => p.isPaymentLocked).length, [payrolls]);
 
@@ -383,10 +513,9 @@ export const PayrollMgmt = () => {
     const insDed = Number(editForm.insuranceDeduction || 0);
     const companyPayout = salaryByDays + ctp + allowance + ot - insDed;
     const adv = Number(editForm.advanceAmount || 0);
-    const pen = Number(editForm.latePenaltyAmount || 0);
     const union = Number(editForm.unionFee || 0);
-    const tax = Number(editForm.taxDeduction || 0);
-    const netSalary = Math.max(0, companyPayout - adv - pen - union - tax);
+    // Cột O (Phạt đi muộn) không trừ vào Thực nhận; không tính Thuế TNCN theo mẫu LLA
+    const netSalary = Math.max(0, companyPayout - adv - union);
     return { salaryByDays, companyPayout, netSalary };
   }, [editForm, periodInfo]);
 
@@ -419,7 +548,7 @@ export const PayrollMgmt = () => {
         }
         subtitle={
           <>
-            Công chuẩn động Tháng {String(month).padStart(2, '0')}/{year}: <strong style={{ color: 'var(--primary)' }}>{periodInfo.standardWorkingDays || 26} ngày công</strong> ({periodInfo.weekdayCount || 22} ngày T2–T6 × 1.0 + {periodInfo.workingSaturdays?.length || 2} ngày Thứ 7 đi làm cách tuần × {periodInfo.satMultiplier || 2} công)
+            Công chuẩn động Tháng {String(month).padStart(2, '0')}/{year}: <strong style={{ color: 'var(--primary)' }}>{periodInfo.standardWorkingDays || 26} ngày công</strong> ({periodInfo.weekdayCount ?? 22} ngày T2–T6 × 1.0 + {periodInfo.workingSaturdays?.length ?? 0} ngày Thứ 7 đi làm cách tuần × {periodInfo.satMultiplier ?? 2} công)
           </>
         }
         actions={
@@ -460,10 +589,11 @@ export const PayrollMgmt = () => {
 
             <button
               onClick={handleTogglePeriodLock}
+              disabled={togglingLock}
               className="btn btn-outline flex items-center gap-1.5"
               style={periodInfo.status === 'LOCKED' 
-                ? { borderColor: 'var(--primary)', color: 'var(--primary)', height: 36 } 
-                : { borderColor: 'var(--error)', color: 'var(--error)', height: 36 }}
+                ? { borderColor: 'var(--primary)', color: 'var(--primary)', height: 36, opacity: togglingLock ? 0.6 : 1 } 
+                : { borderColor: 'var(--error)', color: 'var(--error)', height: 36, opacity: togglingLock ? 0.6 : 1 }}
             >
               {periodInfo.status === 'LOCKED' ? <Unlock size={15} /> : <Lock size={15} />}
               <span>{periodInfo.status === 'LOCKED' ? 'Mở Khóa Sổ' : 'Khóa Sổ'}</span>
@@ -580,13 +710,13 @@ export const PayrollMgmt = () => {
 
         <div className="card glass p-4 flex-col gap-1" style={{ borderRadius: '14px', borderColor: 'rgba(239, 68, 68, 0.25)' }}>
           <div className="flex items-center justify-between text-muted text-xs uppercase font-bold tracking-wider mb-1">
-            <span>Tổng Trừ (BH + Ứng + Phạt + CĐ)</span>
+            <span>Tổng Khấu Trừ (BH + Ứng + CĐ)</span>
             <ShieldAlert size={16} color="var(--error)" />
           </div>
           <div className="money-text font-bold" style={{ fontSize: '1.35rem', color: 'var(--error)' }}>
             {formatCurrency(totalDeduction)}
           </div>
-          <span className="text-xs text-muted">Khấu trừ BHXH, Ứng lương, Phạt muộn, Công đoàn</span>
+          <span className="text-xs text-muted">BHXH/BHYT/BHTN, Ứng lương, Công đoàn (Không gồm Cột O)</span>
         </div>
 
         <div className="card glass p-4 flex-col gap-1" style={{ borderRadius: '14px', borderColor: 'rgba(16, 185, 129, 0.3)' }}>
@@ -703,10 +833,9 @@ export const PayrollMgmt = () => {
                 <th style={{ width: '95px', textAlign: 'center', borderRight: '1px solid #94A3B8', padding: '10px 6px', fontWeight: 700 }}>Trừ tiền BH</th>
                 <th style={{ width: '115px', textAlign: 'center', borderRight: '1px solid #94A3B8', padding: '10px 8px', fontWeight: 700, backgroundColor: '#F0F9FF' }}>Công ty thanh toán</th>
                 <th style={{ width: '95px', textAlign: 'center', borderRight: '1px solid #94A3B8', padding: '10px 6px', fontWeight: 700 }}>Ứng Lương</th>
-                <th style={{ width: '110px', textAlign: 'center', borderRight: '1px solid #94A3B8', padding: '10px 6px', fontWeight: 700 }}>Phạt đi muộn + phạt khác</th>
+                <th style={{ width: '130px', textAlign: 'center', borderRight: '1px solid #94A3B8', padding: '10px 6px', fontWeight: 700 }}>Phạt đi muộn + phạt khác (ko trừ vào lương)</th>
                 <th style={{ width: '95px', textAlign: 'center', borderRight: '1px solid #94A3B8', padding: '10px 6px', fontWeight: 700 }}>Quỹ Công đoàn</th>
-                <th style={{ width: '95px', textAlign: 'center', borderRight: '1px solid #94A3B8', padding: '10px 6px', fontWeight: 700 }}>Thuế TNCN</th>
-                <th style={{ width: '120px', textAlign: 'center', borderRight: '1px solid #94A3B8', padding: '10px 8px', fontWeight: 800, backgroundColor: '#ECFDF5' }}>Thực nhận</th>
+                <th colSpan={2} style={{ minWidth: '215px', textAlign: 'center', borderRight: '1px solid #94A3B8', padding: '10px 8px', fontWeight: 800, backgroundColor: '#ECFDF5' }}>Thực nhận</th>
                 <th style={{ width: '90px', textAlign: 'center', padding: '10px 6px', fontWeight: 700, fontFamily: 'Inter, sans-serif', fontSize: '0.75rem' }}>THAO TÁC</th>
               </tr>
             </thead>
@@ -730,206 +859,224 @@ export const PayrollMgmt = () => {
                 currentPayrolls.map((pr, idx) => {
                   const lla = getLla(pr);
                   const stt = startIndex + idx + 1;
-                  const isSplitPeriod = Boolean(lla.isSplitPeriod && Array.isArray(lla.splitSegments) && lla.splitSegments.length > 1);
+                  const segments = getSegmentRows(lla);
+                  const isSplitPeriod = segments.length > 1;
                   const isInternship = !isSplitPeriod && (lla.contractType === 'INTERNSHIP' || String(lla.stageCode || '').startsWith('INTERN_'));
                   const isProbation = !isSplitPeriod && !isInternship && lla.probationPercent < 100;
                   const splitTooltip = isSplitPeriod
-                    ? lla.splitSegments.map(s => `${s.fromDate.slice(8, 10)}/${s.fromDate.slice(5, 7)}→${s.toDate.slice(8, 10)}/${s.toDate.slice(5, 7)} (${s.stageLabel}): ${s.workingDays} công`).join(' | ')
+                    ? segments.map(s => `${s.fromDate?.slice(8, 10)}/${s.fromDate?.slice(5, 7)}→${s.toDate?.slice(8, 10)}/${s.toDate?.slice(5, 7)} (${s.stageLabel}): ${Number(s.workingDays).toFixed(1)} công`).join(' | ')
                     : '';
+                  const rowBg = pr.isPaymentLocked ? '#FFF5F5' : '#FFFFFF';
+
                   return (
-                    <tr 
-                      key={pr.id || idx} 
-                      style={{ 
-                        borderBottom: '1px solid #CBD5E1',
-                        backgroundColor: idx === 0 && pr.employee?.fullName?.toLowerCase().includes('lê hữu trúc') ? '#FFFBEB' : '#FFFFFF'
-                      }}
-                    >
-                      {/* Cột A: STT */}
-                      <td style={{ textAlign: 'center', borderRight: '1px solid #CBD5E1', padding: '10px 6px', fontWeight: 600 }}>
-                        {stt}
-                      </td>
-
-                      {/* Cột B: Họ Và Tên */}
-                      <td style={{ borderRight: '1px solid #CBD5E1', padding: '10px 10px' }}>
-                        <div style={{ fontWeight: 700, color: '#0F172A', fontSize: '0.92rem' }}>
-                          {pr.employee?.fullName}
-                        </div>
-                        <div style={{ fontSize: '0.72rem', color: '#64748B', fontFamily: 'Inter, sans-serif', display: 'flex', alignItems: 'center', gap: '4px', flexWrap: 'wrap' }}>
-                          <span>{pr.employee?.code}</span>
-                          {isSplitPeriod && (
-                            <span title={splitTooltip} style={{ backgroundColor: '#EDE9FE', color: '#6D28D9', padding: '1px 5px', borderRadius: '4px', fontWeight: 600 }}>
-                              {lla.stageLabel || 'Tách chặng'}
-                            </span>
+                    <React.Fragment key={pr.id || idx}>
+                      {segments.map((seg, segIdx) => (
+                        <tr
+                          key={`${pr.id || idx}-seg-${segIdx}`}
+                          style={{
+                            borderBottom: segIdx === segments.length - 1 ? '1px solid #94A3B8' : '1px solid #E2E8F0',
+                            backgroundColor: rowBg
+                          }}
+                        >
+                          {/* Cột A: STT (gộp dọc khi tách chặng) */}
+                          {segIdx === 0 && (
+                            <td rowSpan={segments.length} style={{ textAlign: 'center', borderRight: '1px solid #CBD5E1', padding: '10px 6px', fontWeight: 600 }}>
+                              {stt}
+                            </td>
                           )}
-                          {isInternship && (
-                            <span style={{ backgroundColor: '#E0F2FE', color: '#0369A1', padding: '1px 5px', borderRadius: '4px', fontWeight: 600 }}>
-                              {lla.stageLabel || 'Thực tập'}
-                            </span>
+
+                          {/* Cột B: Họ Và Tên (gộp dọc khi tách chặng) */}
+                          {segIdx === 0 && (
+                            <td rowSpan={segments.length} style={{ borderRight: '1px solid #CBD5E1', padding: '10px 10px' }}>
+                              <div style={{ fontWeight: 700, color: '#0F172A', fontSize: '0.92rem' }}>
+                                {pr.employee?.fullName}
+                              </div>
+                              <div style={{ fontSize: '0.72rem', color: '#64748B', fontFamily: 'Inter, sans-serif', display: 'flex', alignItems: 'center', gap: '4px', flexWrap: 'wrap' }}>
+                                <span>{pr.employee?.code}</span>
+                                {isSplitPeriod && (
+                                  <span title={splitTooltip} style={{ backgroundColor: '#EDE9FE', color: '#6D28D9', padding: '1px 5px', borderRadius: '4px', fontWeight: 600 }}>
+                                    {lla.stageLabel || 'Tách chặng'}
+                                  </span>
+                                )}
+                                {isInternship && (
+                                  <span style={{ backgroundColor: '#E0F2FE', color: '#0369A1', padding: '1px 5px', borderRadius: '4px', fontWeight: 600 }}>
+                                    {lla.stageLabel || 'Thực tập'}
+                                  </span>
+                                )}
+                                {isProbation && (
+                                  <span style={{ backgroundColor: '#FEF3C7', color: '#B45309', padding: '1px 5px', borderRadius: '4px', fontWeight: 600 }}>
+                                    Thử việc {lla.probationPercent}%
+                                  </span>
+                                )}
+                                {pr.isPaymentLocked && (
+                                  <span style={{ backgroundColor: '#FEE2E2', color: '#DC2626', padding: '1px 5px', borderRadius: '4px', fontWeight: 700 }}>
+                                    Giữ lương
+                                  </span>
+                                )}
+                                {lla.kpiGrade && (
+                                  <span
+                                    title={`KPI: ${lla.kpiScore || 0}đ (Hạng ${lla.kpiGrade}) • Thưởng hiệu suất: ${formatCurrency(lla.kpiBonus)}`}
+                                    style={{
+                                      backgroundColor: lla.kpiGrade === 'A' ? '#DCFCE7' : lla.kpiGrade === 'B' ? '#DBEAFE' : '#FEF3C7',
+                                      color: lla.kpiGrade === 'A' ? '#15803D' : lla.kpiGrade === 'B' ? '#1D4ED8' : '#B45309',
+                                      padding: '1px 5px',
+                                      borderRadius: '4px',
+                                      fontWeight: 700
+                                    }}
+                                  >
+                                    🎯 KPI {lla.kpiGrade} {Number(lla.kpiBonus) > 0 ? `(+${(Number(lla.kpiBonus) / 1000).toLocaleString()}k)` : ''}
+                                  </span>
+                                )}
+                              </div>
+                            </td>
                           )}
-                          {isProbation && (
-                            <span style={{ backgroundColor: '#FEF3C7', color: '#B45309', padding: '1px 5px', borderRadius: '4px', fontWeight: 600 }}>
-                              Thử việc {lla.probationPercent}%
-                            </span>
-                          )}
-                          {pr.isPaymentLocked && (
-                            <span style={{ backgroundColor: '#FEE2E2', color: '#DC2626', padding: '1px 5px', borderRadius: '4px', fontWeight: 700 }}>
-                              Giữ lương
-                            </span>
-                          )}
-                          {lla.kpiGrade && (
-                            <span 
-                              title={`KPI: ${lla.kpiScore || 0}đ (Hạng ${lla.kpiGrade}) • Thưởng hiệu suất: ${formatCurrency(lla.kpiBonus)}`} 
-                              style={{ 
-                                backgroundColor: lla.kpiGrade === 'A' ? '#DCFCE7' : lla.kpiGrade === 'B' ? '#DBEAFE' : '#FEF3C7', 
-                                color: lla.kpiGrade === 'A' ? '#15803D' : lla.kpiGrade === 'B' ? '#1D4ED8' : '#B45309', 
-                                padding: '1px 5px', 
-                                borderRadius: '4px', 
-                                fontWeight: 700 
-                              }}
-                            >
-                              🎯 KPI {lla.kpiGrade} {Number(lla.kpiBonus) > 0 ? `(+${(Number(lla.kpiBonus) / 1000).toLocaleString()}k)` : ''}
-                            </span>
-                          )}
-                        </div>
-                      </td>
 
-                      {/* Cột C: Lương cơ bản */}
-                      <td style={{ textAlign: 'right', borderRight: '1px solid #CBD5E1', padding: '10px 8px', fontWeight: 600 }}>
-                        {formatLlaNumber(lla.baseSalary)}
-                      </td>
+                          {/* Cột C: Lương cơ bản */}
+                          <td style={{ textAlign: 'right', borderRight: '1px solid #CBD5E1', padding: '8px', fontWeight: 600 }}>
+                            {formatLlaNumber(seg.baseSalary)}
+                          </td>
 
-                      {/* Cột D: Lương T{month} */}
-                      <td
-                        style={{ textAlign: 'right', borderRight: '1px solid #CBD5E1', padding: '10px 8px', fontWeight: 600 }}
-                        title={
-                          isSplitPeriod
-                            ? splitTooltip
-                            : isInternship
-                              ? (lla.stageCode === 'INTERN_M1'
-                                ? 'Thực tập Tháng 1: Trợ cấp 800.000đ chia theo ngày công chuẩn (0đ phụ cấp)'
-                                : 'Thực tập Tháng 2-3: Trợ cấp 1.500.000đ chia theo ngày công chuẩn + 500.000đ phụ cấp')
-                              : isProbation
-                                ? `Hưởng ${lla.probationPercent}% lương hợp đồng + phụ cấp cố định trong thời gian thử việc`
-                                : '100% lương hợp đồng chính thức'
-                        }
-                      >
-                        {formatLlaNumber(lla.appliedMonthSalary)}
-                      </td>
-
-                      {/* Cột E: Ngày công thực tế */}
-                      <td style={{ textAlign: 'right', borderRight: '1px solid #CBD5E1', padding: '10px 8px', fontWeight: 700, color: '#0F172A' }}>
-                        {lla.actualWorkingDays}
-                      </td>
-
-                      {/* Cột F: Tổng lương = Lương T{month} / Công chuẩn * Ngày công thực tế */}
-                      <td style={{ textAlign: 'right', borderRight: '1px solid #CBD5E1', padding: '10px 8px', fontWeight: 700, backgroundColor: '#FEFCE8' }}>
-                        {formatLlaNumber(lla.salaryByDays)}
-                      </td>
-
-                      {/* Cột G: CTP + Hoa hồng + trách nhiệm + thưởng */}
-                      <td 
-                        style={{ textAlign: 'right', borderRight: '1px solid #CBD5E1', padding: '10px 8px' }}
-                        title={lla.kpiGrade && Number(lla.kpiBonus) > 0 ? `Bao gồm Thưởng KPI Hạng ${lla.kpiGrade} (${lla.kpiScore || 0}đ): +${formatCurrency(lla.kpiBonus)}` : ''}
-                      >
-                        {formatLlaNumber(lla.ctpAndCommission, true)}
-                      </td>
-
-                      {/* Cột H-I: Điện thoại + Xăng xe + Phụ cấp ăn trưa */}
-                      <td style={{ textAlign: 'right', borderRight: '1px solid #CBD5E1', padding: '10px 8px' }}>
-                        {formatLlaNumber(lla.fixedAllowance, true)}
-                      </td>
-
-                      {/* Cột J: Lương làm thêm giờ + thưởng */}
-                      <td style={{ textAlign: 'right', borderRight: '1px solid #CBD5E1', padding: '10px 8px' }}>
-                        {formatLlaNumber(lla.otAndBonus, true)}
-                      </td>
-
-                      {/* Cột K: Lương đóng BHXH */}
-                      <td style={{ textAlign: 'right', borderRight: '1px solid #CBD5E1', padding: '10px 8px', color: '#475569' }}>
-                        {formatLlaNumber(lla.insuranceBaseSalary, true)}
-                      </td>
-
-                      {/* Cột L: Trừ tiền BH */}
-                      <td style={{ textAlign: 'right', borderRight: '1px solid #CBD5E1', padding: '10px 8px', color: '#DC2626' }}>
-                        {formatLlaNumber(lla.insuranceDeduction, true)}
-                      </td>
-
-                      {/* Cột M: Công ty thanh toán */}
-                      <td style={{ textAlign: 'right', borderRight: '1px solid #CBD5E1', padding: '10px 8px', fontWeight: 700, backgroundColor: '#F0F9FF', color: '#0369A1' }}>
-                        {formatLlaNumber(lla.companyPayout)}
-                      </td>
-
-                      {/* Cột N: Ứng Lương */}
-                      <td style={{ textAlign: 'right', borderRight: '1px solid #CBD5E1', padding: '10px 8px', color: '#DC2626' }}>
-                        {formatLlaNumber(lla.advanceAmount, true)}
-                      </td>
-
-                      {/* Cột O: Phạt đi muộn + phạt khác */}
-                      <td style={{ textAlign: 'right', borderRight: '1px solid #CBD5E1', padding: '10px 8px', color: '#DC2626' }}>
-                        {formatLlaNumber(lla.latePenaltyAmount, true)}
-                      </td>
-
-                      {/* Cột P: Quỹ Công đoàn */}
-                      <td style={{ textAlign: 'right', borderRight: '1px solid #CBD5E1', padding: '10px 8px', color: '#DC2626' }}>
-                        {formatLlaNumber(lla.unionFee, true)}
-                      </td>
-
-                      {/* Cột Thuế TNCN */}
-                      <td style={{ textAlign: 'right', borderRight: '1px solid #CBD5E1', padding: '10px 8px', color: '#DC2626' }}>
-                        {formatLlaNumber(lla.taxDeduction, true)}
-                      </td>
-
-                      {/* Cột Q: Thực nhận */}
-                      <td style={{ textAlign: 'right', borderRight: '1px solid #CBD5E1', padding: '10px 8px', fontWeight: 800, fontSize: '0.95rem', backgroundColor: '#ECFDF5', color: '#047857' }}>
-                        {formatLlaNumber(lla.netSalary)}
-                      </td>
-
-                      {/* Cột Thao tác */}
-                      <td style={{ textAlign: 'center', padding: '6px', fontFamily: 'Inter, sans-serif' }}>
-                        <div className="flex items-center justify-center gap-1.5">
-                          <button
-                            type="button"
-                            onClick={() => openEditModal(pr)}
-                            className="btn btn-outline"
-                            style={{ 
-                              width: 32, 
-                              height: 32, 
-                              padding: 0, 
-                              display: 'inline-flex', 
-                              alignItems: 'center', 
-                              justifyContent: 'center', 
-                              borderRadius: '8px', 
-                              color: '#0284C7', 
-                              borderColor: '#BAE6FD',
-                              backgroundColor: '#F0F9FF'
-                            }}
-                            title="Điều chỉnh dòng lương này"
+                          {/* Cột D: Lương T{month} */}
+                          <td
+                            style={{ textAlign: 'right', borderRight: '1px solid #CBD5E1', padding: '8px', fontWeight: 600 }}
+                            title={seg.stageLabel || splitTooltip}
                           >
-                            <Edit3 size={15} />
-                          </button>
-                          <button 
-                            type="button"
-                            onClick={() => navigate(`/internal/payroll/payslips/${pr.id}?month=${month}&year=${year}`)}
-                            className="btn btn-outline"
-                            style={{ 
-                              width: 32, 
-                              height: 32, 
-                              padding: 0, 
-                              display: 'inline-flex', 
-                              alignItems: 'center', 
-                              justifyContent: 'center', 
-                              borderRadius: '8px', 
-                              color: 'var(--primary)', 
-                              borderColor: 'rgba(105, 108, 255, 0.3)',
-                              backgroundColor: 'rgba(105, 108, 255, 0.08)'
-                            }}
-                            title="Mở xem chi tiết Phiếu lương & In ấn"
+                            {formatLlaNumber(seg.appliedMonthSalary)}
+                          </td>
+
+                          {/* Cột E: Ngày công thực tế */}
+                          <td style={{ textAlign: 'right', borderRight: '1px solid #CBD5E1', padding: '8px', fontWeight: 700, color: '#0F172A' }}>
+                            {Number(seg.workingDays || 0).toFixed(1)}
+                          </td>
+
+                          {/* Cột F: Tổng lương */}
+                          <td style={{ textAlign: 'right', borderRight: '1px solid #CBD5E1', padding: '8px', fontWeight: 700, backgroundColor: '#FEFCE8' }}>
+                            {formatLlaNumber(seg.salaryByDays)}
+                          </td>
+
+                          {/* Cột G: CTP + Hoa hồng + trách nhiệm + thưởng */}
+                          <td
+                            style={{ textAlign: 'right', borderRight: '1px solid #CBD5E1', padding: '8px' }}
+                            title={lla.kpiGrade && Number(lla.kpiBonus) > 0 && Number(seg.ctpAndCommission) > 0 ? `Bao gồm Thưởng KPI Hạng ${lla.kpiGrade} (${lla.kpiScore || 0}đ): +${formatCurrency(lla.kpiBonus)}` : ''}
                           >
-                            <Eye size={15} />
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
+                            {formatLlaNumber(seg.ctpAndCommission, true)}
+                          </td>
+
+                          {/* Cột H-I: Điện thoại + Xăng xe + Phụ cấp ăn trưa */}
+                          <td style={{ textAlign: 'right', borderRight: '1px solid #CBD5E1', padding: '8px' }}>
+                            {formatLlaNumber(seg.fixedAllowance, true)}
+                          </td>
+
+                          {/* Cột J: Lương làm thêm giờ + thưởng */}
+                          <td style={{ textAlign: 'right', borderRight: '1px solid #CBD5E1', padding: '8px' }}>
+                            {formatLlaNumber(seg.otAndBonus, true)}
+                          </td>
+
+                          {/* Cột K: Lương đóng BHXH */}
+                          <td style={{ textAlign: 'right', borderRight: '1px solid #CBD5E1', padding: '8px', color: '#475569' }}>
+                            {formatLlaNumber(seg.insuranceBaseSalary, true)}
+                          </td>
+
+                          {/* Cột L: Trừ tiền BH */}
+                          <td
+                            style={{ textAlign: 'right', borderRight: '1px solid #CBD5E1', padding: '8px', color: '#DC2626' }}
+                            title={Number(seg.insuranceDeduction) > 0 ? `BHXH: ${formatCurrency(lla.bhxhDeduction)} • BHYT: ${formatCurrency(lla.bhytDeduction)} • BHTN: ${formatCurrency(lla.bhtnDeduction)}` : ''}
+                          >
+                            {formatLlaNumber(seg.insuranceDeduction, true)}
+                          </td>
+
+                          {/* Cột M: Công ty thanh toán */}
+                          <td style={{ textAlign: 'right', borderRight: '1px solid #CBD5E1', padding: '8px', fontWeight: 700, backgroundColor: '#F0F9FF', color: '#0369A1' }}>
+                            {formatLlaNumber(seg.companyPayout)}
+                          </td>
+
+                          {/* Cột N: Ứng Lương */}
+                          <td style={{ textAlign: 'right', borderRight: '1px solid #CBD5E1', padding: '8px', color: '#DC2626' }}>
+                            {formatLlaNumber(seg.advanceAmount, true)}
+                          </td>
+
+                          {/* Cột O: Phạt đi muộn + phạt khác (ko trừ vào lương) */}
+                          <td style={{ textAlign: 'right', borderRight: '1px solid #CBD5E1', padding: '8px', color: '#B45309' }} title="Ghi nhận theo dõi, không trừ vào Thực nhận">
+                            {formatLlaNumber(seg.latePenaltyAmount, true)}
+                          </td>
+
+                          {/* Cột P: Quỹ Công đoàn */}
+                          <td style={{ textAlign: 'right', borderRight: '1px solid #CBD5E1', padding: '8px', color: '#DC2626' }}>
+                            {formatLlaNumber(seg.unionFee, true)}
+                          </td>
+
+                          {/* Cột Q & R: Thực nhận (khi tách 2 chặng: Q là từng chặng, R là ô vàng tổng cộng) */}
+                          {isSplitPeriod ? (
+                            <>
+                              <td style={{ textAlign: 'right', borderRight: '1px solid #CBD5E1', padding: '8px', fontWeight: 700, color: '#0F172A', backgroundColor: '#F8FAFC' }}>
+                                {formatLlaNumber(seg.segmentNetSalary)}
+                              </td>
+                              {segIdx === 0 && (
+                                <td
+                                  rowSpan={segments.length}
+                                  style={{ textAlign: 'right', borderRight: '1px solid #94A3B8', padding: '8px', fontWeight: 800, fontSize: '0.96rem', backgroundColor: '#FEF08A', color: '#0F172A' }}
+                                  title="Tổng thực nhận cả 2 chặng trong tháng"
+                                >
+                                  {formatLlaNumber(lla.netSalary)}
+                                </td>
+                              )}
+                            </>
+                          ) : (
+                            <td colSpan={2} style={{ textAlign: 'right', borderRight: '1px solid #CBD5E1', padding: '8px', fontWeight: 800, fontSize: '0.95rem', backgroundColor: '#ECFDF5', color: '#047857' }}>
+                              {formatLlaNumber(lla.netSalary)}
+                            </td>
+                          )}
+
+                          {/* Cột Thao tác (gộp dọc khi tách chặng) */}
+                          {segIdx === 0 && (
+                            <td rowSpan={segments.length} style={{ textAlign: 'center', padding: '6px', fontFamily: 'Inter, sans-serif' }}>
+                              <div className="flex items-center justify-center gap-1.5">
+                                <button
+                                  type="button"
+                                  onClick={() => openEditModal(pr)}
+                                  className="btn btn-outline"
+                                  style={{
+                                    width: 32,
+                                    height: 32,
+                                    padding: 0,
+                                    display: 'inline-flex',
+                                    alignItems: 'center',
+                                    justifyContent: 'center',
+                                    borderRadius: '8px',
+                                    color: '#0284C7',
+                                    borderColor: '#BAE6FD',
+                                    backgroundColor: '#F0F9FF'
+                                  }}
+                                  title="Điều chỉnh dòng lương này"
+                                >
+                                  <Edit3 size={15} />
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => navigate(`/internal/payroll/payslips/${pr.id}?month=${month}&year=${year}`)}
+                                  className="btn btn-outline"
+                                  style={{
+                                    width: 32,
+                                    height: 32,
+                                    padding: 0,
+                                    display: 'inline-flex',
+                                    alignItems: 'center',
+                                    justifyContent: 'center',
+                                    borderRadius: '8px',
+                                    color: 'var(--primary)',
+                                    borderColor: 'rgba(105, 108, 255, 0.3)',
+                                    backgroundColor: 'rgba(105, 108, 255, 0.08)'
+                                  }}
+                                  title="Mở xem chi tiết Phiếu lương & In ấn"
+                                >
+                                  <Eye size={15} />
+                                </button>
+                              </div>
+                            </td>
+                          )}
+                        </tr>
+                      ))}
+                    </React.Fragment>
                   );
                 })
               )}
@@ -974,16 +1121,13 @@ export const PayrollMgmt = () => {
                   <td style={{ textAlign: 'right', padding: '10px 8px', borderRight: '1px solid #94A3B8', color: '#DC2626' }}>
                     {formatLlaNumber(filteredPayrolls.reduce((s, p) => s + Number(getLla(p).advanceAmount || 0), 0), true)}
                   </td>
-                  <td style={{ textAlign: 'right', padding: '10px 8px', borderRight: '1px solid #94A3B8', color: '#DC2626' }}>
+                  <td style={{ textAlign: 'right', padding: '10px 8px', borderRight: '1px solid #94A3B8', color: '#B45309' }}>
                     {formatLlaNumber(filteredPayrolls.reduce((s, p) => s + Number(getLla(p).latePenaltyAmount || 0), 0), true)}
                   </td>
                   <td style={{ textAlign: 'right', padding: '10px 8px', borderRight: '1px solid #94A3B8', color: '#DC2626' }}>
                     {formatLlaNumber(filteredPayrolls.reduce((s, p) => s + Number(getLla(p).unionFee || 0), 0), true)}
                   </td>
-                  <td style={{ textAlign: 'right', padding: '10px 8px', borderRight: '1px solid #94A3B8', color: '#DC2626' }}>
-                    {formatLlaNumber(filteredPayrolls.reduce((s, p) => s + Number(getLla(p).taxDeduction || 0), 0), true)}
-                  </td>
-                  <td style={{ textAlign: 'right', padding: '10px 8px', borderRight: '1px solid #94A3B8', backgroundColor: '#FDE047', color: '#047857', fontSize: '1rem' }}>
+                  <td colSpan={2} style={{ textAlign: 'right', padding: '10px 8px', borderRight: '1px solid #94A3B8', backgroundColor: '#FDE047', color: '#047857', fontSize: '1rem' }}>
                     {formatLlaNumber(filteredPayrolls.reduce((s, p) => s + Number(getLla(p).netSalary || 0), 0))}
                   </td>
                   <td></td>
@@ -1116,27 +1260,35 @@ export const PayrollMgmt = () => {
                   className="form-input"
                   value={editForm.insuranceBaseSalary}
                   onChange={e => {
-                    const insBase = Number(e.target.value);
+                    const insBase = Math.max(0, Number(e.target.value));
+                    const curLla = editingPayslip ? getLla(editingPayslip) : {};
+                    const bhxhR = Number(curLla.bhxhRate ?? 8) / 100;
+                    const bhytR = Number(curLla.bhytRate ?? 1.5) / 100;
+                    const bhtnR = Number(curLla.bhtnRate ?? 1) / 100;
+                    const baseBhxhBhyt = Math.min(insBase, insCaps.maxInsuranceSalary);
+                    const baseBhtn = Math.min(insBase, insCaps.maxBhtnSalary);
+                    const autoDed = Math.round(baseBhxhBhyt * bhxhR) + Math.round(baseBhxhBhyt * bhytR) + Math.round(baseBhtn * bhtnR);
                     setEditForm({
                       ...editForm,
                       insuranceBaseSalary: insBase,
-                      insuranceDeduction: Math.round(insBase * 0.105)
+                      insuranceDeduction: autoDed,
+                      _insDirty: true
                     });
                   }}
                 />
               </div>
               <div>
-                <label className="form-label text-xs font-bold">Trừ tiền BHXH 10.5% (Cột L)</label>
+                <label className="form-label text-xs font-bold">Trừ tiền BH (BHXH + BHYT + BHTN - Cột L)</label>
                 <input
                   type="number"
                   className="form-input"
                   value={editForm.insuranceDeduction}
-                  onChange={e => setEditForm({ ...editForm, insuranceDeduction: Number(e.target.value) })}
+                  onChange={e => setEditForm({ ...editForm, insuranceDeduction: Number(e.target.value), _insDirty: true })}
                 />
               </div>
             </div>
 
-            <div className="grid grid-cols-4 gap-3 mb-4">
+            <div className="grid grid-cols-3 gap-3 mb-4">
               <div>
                 <label className="form-label text-xs font-bold">Ứng Lương (Cột N)</label>
                 <input
@@ -1147,7 +1299,7 @@ export const PayrollMgmt = () => {
                 />
               </div>
               <div>
-                <label className="form-label text-xs font-bold">Phạt muộn (Cột O)</label>
+                <label className="form-label text-xs font-bold">Phạt muộn (ko trừ vào lương - Cột O)</label>
                 <input
                   type="number"
                   className="form-input"
@@ -1156,21 +1308,12 @@ export const PayrollMgmt = () => {
                 />
               </div>
               <div>
-                <label className="form-label text-xs font-bold">Quỹ CĐ (Cột P)</label>
+                <label className="form-label text-xs font-bold">Quỹ Công đoàn (Cột P)</label>
                 <input
                   type="number"
                   className="form-input"
                   value={editForm.unionFee}
                   onChange={e => setEditForm({ ...editForm, unionFee: Number(e.target.value) })}
-                />
-              </div>
-              <div>
-                <label className="form-label text-xs font-bold">Thuế TNCN</label>
-                <input
-                  type="number"
-                  className="form-input"
-                  value={editForm.taxDeduction}
-                  onChange={e => setEditForm({ ...editForm, taxDeduction: Number(e.target.value) })}
                 />
               </div>
             </div>
@@ -1211,188 +1354,6 @@ export const PayrollMgmt = () => {
               </button>
             </div>
           </form>
-        </div>,
-        document.body
-      )}
-
-      {/* 6. MODAL CHI TIẾT PHIẾU LƯƠNG NHÂN VIÊN */}
-      {selectedPayslip && createPortal(
-        <div style={{
-          position: 'fixed',
-          inset: 0,
-          backgroundColor: 'rgba(0, 0, 0, 0.75)',
-          backdropFilter: 'blur(6px)',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          zIndex: 9999,
-          padding: '1rem'
-        }}>
-          {(() => {
-            const lla = getLla(selectedPayslip);
-            return (
-              <div className="card glass animate-fade-in" style={{
-                width: '100%',
-                maxWidth: '680px',
-                backgroundColor: '#1e1e2d',
-                border: '1px solid rgba(255, 255, 255, 0.15)',
-                boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.8)',
-                borderRadius: '16px',
-                padding: '2rem',
-                maxHeight: '90vh',
-                overflowY: 'auto',
-                color: '#fff'
-              }}>
-                <div className="flex justify-between items-center mb-6 pb-4" style={{ borderBottom: '1px solid rgba(255, 255, 255, 0.1)' }}>
-                  <div>
-                    <span className="badge badge-info mb-1" style={{ fontSize: '0.75rem' }}>CÔNG TY TNHH LLA — PHIẾU LƯƠNG ĐIỆN TỬ</span>
-                    <h2 style={{ fontSize: '1.35rem', fontWeight: 800, margin: 0, color: '#fff' }}>
-                      Kỳ Lương Tháng {String(month).padStart(2, '0')}/{year} (Công chuẩn: {periodInfo.standardWorkingDays || 26} ngày)
-                    </h2>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <button 
-                      onClick={() => setSelectedPayslip(null)}
-                      className="btn btn-outline" 
-                      style={{ padding: '0.4rem', border: 'none', borderRadius: '50%' }}
-                    >
-                      <X size={20} color="#94A3B8" />
-                    </button>
-                  </div>
-                </div>
-
-                <div className="p-4 rounded-xl mb-5" style={{ backgroundColor: 'rgba(255, 255, 255, 0.04)', border: '1px solid rgba(255, 255, 255, 0.08)' }}>
-                  <div className="grid grid-cols-2 gap-4 text-sm">
-                    <div>
-                      <span className="text-muted block text-xs">Họ và tên nhân sự:</span>
-                      <strong style={{ fontSize: '1.05rem', color: '#fff' }}>{selectedPayslip.employee?.fullName}</strong>
-                    </div>
-                    <div>
-                      <span className="text-muted block text-xs">Mã nhân viên:</span>
-                      <strong style={{ color: '#38BDF8' }}>{selectedPayslip.employee?.code}</strong>
-                    </div>
-                    <div>
-                      <span className="text-muted block text-xs">Lương cơ bản (Cột C) / Lương T{month} (Cột D):</span>
-                      <strong>{formatCurrency(lla.baseSalary)} / {formatCurrency(lla.appliedMonthSalary)}</strong>
-                    </div>
-                    <div>
-                      <span className="text-muted block text-xs">Ngày công thực tế / Công chuẩn tháng:</span>
-                      <span className="badge badge-warning font-bold">
-                        {lla.actualWorkingDays} / {periodInfo.standardWorkingDays || 26} công
-                      </span>
-                    </div>
-                  </div>
-                </div>
-
-                <div className="flex-col gap-4">
-                  <div className="p-4 rounded-xl" style={{ backgroundColor: 'rgba(56, 189, 248, 0.06)', border: '1px solid rgba(56, 189, 248, 0.2)' }}>
-                    <h4 className="text-xs uppercase font-bold tracking-wider mb-3" style={{ color: '#38BDF8' }}>
-                      I. CHI TIẾT THU NHẬP & CÔNG TY THANH TOÁN (CỘT F → M)
-                    </h4>
-                    {lla.kpiGrade && (
-                      <div className="p-3 rounded-xl mb-3 flex items-center justify-between" style={{ backgroundColor: 'rgba(168, 85, 247, 0.12)', border: '1px solid rgba(168, 85, 247, 0.3)' }}>
-                        <div className="flex items-center gap-2.5">
-                          <span style={{ fontSize: '1.25rem' }}>🎯</span>
-                          <div>
-                            <div style={{ fontWeight: 700, fontSize: '0.85rem', color: '#D8B4FE' }}>
-                              Đánh giá hiệu suất KPI: Xếp loại {lla.kpiGrade} ({lla.kpiScore || 0} điểm)
-                            </div>
-                            <div style={{ fontSize: '0.75rem', color: '#CBD5E1' }}>
-                              {Number(lla.kpiBonus) > 0 
-                                ? `Tự động cộng thưởng hiệu suất vào Cột G: +${formatCurrency(lla.kpiBonus)}` 
-                                : 'Mức xếp loại hiện tại chưa phát sinh thưởng KPI'}
-                            </div>
-                          </div>
-                        </div>
-                        <span className={`badge ${lla.kpiGrade === 'A' ? 'badge-success' : lla.kpiGrade === 'B' ? 'badge-info' : 'badge-warning'} font-bold`}>
-                          Hạng {lla.kpiGrade}
-                        </span>
-                      </div>
-                    )}
-                    <div className="flex-col gap-2 text-sm">
-                      <div className="flex justify-between">
-                        <span style={{ color: '#CBD5E1' }}>Tổng lương theo ngày công (Cột F):</span>
-                        <strong className="money-text">{formatCurrency(lla.salaryByDays)}</strong>
-                      </div>
-                      {lla.isSplitPeriod && Array.isArray(lla.splitSegments) && lla.splitSegments.length > 1 && (
-                        <div className="flex-col gap-1 pl-3 py-1.5 rounded text-xs" style={{ backgroundColor: 'rgba(139, 92, 246, 0.12)', borderLeft: '2px solid #A78BFA' }}>
-                          {lla.splitSegments.map((seg, sIdx) => (
-                            <div key={sIdx} className="flex justify-between" style={{ color: '#DDD6FE' }}>
-                              <span>
-                                {seg.fromDate.slice(8, 10)}/{seg.fromDate.slice(5, 7)}→{seg.toDate.slice(8, 10)}/{seg.toDate.slice(5, 7)} ({seg.stageLabel} • {seg.workingDays} công)
-                              </span>
-                              <strong>{formatCurrency(seg.salaryByDays)}</strong>
-                            </div>
-                          ))}
-                        </div>
-                      )}
-                      <div className="flex justify-between">
-                        <span style={{ color: '#CBD5E1' }}>
-                          CTP + Hoa hồng + trách nhiệm + thưởng (Cột G):
-                          {lla.kpiGrade && Number(lla.kpiBonus) > 0 && (
-                            <span className="text-xs block" style={{ color: '#A78BFA' }}>
-                              (Bao gồm Thưởng KPI Hạng {lla.kpiGrade}: +{formatCurrency(lla.kpiBonus)})
-                            </span>
-                          )}
-                        </span>
-                        <strong className="money-text">{formatCurrency(lla.ctpAndCommission)}</strong>
-                      </div>
-                      <div className="flex justify-between">
-                        <span style={{ color: '#CBD5E1' }}>Điện thoại + Xăng xe + Phụ cấp ăn trưa (Cột H-I):</span>
-                        <strong className="money-text">{formatCurrency(lla.fixedAllowance)}</strong>
-                      </div>
-                      <div className="flex justify-between">
-                        <span style={{ color: '#CBD5E1' }}>Lương làm thêm giờ + thưởng (Cột J):</span>
-                        <strong className="money-text">{formatCurrency(lla.otAndBonus)}</strong>
-                      </div>
-                      <div className="flex justify-between">
-                        <span style={{ color: '#CBD5E1' }}>Trừ tiền BHXH bắt buộc (Cột L):</span>
-                        <strong className="money-text" style={{ color: '#F87171' }}>-{formatCurrency(lla.insuranceDeduction)}</strong>
-                      </div>
-                      <div className="flex justify-between pt-2 mt-2" style={{ borderTop: '1px dashed rgba(56, 189, 248, 0.3)' }}>
-                        <strong>Công ty thanh toán (Cột M):</strong>
-                        <strong className="money-text" style={{ color: '#38BDF8', fontSize: '1.05rem' }}>
-                          {formatCurrency(lla.companyPayout)}
-                        </strong>
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="p-4 rounded-xl" style={{ backgroundColor: 'rgba(239, 68, 68, 0.06)', border: '1px solid rgba(239, 68, 68, 0.2)' }}>
-                    <h4 className="text-xs uppercase font-bold tracking-wider mb-3" style={{ color: '#F87171' }}>
-                      II. CÁC KHOẢN TRỪ SAU THANH TOÁN (CỘT N, O, P)
-                    </h4>
-                    <div className="flex-col gap-2 text-sm">
-                      <div className="flex justify-between">
-                        <span style={{ color: '#CBD5E1' }}>Ứng Lương (Cột N):</span>
-                        <strong className="money-text" style={{ color: '#F87171' }}>-{formatCurrency(lla.advanceAmount)}</strong>
-                      </div>
-                      <div className="flex justify-between">
-                        <span style={{ color: '#CBD5E1' }}>Phạt đi muộn + phạt khác (Cột O):</span>
-                        <strong className="money-text" style={{ color: '#F87171' }}>-{formatCurrency(lla.latePenaltyAmount)}</strong>
-                      </div>
-                      <div className="flex justify-between">
-                        <span style={{ color: '#CBD5E1' }}>Quỹ Công đoàn (Cột P):</span>
-                        <strong className="money-text" style={{ color: '#F87171' }}>-{formatCurrency(lla.unionFee)}</strong>
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="p-5 rounded-xl flex items-center justify-between" style={{ backgroundColor: 'rgba(16, 185, 129, 0.12)', border: '1px solid rgba(16, 185, 129, 0.35)' }}>
-                    <div>
-                      <span className="text-xs uppercase font-bold tracking-wider block" style={{ color: '#34D399' }}>
-                        III. THỰC NHẬN CUỐI CÙNG (CỘT Q)
-                      </span>
-                      <span className="text-xs" style={{ color: '#94A3B8' }}>Công ty thanh toán (M) - Ứng lương (N) - Phạt (O) - Công đoàn (P)</span>
-                    </div>
-                    <div className="money-text" style={{ fontSize: '1.75rem', fontWeight: 800, color: '#34D399' }}>
-                      {formatCurrency(lla.netSalary)}
-                    </div>
-                  </div>
-                </div>
-              </div>
-            );
-          })()}
         </div>,
         document.body
       )}

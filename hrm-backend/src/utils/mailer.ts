@@ -441,7 +441,9 @@ export const sendJobOfferEmail = async ({
   const probationSalaryFormatted = new Intl.NumberFormat('vi-VN').format(Math.round((baseSalary * probationRate) / 100)) + ' VNĐ/tháng';
 
   const contractMap: Record<string, string> = {
+    INTERNSHIP: 'Hợp đồng Thực tập sinh',
     PROBATION: 'Hợp đồng Thử việc',
+    OFFICIAL_1Y: 'Hợp đồng Xác định thời hạn (1 năm)',
     DEFINITE: 'Hợp đồng Xác định thời hạn',
     INDEFINITE: 'Hợp đồng Không xác định thời hạn',
     COLLABORATOR: 'Hợp đồng Cộng tác viên',

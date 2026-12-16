@@ -17,12 +17,14 @@ export const fmtTime = (iso) => {
   return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
 };
 
-/** Tính số phút đi muộn so với giờ vào chuẩn 08:00. */
-export const getLateMinutes = (checkInIso) => {
+/** Tính số phút đi muộn so với giờ vào chuẩn (mặc định 08:00). */
+export const getLateMinutes = (checkInIso, shiftStart = '08:00') => {
   if (!checkInIso) return 0;
   const d = new Date(checkInIso);
   if (isNaN(d.getTime())) return 0;
-  return Math.max(0, d.getHours() * 60 + d.getMinutes() - 8 * 60);
+  const parts = String(shiftStart || '08:00').split(':').map(Number);
+  const stdMin = (!isNaN(parts[0]) && !isNaN(parts[1])) ? parts[0] * 60 + parts[1] : 8 * 60;
+  return Math.max(0, d.getHours() * 60 + d.getMinutes() - stdMin);
 };
 
 export const getExplanationCategory = (typeStr = '') => {
@@ -160,12 +162,25 @@ export const ExplanationA4Preview = ({
   subType,
   reason,
   status,
+  managerName = '',
 }) => {
   const now = new Date();
-  const parsedDate = date ? new Date(date) : now;
-  const dayStr = String(parsedDate.getDate()).padStart(2, '0');
-  const monthStr = String(parsedDate.getMonth() + 1).padStart(2, '0');
-  const yearStr = parsedDate.getFullYear();
+  let dayStr = String(now.getDate()).padStart(2, '0');
+  let monthStr = String(now.getMonth() + 1).padStart(2, '0');
+  let yearStr = now.getFullYear();
+  if (date && /^\d{4}-\d{2}-\d{2}/.test(String(date).trim())) {
+    const [y, m, d] = String(date).trim().slice(0, 10).split('-');
+    yearStr = y;
+    monthStr = m;
+    dayStr = d;
+  } else if (date) {
+    const parsedDate = new Date(date);
+    if (!isNaN(parsedDate.getTime())) {
+      dayStr = String(parsedDate.getDate()).padStart(2, '0');
+      monthStr = String(parsedDate.getMonth() + 1).padStart(2, '0');
+      yearStr = parsedDate.getFullYear();
+    }
+  }
 
   const resolvedCategory = category || getExplanationCategory(subType);
   const permMeta = PERMISSION_META[resolvedCategory];
@@ -215,7 +230,7 @@ export const ExplanationA4Preview = ({
                   <strong>Trưởng bộ phận</strong><br />
                   <em>(Phê duyệt và ký tên)</em>
                   <div style={{ height: '75px' }} />
-                  <strong>Ngô Xuân Cương</strong>
+                  <strong>{managerName || (status === 'APPROVED' ? 'Đã phê duyệt' : '')}</strong>
                 </td>
                 <td style={{ border: '1px solid #000', padding: '0.75rem', width: '50%', verticalAlign: 'top' }}>
                   <em>Hà Nội, ngày {now.getDate()} tháng {now.getMonth() + 1} năm {now.getFullYear()}</em><br />
@@ -276,7 +291,7 @@ export const ExplanationA4Preview = ({
                   <strong>Trưởng bộ phận</strong><br />
                   <em>(Xác nhận, ký, ghi rõ họ tên)</em>
                   <div style={{ height: '75px' }} />
-                  <strong>Ngô Xuân Cương</strong>
+                  <strong>{managerName || (status === 'APPROVED' ? 'Đã phê duyệt' : '')}</strong>
                 </td>
                 <td style={{ border: '1px solid #000', padding: '0.65rem', width: '33.3%', verticalAlign: 'top' }}>
                   <strong>Người làm đơn</strong><br />

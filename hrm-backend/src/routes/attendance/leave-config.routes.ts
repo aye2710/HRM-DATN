@@ -9,6 +9,13 @@ const router = Router();
 router.use(authenticateToken);
 
 const hrOnly = requireRole('ADMIN', 'SUPER_ADMIN', 'HR_MANAGER', 'HR_STAFF');
+const ALLOWED_PAID_BY = ['COMPANY', 'SOCIAL_INSURANCE', 'NONE'];
+
+const hasNegativeNumber = (val: any): boolean => {
+  if (val === undefined || val === null) return false;
+  const match = String(val).match(/-?\d+(\.\d+)?/);
+  return match ? Number(match[0]) < 0 : false;
+};
 
 export const DEFAULT_LEAVE_TYPES = [
   {
@@ -166,16 +173,35 @@ router.post('/types', hrOnly, async (req: any, res: Response): Promise<any> => {
       }
     }
 
+    const parsedDefaultDays = Number(data.defaultDays);
+    if (!Number.isInteger(parsedDefaultDays) || parsedDefaultDays < 0) {
+      return res.status(400).json({ error: 'Số ngày mặc định phải là số nguyên không âm (>= 0).' });
+    }
+
+    let parsedMaxOccasion: number | null = null;
+    if (data.maxDaysPerOccasion !== null && data.maxDaysPerOccasion !== undefined && data.maxDaysPerOccasion !== '') {
+      const n = Number(data.maxDaysPerOccasion);
+      if (!Number.isInteger(n) || n <= 0) {
+        return res.status(400).json({ error: 'Số ngày tối đa mỗi lần nghỉ phải là số nguyên dương (> 0).' });
+      }
+      parsedMaxOccasion = n;
+    }
+
+    const paidByVal = String(data.paidBy || (Boolean(data.paid) ? 'COMPANY' : 'NONE')).toUpperCase().trim();
+    if (!ALLOWED_PAID_BY.includes(paidByVal)) {
+      return res.status(400).json({ error: 'Nguồn chi trả không hợp lệ (chỉ chấp nhận COMPANY, SOCIAL_INSURANCE hoặc NONE).' });
+    }
+
     const newType = await prisma.leaveTypeConfig.create({
       data: {
         name: String(data.name).trim(),
         code: cleanCode,
-        defaultDays: parseInt(String(data.defaultDays)),
+        defaultDays: parsedDefaultDays,
         paid: Boolean(data.paid),
         carryForward: Boolean(data.carryForward),
         deductAnnualLeave: data.deductAnnualLeave !== undefined ? Boolean(data.deductAnnualLeave) : true,
-        paidBy: data.paidBy || (Boolean(data.paid) ? 'COMPANY' : 'NONE'),
-        maxDaysPerOccasion: data.maxDaysPerOccasion ? parseInt(String(data.maxDaysPerOccasion)) : null,
+        paidBy: paidByVal,
+        maxDaysPerOccasion: parsedMaxOccasion,
         requiresAttachment: Boolean(data.requiresAttachment),
         status: data.status || 'Hoạt động'
       }
@@ -218,17 +244,36 @@ router.put('/types/:id', hrOnly, async (req: any, res: Response): Promise<any> =
       }
     }
 
+    const parsedDefaultDays = Number(data.defaultDays);
+    if (!Number.isInteger(parsedDefaultDays) || parsedDefaultDays < 0) {
+      return res.status(400).json({ error: 'Số ngày mặc định phải là số nguyên không âm (>= 0).' });
+    }
+
+    let parsedMaxOccasion: number | null = null;
+    if (data.maxDaysPerOccasion !== null && data.maxDaysPerOccasion !== undefined && data.maxDaysPerOccasion !== '') {
+      const n = Number(data.maxDaysPerOccasion);
+      if (!Number.isInteger(n) || n <= 0) {
+        return res.status(400).json({ error: 'Số ngày tối đa mỗi lần nghỉ phải là số nguyên dương (> 0).' });
+      }
+      parsedMaxOccasion = n;
+    }
+
+    const paidByVal = String(data.paidBy || (Boolean(data.paid) ? 'COMPANY' : 'NONE')).toUpperCase().trim();
+    if (!ALLOWED_PAID_BY.includes(paidByVal)) {
+      return res.status(400).json({ error: 'Nguồn chi trả không hợp lệ (chỉ chấp nhận COMPANY, SOCIAL_INSURANCE hoặc NONE).' });
+    }
+
     const updated = await prisma.leaveTypeConfig.update({
       where: { id },
       data: {
         name: String(data.name).trim(),
         code: cleanCode,
-        defaultDays: parseInt(String(data.defaultDays)),
+        defaultDays: parsedDefaultDays,
         paid: Boolean(data.paid),
         carryForward: Boolean(data.carryForward),
         deductAnnualLeave: data.deductAnnualLeave !== undefined ? Boolean(data.deductAnnualLeave) : existing.deductAnnualLeave,
-        paidBy: data.paidBy || (Boolean(data.paid) ? 'COMPANY' : 'NONE'),
-        maxDaysPerOccasion: data.maxDaysPerOccasion !== null && data.maxDaysPerOccasion !== undefined && data.maxDaysPerOccasion !== '' ? parseInt(String(data.maxDaysPerOccasion)) : null,
+        paidBy: paidByVal,
+        maxDaysPerOccasion: parsedMaxOccasion,
         requiresAttachment: Boolean(data.requiresAttachment),
         status: data.status || 'Hoạt động'
       }
@@ -255,6 +300,15 @@ router.delete('/types/:id', hrOnly, async (req: any, res: Response): Promise<any
     const type = await prisma.leaveTypeConfig.findUnique({ where: { id } });
     if (!type) {
       return res.status(404).json({ error: 'Không tìm thấy loại phép để xóa.' });
+    }
+
+    if (DEFAULT_LEAVE_TYPES.some(t => t.code === type.code)) {
+      return res.status(400).json({ error: `Không thể xóa loại phép hệ thống mặc định "${type.code}". Bạn có thể chuyển sang trạng thái Tạm dừng.` });
+    }
+
+    const usageCount = await prisma.leaveRequest.count({ where: { leaveTypeId: id } });
+    if (usageCount > 0) {
+      return res.status(400).json({ error: `Loại phép "${type.name}" đang được sử dụng trong ${usageCount} đơn nghỉ phép. Vui lòng chuyển sang Tạm dừng thay vì xóa.` });
     }
 
     await prisma.leaveTypeConfig.delete({ where: { id } });
@@ -331,17 +385,20 @@ router.get('/policies', async (req: Request, res: Response) => {
 router.post('/policies', hrOnly, async (req: any, res: Response): Promise<any> => {
   try {
     const data = req.body;
-    if (!data.name?.trim() || !data.type || data.seniority === undefined) {
+    if (!data.name?.trim() || !String(data.type || '').trim() || data.seniority === undefined || String(data.seniority).trim() === '') {
       return res.status(400).json({ error: 'Tên chính sách, loại phép và số năm thâm niên không được để trống.' });
+    }
+    if (hasNegativeNumber(data.seniority) || hasNegativeNumber(data.extraDays) || hasNegativeNumber(data.maxDays)) {
+      return res.status(400).json({ error: 'Giá trị thâm niên, ngày cộng thêm và ngày tối đa không được là số âm.' });
     }
 
     const newPolicy = await prisma.leavePolicy.create({
       data: {
         name: String(data.name).trim(),
-        type: data.type,
-        seniority: String(data.seniority),
-        extraDays: String(data.extraDays !== undefined ? data.extraDays : 0),
-        maxDays: String(data.maxDays !== undefined ? data.maxDays : 20)
+        type: String(data.type).trim(),
+        seniority: String(data.seniority).trim(),
+        extraDays: String(data.extraDays !== undefined ? data.extraDays : 0).trim(),
+        maxDays: String(data.maxDays !== undefined ? data.maxDays : 20).trim()
       }
     });
 
@@ -368,18 +425,21 @@ router.put('/policies/:id', hrOnly, async (req: any, res: Response): Promise<any
       return res.status(404).json({ error: 'Không tìm thấy chính sách để cập nhật.' });
     }
 
-    if (!data.name?.trim() || !data.type || data.seniority === undefined) {
+    if (!data.name?.trim() || !String(data.type || '').trim() || data.seniority === undefined || String(data.seniority).trim() === '') {
       return res.status(400).json({ error: 'Tên chính sách, loại phép và số năm thâm niên không được để trống.' });
+    }
+    if (hasNegativeNumber(data.seniority) || hasNegativeNumber(data.extraDays) || hasNegativeNumber(data.maxDays)) {
+      return res.status(400).json({ error: 'Giá trị thâm niên, ngày cộng thêm và ngày tối đa không được là số âm.' });
     }
 
     const updated = await prisma.leavePolicy.update({
       where: { id },
       data: {
         name: String(data.name).trim(),
-        type: String(data.type),
-        seniority: String(data.seniority),
-        extraDays: String(data.extraDays !== undefined ? data.extraDays : 0),
-        maxDays: String(data.maxDays !== undefined ? data.maxDays : 20)
+        type: String(data.type).trim(),
+        seniority: String(data.seniority).trim(),
+        extraDays: String(data.extraDays !== undefined ? data.extraDays : 0).trim(),
+        maxDays: String(data.maxDays !== undefined ? data.maxDays : 20).trim()
       }
     });
 

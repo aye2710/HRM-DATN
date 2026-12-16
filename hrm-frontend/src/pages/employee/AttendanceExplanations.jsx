@@ -7,7 +7,7 @@ import axios from 'axios';
 import toast from 'react-hot-toast';
 import { TablePagination, usePagination } from '../../components/common/TablePagination';
 import { DateInput } from '../../components/common/DateInput';
-import { formatDate } from '../../utils/dateUtils';
+import { formatDate, toISODateString } from '../../utils/dateUtils';
 import { PageHeader } from '../../components/common/PageHeader';
 import {
   ExplanationA4Preview,
@@ -60,11 +60,12 @@ export const EmployeeExplanations = () => {
   const [submitting, setSubmitting] = useState(false);
   const [myAdjustments, setMyAdjustments] = useState([]);
   const [empProfile, setEmpProfile] = useState(null);
+  const [maxLateQuota, setMaxLateQuota] = useState(3);
 
   const [requestForm, setRequestForm] = useState({
     id: null,
     formCategory: 'CONFIRM_ATTENDANCE',
-    date: now.toISOString().split('T')[0],
+    date: toISODateString(now),
     subType: FORM_CATEGORIES.CONFIRM_ATTENDANCE.defaultSubType,
     duration: '1 tiếng',
     oldTime: '',
@@ -81,14 +82,21 @@ export const EmployeeExplanations = () => {
     const headers = getAuthHeaders();
     if (employeeId) {
       try {
-        const [adjRes, profRes] = await Promise.all([
+        const [adjRes, profRes, settingsRes] = await Promise.all([
           axios.get('/api/attendance/adjustments', { headers }),
           axios.get(`/api/employees/${employeeId}`, { headers }).catch(() => ({ data: null })),
+          axios.get('/api/settings', { headers }).catch(() => ({ data: [] })),
         ]);
         if (Array.isArray(adjRes.data)) setMyAdjustments(adjRes.data);
         if (profRes?.data) setEmpProfile(profRes.data);
+        const sList = Array.isArray(settingsRes?.data) ? settingsRes.data : [];
+        const quotaSetting = sList.find(s => s.key === 'MAX_LATE_PERMISSION_PER_MONTH');
+        if (quotaSetting && Number(quotaSetting.value) > 0) {
+          setMaxLateQuota(Number(quotaSetting.value));
+        }
       } catch (e) {
         console.error(e);
+        toast.error(e.response?.data?.error || 'Lỗi khi tải danh sách đơn giải trình');
       }
     }
     setLoading(false);
@@ -100,7 +108,7 @@ export const EmployeeExplanations = () => {
 
   const openNewForm = useCallback((category = 'CONFIRM_ATTENDANCE', prefill = {}) => {
     const cfg = FORM_CATEGORIES[category] || FORM_CATEGORIES.CONFIRM_ATTENDANCE;
-    const todayStr = new Date().toISOString().split('T')[0];
+    const todayStr = toISODateString(new Date());
     setRequestForm({
       id: null,
       formCategory: category,
@@ -121,7 +129,7 @@ export const EmployeeExplanations = () => {
     setRequestForm({
       id: adj.id,
       formCategory: category,
-      date: adj.date ? new Date(adj.date).toISOString().split('T')[0] : now.toISOString().split('T')[0],
+      date: toISODateString(adj.date) || toISODateString(new Date()),
       subType: adj.type,
       duration: '',
       oldTime: adj.oldTime || '',
@@ -144,8 +152,10 @@ export const EmployeeExplanations = () => {
   const monthAdjustments = useMemo(() => {
     return myAdjustments.filter(a => {
       if (!a.date) return false;
-      const d = new Date(a.date);
-      return (d.getMonth() + 1) === Number(selectedMonth) && d.getFullYear() === Number(selectedYear);
+      const dStr = toISODateString(a.date);
+      if (!dStr) return false;
+      const [y, m] = dStr.split('-').map(Number);
+      return m === Number(selectedMonth) && y === Number(selectedYear);
     });
   }, [myAdjustments, selectedMonth, selectedYear]);
 
@@ -162,6 +172,16 @@ export const EmployeeExplanations = () => {
       a => a.status !== 'REJECTED' && String(a.type || '').toLowerCase().includes('đi muộn')
     ).length;
   }, [monthAdjustments]);
+
+  const formMonthLateQuota = useMemo(() => {
+    const targetMonthStr = (requestForm.date || toISODateString(new Date())).slice(0, 7);
+    return myAdjustments.filter(
+      a =>
+        a.status !== 'REJECTED' &&
+        String(a.type || '').toLowerCase().includes('đi muộn') &&
+        toISODateString(a.date).slice(0, 7) === targetMonthStr
+    ).length;
+  }, [myAdjustments, requestForm.date]);
 
   const {
     currentPage,
@@ -319,8 +339,9 @@ export const EmployeeExplanations = () => {
                   <DateInput
                     className="form-input"
                     value={requestForm.date}
-                    max={now.toISOString().split('T')[0]}
-                    onChange={e => setRequestForm({ ...requestForm, date: e.target.value, readOnly: false })}
+                    max={toISODateString(now)}
+                    disabled={requestForm.readOnly || Boolean(requestForm.id)}
+                    onChange={e => setRequestForm({ ...requestForm, date: e.target.value })}
                     required
                   />
                 </div>
@@ -332,7 +353,8 @@ export const EmployeeExplanations = () => {
                       className="form-input"
                       style={{ width: '100%' }}
                       value={requestForm.subType}
-                      onChange={e => setRequestForm({ ...requestForm, subType: e.target.value, readOnly: false })}
+                      disabled={requestForm.readOnly || Boolean(requestForm.id)}
+                      onChange={e => setRequestForm({ ...requestForm, subType: e.target.value })}
                     >
                       <option value="Đơn xác nhận chấm công (Quên Check-out)">Quên Check-out lúc về</option>
                       <option value="Đơn xác nhận chấm công (Quên Check-in)">Quên Check-in lúc vào</option>
@@ -348,8 +370,13 @@ export const EmployeeExplanations = () => {
                       className="form-input"
                       style={{ width: '100%' }}
                       value={requestForm.duration}
-                      onChange={e => setRequestForm({ ...requestForm, duration: e.target.value, readOnly: false })}
+                      disabled={requestForm.readOnly || Boolean(requestForm.id)}
+                      onChange={e => setRequestForm({ ...requestForm, duration: e.target.value })}
                     >
+                      {requestForm.duration &&
+                        !['15 phút', '30 phút', '45 phút', '1 tiếng', '2 tiếng'].includes(requestForm.duration) && (
+                          <option value={requestForm.duration}>{requestForm.duration}</option>
+                        )}
                       <option value="15 phút">15 phút</option>
                       <option value="30 phút">30 phút</option>
                       <option value="45 phút">45 phút</option>
@@ -362,23 +389,29 @@ export const EmployeeExplanations = () => {
                 )}
               </div>
 
-              {requestForm.formCategory === 'LATE_PERMISSION' && (
-                <div style={{
-                  padding: '0.65rem 0.85rem',
-                  borderRadius: '0.5rem',
-                  fontSize: '0.78rem',
-                  backgroundColor: usedLateQuota >= 3 ? '#FEF2F2' : '#FFFBEB',
-                  border: usedLateQuota >= 3 ? '1px solid #FECACA' : '1px solid #FDE68A',
-                  color: usedLateQuota >= 3 ? '#991B1B' : '#92400E',
-                  lineHeight: 1.45
-                }}>
-                  {usedLateQuota >= 3 ? (
-                    <>⚠️ <strong>Cảnh báo vượt hạn mức:</strong> Bạn đã dùng <strong>{usedLateQuota}/3 lần</strong> xin đi muộn được tính công miễn phạt trong tháng {selectedMonth}/{selectedYear}.</>
-                  ) : (
-                    <>ℹ️ <strong>Hạn mức tháng {selectedMonth}/{selectedYear}:</strong> Đây là lần xin đi muộn thứ <strong>{usedLateQuota + 1}/3</strong> trong tháng. Đi muộn 5 phút – 1 tiếng có đơn được duyệt vẫn được <strong>tính đủ 1.0 công</strong>.</>
-                  )}
-                </div>
-              )}
+              {requestForm.formCategory === 'LATE_PERMISSION' && (() => {
+                const targetMonthLabel = requestForm.date
+                  ? `${Number(requestForm.date.slice(5, 7))}/${requestForm.date.slice(0, 4)}`
+                  : `${selectedMonth}/${selectedYear}`;
+                const overLimit = formMonthLateQuota >= maxLateQuota;
+                return (
+                  <div style={{
+                    padding: '0.65rem 0.85rem',
+                    borderRadius: '0.5rem',
+                    fontSize: '0.78rem',
+                    backgroundColor: overLimit ? '#FEF2F2' : '#FFFBEB',
+                    border: overLimit ? '1px solid #FECACA' : '1px solid #FDE68A',
+                    color: overLimit ? '#991B1B' : '#92400E',
+                    lineHeight: 1.45
+                  }}>
+                    {overLimit ? (
+                      <>⚠️ <strong>Cảnh báo vượt hạn mức:</strong> Bạn đã dùng <strong>{formMonthLateQuota}/{maxLateQuota} lần</strong> xin đi muộn được tính công miễn phạt trong tháng {targetMonthLabel}.</>
+                    ) : (
+                      <>ℹ️ <strong>Hạn mức tháng {targetMonthLabel}:</strong> Đây là lần xin đi muộn thứ <strong>{formMonthLateQuota + 1}/{maxLateQuota}</strong> trong tháng. Đi muộn 5 phút – 1 tiếng có đơn được duyệt vẫn được <strong>tính đủ 1.0 công</strong>.</>
+                    )}
+                  </div>
+                );
+              })()}
 
               <div>
                 <label className="form-label">{activeCfg.reasonLabel}</label>
@@ -386,7 +419,8 @@ export const EmployeeExplanations = () => {
                   rows={4}
                   className="form-input"
                   value={requestForm.reason}
-                  onChange={e => setRequestForm({ ...requestForm, reason: e.target.value, readOnly: false })}
+                  disabled={requestForm.readOnly || Boolean(requestForm.id)}
+                  onChange={e => setRequestForm({ ...requestForm, reason: e.target.value })}
                   required
                 />
               </div>
@@ -414,6 +448,7 @@ export const EmployeeExplanations = () => {
             subType={requestForm.subType}
             reason={requestForm.reason}
             status={requestForm.status}
+            managerName={empProfile?.department?.managerName || ''}
           />
         </div>
       </div>
@@ -481,11 +516,11 @@ export const EmployeeExplanations = () => {
         <div className="card" style={{ padding: '0.9rem 1.1rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
           <div>
             <div style={{ fontSize: '0.75rem', color: '#64748B', fontWeight: 600 }}>Hạn mức đi muộn miễn phạt</div>
-            <div style={{ fontSize: '1.35rem', fontWeight: 800, color: usedLateQuota >= 3 ? '#DC2626' : '#059669' }}>
-              {usedLateQuota} / 3 lần
+            <div style={{ fontSize: '1.35rem', fontWeight: 800, color: usedLateQuota >= maxLateQuota ? '#DC2626' : '#059669' }}>
+              {usedLateQuota} / {maxLateQuota} lần
             </div>
           </div>
-          <CheckCircle2 size={20} color={usedLateQuota >= 3 ? '#DC2626' : '#059669'} />
+          <CheckCircle2 size={20} color={usedLateQuota >= maxLateQuota ? '#DC2626' : '#059669'} />
         </div>
       </div>
 

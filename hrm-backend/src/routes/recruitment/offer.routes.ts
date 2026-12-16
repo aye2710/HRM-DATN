@@ -5,14 +5,21 @@ import { prisma } from '../../db';
 import { authenticateToken, requireRole } from '../../middlewares/auth.middleware';
 import { sendWelcomeAccountEmail, sendJobOfferEmail } from '../../utils/mailer';
 import { getSettingValue } from '../system/setting.routes';
-import { assertJobHasOpenSlots, autoCloseJobIfFilled, RecruitmentLimitError } from '../../utils/recruitment.helper';
+import {
+  assertJobHasOpenSlots,
+  autoCloseJobIfFilled,
+  RecruitmentLimitError,
+  generateUniqueEmployeeCode,
+  generateUniqueUsername,
+  buildInitialContractEndDate
+} from '../../utils/recruitment.helper';
 import { createAuditLog } from '../../utils/audit';
 
 const router = Router();
 router.use(authenticateToken);
 router.use(requireRole('ADMIN', 'SUPER_ADMIN', 'HR_MANAGER', 'RECRUITER'));
 
-// Hàm tiện ích: Tự động kiểm tra và hủy các Offer quá 24h mà ứng viên chưa phản hồi
+// Hàm tiện ích: Tự động kiểm tra và hủy các Offer quá hạn mà ứng viên chưa phản hồi
 export const checkAndExpireOffers = async () => {
   try {
     const now = new Date();
@@ -27,24 +34,26 @@ export const checkAndExpireOffers = async () => {
 
     if (expiredOffers.length > 0) {
       const expiredCandidateIds = expiredOffers.map((o) => o.candidateId);
-      await prisma.jobOffer.updateMany({
-        where: {
-          id: { in: expiredOffers.map((o) => o.id) }
-        },
-        data: {
-          status: 'REJECTED',
-          declineReason: 'Hệ thống tự động hủy: Quá thời hạn 24 giờ phản hồi Thư mời nhận việc (Offer).'
-        }
-      });
+      await prisma.$transaction(async (tx) => {
+        await tx.jobOffer.updateMany({
+          where: {
+            id: { in: expiredOffers.map((o) => o.id) }
+          },
+          data: {
+            status: 'REJECTED',
+            declineReason: 'Hệ thống tự động hủy: Đã quá thời hạn phản hồi Thư mời nhận việc (Offer).'
+          }
+        });
 
-      await prisma.candidate.updateMany({
-        where: {
-          id: { in: expiredCandidateIds },
-          status: 'OFFERING'
-        },
-        data: {
-          status: 'REJECTED'
-        }
+        await tx.candidate.updateMany({
+          where: {
+            id: { in: expiredCandidateIds },
+            status: 'OFFERING'
+          },
+          data: {
+            status: 'REJECTED'
+          }
+        });
       });
     }
   } catch (error) {
@@ -80,28 +89,48 @@ router.get('/', async (req: Request, res: Response) => {
   }
 });
 
-// POST: HR Tạo & Gửi Offer cho Ứng viên (Giới hạn 24h phản hồi, Lương thử việc >= 85% theo Điều 26 BLLĐ)
+// POST: HR Tạo & Gửi Offer cho Ứng viên (Thời hạn phản hồi theo OFFER_EXPIRY_DAYS, Lương thử việc >= PROBATION_SALARY_PERCENT theo Điều 26 BLLĐ)
 router.post('/send-offer', async (req: Request, res: Response): Promise<any> => {
   try {
     const { candidateId, baseSalary, probationRate, startDate, contractType, notes } = req.body;
 
-    if (!candidateId || !baseSalary || !startDate) {
+    if (!candidateId || baseSalary === undefined || baseSalary === null || !startDate) {
       return res.status(400).json({ error: 'Vui lòng nhập Lương thỏa thuận và Ngày dự kiến nhận việc.' });
     }
 
-    const minProbationRate = Number(await getSettingValue('PROBATION_SALARY_PERCENT', 85)) || 85;
-    const offerExpiryDays = Number(await getSettingValue('OFFER_EXPIRY_DAYS', 3)) || 3;
+    const parsedSalary = Number(baseSalary);
+    if (isNaN(parsedSalary) || parsedSalary <= 0) {
+      return res.status(400).json({ error: 'Mức lương đề xuất phải lớn hơn 0.' });
+    }
 
-    if (probationRate !== undefined && Number(probationRate) < minProbationRate) {
+    const parsedStartDate = new Date(startDate);
+    if (isNaN(parsedStartDate.getTime())) {
+      return res.status(400).json({ error: 'Ngày dự kiến nhận việc không hợp lệ.' });
+    }
+
+    const allowedContractTypes = ['INTERNSHIP', 'PROBATION', 'OFFICIAL_1Y', 'INDEFINITE'];
+    const finalContractType = contractType ? String(contractType) : 'PROBATION';
+    if (!allowedContractTypes.includes(finalContractType)) {
+      return res.status(400).json({ error: 'Loại hợp đồng không hợp lệ.' });
+    }
+
+    const rawMinRate = Number(await getSettingValue('PROBATION_SALARY_PERCENT', 85));
+    const minProbationRate = isNaN(rawMinRate) ? 85 : rawMinRate;
+    const rawExpiryDays = Number(await getSettingValue('OFFER_EXPIRY_DAYS', 3));
+    const offerExpiryDays = isNaN(rawExpiryDays) || rawExpiryDays < 1 ? 3 : rawExpiryDays;
+
+    const effectiveProbationRate = probationRate !== undefined && probationRate !== '' ? Number(probationRate) : minProbationRate;
+    if (isNaN(effectiveProbationRate) || effectiveProbationRate < minProbationRate || effectiveProbationRate > 100) {
       return res.status(400).json({
-        error: `Theo quy định Điều 26 Bộ luật Lao động 2019 và cấu hình công ty, tỷ lệ lương thử việc không được thấp hơn ${minProbationRate}% mức lương chính thức.`
+        error: `Theo quy định Điều 26 Bộ luật Lao động 2019 và cấu hình công ty, tỷ lệ lương thử việc phải nằm trong khoảng ${minProbationRate}% - 100%.`
       });
     }
 
     const candidate = await prisma.candidate.findUnique({
       where: { id: candidateId },
       include: {
-        jobPosting: true
+        jobPosting: true,
+        offer: true
       }
     });
 
@@ -112,34 +141,40 @@ router.post('/send-offer', async (req: Request, res: Response): Promise<any> => 
     if (candidate.status === 'HIRED') {
       return res.status(400).json({ error: 'Ứng viên này đã được tiếp nhận chính thức thành nhân viên, không thể gửi lại Offer.' });
     }
-
-    if (candidate.jobPostingId) {
-      await assertJobHasOpenSlots(prisma, candidate.jobPostingId);
+    if (candidate.status === 'REJECTED') {
+      return res.status(400).json({ error: 'Ứng viên đang ở trạng thái Đã từ chối/Loại. Vui lòng kích hoạt lại hồ sơ trước khi gửi Offer.' });
+    }
+    if (candidate.offer?.status === 'ACCEPTED') {
+      return res.status(400).json({ error: 'Ứng viên đã xác nhận đồng ý Offer trước đó, không thể ghi đè thành PENDING.' });
     }
 
     const now = new Date();
     const expiresAt = new Date(now.getTime() + offerExpiryDays * 24 * 60 * 60 * 1000); // Hạn phản hồi theo OFFER_EXPIRY_DAYS
 
     const result = await prisma.$transaction(async (tx) => {
+      if (candidate.jobPostingId) {
+        await assertJobHasOpenSlots(tx, candidate.jobPostingId);
+      }
+
       // 1. Cập nhật hoặc tạo mới JobOffer
       const offer = await tx.jobOffer.upsert({
         where: { candidateId },
         create: {
           candidateId,
-          baseSalary: Number(baseSalary),
-          probationRate: Number(probationRate) || minProbationRate,
-          startDate: new Date(startDate),
-          contractType: contractType || 'PROBATION',
+          baseSalary: parsedSalary,
+          probationRate: effectiveProbationRate,
+          startDate: parsedStartDate,
+          contractType: finalContractType,
           notes: notes || null,
           status: 'PENDING',
           createdAt: now,
           expiresAt: expiresAt
         },
         update: {
-          baseSalary: Number(baseSalary),
-          probationRate: Number(probationRate) || minProbationRate,
-          startDate: new Date(startDate),
-          contractType: contractType || 'PROBATION',
+          baseSalary: parsedSalary,
+          probationRate: effectiveProbationRate,
+          startDate: parsedStartDate,
+          contractType: finalContractType,
           notes: notes || null,
           status: 'PENDING',
           respondedAt: null,
@@ -158,7 +193,7 @@ router.post('/send-offer', async (req: Request, res: Response): Promise<any> => 
       return offer;
     });
 
-    // Tự động tạo Magic Link (24h/offerExpiryDays) và gửi email Job Offer tới Ứng viên
+    // Tự động tạo Magic Link và gửi email Job Offer tới Ứng viên
     if (candidate.email) {
       try {
         const JWT_SECRET = process.env.JWT_SECRET || 'fallback_secret_key_hrm_2026';
@@ -181,10 +216,10 @@ router.post('/send-offer', async (req: Request, res: Response): Promise<any> => 
           to: candidate.email,
           name: candidate.name,
           jobTitle: candidate.jobPosting?.title || 'Vị trí công việc',
-          baseSalary: Number(baseSalary),
-          probationRate: Number(probationRate) || minProbationRate,
-          startDate: new Date(startDate),
-          contractType: contractType || 'PROBATION',
+          baseSalary: parsedSalary,
+          probationRate: effectiveProbationRate,
+          startDate: parsedStartDate,
+          contractType: finalContractType,
           notes: notes || undefined,
           magicLink,
           expiresAt: expiresAt
@@ -236,9 +271,12 @@ router.post('/accept', async (req: Request, res: Response): Promise<any> => {
       });
       if (!candidate) throw new Error("Không tìm thấy ứng viên.");
 
-      // Kiểm tra xem ứng viên đã được tiếp nhận trước đó chưa (Chống trùng lặp tạo NV)
+      // Kiểm tra xem ứng viên đã được tiếp nhận trước đó hoặc bị từ chối chưa
       if (candidate.status === 'HIRED') {
         throw new RecruitmentLimitError("Ứng viên này đã được tiếp nhận thành nhân viên chính thức trước đó!");
+      }
+      if (candidate.status === 'REJECTED' || candidate.offer?.status === 'REJECTED') {
+        throw new RecruitmentLimitError("Ứng viên hoặc thư mời Offer này đã bị từ chối/hủy trước đó.");
       }
 
       // Kiểm tra chiến dịch tuyển dụng còn chỉ tiêu hay đã tuyển đủ
@@ -249,24 +287,40 @@ router.post('/accept', async (req: Request, res: Response): Promise<any> => {
       const po = candidate.preOnboarding;
       const offer = candidate.offer;
 
-      // Kiểm tra CCCD bắt buộc
-      const finalCccd = po?.cccd || (cccd ? String(cccd).trim() : null);
-      if (!finalCccd) {
-        throw new Error("Ứng viên chưa có thông tin CCCD trong hồ sơ Pre-Onboarding. Vui lòng bổ sung trước khi tiếp nhận.");
+      // Kiểm tra CCCD bắt buộc (12 chữ số)
+      const finalCccd = po?.cccd ? String(po.cccd).trim() : (cccd ? String(cccd).trim() : '');
+      if (!/^\d{12}$/.test(finalCccd)) {
+        throw new Error("Số CCCD gắn chip bắt buộc phải đủ 12 chữ số (Kiểm tra hồ sơ Pre-Onboarding hoặc nhập bổ sung khi tiếp nhận).");
+      }
+
+      const parsedJoinDate = new Date(joinDate || offer?.startDate || new Date());
+      if (isNaN(parsedJoinDate.getTime())) {
+        throw new Error("Ngày nhận việc không hợp lệ.");
+      }
+
+      // Kiểm tra trùng Employee theo email hoặc CCCD
+      const duplicateEmp = await tx.employee.findFirst({
+        where: {
+          OR: [
+            { email: candidate.email },
+            { cccd: finalCccd }
+          ]
+        }
+      });
+      if (duplicateEmp) {
+        throw new Error(`Đã tồn tại nhân viên ${duplicateEmp.fullName} (${duplicateEmp.code}) trùng Email hoặc số CCCD.`);
       }
 
       // Tự động sinh mã nhân viên nếu chưa truyền vào
       let finalCode = employeeCode ? String(employeeCode).trim() : '';
       if (!finalCode) {
-        const count = await tx.employee.count();
-        let nextNum = count + 1;
-        let candidateCode = `NV${String(nextNum).padStart(4, '0')}`;
-        while (await tx.employee.findUnique({ where: { code: candidateCode } })) {
-          nextNum++;
-          candidateCode = `NV${String(nextNum).padStart(4, '0')}`;
-        }
-        finalCode = candidateCode;
+        finalCode = await generateUniqueEmployeeCode(tx);
       }
+
+      const finalSalary = baseSalary ? Number(baseSalary) : (offer ? Number(offer.baseSalary) : 10000000);
+      const finalContractType = contractType || (offer?.contractType as any) || 'PROBATION';
+      const contractStartDate = parsedJoinDate;
+      const contractEndDate = buildInitialContractEndDate(finalContractType, contractStartDate);
 
       // 2. Tạo bản ghi Nhân viên (Employee) với đầy đủ dữ liệu từ Pre-Onboarding
       const newEmployee = await tx.employee.create({
@@ -290,23 +344,23 @@ router.post('/accept', async (req: Request, res: Response): Promise<any> => {
           emergencyContactPhone: po?.emergencyContactPhone || null,
           emergencyContactRelation: po?.emergencyContactRelation || null,
           status: 'ONBOARDING', // Đưa vào lộ trình Hội nhập để bàn giao thiết bị & tài khoản
-          joinDate: new Date(joinDate || offer?.startDate || new Date()),
+          joinDate: contractStartDate,
+          probationStartDate: finalContractType === 'PROBATION' ? contractStartDate : null,
+          probationEndDate: finalContractType === 'PROBATION' ? contractEndDate : null,
           departmentId: departmentId || candidate.jobPosting?.departmentId || null,
           positionId: positionId || candidate.jobPosting?.positionId || null
         }
       });
 
       // 3. Tạo bản ghi Hợp đồng lao động đầu tiên
-      const finalSalary = baseSalary ? Number(baseSalary) : (offer ? Number(offer.baseSalary) : 10000000);
-      const finalContractType = contractType || (offer?.contractType as any) || 'PROBATION';
-      const contractStartDate = new Date(joinDate || offer?.startDate || new Date());
-
       await tx.contract.create({
         data: {
           employeeId: newEmployee.id,
+          contractNumber: `HĐLĐ-${new Date().getFullYear()}/${finalCode}/LLA`,
           contractType: finalContractType,
           baseSalary: finalSalary,
           startDate: contractStartDate,
+          endDate: contractEndDate,
           status: 'ACTIVE'
         }
       });
@@ -324,16 +378,6 @@ router.post('/accept', async (req: Request, res: Response): Promise<any> => {
       });
 
       // 3.6. Tự động tạo Tài khoản Cổng nhân sự (Role: EMPLOYEE)
-      let accountInfo: { username: string; temporaryPassword?: string } | null = null;
-      let existingAccount = await tx.account.findUnique({
-        where: { username: finalCode.toLowerCase() }
-      });
-      if (!existingAccount && candidate.email) {
-        existingAccount = await tx.account.findUnique({
-          where: { username: candidate.email }
-        });
-      }
-
       let employeeRole = await tx.role.findFirst({
         where: { name: 'EMPLOYEE' }
       });
@@ -345,22 +389,19 @@ router.post('/accept', async (req: Request, res: Response): Promise<any> => {
 
       const tempPassword = 'LLA@' + Math.floor(100000 + Math.random() * 900000);
       const hashedPassword = await bcrypt.hash(tempPassword, 10);
-      const username = finalCode.toLowerCase();
+      const username = await generateUniqueUsername(tx, finalCode.toLowerCase());
 
-      if (!existingAccount) {
-        await tx.account.create({
-          data: {
-            username,
-            password: hashedPassword,
-            employeeId: newEmployee.id,
-            roleId: employeeRole.id,
-            isActive: true
-          }
-        });
-        accountInfo = { username, temporaryPassword: tempPassword };
-      } else {
-        accountInfo = { username: existingAccount.username };
-      }
+      await tx.account.create({
+        data: {
+          username,
+          password: hashedPassword,
+          employeeId: newEmployee.id,
+          roleId: employeeRole.id,
+          isActive: true,
+          mustChangePassword: true
+        }
+      });
+      const accountInfo: { username: string; temporaryPassword: string } = { username, temporaryPassword: tempPassword };
 
       // 4. Đổi trạng thái Ứng viên thành HIRED
       await tx.candidate.update({
@@ -431,6 +472,14 @@ router.post('/:id/reject', async (req: Request, res: Response): Promise<any> => 
   try {
     const candidateId = req.params.id as string;
     const declineReason = req.body.declineReason || req.body.reason || 'HR từ chối hoặc hủy Thư mời nhận việc.';
+
+    const candidate = await prisma.candidate.findUnique({ where: { id: candidateId } });
+    if (!candidate) {
+      return res.status(404).json({ error: 'Không tìm thấy thông tin ứng viên.' });
+    }
+    if (candidate.status === 'HIRED') {
+      return res.status(400).json({ error: 'Ứng viên đã được tiếp nhận chính thức (HIRED), không thể hủy Offer.' });
+    }
 
     await prisma.$transaction(async (tx) => {
       await tx.candidate.update({

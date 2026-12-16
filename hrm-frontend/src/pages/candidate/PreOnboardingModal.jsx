@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import {
   X,
@@ -36,6 +36,31 @@ export const PreOnboardingModal = ({ isOpen, onClose, candidate, offer, onSucces
     emergencyContactPhone: '',
     emergencyContactRelation: 'Bố/Mẹ'
   });
+
+  useEffect(() => {
+    if (isOpen && candidate) {
+      setStep(1);
+      const po = candidate.preOnboarding;
+      if (po) {
+        setFormData({
+          cccd: po.cccd || '',
+          gender: po.gender || 'MALE',
+          dateOfBirth: po.dateOfBirth ? new Date(po.dateOfBirth).toISOString().split('T')[0] : '',
+          address: po.address || '',
+          nationality: po.nationality || 'Việt Nam',
+          maritalStatus: po.maritalStatus || 'SINGLE',
+          taxCode: po.taxCode || '',
+          bankName: po.bankName || 'Vietcombank',
+          bankAccount: po.bankAccount || '',
+          socialInsurance: po.socialInsurance || '',
+          healthInsurance: po.healthInsurance || '',
+          emergencyContactName: po.emergencyContactName || '',
+          emergencyContactPhone: po.emergencyContactPhone || '',
+          emergencyContactRelation: po.emergencyContactRelation || 'Bố/Mẹ'
+        });
+      }
+    }
+  }, [isOpen, candidate]);
 
   if (!isOpen || !candidate) return null;
 
@@ -280,6 +305,7 @@ export const PreOnboardingModal = ({ isOpen, onClose, candidate, offer, onSucces
                   </label>
                   <DateInput
                     required
+                    max={new Date().toLocaleDateString('en-CA')}
                     className="form-input"
                     value={formData.dateOfBirth}
                     onChange={(e) => setFormData({ ...formData, dateOfBirth: e.target.value })}
@@ -322,7 +348,8 @@ export const PreOnboardingModal = ({ isOpen, onClose, candidate, offer, onSucces
                   <div style={{ display: 'flex', gap: '0.5rem' }}>
                     {[
                       { val: 'SINGLE', label: 'Độc thân' },
-                      { val: 'MARRIED', label: 'Đã kết hôn' }
+                      { val: 'MARRIED', label: 'Đã kết hôn' },
+                      { val: 'DIVORCED', label: 'Ly hôn' }
                     ].map((m) => (
                       <button
                         key={m.val}
@@ -371,20 +398,28 @@ export const PreOnboardingModal = ({ isOpen, onClose, candidate, offer, onSucces
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
                   <div>
                     <label className="form-label" style={{ fontSize: '0.8rem', fontWeight: 600 }}>Ngân hàng nhận lương</label>
-                    <select
-                      className="form-select"
+                    <input
+                      type="text"
+                      list="preonboard-bank-options"
+                      placeholder="Nhập hoặc chọn ngân hàng..."
+                      className="form-input"
                       value={formData.bankName}
                       onChange={(e) => setFormData({ ...formData, bankName: e.target.value })}
-                    >
-                      <option value="Vietcombank">Vietcombank</option>
-                      <option value="Techcombank">Techcombank</option>
-                      <option value="MBBank">MBBank (Quân Đội)</option>
-                      <option value="ACB">ACB (Á Châu)</option>
-                      <option value="VPBank">VPBank</option>
-                      <option value="VietinBank">VietinBank</option>
-                      <option value="BIDV">BIDV</option>
-                      <option value="TPBank">TPBank</option>
-                    </select>
+                    />
+                    <datalist id="preonboard-bank-options">
+                      <option value="Vietcombank" />
+                      <option value="Techcombank" />
+                      <option value="MBBank" />
+                      <option value="ACB" />
+                      <option value="VPBank" />
+                      <option value="VietinBank" />
+                      <option value="BIDV" />
+                      <option value="TPBank" />
+                      <option value="Sacombank" />
+                      <option value="VIB" />
+                      <option value="HDBank" />
+                      <option value="Agribank" />
+                    </datalist>
                   </div>
 
                   <div>

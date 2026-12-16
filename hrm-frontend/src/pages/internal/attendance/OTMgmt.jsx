@@ -10,6 +10,7 @@ import toast from 'react-hot-toast';
 import { TablePagination, usePagination } from '../../../components/common/TablePagination';
 import { DateInput } from '../../../components/common/DateInput';
 import { PageHeader } from '../../../components/common/PageHeader';
+import { toISODateString, formatDate } from '../../../utils/dateUtils';
 
 export const OTMgmt = () => {
   const now = new Date();
@@ -22,6 +23,7 @@ export const OTMgmt = () => {
   const [departments, setDepartments] = useState([]);
   const [employees, setEmployees] = useState([]);
   const [otRequests, setOtRequests] = useState([]);
+  const [holidays, setHolidays] = useState([]);
   const [loading, setLoading] = useState(true);
 
   // Modal Phê duyệt / Nghiệm thu số giờ thực tế
@@ -40,7 +42,7 @@ export const OTMgmt = () => {
   const [createModalOpen, setCreateModalOpen] = useState(false);
   const [createForm, setCreateForm] = useState({
     employeeId: '',
-    date: now.toISOString().split('T')[0],
+    date: toISODateString(now),
     requestHours: 2,
     reason: ''
   });
@@ -54,21 +56,40 @@ export const OTMgmt = () => {
   const fetchData = async () => {
     setLoading(true);
     try {
-      const [deptRes, empRes, otRes] = await Promise.all([
+      const [deptRes, empRes, holidayRes, otRes] = await Promise.all([
         axios.get('/api/departments', { headers }).catch(() => ({ data: [] })),
         axios.get('/api/employees', { headers }).catch(() => ({ data: [] })),
+        axios.get('/api/holidays', { headers }).catch(() => ({ data: [] })),
         axios.get(`/api/ot?month=${monthQueryParam}&year=${selectedYear}&departmentId=${selectedDept}&status=${statusFilter}`, { headers })
       ]);
 
       if (Array.isArray(deptRes.data)) setDepartments(deptRes.data);
       if (Array.isArray(empRes.data)) setEmployees(empRes.data);
+      if (Array.isArray(holidayRes.data)) setHolidays(holidayRes.data);
       if (Array.isArray(otRes.data)) setOtRequests(otRes.data);
     } catch (err) {
       console.error('Error fetching OT data:', err);
-      toast.error('Không thể tải danh sách đơn làm thêm giờ');
+      toast.error(err.response?.data?.error || 'Không thể tải danh sách đơn làm thêm giờ');
     } finally {
       setLoading(false);
     }
+  };
+
+  const holidaySet = useMemo(
+    () => new Set(holidays.map(h => toISODateString(h.date)).filter(Boolean)),
+    [holidays]
+  );
+
+  const getOtMultiplierInfo = (rawDate) => {
+    const dStr = toISODateString(rawDate);
+    if (!dStr) return { isHoliday: false, isWeekend: false, label: 'Ngày thường (150%)', csvLabel: '150% (Ngày thường)' };
+    const [y, m, d] = dStr.split('-').map(Number);
+    const localMidday = new Date(y, m - 1, d, 12, 0, 0);
+    const isHoliday = holidaySet.has(dStr);
+    const isWeekend = localMidday.getDay() === 0 || localMidday.getDay() === 6;
+    if (isHoliday) return { isHoliday: true, isWeekend, label: 'Ngày Lễ (300%)', csvLabel: '300% (Ngày Lễ)', bg: '#FEF2F2', color: '#DC2626', localMidday };
+    if (isWeekend) return { isHoliday: false, isWeekend: true, label: 'Cuối tuần (200%)', csvLabel: '200% (Cuối tuần)', bg: '#FFFBEB', color: '#B45309', localMidday };
+    return { isHoliday: false, isWeekend: false, label: 'Ngày thường (150%)', csvLabel: '150% (Ngày thường)', bg: '#EFF6FF', color: '#1D4ED8', localMidday };
   };
 
   useEffect(() => {
@@ -118,7 +139,7 @@ export const OTMgmt = () => {
         pendingCount++;
       } else if (r.status === 'APPROVED') {
         approvedCount++;
-        totalApprovedHours += Number(r.actualHours || r.requestHours || 0);
+        totalApprovedHours += Number(r.actualHours ?? r.requestHours ?? 0);
       } else if (r.status === 'REJECTED') {
         rejectedCount++;
       }
@@ -205,7 +226,7 @@ export const OTMgmt = () => {
       setCreateModalOpen(false);
       setCreateForm({
         employeeId: '',
-        date: now.toISOString().split('T')[0],
+        date: toISODateString(new Date()),
         requestHours: 2,
         reason: ''
       });
@@ -245,16 +266,15 @@ export const OTMgmt = () => {
     if (filteredRequests.length === 0) return toast.error('Không có dữ liệu OT để xuất');
     const csvHeaders = ['Mã NV', 'Họ tên', 'Phòng ban', 'Ngày làm thêm', 'Hệ số', 'Giờ đăng ký', 'Giờ duyệt thực tế', 'Lý do', 'Trạng thái'];
     const rows = filteredRequests.map(r => {
-      const otD = new Date(r.date);
-      const isWeekend = otD.getDay() === 0 || otD.getDay() === 6;
+      const mult = getOtMultiplierInfo(r.date);
       return [
         `"${r.employee?.code || ''}"`,
         `"${r.employee?.fullName || ''}"`,
         `"${r.employee?.department?.name || ''}"`,
-        `"${otD.toLocaleDateString('vi-VN')}"`,
-        `"${isWeekend ? '200% (Cuối tuần)' : '150% (Ngày thường)'}"`,
+        `"${formatDate(r.date)}"`,
+        `"${mult.csvLabel}"`,
         Number(r.requestHours).toFixed(1),
-        Number(r.actualHours || 0).toFixed(1),
+        Number(r.actualHours ?? 0).toFixed(1),
         `"${r.reason || ''}"`,
         `"${r.status === 'APPROVED' ? 'Đã duyệt' : r.status === 'REJECTED' ? 'Từ chối' : 'Chờ duyệt'}"`
       ];
@@ -271,6 +291,7 @@ export const OTMgmt = () => {
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
+    URL.revokeObjectURL(url);
   };
 
   return (
@@ -285,7 +306,15 @@ export const OTMgmt = () => {
         actions={
           <>
             <button
-              onClick={() => setCreateModalOpen(true)}
+              onClick={() => {
+                setCreateForm({
+                  employeeId: '',
+                  date: toISODateString(new Date()),
+                  requestHours: 2,
+                  reason: ''
+                });
+                setCreateModalOpen(true);
+              }}
               className="btn btn-primary"
               style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', padding: '0.4rem 0.85rem', fontSize: '0.8rem', height: 34 }}
             >
@@ -490,8 +519,7 @@ export const OTMgmt = () => {
                 </tr>
               ) : (
                 paginatedRequests.map(r => {
-                  const otD = new Date(r.date);
-                  const isWeekend = otD.getDay() === 0 || otD.getDay() === 6;
+                  const mult = getOtMultiplierInfo(r.date);
 
                   return (
                     <tr key={r.id} style={{ borderBottom: '1px solid #F1F5F9' }}>
@@ -503,7 +531,7 @@ export const OTMgmt = () => {
                         {r.employee?.department?.name || '—'}
                       </td>
                       <td style={{ padding: '0.75rem 0.85rem', fontWeight: 600, color: '#0F172A', whiteSpace: 'nowrap' }}>
-                        {otD.toLocaleDateString('vi-VN', { weekday: 'short', day: '2-digit', month: '2-digit', year: 'numeric' })}
+                        {mult.localMidday ? mult.localMidday.toLocaleDateString('vi-VN', { weekday: 'short', day: '2-digit', month: '2-digit', year: 'numeric' }) : formatDate(r.date)}
                       </td>
                       <td style={{ padding: '0.75rem 0.85rem', whiteSpace: 'nowrap' }}>
                         <span style={{
@@ -511,10 +539,10 @@ export const OTMgmt = () => {
                           borderRadius: '4px',
                           fontSize: '0.73rem',
                           fontWeight: 700,
-                          backgroundColor: isWeekend ? '#FFFBEB' : '#EFF6FF',
-                          color: isWeekend ? '#B45309' : '#1D4ED8'
+                          backgroundColor: mult.bg,
+                          color: mult.color
                         }}>
-                          {isWeekend ? 'Cuối tuần (200%)' : 'Ngày thường (150%)'}
+                          {mult.label}
                         </span>
                       </td>
                       <td style={{ padding: '0.75rem 0.85rem', textAlign: 'center', fontWeight: 700, color: '#334155' }}>
@@ -564,7 +592,7 @@ export const OTMgmt = () => {
                         )}
                       </td>
                       <td style={{ padding: '0.75rem 0.85rem', textAlign: 'center', fontWeight: 800, color: r.status === 'APPROVED' ? '#15803D' : '#64748B' }}>
-                        {r.status === 'APPROVED' ? `${Number(r.actualHours || r.requestHours).toFixed(1)}h` : '—'}
+                        {r.status === 'APPROVED' ? `${Number(r.actualHours ?? r.requestHours).toFixed(1)}h` : '—'}
                       </td>
                       <td style={{ padding: '0.75rem 0.85rem', color: '#334155', maxWidth: 220 }}>
                         <div style={{ textOverflow: 'ellipsis', overflow: 'hidden', whiteSpace: 'nowrap' }} title={r.reason}>
@@ -785,7 +813,7 @@ export const OTMgmt = () => {
                     </div>
                     <div style={{ fontSize: '1.2rem', fontWeight: 800, color: selectedRequest.status === 'APPROVED' ? '#15803D' : '#B91C1C', marginTop: 2 }}>
                       {selectedRequest.status === 'APPROVED'
-                        ? `${Number(selectedRequest.actualHours || selectedRequest.requestHours).toFixed(1)} giờ (Tính tiền lương)`
+                        ? `${Number(selectedRequest.actualHours ?? selectedRequest.requestHours).toFixed(1)} giờ (Tính tiền lương)`
                         : 'Đã từ chối đơn làm thêm (0 giờ OT)'}
                     </div>
                     <div style={{ fontSize: '0.72rem', color: '#64748B', marginTop: 4 }}>

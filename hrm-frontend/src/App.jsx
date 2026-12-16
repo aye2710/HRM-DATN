@@ -126,6 +126,7 @@ const internalLinks = [
     children: [
       { to: '/internal/leave/requests', label: 'Đơn xin nghỉ' },
       { to: '/internal/leave/types', label: 'Loại nghỉ' },
+      { to: '/internal/leave/policies', label: 'Chính sách phép' },
       { to: '/internal/leave/holidays', label: 'Lịch nghỉ lễ' },
     ]
   },
@@ -193,9 +194,9 @@ const ProtectedRoute = ({ allowedRole }) => {
     return <Navigate to={allowedRole === 'EMPLOYEE' ? '/employee/login' : '/admin'} replace />;
   }
 
-  // Nếu tài khoản nhân viên cố vào trang Quản trị Admin, đưa về trang đăng nhập Quản trị Admin
-  if (allowedRole === 'ADMIN' && role === 'EMPLOYEE') {
-    return <Navigate to="/admin" replace />;
+  // Nếu tài khoản nhân viên hoặc ứng viên cố vào trang Quản trị Admin, đưa về trang đăng nhập phù hợp
+  if (allowedRole === 'ADMIN' && (!role || role === 'EMPLOYEE' || role === 'CANDIDATE')) {
+    return <Navigate to={role === 'EMPLOYEE' ? '/employee/login' : '/admin'} replace />;
   }
 
   // Nếu tài khoản Admin cố vào trang Cổng Nhân viên, đưa về trang đăng nhập Nhân viên
@@ -250,7 +251,7 @@ function App() {
               <Route path="recruitment/interviews" element={<Interviews />} />
               <Route path="recruitment/offers" element={<Offers />} />
 
-              <Route path="onboarding" element={<Navigate to="onboarding/checklist" replace />} />
+              <Route path="onboarding" element={<Navigate to="checklist" replace />} />
               <Route path="onboarding/pre-onboarding" element={<PreOnboardingHub />} />
               <Route path="onboarding/checklist" element={<OnboardingMgmt />} />
               <Route path="onboarding/newbies" element={<Navigate to="/internal/onboarding/checklist" replace />} />
@@ -300,14 +301,14 @@ function App() {
 
               <Route path="leave/requests" element={<LeaveMgmt />} />
               <Route path="leave/types" element={<LeaveTypes />} />
-              <Route path="leave/policies" element={<Navigate to="/internal/leave/types" replace />} />
+              <Route path="leave/policies" element={<LeavePolicies />} />
               <Route path="leave/holidays" element={<Holidays />} />
 
               <Route path="performance/templates" element={<KPITemplates />} />
               <Route path="performance/assignments" element={<KPIAssignments />} />
               <Route path="performance/reviews" element={<Performance />} />
 
-              <Route path="payroll" element={<Navigate to="payroll/periods" replace />} />
+              <Route path="payroll" element={<Navigate to="/internal/payroll/periods" replace />} />
               <Route path="payroll/periods" element={<PayrollPeriods />} />
               <Route path="payroll/payslips" element={<PayrollMgmt />} />
               <Route path="payroll/payslips/:id" element={<PayslipDetail />} />
@@ -317,7 +318,7 @@ function App() {
               <Route path="assets/assignments" element={<AssetAssignments />} />
               <Route path="reports" element={<ReportsDashboard />} />
 
-              <Route path="system" element={<Navigate to="system/parameters" replace />} />
+              <Route path="system" element={<Navigate to="/internal/system/parameters" replace />} />
               <Route path="system/parameters" element={<SystemParameters />} />
               <Route path="system/audit" element={<AuditLogs />} />
               
@@ -338,6 +339,7 @@ function App() {
               <Route path="leave" element={<EmployeeLeave />} />
               <Route path="payslip" element={<EmployeePayslip />} />
               <Route path="kpi" element={<EmployeeKPI />} />
+              <Route path="*" element={<Navigate to="/employee/dashboard" replace />} />
             </Route>
           </Route>
 

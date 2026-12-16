@@ -24,6 +24,7 @@ export const LeaveTypes = () => {
   const [types, setTypes] = useState([]);
   const [searchTerm, setSearchTerm] = useState('');
   const [loading, setLoading] = useState(true);
+  const [submitting, setSubmitting] = useState(false);
   const [showModal, setShowModal] = useState(false);
   const [editingItem, setEditingItem] = useState(null);
   
@@ -33,7 +34,7 @@ export const LeaveTypes = () => {
     setLoading(true);
     axios.get('/api/leave-config/types')
       .then(res => setTypes(res.data))
-      .catch(err => toast.error('Lỗi lấy dữ liệu loại phép'))
+      .catch(err => toast.error(err.response?.data?.error || 'Lỗi lấy dữ liệu loại phép'))
       .finally(() => setLoading(false));
   };
 
@@ -66,6 +67,8 @@ export const LeaveTypes = () => {
 
   const handleSubmit = (e) => {
     e.preventDefault();
+    if (submitting) return;
+    setSubmitting(true);
     const payload = {
       ...formData,
       code: editingItem ? editingItem.code : 'AUTO',
@@ -81,7 +84,8 @@ export const LeaveTypes = () => {
           setEditingItem(null);
           fetchTypes();
         })
-        .catch(err => toast.error(err.response?.data?.error || 'Lỗi cập nhật loại phép'));
+        .catch(err => toast.error(err.response?.data?.error || 'Lỗi cập nhật loại phép'))
+        .finally(() => setSubmitting(false));
     } else {
       axios.post('/api/leave-config/types', payload)
         .then(() => {
@@ -90,7 +94,8 @@ export const LeaveTypes = () => {
           setFormData(DEFAULT_FORM_DATA);
           fetchTypes();
         })
-        .catch(err => toast.error(err.response?.data?.error || 'Lỗi thêm loại phép'));
+        .catch(err => toast.error(err.response?.data?.error || 'Lỗi thêm loại phép'))
+        .finally(() => setSubmitting(false));
     }
   };
 
@@ -115,6 +120,7 @@ export const LeaveTypes = () => {
   }, [searchTerm, resetPage]);
 
   const handleDelete = async (id) => {
+    if (submitting) return;
     const result = await Swal.fire({ 
       title: 'Xóa loại phép?', 
       text: "Hành động này không thể hoàn tác", 
@@ -124,9 +130,11 @@ export const LeaveTypes = () => {
       cancelButtonText: 'Hủy' 
     });
     if (result.isConfirmed) {
+      setSubmitting(true);
       axios.delete(`/api/leave-config/types/${id}`)
         .then(() => { toast.success('Xóa thành công'); fetchTypes(); })
-        .catch(err => toast.error(err.response?.data?.error || 'Lỗi xóa loại phép'));
+        .catch(err => toast.error(err.response?.data?.error || 'Lỗi xóa loại phép'))
+        .finally(() => setSubmitting(false));
     }
   };
 
@@ -458,9 +466,9 @@ export const LeaveTypes = () => {
               </div>
               
               <div style={{ display: 'flex', gap: '1rem', marginTop: '0.5rem' }}>
-                <button type="button" className="btn btn-outline" style={{ flex: 1 }} onClick={() => setShowModal(false)}>Hủy</button>
-                <button type="submit" className="btn btn-primary" style={{ flex: 1 }}>
-                  {editingItem ? 'Lưu Thay Đổi' : 'Tạo Loại Phép'}
+                <button type="button" className="btn btn-outline" style={{ flex: 1 }} onClick={() => setShowModal(false)} disabled={submitting}>Hủy</button>
+                <button type="submit" className="btn btn-primary" style={{ flex: 1 }} disabled={submitting}>
+                  {submitting ? 'Đang lưu...' : (editingItem ? 'Lưu Thay Đổi' : 'Tạo Loại Phép')}
                 </button>
               </div>
             </form>

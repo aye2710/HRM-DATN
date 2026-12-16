@@ -1,3 +1,5 @@
+import { parseCalendarDateToUtc } from './date';
+
 export interface StageCompensationConfig {
   internDurationMonths: number;
   internMonth1Stipend: number;
@@ -33,6 +35,14 @@ export interface StageCompensationResult {
   contractInsuranceSalary: number;
 }
 
+export interface ContractAppendixInput {
+  id?: string;
+  changeType?: string | null;
+  oldSalary?: number | null;
+  newSalary?: number | null;
+  effectiveDate: Date | string;
+}
+
 export interface ContractWindowInput {
   id?: string;
   contractType: string;
@@ -42,6 +52,7 @@ export interface ContractWindowInput {
   startDate: Date | string;
   endDate?: Date | string | null;
   status?: string;
+  appendices?: ContractAppendixInput[];
 }
 
 export interface AttendanceDayInput {
@@ -61,6 +72,16 @@ export interface SplitSalarySegment {
   workingDays: number;
   salaryByDays: number;
   fixedAllowanceRate: number;
+  fixedAllowance?: number;
+  ctpAndCommission?: number;
+  otAndBonus?: number;
+  insuranceBaseSalary?: number;
+  insuranceDeduction?: number;
+  companyPayout?: number;
+  advanceAmount?: number;
+  latePenaltyAmount?: number;
+  unionFee?: number;
+  segmentNetSalary?: number;
 }
 
 export interface MonthlySplitPayrollResult {
@@ -71,6 +92,7 @@ export interface MonthlySplitPayrollResult {
   isSplitPeriod: boolean;
   splitSegments: SplitSalarySegment[];
   isOfficialContract: boolean;
+  hasSignedOfficialContract: boolean;
   baseSalary: number;
   appliedProbationPct: number;
   appliedMonthSalary: number;
@@ -83,14 +105,52 @@ export interface MonthlySplitPayrollResult {
 const pad2 = (n: number) => String(n).padStart(2, '0');
 
 export const toDateKey = (value: Date | string): string => {
+  const parsed = parseCalendarDateToUtc(value);
+  if (parsed) return parsed.dateStr;
   const d = new Date(value);
-  return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+  if (isNaN(d.getTime())) return '1970-01-01';
+  return `${d.getUTCFullYear()}-${pad2(d.getUTCMonth() + 1)}-${pad2(d.getUTCDate())}`;
 };
 
-const addMonthsMinusOneDay = (start: Date, months: number): string => {
-  const end = new Date(start.getFullYear(), start.getMonth() + months, start.getDate());
-  end.setDate(end.getDate() - 1);
-  return toDateKey(end);
+const addMonthsMinusOneDay = (startUtc: Date, months: number): string => {
+  const startY = startUtc.getUTCFullYear();
+  const startM = startUtc.getUTCMonth(); // 0..11
+  const startD = startUtc.getUTCDate();
+  const targetTotalM = startM + months;
+  const targetY = startY + Math.floor(targetTotalM / 12);
+  const targetM = targetTotalM % 12;
+  const daysInTargetMonth = new Date(Date.UTC(targetY, targetM + 1, 0)).getUTCDate();
+  const clampedDay = Math.min(startD, daysInTargetMonth);
+  const endUtc = new Date(Date.UTC(targetY, targetM, clampedDay));
+  endUtc.setUTCDate(endUtc.getUTCDate() - 1);
+  return toDateKey(endUtc);
+};
+
+const resolveSalaryFromAppendices = (contract: ContractWindowInput, dateKey: string, fallbackSalary: number): number => {
+  const currentBase = Number(contract.baseSalary ?? fallbackSalary ?? 0);
+  const rawApps = contract.appendices || [];
+  const salaryApps = rawApps
+    .filter(a => a.newSalary !== null && a.newSalary !== undefined)
+    .map(a => ({
+      effKey: toDateKey(a.effectiveDate),
+      oldSalary: a.oldSalary !== null && a.oldSalary !== undefined ? Number(a.oldSalary) : null,
+      newSalary: Number(a.newSalary)
+    }))
+    .sort((a, b) => a.effKey.localeCompare(b.effKey));
+
+  if (salaryApps.length === 0) return currentBase;
+
+  if (dateKey < salaryApps[0].effKey) {
+    return salaryApps[0].oldSalary !== null ? salaryApps[0].oldSalary : currentBase;
+  }
+
+  let matchedSalary = currentBase;
+  for (const app of salaryApps) {
+    if (app.effKey <= dateKey) {
+      matchedSalary = app.newSalary;
+    }
+  }
+  return matchedSalary;
 };
 
 /**
@@ -118,28 +178,31 @@ export const computeStageCompensation = (input: StageCompensationInput): StageCo
   const isProbation = !isInternship && (contractType === 'PROBATION' || (!contractType && employeeStatus === 'PROBATION'));
 
   if (isInternship) {
-    const ref = startDate ? new Date(startDate) : new Date(payrollYear, payrollMonth - 1, 1);
-    const validRef = isNaN(ref.getTime()) ? new Date(payrollYear, payrollMonth - 1, 1) : ref;
+    const startParts = parseCalendarDateToUtc(startDate);
+    const validRef = startParts
+      ? startParts.utcDate
+      : new Date(Date.UTC(payrollYear, payrollMonth - 1, 1));
     const duration = Math.max(1, config.internDurationMonths || 3);
 
-    const target = targetDate ? new Date(targetDate) : new Date(payrollYear, payrollMonth - 1, validRef.getDate());
-    const targetKey = toDateKey(target);
-    const month1EndKey = addMonthsMinusOneDay(validRef, 1);
-    const month3EndKey = addMonthsMinusOneDay(validRef, duration);
+    const targetParts = targetDate ? parseCalendarDateToUtc(targetDate) : null;
+    const daysInPayrollMonth = new Date(Date.UTC(payrollYear, payrollMonth, 0)).getUTCDate();
+    const targetUtc = targetParts
+      ? targetParts.utcDate
+      : new Date(Date.UTC(payrollYear, payrollMonth - 1, Math.min(validRef.getUTCDate(), daysInPayrollMonth)));
+    const targetKey = toDateKey(targetUtc);
 
-    let internMonthIndex = 1;
-    if (targetKey > month1EndKey) {
-      const targetYear = target.getFullYear();
-      const targetMonth = target.getMonth() + 1;
-      const month2EndKey = addMonthsMinusOneDay(validRef, 2);
-      if (targetKey <= month2EndKey) {
-        internMonthIndex = 2;
-      } else if (targetKey <= month3EndKey) {
-        internMonthIndex = 3;
-      } else {
-        const rawDiff = (targetYear - validRef.getFullYear()) * 12 + (targetMonth - (validRef.getMonth() + 1)) + 1;
-        internMonthIndex = Math.max(duration + 1, rawDiff);
+    let internMonthIndex = duration + 1;
+    for (let m = 1; m <= duration; m++) {
+      if (targetKey <= addMonthsMinusOneDay(validRef, m)) {
+        internMonthIndex = m;
+        break;
       }
+    }
+    if (internMonthIndex > duration) {
+      const targetYear = targetUtc.getUTCFullYear();
+      const targetMonth = targetUtc.getUTCMonth() + 1;
+      const rawDiff = (targetYear - validRef.getUTCFullYear()) * 12 + (targetMonth - (validRef.getUTCMonth() + 1)) + 1;
+      internMonthIndex = Math.max(duration + 1, rawDiff);
     }
 
     if (internMonthIndex === 1) {
@@ -273,16 +336,28 @@ export const computeMonthlySplitCompensation = (params: {
   );
   const latestContract = sortedContracts[sortedContracts.length - 1];
 
+  const doesOfficialContractQualifyDay15 = (contractStart: Date | string): boolean => {
+    const startKey = toDateKey(contractStart);
+    const monthStartStr = `${payrollYear}-${pad2(payrollMonth)}-01`;
+    if (startKey <= monthStartStr) return true;
+    const startDay = Number(startKey.slice(8, 10));
+    return startDay <= 15;
+  };
+
   // If no attendance records exist or explicit single-number override applies (e.g. legacy LLA fixture), use single stage
   if (attendances.length === 0 || (overrideTotalWorkingDays !== undefined && overrideTotalWorkingDays !== null)) {
     const workingDays =
       overrideTotalWorkingDays !== undefined && overrideTotalWorkingDays !== null
         ? Number(overrideTotalWorkingDays)
         : 0;
+    const monthPrefix = `${payrollYear}-${pad2(payrollMonth)}`;
+    const lastDay = new Date(Date.UTC(payrollYear, payrollMonth, 0)).getUTCDate();
+    const monthEndKey = `${monthPrefix}-${pad2(lastDay)}`;
+    const effectiveBase = resolveSalaryFromAppendices(latestContract, monthEndKey, fallbackSalary);
     const single = computeStageCompensation({
       contractType: latestContract.contractType,
       employeeStatus,
-      contractBaseSalary: Number(latestContract.baseSalary || fallbackSalary || 0),
+      contractBaseSalary: effectiveBase,
       contractAllowance: Number(latestContract.allowance || 0),
       contractInsuranceSalary: Number(latestContract.insuranceSalary || 0),
       startDate: latestContract.startDate || joinDate,
@@ -291,8 +366,7 @@ export const computeMonthlySplitCompensation = (params: {
       config
     });
     const salaryByDays = standardDays > 0 ? Math.round((single.appliedMonthSalary / standardDays) * workingDays) : 0;
-    const monthPrefix = `${payrollYear}-${pad2(payrollMonth)}`;
-    const lastDay = new Date(payrollYear, payrollMonth, 0).getDate();
+    const isOfficialWithDay15 = single.isOfficialContract && doesOfficialContractQualifyDay15(latestContract.startDate);
     return {
       stageCode: single.stageCode,
       stageLabel: single.stageLabel,
@@ -305,7 +379,7 @@ export const computeMonthlySplitCompensation = (params: {
           stageLabel: single.stageLabel,
           contractType: latestContract.contractType,
           fromDate: `${monthPrefix}-01`,
-          toDate: `${monthPrefix}-${pad2(lastDay)}`,
+          toDate: monthEndKey,
           baseSalary: single.baseSalary,
           appliedProbationPct: single.appliedProbationPct,
           appliedMonthSalary: single.appliedMonthSalary,
@@ -314,14 +388,15 @@ export const computeMonthlySplitCompensation = (params: {
           fixedAllowanceRate: single.fixedAllowanceDefault
         }
       ],
-      isOfficialContract: single.isOfficialContract,
+      isOfficialContract: isOfficialWithDay15,
+      hasSignedOfficialContract: single.isOfficialContract,
       baseSalary: single.baseSalary,
       appliedProbationPct: single.appliedProbationPct,
       appliedMonthSalary: single.appliedMonthSalary,
       totalWorkingDays: workingDays,
       salaryByDays,
       fixedAllowanceDefault: single.fixedAllowanceDefault,
-      contractInsuranceSalary: single.contractInsuranceSalary
+      contractInsuranceSalary: isOfficialWithDay15 ? single.contractInsuranceSalary : 0
     };
   }
 
@@ -345,10 +420,11 @@ export const computeMonthlySplitCompensation = (params: {
     const dayVal = Number(att.workingDay || 0);
     const dateKey = toDateKey(att.date);
     const matchedContract = pickContractForDate(sortedContracts, dateKey);
+    const effectiveBase = resolveSalaryFromAppendices(matchedContract, dateKey, fallbackSalary);
     const comp = computeStageCompensation({
       contractType: matchedContract.contractType,
       employeeStatus,
-      contractBaseSalary: Number(matchedContract.baseSalary || fallbackSalary || 0),
+      contractBaseSalary: effectiveBase,
       contractAllowance: Number(matchedContract.allowance || 0),
       contractInsuranceSalary: Number(matchedContract.insuranceSalary || 0),
       startDate: matchedContract.startDate || joinDate,
@@ -411,6 +487,9 @@ export const computeMonthlySplitCompensation = (params: {
 
   if (!isSplitPeriod) {
     const only = activeBuckets[0];
+    const isOfficialWithDay15 = only.comp.isOfficialContract && doesOfficialContractQualifyDay15(only.contract.startDate);
+    const signedOfficialExists = bucketOrder.some(b => b.comp.isOfficialContract) ||
+      sortedContracts.some(c => c.contractType === 'OFFICIAL_1Y' || c.contractType === 'INDEFINITE');
     return {
       stageCode: only.comp.stageCode,
       stageLabel: only.comp.stageLabel,
@@ -418,14 +497,15 @@ export const computeMonthlySplitCompensation = (params: {
       internMonthIndex: only.comp.internMonthIndex,
       isSplitPeriod: false,
       splitSegments,
-      isOfficialContract: only.comp.isOfficialContract,
+      isOfficialContract: isOfficialWithDay15,
+      hasSignedOfficialContract: signedOfficialExists,
       baseSalary: only.comp.baseSalary,
       appliedProbationPct: only.comp.appliedProbationPct,
       appliedMonthSalary: only.comp.appliedMonthSalary,
       totalWorkingDays,
       salaryByDays,
       fixedAllowanceDefault: only.comp.fixedAllowanceDefault,
-      contractInsuranceSalary: only.comp.contractInsuranceSalary
+      contractInsuranceSalary: isOfficialWithDay15 ? only.comp.contractInsuranceSalary : 0
     };
   }
 
@@ -441,22 +521,21 @@ export const computeMonthlySplitCompensation = (params: {
           )
         : activeBuckets[activeBuckets.length - 1].comp.fixedAllowanceDefault;
 
-  // Under VN BHXH practice, when transitioning from Probation/Intern to Official mid-month,
-  // apply BHXH in that transition month only if official phase started on or before day 15 of the month
-  const officialBuckets = activeBuckets.filter(b => b.comp.isOfficialContract);
+  // Under VN BHXH practice, apply BHXH in transition month only if official phase started on or before day 15 of the month
+  const officialBuckets = bucketOrder.filter(b => b.comp.isOfficialContract);
   let isOfficialContract = false;
   let contractInsuranceSalary = 0;
   if (officialBuckets.length > 0) {
     const lastOfficial = officialBuckets[officialBuckets.length - 1];
-    const contractStart = new Date(lastOfficial.contract.startDate);
-    const monthStartStr = `${payrollYear}-${pad2(payrollMonth)}-01`;
-    const startedBeforeMonth = toDateKey(contractStart) <= monthStartStr;
-    const startedOnOrBefore15 = contractStart.getDate() <= 15;
-    if (startedBeforeMonth || startedOnOrBefore15) {
+    if (doesOfficialContractQualifyDay15(lastOfficial.contract.startDate)) {
       isOfficialContract = true;
       contractInsuranceSalary = lastOfficial.comp.contractInsuranceSalary;
     }
   }
+
+  const hasSignedOfficialContract =
+    officialBuckets.length > 0 ||
+    sortedContracts.some(c => c.contractType === 'OFFICIAL_1Y' || c.contractType === 'INDEFINITE');
 
   const latestBucket = activeBuckets[activeBuckets.length - 1];
   const stageLabel = splitSegments.map(s => s.stageLabel).join(' → ');
@@ -473,6 +552,7 @@ export const computeMonthlySplitCompensation = (params: {
     isSplitPeriod: true,
     splitSegments,
     isOfficialContract,
+    hasSignedOfficialContract,
     baseSalary: latestBucket.comp.baseSalary,
     appliedProbationPct: latestBucket.comp.appliedProbationPct,
     appliedMonthSalary: effectiveMonthlySalary,

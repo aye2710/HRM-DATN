@@ -95,6 +95,7 @@ export const Departments = () => {
   const [isBatchDeleting, setIsBatchDeleting] = useState(false);
   // Lock/Unlock confirm state
   const [lockTarget, setLockTarget] = useState(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   // Modal Nhập dữ liệu dùng chung
   const [showImportModal, setShowImportModal] = useState(false);
@@ -155,18 +156,24 @@ export const Departments = () => {
   const getDeptHierarchyStats = useMemo(() => {
     const statsMap = new Map();
 
-    const calculateStats = (deptId) => {
+    const calculateStats = (deptId, visiting = new Set()) => {
       if (statsMap.has(deptId)) return statsMap.get(deptId);
+      if (visiting.has(deptId)) {
+        return { directHeadcount: 0, totalHeadcount: 0, directQuota: 0, totalQuota: 0, hasChildren: false, childCount: 0 };
+      }
 
       const dept = departments.find(d => d.id === deptId);
       if (!dept) {
         return { directHeadcount: 0, totalHeadcount: 0, directQuota: 0, totalQuota: 0, hasChildren: false, childCount: 0 };
       }
 
+      const nextVisiting = new Set(visiting);
+      nextVisiting.add(deptId);
+
       const directHeadcount = dept._count?.employees || 0;
       const directQuota = dept.quota || 0;
 
-      const children = departments.filter(d => d.parentId === deptId);
+      const children = departments.filter(d => d.parentId === deptId && !nextVisiting.has(d.id));
       const hasChildren = children.length > 0;
 
       if (!hasChildren) {
@@ -186,7 +193,7 @@ export const Departments = () => {
       let childQuotaSum = 0;
 
       for (const child of children) {
-        const cStats = calculateStats(child.id);
+        const cStats = calculateStats(child.id, nextVisiting);
         childHeadcountSum += cStats.totalHeadcount;
         childQuotaSum += cStats.directQuota;
       }
@@ -291,12 +298,16 @@ export const Departments = () => {
     setLoading(true);
     axios.get('/api/departments')
       .then(res => setDepartments(res.data))
-      .catch(err => console.error(err))
+      .catch(err => {
+        console.error(err);
+        toast.error(err.response?.data?.error || 'Lỗi khi tải danh sách phòng ban');
+      })
       .finally(() => setLoading(false));
   };
 
   const handleOpenAdd = () => {
     setModalMode('add');
+    setEditingId('');
     setFormData({ code: '', name: '', managerName: '', quota: 15, parentId: '', status: 'ACTIVE' });
     setShowModal(true);
   };
@@ -362,6 +373,9 @@ export const Departments = () => {
       quota: parsedQuota
     };
 
+    if (isSubmitting) return;
+    setIsSubmitting(true);
+
     if (modalMode === 'add') {
       axios.post('/api/departments', payload)
         .then(() => {
@@ -369,7 +383,8 @@ export const Departments = () => {
           fetchDepartments();
           setShowModal(false);
         })
-        .catch(err => toast.error(err.response?.data?.error || 'Lỗi thêm phòng ban'));
+        .catch(err => toast.error(err.response?.data?.error || 'Lỗi thêm phòng ban'))
+        .finally(() => setIsSubmitting(false));
     } else {
       axios.put(`/api/departments/${editingId}`, payload)
         .then(() => {
@@ -377,15 +392,17 @@ export const Departments = () => {
           fetchDepartments();
           setShowModal(false);
         })
-        .catch(err => toast.error(err.response?.data?.error || 'Lỗi sửa phòng ban'));
+        .catch(err => toast.error(err.response?.data?.error || 'Lỗi sửa phòng ban'))
+        .finally(() => setIsSubmitting(false));
     }
   };
 
   const handleConfirmToggleStatus = () => {
-    if (!lockTarget) return;
+    if (!lockTarget || isSubmitting) return;
     const isCurrentlyActive = lockTarget.status === 'ACTIVE' || lockTarget.status === 'Hoạt động';
     const newStatus = isCurrentlyActive ? 'INACTIVE' : 'ACTIVE';
-    axios.put(`/api/departments/${lockTarget.id}`, { ...lockTarget, status: newStatus })
+    setIsSubmitting(true);
+    axios.put(`/api/departments/${lockTarget.id}`, { status: newStatus })
       .then(() => {
         toast.success(newStatus === 'ACTIVE' ? 'Đã mở khóa phòng ban!' : 'Đã khóa phòng ban!');
         fetchDepartments();
@@ -394,20 +411,24 @@ export const Departments = () => {
       .catch(err => {
         toast.error(err.response?.data?.error || 'Lỗi khi cập nhật trạng thái');
         setLockTarget(null);
-      });
+      })
+      .finally(() => setIsSubmitting(false));
   };
 
   const handleDelete = () => {
-    if (!deleteId) return;
+    if (!deleteId || isSubmitting) return;
+    setIsSubmitting(true);
     axios.delete(`/api/departments/${deleteId}`)
       .then(() => {
+        toast.success('Đã xóa phòng ban thành công!');
         fetchDepartments();
         setDeleteId(null);
       })
       .catch(err => {
         toast.error(err.response?.data?.error || 'Lỗi xóa phòng ban');
         setDeleteId(null);
-      });
+      })
+      .finally(() => setIsSubmitting(false));
   };
 
   const filteredDepartments = departments.filter(d => {
@@ -426,6 +447,12 @@ export const Departments = () => {
     paginatedItems: paginatedDepartments,
   } = usePagination(filteredDepartments, 10);
 
+  useEffect(() => {
+    if (currentPage > totalPages) {
+      setCurrentPage(Math.max(1, totalPages));
+    }
+  }, [currentPage, totalPages, setCurrentPage]);
+
   const {
     selectedIds,
     selectedSet,
@@ -435,7 +462,7 @@ export const Departments = () => {
     getHeaderCheckState,
     clearSelection,
     getSelectedItems
-  } = useTableSelection(departments);
+  } = useTableSelection(filteredDepartments);
 
   const headerCheckState = getHeaderCheckState(paginatedDepartments);
 
@@ -710,7 +737,7 @@ export const Departments = () => {
                       </td>
                       <td>
                         <span className={`badge ${status === 'ACTIVE' || status === 'Hoạt động' ? 'badge-success' : 'badge-error'}`}>
-                          {status === 'ACTIVE' ? 'Hoạt động' : 'Ngưng hoạt động'}
+                          {status === 'ACTIVE' || status === 'Hoạt động' ? 'Hoạt động' : 'Ngưng hoạt động'}
                         </span>
                       </td>
                       <td className="text-center">
@@ -792,7 +819,7 @@ export const Departments = () => {
 
       {/* Add/Edit Modal */}
       {showModal && createPortal(
-        <div className="flex items-center justify-center animate-fade-in" style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, zIndex: 100, backgroundColor: 'rgba(67, 89, 113, 0.5)', backdropFilter: 'blur(4px)' }}>
+        <div className="flex items-center justify-center animate-fade-in" style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, zIndex: 9999, backgroundColor: 'rgba(67, 89, 113, 0.5)', backdropFilter: 'blur(4px)' }}>
           <div className="card glass flex-col overflow-hidden" style={{ width: '600px', maxWidth: '95vw', padding: 0, animation: 'slideUp 0.3s ease-out' }}>
             <div className="flex justify-between items-center" style={{ padding: '1.25rem', borderBottom: '1px solid var(--border)' }}>
               <h3 className="text-xl font-bold text-[var(--text-main)]">
@@ -819,16 +846,21 @@ export const Departments = () => {
 
               <div className="flex-col gap-2" style={{ gridColumn: 'span 1' }}>
                 <label className="text-sm font-medium text-[var(--text-muted)]">
-                  Mã phòng ban <span className="text-xs text-[var(--text-muted)] font-normal">(Hệ thống tự sinh)</span>
+                  Mã phòng ban <span className="text-xs text-[var(--text-muted)] font-normal">{modalMode === 'add' ? '(Tự sinh / Có thể sửa)' : '(Cố định)'}</span>
                 </label>
                 <input
                   type="text"
-                  readOnly
-                  disabled
+                  readOnly={modalMode === 'edit'}
+                  disabled={modalMode === 'edit'}
                   className="form-input w-full font-mono font-semibold"
                   value={formData.code}
+                  onChange={e => setFormData({ ...formData, code: e.target.value.toUpperCase() })}
                   placeholder="Hệ thống tự sinh theo tên..."
-                  style={{ textTransform: 'uppercase', letterSpacing: '1px', opacity: 0.75, cursor: 'not-allowed', backgroundColor: 'var(--bg-hover)' }}
+                  style={{
+                    textTransform: 'uppercase',
+                    letterSpacing: '1px',
+                    ...(modalMode === 'edit' ? { opacity: 0.75, cursor: 'not-allowed', backgroundColor: 'var(--bg-hover)' } : {})
+                  }}
                 />
               </div>
 
@@ -867,8 +899,15 @@ export const Departments = () => {
                   min="1"
                   max="1000"
                   className="form-input w-full font-semibold"
-                  value={formData.quota || 15}
-                  onChange={e => setFormData({ ...formData, quota: Math.max(1, parseInt(e.target.value) || 1) })}
+                  value={formData.quota ?? ''}
+                  onChange={e => {
+                    const v = e.target.value;
+                    if (v === '') return setFormData({ ...formData, quota: '' });
+                    setFormData({ ...formData, quota: Math.min(1000, Math.max(1, parseInt(v, 10) || 1)) });
+                  }}
+                  onBlur={() => {
+                    if (!formData.quota) setFormData(prev => ({ ...prev, quota: 15 }));
+                  }}
                   placeholder="Ví dụ: 15"
                 />
                 <span className="text-xs text-[var(--text-muted)]">
@@ -889,8 +928,10 @@ export const Departments = () => {
             </div>
 
             <div className="flex justify-end" style={{ gap: '0.75rem', padding: '1.25rem', borderTop: '1px solid var(--border)' }}>
-              <button onClick={() => setShowModal(false)} className="btn btn-outline">Hủy bỏ</button>
-              <button onClick={handleSave} className="btn btn-primary">Lưu thông tin</button>
+              <button onClick={() => setShowModal(false)} className="btn btn-outline" disabled={isSubmitting}>Hủy bỏ</button>
+              <button onClick={handleSave} className="btn btn-primary" disabled={isSubmitting}>
+                {isSubmitting ? 'Đang lưu...' : 'Lưu thông tin'}
+              </button>
             </div>
           </div>
         </div>,
@@ -899,7 +940,7 @@ export const Departments = () => {
 
       {/* Lock/Unlock Confirmation Modal */}
       {lockTarget && createPortal(
-        <div className="flex items-center justify-center animate-fade-in" style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, zIndex: 100, backgroundColor: 'rgba(67, 89, 113, 0.5)', backdropFilter: 'blur(4px)' }}>
+        <div className="flex items-center justify-center animate-fade-in" style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, zIndex: 9999, backgroundColor: 'rgba(67, 89, 113, 0.5)', backdropFilter: 'blur(4px)' }}>
           <div className="card glass flex-col items-center justify-center text-center gap-4" style={{ width: '420px', padding: '1.5rem', animation: 'zoomIn 0.2s ease-out' }}>
             <div className="flex items-center justify-center mb-2" style={{ width: '4rem', height: '4rem', borderRadius: '50%', backgroundColor: (lockTarget.status === 'ACTIVE' || lockTarget.status === 'Hoạt động') ? 'rgba(245, 158, 11, 0.15)' : 'rgba(16, 185, 129, 0.15)' }}>
               {(lockTarget.status === 'ACTIVE' || lockTarget.status === 'Hoạt động') ? (
@@ -920,10 +961,11 @@ export const Departments = () => {
             </p>
 
             <div className="flex justify-center w-full" style={{ gap: '0.75rem' }}>
-              <button onClick={() => setLockTarget(null)} className="btn btn-outline" style={{ flex: 1 }}>Hủy</button>
+              <button onClick={() => setLockTarget(null)} className="btn btn-outline" style={{ flex: 1 }} disabled={isSubmitting}>Hủy</button>
               <button 
                 onClick={handleConfirmToggleStatus} 
                 className="btn" 
+                disabled={isSubmitting}
                 style={{ 
                   flex: 1, 
                   backgroundColor: (lockTarget.status === 'ACTIVE' || lockTarget.status === 'Hoạt động') ? '#F59E0B' : '#10B981', 
@@ -931,7 +973,7 @@ export const Departments = () => {
                   border: 'none'
                 }}
               >
-                {(lockTarget.status === 'ACTIVE' || lockTarget.status === 'Hoạt động') ? 'Xác nhận khóa' : 'Xác nhận mở khóa'}
+                {isSubmitting ? 'Đang xử lý...' : ((lockTarget.status === 'ACTIVE' || lockTarget.status === 'Hoạt động') ? 'Xác nhận khóa' : 'Xác nhận mở khóa')}
               </button>
             </div>
           </div>
@@ -941,19 +983,21 @@ export const Departments = () => {
 
       {/* Delete Confirmation Modal */}
       {deleteId && createPortal(
-        <div className="flex items-center justify-center animate-fade-in" style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, zIndex: 100, backgroundColor: 'rgba(67, 89, 113, 0.5)', backdropFilter: 'blur(4px)' }}>
+        <div className="flex items-center justify-center animate-fade-in" style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, zIndex: 9999, backgroundColor: 'rgba(67, 89, 113, 0.5)', backdropFilter: 'blur(4px)' }}>
           <div className="card glass flex-col items-center justify-center text-center gap-4" style={{ width: '400px', padding: '1.5rem', animation: 'zoomIn 0.2s ease-out' }}>
             <div className="flex items-center justify-center mb-2" style={{ width: '4rem', height: '4rem', borderRadius: '50%', backgroundColor: 'var(--bg-hover)' }}>
               <AlertTriangle size={32} color="var(--error)" />
             </div>
             <h3 className="text-xl font-bold text-[var(--text-main)]">Xác nhận xóa?</h3>
             <p className="text-[var(--text-muted)] text-sm mb-4">
-              Thao tác này sẽ xóa vĩnh viễn phòng ban khỏi hệ thống. Các nhân viên thuộc phòng ban này (nếu có) sẽ bị mất dữ liệu liên kết.
+              Hệ thống sẽ xóa phòng ban này nếu chưa có nhân sự, vị trí chức danh hoặc đơn vị con trực thuộc.
             </p>
 
             <div className="flex justify-center w-full" style={{ gap: '0.75rem' }}>
-              <button onClick={() => setDeleteId(null)} className="btn btn-outline" style={{ flex: 1 }}>Hủy</button>
-              <button onClick={handleDelete} className="btn" style={{ flex: 1, backgroundColor: 'var(--error)', color: 'white' }}>Xóa vĩnh viễn</button>
+              <button onClick={() => setDeleteId(null)} className="btn btn-outline" style={{ flex: 1 }} disabled={isSubmitting}>Hủy</button>
+              <button onClick={handleDelete} className="btn" disabled={isSubmitting} style={{ flex: 1, backgroundColor: 'var(--error)', color: 'white' }}>
+                {isSubmitting ? 'Đang xóa...' : 'Xóa vĩnh viễn'}
+              </button>
             </div>
           </div>
         </div>,

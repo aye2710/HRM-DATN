@@ -9,12 +9,13 @@ import { createPortal } from 'react-dom';
 import toast from 'react-hot-toast';
 import { TablePagination, usePagination } from '../../../components/common/TablePagination';
 import { DateInput } from '../../../components/common/DateInput';
-import { formatDate } from '../../../utils/dateUtils';
+import { formatDate, toISODateString } from '../../../utils/dateUtils';
 import { PageHeader } from '../../../components/common/PageHeader';
 
 export const Performance = () => {
   const [evaluations, setEvaluations] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [submittingReview, setSubmittingReview] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [filterDept, setFilterDept] = useState('ALL');
   const [filterGrade, setFilterGrade] = useState('ALL');
@@ -49,13 +50,13 @@ export const Performance = () => {
 
   const handleOpenReview = async (review) => {
     setSelectedReview(review);
-    const compVal = review.competencyScore ? Number(review.competencyScore) : 80;
-    const kW = review.kpiWeight ? Number(review.kpiWeight) : 70;
-    const cW = review.competencyWeight ? Number(review.competencyWeight) : 30;
+    const compVal = review.competencyScore !== null && review.competencyScore !== undefined ? Number(review.competencyScore) : 80;
+    const kW = review.kpiWeight !== null && review.kpiWeight !== undefined ? Number(review.kpiWeight) : 70;
+    const cW = review.competencyWeight !== null && review.competencyWeight !== undefined ? Number(review.competencyWeight) : 30;
     setCompetencyScore(compVal);
     setKpiWeight(kW);
     setCompetencyWeight(cW);
-    setScore(review.managerScore > 0 ? review.managerScore : 80);
+    setScore(review.managerScore !== null && review.managerScore !== undefined ? Number(review.managerScore) : 80);
     setComments(review.note || '');
     setEmpKpis([]);
     setEmpWeightedScore(null);
@@ -68,11 +69,11 @@ export const Performance = () => {
         if (res.data?.kpis) {
           setEmpKpis(res.data.kpis);
         }
-        if (res.data?.weightedScore) {
+        if (res.data?.weightedScore !== null && res.data?.weightedScore !== undefined) {
           const w100 = Math.round(Number(res.data.weightedScore) * 10);
           setEmpWeightedScore(w100);
-          if (!review.managerScore || review.managerScore === 0) {
-            const autoFinal = Math.round((w100 * (kW / 100)) + (compVal * (cW / 100)));
+          if (review.managerScore === null || review.managerScore === undefined) {
+            const autoFinal = Math.min(100, Math.round((w100 * (kW / 100)) + (compVal * (cW / 100))));
             setScore(autoFinal);
           }
         }
@@ -85,7 +86,14 @@ export const Performance = () => {
   };
 
   const handleSubmitReview = async () => {
-    if (score < 0 || score > 100) return toast.error("Điểm đánh giá phải từ 0 đến 100");
+    if (submittingReview || !selectedReview) return;
+    if (Number(score) < 0 || Number(score) > 100 || Number.isNaN(Number(score))) {
+      return toast.error("Điểm đánh giá phải từ 0 đến 100");
+    }
+    if (Number(competencyScore) < 0 || Number(competencyScore) > 100 || Number.isNaN(Number(competencyScore))) {
+      return toast.error("Điểm năng lực & thái độ phải từ 0 đến 100");
+    }
+    setSubmittingReview(true);
     try {
       await axios.put(`/api/kpi/reviews/${selectedReview.id}`, {
         score: Number(score),
@@ -103,6 +111,8 @@ export const Performance = () => {
       } else {
         toast.error('Lỗi khi lưu kết quả chấm điểm');
       }
+    } finally {
+      setSubmittingReview(false);
     }
   };
 
@@ -140,11 +150,17 @@ export const Performance = () => {
   // Statistics
   const stats = useMemo(() => {
     const total = evaluations.length;
-    const gradeA = evaluations.filter(e => e.finalGrade === 'A').length;
-    const gradeB = evaluations.filter(e => e.finalGrade === 'B').length;
-    const gradeC = evaluations.filter(e => e.finalGrade === 'C' || e.finalGrade === 'D').length;
+    const completed = evaluations.filter(e => e.status === 'COMPLETED' && e.finalGrade);
+    const gradeA = completed.filter(e => e.finalGrade === 'A').length;
+    const gradeB = completed.filter(e => e.finalGrade === 'B').length;
+    const gradeC = completed.filter(e => e.finalGrade === 'C' || e.finalGrade === 'D').length;
     
-    const sumScore = evaluations.reduce((acc, curr) => acc + (Number(curr.managerScore) || Number(curr.selfScore) || 0), 0);
+    const sumScore = evaluations.reduce((acc, curr) => {
+      const val = curr.managerScore !== null && curr.managerScore !== undefined
+        ? Number(curr.managerScore)
+        : Number(curr.selfScore || 0);
+      return acc + val;
+    }, 0);
     const avgScore = total > 0 ? (sumScore / total).toFixed(1) : '0';
 
     return { total, gradeA, gradeB, gradeC, avgScore };
@@ -152,16 +168,16 @@ export const Performance = () => {
 
   // CSV Export
   const handleExportCSV = () => {
-    if (evaluations.length === 0) return toast.error("Không có dữ liệu để xuất");
+    if (filteredEvaluations.length === 0) return toast.error("Không có dữ liệu phù hợp để xuất");
 
     const headers = ["Mã NV", "Họ và tên", "Phòng ban", "Tự đánh giá", "Quản lý đánh giá", "Xếp loại (Curve)", "Nhận xét của Quản lý"];
     const rows = filteredEvaluations.map(e => [
       `"${e.empId || ''}"`,
       `"${e.name || ''}"`,
       `"${e.department || ''}"`,
-      e.selfScore || 0,
-      e.managerScore || 0,
-      `"${e.finalGrade || 'B'}"`,
+      e.selfScore ?? 0,
+      e.managerScore ?? 0,
+      `"${e.finalGrade || 'Chưa xếp loại'}"`,
       `"${(e.note || '').replace(/"/g, '""')}"`
     ]);
 
@@ -170,10 +186,11 @@ export const Performance = () => {
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
-    link.setAttribute('download', `Bang_Danh_Gia_KPI_${new Date().toISOString().slice(0, 10)}.csv`);
+    link.setAttribute('download', `Bang_Danh_Gia_KPI_${toISODateString(new Date())}.csv`);
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
+    URL.revokeObjectURL(url);
     toast.success("Đã tải xuống file báo cáo đánh giá KPI!");
   };
 
@@ -438,7 +455,7 @@ export const Performance = () => {
                     {/* Tự đánh giá */}
                     <td style={{ padding: '12px 14px', textAlign: 'center' }}>
                       <strong style={{ fontSize: '0.95rem', color: '#0F172A' }}>
-                        {kpi.selfScore}
+                        {kpi.selfScore ?? 0}
                       </strong>
                       <span style={{ fontSize: '0.75rem', color: '#94A3B8' }}> / 100</span>
                     </td>
@@ -453,7 +470,14 @@ export const Performance = () => {
 
                     {/* Xếp loại Curve */}
                     <td style={{ padding: '12px 14px', textAlign: 'center' }}>
-                      {kpi.finalGrade === 'A' ? (
+                      {!kpi.finalGrade || kpi.status !== 'COMPLETED' ? (
+                        <span className="badge" style={{
+                          padding: '3px 10px', borderRadius: '999px', fontSize: '0.75rem', fontWeight: 600,
+                          backgroundColor: '#F1F5F9', color: '#64748B', border: '1px solid #E2E8F0'
+                        }}>
+                          Chưa xếp loại
+                        </span>
+                      ) : kpi.finalGrade === 'A' ? (
                         <span className="badge" style={{
                           padding: '3px 10px', borderRadius: '999px', fontSize: '0.75rem', fontWeight: 700,
                           backgroundColor: '#DCFCE7', color: '#166534', border: '1px solid #BBF7D0'
@@ -490,7 +514,7 @@ export const Performance = () => {
                     {/* Thao tác: Nút bấm Chấm điểm / Xem điểm trực quan */}
                     <td style={{ padding: '10px 14px', textAlign: 'center' }}>
                       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                        {(!kpi.managerScore || kpi.managerScore === 0) ? (
+                        {kpi.status !== 'COMPLETED' ? (
                           <button 
                             className="btn btn-primary"
                             style={{
@@ -526,7 +550,7 @@ export const Performance = () => {
                             onClick={() => handleOpenReview(kpi)}
                             title="Xem chi tiết hoặc điều chỉnh lại điểm đánh giá"
                           >
-                            <Award size={14} /> Xem / Sửa ({kpi.managerScore}đ)
+                            <Award size={14} /> Xem / Sửa ({kpi.managerScore ?? 0}đ)
                           </button>
                         )}
                       </div>
@@ -673,10 +697,11 @@ export const Performance = () => {
                       style={{ width: '80px', height: '32px', fontSize: '1rem', fontWeight: 800, color: '#059669' }}
                       value={competencyScore}
                       onChange={e => {
-                        const val = Number(e.target.value);
+                        const raw = e.target.value;
+                        const val = raw === '' ? 0 : Math.min(100, Math.max(0, Number(raw)));
                         setCompetencyScore(val);
                         const autoKpi = empWeightedScore !== null ? empWeightedScore : 80;
-                        setScore(Math.round((autoKpi * (kpiWeight / 100)) + (val * (competencyWeight / 100))));
+                        setScore(Math.min(100, Math.round((autoKpi * (kpiWeight / 100)) + (val * (competencyWeight / 100)))));
                       }}
                     />
                     <span style={{ fontSize: '0.8rem', fontWeight: 700, color: '#64748B' }}>/ 100đ</span>
@@ -731,7 +756,9 @@ export const Performance = () => {
               display: 'flex', justifyContent: 'flex-end', gap: '0.75rem'
             }}>
               <button onClick={() => setIsReviewModalOpen(false)} className="btn btn-outline" style={{ fontSize: '0.85rem' }}>Hủy bỏ</button>
-              <button onClick={handleSubmitReview} className="btn btn-primary" style={{ fontSize: '0.85rem', padding: '6px 20px', fontWeight: 700 }}>Lưu kết quả chấm</button>
+              <button onClick={handleSubmitReview} disabled={submittingReview} className="btn btn-primary" style={{ fontSize: '0.85rem', padding: '6px 20px', fontWeight: 700, opacity: submittingReview ? 0.7 : 1 }}>
+                {submittingReview ? 'Đang lưu...' : 'Lưu kết quả chấm'}
+              </button>
             </div>
           </div>
         </div>,

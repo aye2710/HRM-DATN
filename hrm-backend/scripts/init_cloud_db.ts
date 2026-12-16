@@ -3,10 +3,13 @@ import bcrypt from 'bcryptjs';
 
 // Danh mục 28 tham số hệ thống động chuẩn doanh nghiệp
 const DEFAULT_SETTINGS = [
-  { category: 'PAYROLL', key: 'INSURANCE_RATE', name: 'Tỷ lệ trích BHXH, BHYT, BHTN của người lao động', value: '10.5', dataType: 'PERCENT', unit: '%', description: 'Bao gồm BHXH 8%, BHYT 1.5%, BHTN 1% trừ trực tiếp vào lương tháng.' },
-  { category: 'PAYROLL', key: 'PERSONAL_DEDUCTION', name: 'Mức giảm trừ gia cảnh bản thân (Thuế TNCN)', value: '11000000', dataType: 'NUMBER', unit: 'VNĐ / tháng', description: 'Mức miễn trừ tính thuế TNCN cho cá nhân người nộp thuế.' },
-  { category: 'PAYROLL', key: 'DEPENDENT_DEDUCTION', name: 'Mức giảm trừ mỗi người phụ thuộc', value: '4400000', dataType: 'NUMBER', unit: 'VNĐ / người / tháng', description: 'Mức giảm trừ cho mỗi người phụ thuộc có đăng ký MST hợp lệ.' },
-  { category: 'PAYROLL', key: 'MAX_INSURANCE_SALARY', name: 'Mức trần lương tính đóng BHXH bắt buộc', value: '46800000', dataType: 'NUMBER', unit: 'VNĐ', description: 'Tương đương 20 lần mức lương cơ sở (2.340.000 VNĐ x 20).' },
+  { category: 'PAYROLL', key: 'BHXH_RATE', name: 'Tỷ lệ trích Bảo hiểm xã hội (BHXH) NLĐ đóng', value: '8', dataType: 'PERCENT', unit: '%', description: 'Tỷ lệ đóng BHXH bắt buộc của người lao động (8% trên mức lương đóng BHXH, trần 20× lương cơ sở).' },
+  { category: 'PAYROLL', key: 'BHYT_RATE', name: 'Tỷ lệ trích Bảo hiểm y tế (BHYT) NLĐ đóng', value: '1.5', dataType: 'PERCENT', unit: '%', description: 'Tỷ lệ đóng BHYT bắt buộc của người lao động (1.5% trên mức lương đóng BHXH, trần 20× lương cơ sở).' },
+  { category: 'PAYROLL', key: 'BHTN_RATE', name: 'Tỷ lệ trích Bảo hiểm thất nghiệp (BHTN) NLĐ đóng', value: '1', dataType: 'PERCENT', unit: '%', description: 'Tỷ lệ đóng BHTN của người lao động (1% trên mức lương đóng BHTN, trần 20× lương tối thiểu vùng).' },
+  { category: 'PAYROLL', key: 'MAX_INSURANCE_SALARY', name: 'Mức trần lương đóng BHXH & BHYT (20× Lương cơ sở)', value: '46800000', dataType: 'NUMBER', unit: 'VNĐ', description: 'Tương đương 20 lần mức lương cơ sở (2.340.000 VNĐ x 20).' },
+  { category: 'PAYROLL', key: 'MAX_BHTN_SALARY', name: 'Mức trần lương đóng BHTN (20× Lương tối thiểu vùng)', value: '99200000', dataType: 'NUMBER', unit: 'VNĐ', description: 'Tương đương 20 lần mức lương tối thiểu vùng I (4.960.000 VNĐ x 20).' },
+  { category: 'PAYROLL', key: 'OFFICIAL_INSURANCE_DELAY_MONTHS', name: 'Số tháng chính thức trước khi đóng BHXH', value: '3', dataType: 'NUMBER', unit: 'Tháng', description: 'Số tháng làm việc chính thức trước khi bắt đầu trích đóng BHXH, BHYT, BHTN.' },
+  { category: 'PAYROLL', key: 'UNION_FEE_RATE', name: 'Mức đóng Quỹ Công đoàn sau khi ký hợp đồng chính thức', value: '100000', dataType: 'NUMBER', unit: 'VNĐ / tháng', description: 'Mức trích nộp Quỹ Công đoàn hàng tháng trên bảng lương (cột P), áp dụng sau khi nhân viên đã ký hợp đồng chính thức.' },
   { category: 'PAYROLL', key: 'STANDARD_WORKING_DAYS', name: 'Số ngày công chuẩn tham chiếu', value: '26', dataType: 'NUMBER', unit: 'ngày / tháng', description: 'Số ngày công chuẩn hàng tháng.' },
   { category: 'ATTENDANCE', key: 'WORK_START_TIME', name: 'Giờ bắt đầu làm việc buổi sáng', value: '08:00', dataType: 'TIME', unit: 'Giờ:Phút', description: 'Mốc thời gian bắt đầu tính công buổi sáng.' },
   { category: 'ATTENDANCE', key: 'WORK_END_TIME', name: 'Giờ kết thúc làm việc buổi chiều', value: '17:30', dataType: 'TIME', unit: 'Giờ:Phút', description: 'Mốc thời gian kết thúc ca làm việc tiêu chuẩn.' },
@@ -66,6 +69,7 @@ async function initCloudDb() {
     }
 
     // 3. Khởi tạo các Tham số Hệ thống động (SystemSetting)
+    await prisma.systemSetting.deleteMany({ where: { key: 'INSURANCE_RATE' } });
     for (const s of DEFAULT_SETTINGS) {
       await prisma.systemSetting.upsert({
         where: { key: s.key },

@@ -2,7 +2,7 @@ import { Router, Request, Response } from 'express';
 import { prisma } from '../../db';
 import { authenticateToken, requireRole } from '../../middlewares/auth.middleware';
 import { createAuditLog } from '../../utils/audit';
-import { getSettingValue } from '../system/setting.routes';
+import { getSettingValue, calculateMonthlyStandardDays } from '../system/setting.routes';
 import { calculateDynamicLeaveQuota } from '../attendance/leave.routes';
 
 const router = Router();
@@ -34,6 +34,77 @@ export const DEFAULT_OFFBOARDING_TASKS = [
   { taskName: 'Thanh lý hợp đồng lao động & bàn giao sổ BHXH', category: 'OFFBOARDING_HR' },
   { taskName: 'Khóa an ninh tài khoản hệ thống lúc 18:00 ngày làm việc cuối', category: 'OFFBOARDING_HR' },
 ];
+
+// Helper dùng chung để khởi tạo bộ checklist bàn giao 4 khối (tránh trùng lặp giữa Offboarding & Decision)
+export const ensureOffboardingChecklist = async (client: any, employeeId: string) => {
+  const existingTasks = await client.onboardingTask.findMany({
+    where: {
+      employeeId,
+      category: { in: ['OFFBOARDING_WORK', 'OFFBOARDING_IT', 'OFFBOARDING_ADMIN', 'OFFBOARDING_HR'] }
+    },
+    select: { taskName: true, category: true }
+  });
+  const existingKeys = new Set(existingTasks.map((t: any) => `${t.category}::${t.taskName}`));
+
+  const toCreate = DEFAULT_OFFBOARDING_TASKS
+    .filter((t) => !existingKeys.has(`${t.category}::${t.taskName}`))
+    .map((t) => ({
+      employeeId,
+      taskName: t.taskName,
+      category: t.category,
+      isCompleted: false
+    }));
+
+  if (toCreate.length > 0) {
+    await client.onboardingTask.createMany({ data: toCreate });
+  }
+};
+
+// Helper quét khóa an ninh tài khoản đến hạn thôi việc (dùng chung cho API thủ công & lịch tự động 18:00)
+export const runDailySecurityCutoff = async (accountId?: string) => {
+  const now = new Date();
+  const candidates = await prisma.employee.findMany({
+    where: {
+      OR: [
+        { status: 'RESIGNED' },
+        {
+          resignationDate: {
+            not: null,
+            lte: now
+          }
+        }
+      ]
+    },
+    select: { id: true, code: true, fullName: true }
+  });
+
+  const candidateIds = candidates.map((c) => c.id);
+  if (candidateIds.length === 0) {
+    return { lockedCount: 0 };
+  }
+
+  const updateResult = await prisma.account.updateMany({
+    where: {
+      employeeId: { in: candidateIds },
+      isActive: true
+    },
+    data: {
+      isActive: false
+    }
+  });
+
+  if (updateResult.count > 0) {
+    await createAuditLog({
+      action: 'TRIGGER_DAILY_SECURITY_CUTOFF',
+      tableName: 'Account',
+      recordId: 'SYSTEM',
+      accountId: accountId || 'SYSTEM',
+      details: `Quét an ninh tự động: Đã khóa ${updateResult.count} tài khoản người dùng của nhân sự đã/đến hạn thôi việc.`
+    });
+  }
+
+  return { lockedCount: updateResult.count };
+};
 
 // 1. GET /api/offboarding/overview: Lấy tổng quan toàn bộ tiến trình nghỉ việc
 router.get('/overview', hrOnly, async (req: Request, res: Response): Promise<any> => {
@@ -68,7 +139,7 @@ router.get('/overview', hrOnly, async (req: Request, res: Response): Promise<any
         OR: [
           { resignationDate: { not: null } },
           { onboardingTasks: { some: { category: { startsWith: 'OFFBOARDING_' } } } },
-          { decisions: { some: { type: 'TERMINATION' } } }
+          { decisions: { some: { type: 'TERMINATION', status: { in: ['PENDING', 'APPROVED'] } } } }
         ]
       },
       include: {
@@ -159,16 +230,17 @@ router.get('/:employeeId/detail', hrOnly, async (req: Request, res: Response): P
     const usedDays = currentLeaveBalance ? Number(currentLeaveBalance.usedDays || 0) : 0;
     const remainingLeaveDays = Math.max(0, totalDays - usedDays);
     
-    // Mức lương cơ sở hợp đồng để tính 1 ngày công theo STANDARD_WORKING_DAYS động
+    // Mức lương cơ sở hợp đồng để tính 1 ngày công theo lịch công chuẩn của tháng nghỉ việc
     const activeContract = (employee as any).contracts?.find((c: any) => c.status === 'ACTIVE') || (employee as any).contracts?.[0];
     const baseSalary = activeContract?.baseSalary ? Number(activeContract.baseSalary) : Number((employee as any).salary || 0);
-    const standardWorkDays = Number(await getSettingValue('STANDARD_WORKING_DAYS', 22)) || 22;
+    const refResignDate = employee.resignationDate ? new Date(employee.resignationDate) : new Date();
+    const dynamicSchedule = await calculateMonthlyStandardDays(refResignDate.getFullYear(), refResignDate.getMonth() + 1);
+    const standardWorkDays = Number(dynamicSchedule?.standardDays || (await getSettingValue('STANDARD_WORKING_DAYS', 22))) || 22;
     const estimatedLeavePay = remainingLeaveDays > 0 ? Math.round((baseSalary / standardWorkDays) * remainingLeaveDays) : 0;
 
     // Kiểm tra thời hạn báo trước theo Điều 35 Bộ luật Lao động 2019
     const contractType = activeContract?.contractType || 'OFFICIAL_1Y';
     const requiredNoticeDays = contractType === 'INDEFINITE' ? 45 : (contractType === 'OFFICIAL_1Y' ? 30 : 3);
-    const refResignDate = employee.resignationDate ? new Date(employee.resignationDate) : new Date();
     const noticeCreatedAt = (employee as any).decisions?.[0]?.createdAt ? new Date((employee as any).decisions[0].createdAt) : new Date();
     const actualNoticeDays = Math.max(0, Math.ceil((refResignDate.getTime() - noticeCreatedAt.getTime()) / (1000 * 60 * 60 * 24)));
 
@@ -225,21 +297,7 @@ router.post('/initiate', hrOnly, async (req: any, res: Response): Promise<any> =
       });
 
       // 2. Tự động sinh bộ checklist 4 khối nếu chưa có
-      for (const t of DEFAULT_OFFBOARDING_TASKS) {
-        const existing = await tx.onboardingTask.findFirst({
-          where: { employeeId, taskName: t.taskName, category: t.category }
-        });
-        if (!existing) {
-          await tx.onboardingTask.create({
-            data: {
-              employeeId,
-              taskName: t.taskName,
-              category: t.category,
-              isCompleted: false
-            }
-          });
-        }
-      }
+      await ensureOffboardingChecklist(tx, employeeId);
     });
 
     await createAuditLog({
@@ -354,7 +412,7 @@ router.post('/asset/quick-return', hrOnly, async (req: any, res: Response): Prom
 // 6. POST /api/offboarding/finalize: Hoàn tất thôi việc chính thức (Kiểm tra an toàn bàn giao)
 router.post('/finalize', hrOnly, async (req: any, res: Response): Promise<any> => {
   try {
-    const { employeeId, effectiveDate, terminationReason } = req.body;
+    const { employeeId, effectiveDate, terminationReason, allowIncomplete } = req.body;
 
     if (!employeeId) {
       return res.status(400).json({ error: 'Thiếu mã nhân viên cần thôi việc' });
@@ -367,6 +425,24 @@ router.post('/finalize', hrOnly, async (req: any, res: Response): Promise<any> =
     if (activeAssets > 0) {
       return res.status(400).json({
         error: `Không thể hoàn tất thủ tục thôi việc! Nhân viên đang nắm giữ ${activeAssets} tài sản/thiết bị chưa hoàn trả. Vui lòng xác nhận thu hồi đủ theo biên bản BM-02 trước.`
+      });
+    }
+
+    // 2. Kiểm tra checklist bàn giao 4 khối (loại trừ đầu việc khóa an ninh 18:00 vì sẽ tự chốt khi finalize)
+    const securityTaskName = 'Khóa an ninh tài khoản hệ thống lúc 18:00 ngày làm việc cuối';
+    const incompleteTasks = await prisma.onboardingTask.count({
+      where: {
+        employeeId,
+        category: { startsWith: 'OFFBOARDING_' },
+        taskName: { not: securityTaskName },
+        isCompleted: false
+      }
+    });
+    if (incompleteTasks > 0 && !allowIncomplete) {
+      return res.status(400).json({
+        code: 'CHECKLIST_INCOMPLETE',
+        incompleteCount: incompleteTasks,
+        error: `Nhân sự vẫn còn ${incompleteTasks} đầu việc bàn giao chưa đánh dấu hoàn thành. Vui lòng hoàn tất checklist hoặc xác nhận chốt ngoại lệ.`
       });
     }
 
@@ -388,6 +464,12 @@ router.post('/finalize', hrOnly, async (req: any, res: Response): Promise<any> =
           resignationDate: effDate,
           resignationReason: terminationReason || currentEmp.resignationReason || 'Nghỉ việc theo quy trình thôi việc & bàn giao'
         }
+      });
+
+      // Tự động đánh dấu hoàn thành đầu việc khóa an ninh tài khoản
+      await tx.onboardingTask.updateMany({
+        where: { employeeId, taskName: securityTaskName, category: 'OFFBOARDING_HR' },
+        data: { isCompleted: true }
       });
 
       // Đóng các hợp đồng ACTIVE sang TERMINATED
@@ -442,53 +524,15 @@ router.post('/finalize', hrOnly, async (req: any, res: Response): Promise<any> =
 // 7. POST /api/offboarding/trigger-daily-cutoff: Quét an ninh tự động khóa tài khoản nhân sự đến hạn thôi việc
 router.post('/trigger-daily-cutoff', hrOnly, async (req: any, res: Response): Promise<any> => {
   try {
-    const now = new Date();
-    // Tìm các nhân viên đã thôi việc (status = RESIGNED) HOẶC có ngày nghỉ việc <= hiện tại
-    const candidates = await prisma.employee.findMany({
-      where: {
-        OR: [
-          { status: 'RESIGNED' },
-          {
-            resignationDate: {
-              not: null,
-              lte: now
-            }
-          }
-        ]
-      },
-      select: { id: true, code: true, fullName: true }
-    });
+    const { lockedCount } = await runDailySecurityCutoff(req.user?.accountId);
 
-    const candidateIds = candidates.map(c => c.id);
-
-    if (candidateIds.length === 0) {
+    if (lockedCount === 0) {
       return res.json({ message: 'Không có nhân sự nào đến hạn thôi việc cần khóa an ninh', lockedCount: 0 });
     }
 
-    // Đếm và cập nhật các tài khoản đang ACTIVE thuộc nhóm này
-    const updateResult = await prisma.account.updateMany({
-      where: {
-        employeeId: { in: candidateIds },
-        isActive: true
-      },
-      data: {
-        isActive: false
-      }
-    });
-
-    if (updateResult.count > 0) {
-      await createAuditLog({
-        action: 'TRIGGER_DAILY_SECURITY_CUTOFF',
-        tableName: 'Account',
-        recordId: 'SYSTEM',
-        accountId: req.user?.accountId,
-        details: `Quét an ninh tự động: Đã khóa ${updateResult.count} tài khoản người dùng của nhân sự đã/đến hạn thôi việc.`
-      });
-    }
-
     return res.json({
-      message: `Đã hoàn tất rà soát an ninh. Tự động khóa ${updateResult.count} tài khoản.`,
-      lockedCount: updateResult.count
+      message: `Đã hoàn tất rà soát an ninh. Tự động khóa ${lockedCount} tài khoản.`,
+      lockedCount
     });
   } catch (error: any) {
     console.error('Error in POST /api/offboarding/trigger-daily-cutoff:', error);

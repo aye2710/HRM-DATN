@@ -26,15 +26,16 @@ function attachInterceptors(instance) {
   instance.interceptors.response.use(
     (response) => response,
     (error) => {
-      if (error.response && (error.response.status === 401 || error.response.status === 403)) {
+      if (error.response && error.response.status === 401) {
         const isLoginRequest = error.config?.url?.includes('/api/auth/login');
+        const isEmployeePath = window.location.pathname.startsWith('/employee');
         const isInternalPath =
-          window.location.pathname.startsWith('/internal') ||
-          window.location.pathname.startsWith('/employee');
+          window.location.pathname.startsWith('/internal') || isEmployeePath;
         if (!isLoginRequest && isInternalPath && localStorage.getItem('token')) {
-          localStorage.removeItem('token');
-          localStorage.removeItem('role');
-          window.location.href = '/login';
+          ['token', 'role', 'fullName', 'employeeCode', 'employeeId', 'username', 'mustChangePassword'].forEach(k =>
+            localStorage.removeItem(k)
+          );
+          window.location.href = isEmployeePath ? '/employee/login' : '/admin';
         }
       }
       return Promise.reject(error);

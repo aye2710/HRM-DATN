@@ -1,4 +1,5 @@
 import * as XLSX from 'xlsx';
+import { toISODateString } from './dateUtils';
 
 /**
  * Tiện ích Xuất dữ liệu ra file Excel (.xlsx) chuẩn Doanh nghiệp
@@ -73,7 +74,7 @@ export const exportToExcel = ({ data = [], fileName = 'Xuat_Du_Lieu', sheetName 
   const workbook = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(workbook, worksheet, sheetName);
 
-  const dateStr = new Date().toISOString().slice(0, 10).replace(/-/g, '');
+  const dateStr = toISODateString(new Date()).replace(/-/g, '');
   const fullFileName = `${fileName}_${dateStr}.xlsx`;
 
   XLSX.writeFile(workbook, fullFileName);

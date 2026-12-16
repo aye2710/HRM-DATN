@@ -28,12 +28,14 @@ export const PortalSelection = () => {
   const currentRole = localStorage.getItem('role');
   const currentFullName = localStorage.getItem('fullName');
 
+  const clearAuthStorage = () => {
+    ['token', 'role', 'fullName', 'employeeCode', 'employeeId', 'username', 'mustChangePassword'].forEach(k =>
+      localStorage.removeItem(k)
+    );
+  };
+
   const handleLogoutCurrent = () => {
-    localStorage.removeItem('token');
-    localStorage.removeItem('role');
-    localStorage.removeItem('fullName');
-    localStorage.removeItem('employeeCode');
-    localStorage.removeItem('employeeId');
+    clearAuthStorage();
     toast.success('Đã đăng xuất tài khoản hiện tại.');
     window.location.reload();
   };
@@ -49,28 +51,26 @@ export const PortalSelection = () => {
         portal: 'ADMIN'
       });
       
-      const { token, user } = res.data;
+      const { token, user, mustChangePassword } = res.data;
 
-      if (user.role === 'EMPLOYEE') {
+      if (user.role === 'EMPLOYEE' || user.role === 'CANDIDATE') {
         setError('Tài khoản Nhân viên không được phép đăng nhập tại Cổng Quản trị. Vui lòng dùng Cổng Nhân sự (/employee/login).');
         toast.error('Không có quyền truy cập Cổng Quản trị.');
         return;
       }
       
       // Xóa sạch phiên cũ trước khi lưu phiên Quản trị
-      localStorage.removeItem('token');
-      localStorage.removeItem('role');
-      localStorage.removeItem('fullName');
-      localStorage.removeItem('employeeCode');
-      localStorage.removeItem('employeeId');
+      clearAuthStorage();
 
       localStorage.setItem('token', token);
       localStorage.setItem('role', user.role);
-      localStorage.setItem('fullName', user.fullName || loginUser);
+      localStorage.setItem('username', user.username || loginUser.trim());
+      localStorage.setItem('fullName', user.fullName || loginUser.trim());
       localStorage.setItem('employeeCode', user.employeeCode || '');
       localStorage.setItem('employeeId', user.employeeId || '');
+      localStorage.setItem('mustChangePassword', mustChangePassword ? 'true' : 'false');
 
-      toast.success(`Chào mừng trở lại, ${user.fullName || loginUser}!`);
+      toast.success(`Chào mừng trở lại, ${user.fullName || loginUser.trim()}!`);
       navigate('/internal');
     } catch (err) {
       setError(err.response?.data?.error || 'Tài khoản hoặc mật khẩu không chính xác.');
@@ -82,7 +82,7 @@ export const PortalSelection = () => {
 
   const handleFormSubmit = (e) => {
     e.preventDefault();
-    if (!username || !password) {
+    if (!username.trim() || !password) {
       setError('Vui lòng nhập đầy đủ tên tài khoản và mật khẩu.');
       return;
     }
@@ -284,7 +284,7 @@ export const PortalSelection = () => {
                     e.target.style.boxShadow = 'none';
                     e.target.style.backgroundColor = '#F8FAFC';
                   }}
-                  placeholder="admin hoặc emp01"
+                  placeholder="Nhập tài khoản quản trị..."
                   value={username}
                   onChange={e => setUsername(e.target.value)}
                 />
@@ -297,7 +297,6 @@ export const PortalSelection = () => {
                 <label style={{ fontSize: '0.8125rem', fontWeight: 600, color: '#334155' }}>
                   Mật khẩu
                 </label>
-                <span style={{ fontSize: '0.75rem', color: '#64748B' }}>Mặc định: 123456</span>
               </div>
               <div style={{ position: 'relative', width: '100%' }}>
                 <div style={{ 
@@ -376,7 +375,8 @@ export const PortalSelection = () => {
                 fontWeight: 600,
                 fontSize: '0.95rem',
                 border: 'none',
-                cursor: 'pointer',
+                cursor: loading ? 'not-allowed' : 'pointer',
+                opacity: loading ? 0.7 : 1,
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',

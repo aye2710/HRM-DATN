@@ -20,6 +20,7 @@ export const LeavePolicies = () => {
   const [leaveTypes, setLeaveTypes] = useState([]);
   const [searchTerm, setSearchTerm] = useState('');
   const [loading, setLoading] = useState(true);
+  const [submitting, setSubmitting] = useState(false);
   const [showModal, setShowModal] = useState(false);
   const [editingItem, setEditingItem] = useState(null);
   
@@ -35,7 +36,7 @@ export const LeavePolicies = () => {
         setPolicies(polRes.data || []);
         setLeaveTypes(typesRes.data || []);
       })
-      .catch(err => toast.error('Lỗi lấy dữ liệu chính sách'))
+      .catch(err => toast.error(err.response?.data?.error || 'Lỗi lấy dữ liệu chính sách'))
       .finally(() => setLoading(false));
   };
 
@@ -63,6 +64,8 @@ export const LeavePolicies = () => {
 
   const handleSubmit = (e) => {
     e.preventDefault();
+    if (submitting) return;
+    setSubmitting(true);
     if (editingItem) {
       axios.put(`/api/leave-config/policies/${editingItem.id}`, formData)
         .then(() => {
@@ -71,7 +74,8 @@ export const LeavePolicies = () => {
           setEditingItem(null);
           fetchPolicies();
         })
-        .catch(err => toast.error(err.response?.data?.error || 'Lỗi cập nhật chính sách'));
+        .catch(err => toast.error(err.response?.data?.error || 'Lỗi cập nhật chính sách'))
+        .finally(() => setSubmitting(false));
     } else {
       axios.post('/api/leave-config/policies', formData)
         .then(() => {
@@ -80,13 +84,14 @@ export const LeavePolicies = () => {
           setFormData(DEFAULT_FORM_DATA);
           fetchPolicies();
         })
-        .catch(err => toast.error(err.response?.data?.error || 'Lỗi thêm chính sách'));
+        .catch(err => toast.error(err.response?.data?.error || 'Lỗi thêm chính sách'))
+        .finally(() => setSubmitting(false));
     }
   };
 
   const filteredPolicies = policies.filter(p => 
-    p.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    p.type.toLowerCase().includes(searchTerm.toLowerCase())
+    (p.name || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
+    (p.type || '').toLowerCase().includes(searchTerm.toLowerCase())
   );
 
   const {
@@ -105,6 +110,7 @@ export const LeavePolicies = () => {
   }, [searchTerm, resetPage]);
 
   const handleDelete = async (id) => {
+    if (submitting) return;
     const result = await Swal.fire({ 
       title: 'Xóa chính sách?', 
       text: "Hành động này không thể hoàn tác", 
@@ -114,9 +120,11 @@ export const LeavePolicies = () => {
       cancelButtonText: 'Hủy' 
     });
     if (result.isConfirmed) {
+      setSubmitting(true);
       axios.delete(`/api/leave-config/policies/${id}`)
         .then(() => { toast.success('Xóa thành công'); fetchPolicies(); })
-        .catch(err => toast.error('Lỗi xóa chính sách'));
+        .catch(err => toast.error(err.response?.data?.error || 'Lỗi xóa chính sách'))
+        .finally(() => setSubmitting(false));
     }
   };
 
@@ -365,9 +373,9 @@ export const LeavePolicies = () => {
               </div>
 
               <div style={{ display: 'flex', gap: '1rem', marginTop: '0.5rem' }}>
-                <button type="button" className="btn btn-outline" style={{ flex: 1 }} onClick={() => setShowModal(false)}>Hủy</button>
-                <button type="submit" className="btn btn-primary" style={{ flex: 1 }}>
-                  {editingItem ? 'Lưu Thay Đổi' : 'Thêm Chính Sách'}
+                <button type="button" className="btn btn-outline" style={{ flex: 1 }} onClick={() => setShowModal(false)} disabled={submitting}>Hủy</button>
+                <button type="submit" className="btn btn-primary" style={{ flex: 1 }} disabled={submitting}>
+                  {submitting ? 'Đang lưu...' : (editingItem ? 'Lưu Thay Đổi' : 'Thêm Chính Sách')}
                 </button>
               </div>
             </form>

@@ -15,9 +15,27 @@ import { UniversalImportModal } from '../../../components/common/UniversalImport
 import { TableCheckbox, BulkSelectionBar, useTableSelection, runBatchDelete } from '../../../components/common/TableSelection';
 import { TablePagination, usePagination } from '../../../components/common/TablePagination';
 import { DateInput } from '../../../components/common/DateInput';
-import { formatDate } from '../../../utils/dateUtils';
+import { formatDate, toISODateString } from '../../../utils/dateUtils';
 import { PageHeader } from '../../../components/common/PageHeader';
 import { API_BASE_URL } from '../../../services/api';
+
+const escHtml = (str) => String(str ?? '')
+  .replace(/&/g, '&amp;')
+  .replace(/</g, '&lt;')
+  .replace(/>/g, '&gt;')
+  .replace(/"/g, '&quot;')
+  .replace(/'/g, '&#39;');
+
+const isArmAsset = (a) =>
+  a.status === 'AVAILABLE' &&
+  (a.code?.startsWith('TS-ARM-') ||
+    (a.category === 'OFFICE_EQUIPMENT' &&
+      !a.code?.startsWith('TS-KB-') &&
+      !a.name?.toLowerCase().includes('phím')));
+
+const isKeyboardAsset = (a) =>
+  a.status === 'AVAILABLE' &&
+  (a.code?.startsWith('TS-KB-') || a.name?.toLowerCase().includes('phím'));
 
 export const AssetInventory = () => {
   const [assets, setAssets] = useState([]);
@@ -41,7 +59,7 @@ export const AssetInventory = () => {
   const [showBatchAssignModal, setShowBatchAssignModal] = useState(false);
   const [batchAssignForm, setBatchAssignForm] = useState({
     employeeId: '',
-    assignedDate: new Date().toISOString().split('T')[0],
+    assignedDate: toISODateString(new Date()),
     notes: '',
     includePc: true,
     pcAssetId: '',
@@ -59,7 +77,7 @@ export const AssetInventory = () => {
   const [showBatchReturnModal, setShowBatchReturnModal] = useState(false);
   const [batchReturnEmpId, setBatchReturnEmpId] = useState('');
   const [batchReturnForm, setBatchReturnForm] = useState({
-    returnedDate: new Date().toISOString().split('T')[0],
+    returnedDate: toISODateString(new Date()),
     conditionOnReturn: 'Hoạt động bình thường, đầy đủ phụ kiện',
     notes: ''
   });
@@ -75,8 +93,10 @@ export const AssetInventory = () => {
     name: '',
     category: 'DESKTOP',
     code: '',
+    serialNumber: '',
+    location: 'Kho CNTT',
     price: '',
-    purchaseDate: new Date().toISOString().split('T')[0],
+    purchaseDate: toISODateString(new Date()),
     supplier: '',
     condition: 'Mới 100%',
     notes: '',
@@ -86,7 +106,7 @@ export const AssetInventory = () => {
   const [assignForm, setAssignForm] = useState({
     assetId: '',
     employeeId: '',
-    assignedDate: new Date().toISOString().split('T')[0],
+    assignedDate: toISODateString(new Date()),
     conditionOnAssign: 'Hoạt động tốt, nguyên tem bảo hành, đầy đủ phụ kiện',
     handoverDocCode: '',
     notes: ''
@@ -345,34 +365,26 @@ export const AssetInventory = () => {
   const handleSaveAsset = async (e) => {
     e.preventDefault();
     try {
-      const url = editingAsset 
-        ? `/api/assets/${editingAsset.id}` 
+      const url = editingAsset
+        ? `/api/assets/${editingAsset.id}`
         : '/api/assets';
-      const method = editingAsset ? 'PUT' : 'POST';
 
       const payload = { ...formData };
       if (!editingAsset) {
-        payload.quantity = Number(formData.quantity) || 1;
+        payload.quantity = Math.max(1, Math.min(100, Number(formData.quantity) || 1));
       }
 
-      const res = await fetch(url, {
-        method,
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload)
-      });
+      const res = editingAsset
+        ? await axios.put(url, payload)
+        : await axios.post(url, payload);
 
-      const data = await res.json();
-      if (!res.ok) {
-        throw new Error(data.error || 'Lỗi lưu thông tin');
-      }
-
-      toast.success(data.message || (editingAsset ? 'Cập nhật tài sản thành công' : 'Thêm mới tài sản vào kho thành công'));
+      toast.success(res.data?.message || (editingAsset ? 'Cập nhật tài sản thành công' : 'Thêm mới tài sản vào kho thành công'));
       setShowAddModal(false);
       setEditingAsset(null);
       setTargetProduct(null);
       fetchData();
     } catch (err) {
-      toast.error(err.message);
+      toast.error(err.response?.data?.error || err.message || 'Lỗi lưu thông tin');
     }
   };
 
@@ -386,9 +398,9 @@ export const AssetInventory = () => {
         title: 'Báo hỏng / Chuyển bảo trì',
         html: `
           <div style="text-align: left; font-size: 0.88rem; color: #334155; margin-bottom: 0.75rem;">
-            Thiết bị: <strong>[${asset.code}] ${asset.name}</strong><br/>
-            Serial: <strong>${asset.serialNumber || '—'}</strong>
-            ${holderName ? `<div style="margin-top: 4px; color: #1e40af;">Nhân sự đang giữ: <strong>${holderName}</strong></div>` : ''}
+            Thiết bị: <strong>[${escHtml(asset.code)}] ${escHtml(asset.name)}</strong><br/>
+            Serial: <strong>${escHtml(asset.serialNumber || '—')}</strong>
+            ${holderName ? `<div style="margin-top: 4px; color: #1e40af;">Nhân sự đang giữ: <strong>${escHtml(holderName)}</strong></div>` : ''}
           </div>
           <div style="text-align: left; font-size: 0.82rem; color: #64748B; margin-bottom: 0.35rem;">
             Mô tả sự cố / Lý do hỏng hóc: *
@@ -420,21 +432,12 @@ export const AssetInventory = () => {
 
       if (!formValues) return;
 
-      const res = await fetch(`${API_BASE_URL}/api/assets/${asset.id}/maintenance`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(formValues)
-      });
-
-      if (!res.ok) {
-        const err = await res.json();
-        throw new Error(err.error || 'Lỗi khi chuyển trạng thái bảo trì');
-      }
+      await axios.post(`/api/assets/${asset.id}/maintenance`, formValues);
 
       toast.success(`Đã chuyển thiết bị [${asset.code}] sang trạng thái bảo trì!`);
       fetchData();
     } catch (err) {
-      toast.error(err.message);
+      toast.error(err.response?.data?.error || err.message || 'Lỗi khi chuyển trạng thái bảo trì');
     }
   };
 
@@ -444,8 +447,8 @@ export const AssetInventory = () => {
       title: 'Hoàn tất bảo trì thiết bị',
       html: `
         <div style="text-align: left; font-size: 0.88rem; color: #334155; margin-bottom: 0.75rem;">
-          Thiết bị: <strong>[${asset.code}] ${asset.name}</strong><br/>
-          Serial: <strong>${asset.serialNumber || '—'}</strong>
+          Thiết bị: <strong>[${escHtml(asset.code)}] ${escHtml(asset.name)}</strong><br/>
+          Serial: <strong>${escHtml(asset.serialNumber || '—')}</strong>
         </div>
         <div style="text-align: left; font-size: 0.82rem; color: #64748B; margin-bottom: 0.35rem;">
           Chi phí sửa chữa thực tế (VNĐ, để 0đ nếu bảo hành miễn phí):
@@ -473,37 +476,34 @@ export const AssetInventory = () => {
     if (!formValues) return;
 
     try {
-      const res = await fetch(`${API_BASE_URL}/api/assets/${asset.id}/maintenance-complete`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(formValues)
-      });
-
-      if (!res.ok) {
-        const err = await res.json();
-        throw new Error(err.error || 'Lỗi khi cập nhật bảo trì');
-      }
+      await axios.post(`/api/assets/${asset.id}/maintenance-complete`, formValues);
 
       toast.success(`Đã đưa tài sản [${asset.code}] về kho sẵn sàng cấp phát!`);
       fetchData();
     } catch (err) {
-      toast.error(err.message);
+      toast.error(err.response?.data?.error || err.message || 'Lỗi khi cập nhật bảo trì');
     }
   };
 
   // Xóa mềm / Chuyển thanh lý
   const handleDeleteAsset = async (id, name) => {
-    if (!window.confirm(`Bạn có chắc chắn muốn chuyển tài sản "${name}" sang trạng thái Thanh lý (Xóa mềm)?\nLịch sử cấp phát cũ sẽ được bảo toàn nguyên vẹn cho kiểm toán.`)) return;
+    const confirm = await Swal.fire({
+      title: 'Thanh lý tài sản?',
+      text: `Bạn có chắc chắn muốn chuyển tài sản "${name}" sang trạng thái Thanh lý (Xóa mềm)? Lịch sử cấp phát cũ sẽ được bảo toàn nguyên vẹn cho kiểm toán.`,
+      icon: 'warning',
+      showCancelButton: true,
+      confirmButtonColor: '#EF4444',
+      cancelButtonColor: '#64748B',
+      confirmButtonText: 'Đồng ý thanh lý',
+      cancelButtonText: 'Hủy'
+    });
+    if (!confirm.isConfirmed) return;
     try {
-      const res = await fetch(`${API_BASE_URL}/api/assets/${id}`, { method: 'DELETE' });
-      if (!res.ok) {
-        const err = await res.json();
-        throw new Error(err.error || 'Không thể xóa');
-      }
+      await axios.delete(`/api/assets/${id}`);
       toast.success('Đã chuyển tài sản sang trạng thái thanh lý');
       fetchData();
     } catch (err) {
-      toast.error(err.message);
+      toast.error(err.response?.data?.error || err.message || 'Không thể xóa');
     }
   };
 
@@ -544,8 +544,8 @@ export const AssetInventory = () => {
     });
   }, [assets, searchTerm, selectedStatus]);
 
-  const productSelection = useTableSelection(products, (p) => p.productCode);
-  const unitSelection = useTableSelection(assets);
+  const productSelection = useTableSelection(filteredProducts, (p) => p.productCode);
+  const unitSelection = useTableSelection(filteredAssets);
 
   const {
     currentPage: catalogPage,
@@ -621,11 +621,11 @@ export const AssetInventory = () => {
 
   // Tự động tính toán mã tài sản gợi ý tiếp theo theo chủng loại
   const getSuggestedCode = (category, currentAssets = assets) => {
-    let prefix = 'PC';
-    if (category === 'MONITOR') prefix = 'MON';
-    else if (category === 'OFFICE_EQUIPMENT') prefix = 'ARM';
+    let prefix = 'GEN';
+    if (category === 'DESKTOP') prefix = 'PC';
+    else if (category === 'MONITOR') prefix = 'MON';
+    else if (category === 'OFFICE_EQUIPMENT') prefix = 'EQ';
     else if (category === 'LAPTOP') prefix = 'LAP';
-    else if (category === 'OTHER') prefix = 'OTH';
 
     let maxNum = 0;
     (currentAssets || []).forEach(a => {
@@ -650,8 +650,10 @@ export const AssetInventory = () => {
         name: presetProduct.name,
         category: cat,
         code: nextCode,
+        serialNumber: '',
+        location: presetProduct.location || 'Kho CNTT',
         price: presetProduct.price || '',
-        purchaseDate: new Date().toISOString().split('T')[0],
+        purchaseDate: toISODateString(new Date()),
         supplier: presetProduct.supplier && presetProduct.supplier !== 'Chưa có thông tin' ? presetProduct.supplier : '',
         condition: presetProduct.condition || 'Mới 100%',
         notes: '',
@@ -662,8 +664,10 @@ export const AssetInventory = () => {
         name: '',
         category: 'DESKTOP',
         code: getSuggestedCode('DESKTOP', assets),
+        serialNumber: '',
+        location: 'Kho CNTT',
         price: '',
-        purchaseDate: new Date().toISOString().split('T')[0],
+        purchaseDate: toISODateString(new Date()),
         supplier: '',
         condition: 'Mới 100%',
         notes: '',
@@ -718,8 +722,8 @@ export const AssetInventory = () => {
   const applyPresetCombo = (presetType) => {
     const availPcs = assets.filter(a => a.category === 'DESKTOP' && a.status === 'AVAILABLE');
     const availMonitors = assets.filter(a => a.category === 'MONITOR' && a.status === 'AVAILABLE');
-    const availArms = assets.filter(a => (a.code?.startsWith('TS-ARM-') || a.category === 'OFFICE_EQUIPMENT') && a.status === 'AVAILABLE');
-    const availKbs = assets.filter(a => (a.code?.startsWith('TS-KB-') || a.name?.toLowerCase().includes('phím')) && a.status === 'AVAILABLE');
+    const availArms = assets.filter(isArmAsset);
+    const availKbs = assets.filter(isKeyboardAsset);
 
     if (presetType === 'FULL_WORKSTATION') {
       setBatchAssignForm(prev => ({
@@ -766,29 +770,45 @@ export const AssetInventory = () => {
     }
   };
 
-  // Mở modal bàn giao
-  const handleOpenBatchAssignModal = () => {
+  // Mở modal bàn giao (có thể pre-select tài sản đang bấm)
+  const handleOpenBatchAssignModal = (preselectedAsset = null) => {
     const availPcs = assets.filter(a => a.category === 'DESKTOP' && a.status === 'AVAILABLE');
     const availMonitors = assets.filter(a => a.category === 'MONITOR' && a.status === 'AVAILABLE');
-    const availArms = assets.filter(a => (a.code?.startsWith('TS-ARM-') || a.category === 'OFFICE_EQUIPMENT') && a.status === 'AVAILABLE');
-    const availKbs = assets.filter(a => (a.code?.startsWith('TS-KB-') || a.name?.toLowerCase().includes('phím')) && a.status === 'AVAILABLE');
+    const availArms = assets.filter(isArmAsset);
+    const availKbs = assets.filter(isKeyboardAsset);
 
     const firstActiveEmp = employees.find(e => e.status !== 'RESIGNED');
+    const chosenAsset = preselectedAsset && preselectedAsset.id ? preselectedAsset : null;
+
+    let pcId = availPcs[0]?.id || '';
+    let mon1Id = availMonitors[0]?.id || '';
+    let mon2Id = availMonitors[1]?.id || '';
+    let armId = availArms[0]?.id || '';
+    let kbId = availKbs[0]?.id || '';
+
+    if (chosenAsset) {
+      if (chosenAsset.category === 'DESKTOP') pcId = chosenAsset.id;
+      else if (chosenAsset.category === 'MONITOR') {
+        mon1Id = chosenAsset.id;
+        mon2Id = availMonitors.find(m => m.id !== chosenAsset.id)?.id || '';
+      } else if (isArmAsset(chosenAsset)) armId = chosenAsset.id;
+      else if (isKeyboardAsset(chosenAsset)) kbId = chosenAsset.id;
+    }
 
     setBatchAssignForm({
       employeeId: firstActiveEmp?.id || '',
-      assignedDate: new Date().toISOString().split('T')[0],
+      assignedDate: toISODateString(new Date()),
       notes: '',
       includePc: true,
-      pcAssetId: availPcs[0]?.id || '',
+      pcAssetId: pcId,
       includeMonitor: true,
       monitorQty: 2,
-      monitor1AssetId: availMonitors[0]?.id || '',
-      monitor2AssetId: availMonitors[1]?.id || '',
+      monitor1AssetId: mon1Id,
+      monitor2AssetId: mon2Id,
       includeArm: true,
-      armAssetId: availArms[0]?.id || '',
+      armAssetId: armId,
       includeKeyboard: true,
-      keyboardAssetId: availKbs[0]?.id || ''
+      keyboardAssetId: kbId
     });
     setShowBatchAssignModal(true);
   };
@@ -1407,7 +1427,7 @@ export const AssetInventory = () => {
                                 className="btn btn-outline"
                                 style={{ height: 28, width: 28, padding: 0, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', color: '#2563eb', borderColor: '#bfdbfe' }}
                                 title="Bàn giao thiết bị cho nhân sự"
-                                onClick={handleOpenBatchAssignModal}
+                                onClick={() => handleOpenBatchAssignModal(asset)}
                               >
                                 <ArrowRight size={14} />
                               </button>
@@ -1614,7 +1634,7 @@ export const AssetInventory = () => {
                       const activeAssign = unit.assignments && unit.assignments[0];
                       const holder = activeAssign?.employee;
                       const holderMonitors = (unit.category === 'MONITOR' && holder)
-                        ? assets.filter(a => a.category === 'MONITOR' && a.assignments?.[0]?.employeeId === holder.id && a.status === 'ASSIGNED')
+                        ? assets.filter(a => a.category === 'MONITOR' && (a.assignments?.[0]?.employeeId || a.assignments?.[0]?.employee?.id) === holder.id && a.status === 'ASSIGNED')
                         : [];
 
                       return (
@@ -1708,7 +1728,7 @@ export const AssetInventory = () => {
                                   className="btn btn-outline btn-sm"
                                   style={{ width: 30, height: 30, padding: 0, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', color: '#2563eb', borderColor: '#bfdbfe', borderRadius: 6 }}
                                   title="Bàn giao thiết bị này cho nhân sự"
-                                  onClick={handleOpenBatchAssignModal}
+                                  onClick={() => handleOpenBatchAssignModal(unit)}
                                 >
                                   <ArrowRight size={15} />
                                 </button>
@@ -1754,8 +1774,11 @@ export const AssetInventory = () => {
                                     name: unit.name,
                                     category: unit.category,
                                     code: unit.code,
+                                    serialNumber: unit.serialNumber || '',
+                                    location: unit.location || 'Kho CNTT',
                                     price: unit.price || '',
                                     purchaseDate: unit.purchaseDate ? unit.purchaseDate.split('T')[0] : '',
+                                    supplier: unit.supplier || '',
                                     condition: unit.condition || 'Mới 100%',
                                     notes: unit.notes || '',
                                     quantity: 1
@@ -1835,8 +1858,31 @@ export const AssetInventory = () => {
                 />
               </div>
 
-              {/* 3. Mã bắt đầu & Số lượng nhập */}
-              <div style={{ display: 'grid', gridTemplateColumns: editingAsset ? '1fr' : '1.2fr 0.8fr', gap: '1rem' }}>
+              {/* 3. Chủng loại, Mã bắt đầu & Số lượng nhập */}
+              <div style={{ display: 'grid', gridTemplateColumns: editingAsset ? '1fr 1fr' : '1fr 1fr 0.7fr', gap: '0.85rem' }}>
+                <div>
+                  <label className="text-xs font-semibold text-muted mb-1 block">Chủng loại *</label>
+                  <select
+                    className="form-input"
+                    disabled={Boolean(targetProduct)}
+                    value={formData.category}
+                    onChange={(e) => {
+                      const nextCat = e.target.value;
+                      setFormData(prev => ({
+                        ...prev,
+                        category: nextCat,
+                        ...(!editingAsset ? { code: getSuggestedCode(nextCat, assets) } : {})
+                      }));
+                    }}
+                  >
+                    <option value="DESKTOP">Máy tính để bàn (PC)</option>
+                    <option value="MONITOR">Màn hình (Monitor)</option>
+                    <option value="LAPTOP">Laptop</option>
+                    <option value="OFFICE_EQUIPMENT">Phụ kiện / Thiết bị VP</option>
+                    <option value="OTHER">Thiết bị khác</option>
+                  </select>
+                </div>
+
                 <div>
                   <label className="text-xs font-semibold text-muted mb-1 block">
                     Mã quản lý nội bộ {!editingAsset && '(Mã bắt đầu)'} *
@@ -1844,8 +1890,10 @@ export const AssetInventory = () => {
                   <input
                     type="text"
                     required
+                    disabled={Boolean(editingAsset)}
                     placeholder="VD: TS-PC-021"
                     className="form-input font-mono"
+                    style={editingAsset ? { background: '#f8fafc', color: '#475569' } : {}}
                     value={formData.code}
                     onChange={(e) => setFormData({ ...formData, code: e.target.value })}
                   />
@@ -1861,11 +1909,42 @@ export const AssetInventory = () => {
                       min="1"
                       max="100"
                       className="form-input font-bold"
-                      value={formData.quantity || 1}
-                      onChange={(e) => setFormData({ ...formData, quantity: Math.max(1, parseInt(e.target.value) || 1) })}
+                      value={formData.quantity ?? 1}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        if (val === '') return setFormData({ ...formData, quantity: '' });
+                        const num = Math.max(1, Math.min(100, parseInt(val, 10) || 1));
+                        setFormData({ ...formData, quantity: num });
+                      }}
+                      onBlur={() => {
+                        if (!formData.quantity) setFormData({ ...formData, quantity: 1 });
+                      }}
                     />
                   </div>
                 )}
+              </div>
+
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
+                <div>
+                  <label className="text-xs font-semibold text-muted mb-1 block">Số Serial (S/N)</label>
+                  <input
+                    type="text"
+                    placeholder="VD: SN-2026-001"
+                    className="form-input font-mono"
+                    value={formData.serialNumber || ''}
+                    onChange={(e) => setFormData({ ...formData, serialNumber: e.target.value })}
+                  />
+                </div>
+                <div>
+                  <label className="text-xs font-semibold text-muted mb-1 block">Vị trí / Kho lưu trữ</label>
+                  <input
+                    type="text"
+                    placeholder="VD: Kho CNTT, Tầng 5..."
+                    className="form-input"
+                    value={formData.location || ''}
+                    onChange={(e) => setFormData({ ...formData, location: e.target.value })}
+                  />
+                </div>
               </div>
 
               {previewLastCode && (
@@ -2094,13 +2173,26 @@ export const AssetInventory = () => {
                             <select
                               className="form-input text-xs font-mono font-bold flex-1"
                               value={batchAssignForm.monitor1AssetId}
-                              onChange={(e) => setBatchAssignForm({ ...batchAssignForm, monitor1AssetId: e.target.value })}
+                              onChange={(e) => {
+                                const nextM1 = e.target.value;
+                                setBatchAssignForm(prev => ({
+                                  ...prev,
+                                  monitor1AssetId: nextM1,
+                                  monitor2AssetId: prev.monitor2AssetId === nextM1
+                                    ? (availMonitors.find(m => m.id !== nextM1)?.id || '')
+                                    : prev.monitor2AssetId
+                                }));
+                              }}
                             >
-                              {availMonitors.map(m => (
-                                <option key={m.id} value={m.id}>
-                                  [{m.code}] - {m.name} ({m.condition || 'Mới 100%'})
-                                </option>
-                              ))}
+                              {availMonitors.length === 0 ? (
+                                <option value="">Hết màn hình trong kho</option>
+                              ) : (
+                                availMonitors.map(m => (
+                                  <option key={m.id} value={m.id}>
+                                    [{m.code}] - {m.name} ({m.condition || 'Mới 100%'})
+                                  </option>
+                                ))
+                              )}
                             </select>
                           </div>
                           {batchAssignForm.monitorQty === 2 && (
@@ -2127,7 +2219,7 @@ export const AssetInventory = () => {
 
                 {/* 3. Giá đỡ Arm F160 */}
                 {(() => {
-                  const availArms = assets.filter(a => (a.code?.startsWith('TS-ARM-') || a.category === 'OFFICE_EQUIPMENT') && a.status === 'AVAILABLE');
+                  const availArms = assets.filter(isArmAsset);
                   return (
                     <div style={{ background: batchAssignForm.includeArm ? '#eff6ff' : '#f8fafc', padding: '0.75rem 1rem', borderRadius: 8, border: `1px solid ${batchAssignForm.includeArm ? '#bfdbfe' : '#e2e8f0'}` }}>
                       <div className="flex items-center justify-between">

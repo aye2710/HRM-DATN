@@ -152,8 +152,19 @@ export const UniversalImportModal = ({
 
     setIsSubmitting(true);
     try {
-      await onConfirmImport(validRows);
-      toast.success(`Đã nhập thành công ${validRows.length} bản ghi vào hệ thống!`);
+      const result = await onConfirmImport(validRows);
+      if (result && typeof result.successCount === 'number') {
+        if (result.skippedCount > 0) {
+          toast.success(`Đã nhập ${result.successCount}/${result.total || validRows.length} bản ghi (${result.skippedCount} dòng bị bỏ qua).`);
+          if (Array.isArray(result.errors) && result.errors.length > 0) {
+            toast.error(result.errors.slice(0, 3).join(' | '));
+          }
+        } else {
+          toast.success(result.message || `Đã nhập thành công ${result.successCount} bản ghi vào hệ thống!`);
+        }
+      } else {
+        toast.success(`Đã nhập thành công ${validRows.length} bản ghi vào hệ thống!`);
+      }
       onClose();
     } catch (err) {
       console.error(err);

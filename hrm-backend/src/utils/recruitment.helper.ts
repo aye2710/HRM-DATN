@@ -65,3 +65,52 @@ export async function autoCloseJobIfFilled(tx: PrismaLike, jobPostingId: string)
   }
 }
 
+export async function generateUniqueEmployeeCode(tx: PrismaLike): Promise<string> {
+  const existingEmployees = await tx.employee.findMany({
+    where: { code: { startsWith: 'NV' } },
+    select: { code: true }
+  });
+  let maxNum = existingEmployees.length;
+  for (const e of existingEmployees) {
+    const match = /^NV(\d+)$/i.exec(e.code || '');
+    if (match) {
+      const n = Number(match[1]);
+      if (!Number.isNaN(n) && n > maxNum) maxNum = n;
+    }
+  }
+  let nextNum = maxNum + 1;
+  let code = `NV${String(nextNum).padStart(4, '0')}`;
+  while (await tx.employee.findUnique({ where: { code } })) {
+    nextNum++;
+    code = `NV${String(nextNum).padStart(4, '0')}`;
+  }
+  return code;
+}
+
+export async function generateUniqueUsername(tx: PrismaLike, base: string): Promise<string> {
+  const cleanBase = (base || 'nv').toLowerCase().replace(/[^a-z0-9._-]/g, '') || 'nv';
+  let candidate = cleanBase;
+  let suffix = 1;
+  while (await tx.account.findUnique({ where: { username: candidate } })) {
+    candidate = `${cleanBase}_${suffix}`;
+    suffix++;
+  }
+  return candidate;
+}
+
+export function buildInitialContractEndDate(contractType: string, startDate: Date, probationDays = 60, internDays = 90): Date | null {
+  if (contractType === 'INDEFINITE') return null;
+  const end = new Date(startDate);
+  if (contractType === 'PROBATION') {
+    end.setDate(end.getDate() + probationDays);
+    return end;
+  }
+  if (contractType === 'INTERNSHIP') {
+    end.setDate(end.getDate() + internDays);
+    return end;
+  }
+  // OFFICIAL_1Y or others
+  end.setFullYear(end.getFullYear() + 1);
+  return end;
+}
+

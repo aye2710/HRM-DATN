@@ -766,6 +766,7 @@ export const Decisions = ({ fixedType = 'ALL' }) => {
               onChange={(e) => setTypeFilter(e.target.value)}
             >
               <option value="">Tất cả loại quyết định</option>
+              <option value="RECRUITMENT">Tiếp nhận / Chính thức</option>
               <option value="PROMOTION">Bổ nhiệm</option>
               <option value="DEMOTION">Miễn nhiệm</option>
               <option value="TRANSFER">Điều chuyển</option>
@@ -951,11 +952,19 @@ export const Decisions = ({ fixedType = 'ALL' }) => {
             </div>
 
             <div style={{ padding: '1rem', overflowY: 'auto', flex: 1, backgroundColor: '#f1f5f9', display: 'flex', justifyContent: 'center', alignItems: 'center' }}>
-              <img 
-                src={previewScanModal.url} 
-                alt="Bản scan quyết định" 
-                style={{ maxWidth: '100%', maxHeight: '75vh', objectFit: 'contain', borderRadius: '4px', boxShadow: '0 4px 6px -1px rgba(0,0,0,0.1)' }} 
-              />
+              {String(previewScanModal.url || '').startsWith('data:application/pdf') ? (
+                <iframe
+                  src={previewScanModal.url}
+                  title="Bản scan quyết định PDF"
+                  style={{ width: '100%', height: '75vh', border: 'none', borderRadius: '4px', backgroundColor: '#ffffff' }}
+                />
+              ) : (
+                <img 
+                  src={previewScanModal.url} 
+                  alt="Bản scan quyết định" 
+                  style={{ maxWidth: '100%', maxHeight: '75vh', objectFit: 'contain', borderRadius: '4px', boxShadow: '0 4px 6px -1px rgba(0,0,0,0.1)' }} 
+                />
+              )}
             </div>
           </div>
         </div>,

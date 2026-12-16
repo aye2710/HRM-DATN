@@ -4,6 +4,7 @@ import { prisma } from '../../db';
 import { authenticateToken, requireRole } from '../../middlewares/auth.middleware';
 import { createAuditLog } from '../../utils/audit';
 import { getSettingValue } from '../system/setting.routes';
+import { generateUniqueUsername } from '../../utils/recruitment.helper';
 
 const router = Router();
 router.use(authenticateToken);
@@ -20,7 +21,11 @@ router.get('/newbies', async (req: Request, res: Response) => {
       include: {
         department: true,
         position: true,
-        onboardingTasks: true
+        onboardingTasks: {
+          where: {
+            category: { notIn: ['OFFBOARDING_WORK', 'OFFBOARDING_IT', 'OFFBOARDING_ADMIN', 'OFFBOARDING_HR'] }
+          }
+        }
       },
       orderBy: { joinDate: 'desc' }
     });
@@ -71,15 +76,79 @@ router.get('/pre-onboarding', async (req: Request, res: Response) => {
   }
 });
 
+// 1b2. POST /api/onboarding/pre-onboarding/:candidateId/request-revision: Yêu cầu ứng viên bổ sung / chỉnh sửa hồ sơ Pre-Onboarding
+router.post('/pre-onboarding/:candidateId/request-revision', async (req: any, res: Response): Promise<any> => {
+  try {
+    const candidateId = req.params.candidateId as string;
+    const { reason } = req.body;
+    if (!reason || !String(reason).trim()) {
+      return res.status(400).json({ error: 'Vui lòng nhập nội dung cần ứng viên bổ sung hoặc chỉnh sửa.' });
+    }
+
+    const candidate = await prisma.candidate.findUnique({
+      where: { id: candidateId },
+      include: { offer: true }
+    });
+    if (!candidate) {
+      return res.status(404).json({ error: 'Không tìm thấy hồ sơ ứng viên.' });
+    }
+    if (candidate.status === 'HIRED') {
+      return res.status(400).json({ error: 'Ứng viên đã được tiếp nhận thành nhân viên chính thức.' });
+    }
+    if (!candidate.offer) {
+      return res.status(400).json({ error: 'Ứng viên chưa có Offer để mở lại chỉnh sửa hồ sơ.' });
+    }
+
+    const rawExpiryDays = Number(await getSettingValue('OFFER_EXPIRY_DAYS', 3));
+    const expiryDays = isNaN(rawExpiryDays) || rawExpiryDays < 1 ? 3 : rawExpiryDays;
+    const extendedExpiry = new Date(Date.now() + expiryDays * 24 * 60 * 60 * 1000);
+
+    await prisma.$transaction(async (tx) => {
+      await tx.jobOffer.update({
+        where: { id: candidate.offer!.id },
+        data: {
+          status: 'PENDING',
+          expiresAt: extendedExpiry,
+          notes: `[YÊU CẦU SỬA HỒ SƠ]: ${String(reason).trim()}`
+        }
+      });
+      await tx.candidate.update({
+        where: { id: candidateId },
+        data: { status: 'OFFERING' }
+      });
+    });
+
+    await createAuditLog({
+      action: 'REQUEST_PREONBOARDING_REVISION',
+      tableName: 'PreOnboardingProfile',
+      recordId: candidateId,
+      accountId: req.user?.accountId,
+      details: `Yêu cầu ứng viên ${candidate.name} (${candidate.email}) bổ sung/sửa hồ sơ Pre-Onboarding: ${String(reason).trim()}`
+    });
+
+    return res.json({
+      message: `Đã gửi yêu cầu bổ sung tới ${candidate.name} và mở lại form Pre-Onboarding cho ứng viên chỉnh sửa trong ${expiryDays} ngày.`
+    });
+  } catch (error: any) {
+    console.error('Error requesting pre-onboarding revision:', error);
+    return res.status(500).json({ error: error.message || 'Lỗi khi gửi yêu cầu bổ sung hồ sơ.' });
+  }
+});
+
 // 1c. Giám sát Tuân thủ Hồ sơ & Khóa chi trả (Hồ sơ nhân sự & BOD Logs)
 router.get('/compliance-overview', async (req: Request, res: Response) => {
   try {
+    const deadlineDays = Number(await getSettingValue('ONBOARDING_CHECKLIST_DEADLINE', 7)) || 7;
     const newbies = await prisma.employee.findMany({
       where: { status: 'ONBOARDING' },
       include: {
         department: true,
         position: true,
-        onboardingTasks: true
+        onboardingTasks: {
+          where: {
+            category: { notIn: ['OFFBOARDING_WORK', 'OFFBOARDING_IT', 'OFFBOARDING_ADMIN', 'OFFBOARDING_HR'] }
+          }
+        }
       },
       orderBy: { joinDate: 'desc' }
     });
@@ -88,16 +157,23 @@ router.get('/compliance-overview', async (req: Request, res: Response) => {
       orderBy: { createdAt: 'desc' },
       take: 20
     });
-    res.json({ newbies, auditLogs });
+    res.json({ newbies, auditLogs, checklistDeadlineDays: deadlineDays });
   } catch (error) {
     res.status(500).json({ error: 'Lỗi khi lấy dữ liệu giám sát hồ sơ và khóa lương' });
   }
 });
 
 // 2. Chuyển đổi trạng thái (Check/Uncheck) của 1 task
-router.post('/task/toggle', authenticateToken, async (req: Request, res: Response) => {
+router.post('/task/toggle', authenticateToken, async (req: Request, res: Response): Promise<any> => {
   try {
     const { employeeId, taskName, category, isCompleted } = req.body;
+    if (!employeeId || !taskName || !category) {
+      return res.status(400).json({ error: 'Thiếu thông tin employeeId, taskName hoặc category.' });
+    }
+    const empExists = await prisma.employee.findUnique({ where: { id: employeeId }, select: { id: true } });
+    if (!empExists) {
+      return res.status(404).json({ error: 'Không tìm thấy hồ sơ nhân viên.' });
+    }
     
     // Tìm task hiện tại
     let task = await prisma.onboardingTask.findFirst({
@@ -121,25 +197,38 @@ router.post('/task/toggle', authenticateToken, async (req: Request, res: Respons
   }
 });
 
-// 3. Hoàn tất Hội nhập -> Chuyển sang PROBATION hoặc INTERNSHIP & Tự động kích hoạt tài khoản
+// 3. Hoàn tất Hội nhập -> Chuyển sang PROBATION / INTERNSHIP / ACTIVE theo Hợp đồng & Tự động kích hoạt tài khoản
 router.post('/complete', authenticateToken, async (req: any, res: Response): Promise<any> => {
   try {
     const { employeeId } = req.body;
+    if (!employeeId) {
+      return res.status(400).json({ error: 'Thiếu mã nhân viên (employeeId).' });
+    }
 
     const result = await prisma.$transaction(async (tx) => {
       const employee = await tx.employee.findUnique({
         where: { id: employeeId },
-        include: { position: true, account: true }
+        include: {
+          position: true,
+          account: true,
+          contracts: { where: { status: 'ACTIVE' }, orderBy: { startDate: 'desc' } }
+        }
       });
 
       if (!employee) throw new Error('Không tìm thấy nhân viên');
       if (employee.status === 'RESIGNED') {
         throw new Error('Nhân viên đã nghỉ việc (RESIGNED), không thể hoàn tất hội nhập.');
       }
+      if (employee.status !== 'ONBOARDING') {
+        throw new Error(`Nhân viên đang ở trạng thái ${employee.status}, không nằm trong lộ trình Onboarding.`);
+      }
 
+      const activeContractType = employee.contracts?.[0]?.contractType;
       let nextStatus: any = 'PROBATION';
-      if (employee.position?.level?.toLowerCase() === 'intern') {
+      if (activeContractType === 'INTERNSHIP' || employee.position?.level?.toLowerCase() === 'intern') {
         nextStatus = 'INTERNSHIP';
+      } else if (activeContractType === 'OFFICIAL_1Y' || activeContractType === 'INDEFINITE') {
+        nextStatus = 'ACTIVE';
       }
 
       const updatedEmployee = await tx.employee.update({
@@ -157,7 +246,7 @@ router.post('/complete', authenticateToken, async (req: any, res: Response): Pro
           });
         }
 
-        const username = employee.code.toLowerCase();
+        const username = await generateUniqueUsername(tx, employee.code.toLowerCase());
         const hashedPassword = await bcrypt.hash('123456', 10);
 
         account = await tx.account.create({
@@ -213,7 +302,7 @@ router.post('/bod-override', authenticateToken, requireRole('ADMIN', 'SUPER_ADMI
       return res.status(404).json({ error: 'Không tìm thấy nhân viên' });
     }
 
-    // Ghi nhận Audit Log bất biến
+    // Ghi nhận Audit Log bất biến & mở khóa các phiếu lương đang tạm giữ của nhân sự này
     const log = await createAuditLog({
       action: 'BOD_OVERRIDE_ONBOARDING_PAYROLL_LOCK',
       tableName: 'Employee',
@@ -221,6 +310,24 @@ router.post('/bod-override', authenticateToken, requireRole('ADMIN', 'SUPER_ADMI
       accountId: req.user?.accountId || 'BOD_ADMIN',
       details: `Ban Giám đốc phê duyệt mở khóa chi trả lương ngoại lệ cho ${employee.fullName} (${employee.code}). Lý do: ${reason}`
     });
+
+    const empPayslips = await prisma.payslip.findMany({
+      where: { employeeId },
+      include: { details: true }
+    });
+    for (const ps of empPayslips) {
+      const alreadyUnlocked = ps.details.some((d: any) => d.type === 'PAYMENT_UNLOCKED');
+      if (!alreadyUnlocked) {
+        await prisma.payslipDetail.create({
+          data: {
+            payslipId: ps.id,
+            type: 'PAYMENT_UNLOCKED',
+            amount: 0,
+            description: `BGĐ phê duyệt mở khóa ngoại lệ: ${String(reason).trim()}`
+          }
+        });
+      }
+    }
 
     res.json({
       success: true,

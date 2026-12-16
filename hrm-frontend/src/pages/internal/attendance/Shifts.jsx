@@ -11,9 +11,10 @@ export const Shifts = () => {
   const navigate = useNavigate();
   const [shifts, setShifts] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [submitting, setSubmitting] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
   const [policyConfig, setPolicyConfig] = useState({
-    graceMinutes: 15,
+    graceMinutes: 5,
     maxLateQuota: 3,
     latePenaltyAmount: 50000,
     minHoursFullDay: 7.5,
@@ -39,7 +40,7 @@ export const Shifts = () => {
       const list = Array.isArray(res.data) ? res.data : [];
       const map = Object.fromEntries(list.map(item => [item.key, item.value]));
       setPolicyConfig({
-        graceMinutes: Number(map.LATE_GRACE_PERIOD_MINUTES ?? 15),
+        graceMinutes: Number(map.LATE_GRACE_PERIOD_MINUTES ?? 5),
         maxLateQuota: Number(map.MAX_LATE_PERMISSION_PER_MONTH ?? 3),
         latePenaltyAmount: Number(map.LATE_PENALTY_AMOUNT ?? 50000),
         minHoursFullDay: Number(map.MIN_HOURS_FULL_DAY ?? 7.5),
@@ -57,7 +58,7 @@ export const Shifts = () => {
       const res = await axios.get('/api/attendance/shifts');
       setShifts(res.data || []);
     } catch (err) {
-      toast.error('Lỗi khi tải danh sách ca làm việc');
+      toast.error(err.response?.data?.error || 'Lỗi khi tải danh sách ca làm việc');
     } finally {
       setLoading(false);
     }
@@ -95,10 +96,12 @@ export const Shifts = () => {
 
   const handleSaveShift = async (e) => {
     e.preventDefault();
+    if (submitting) return;
     if (!formData.name || !formData.startTime || !formData.endTime) {
       return toast.error('Vui lòng điền đủ thông tin ca làm việc');
     }
 
+    setSubmitting(true);
     try {
       const payload = {
         name: formData.name,
@@ -120,6 +123,8 @@ export const Shifts = () => {
       fetchShifts();
     } catch (error) {
       toast.error(error.response?.data?.error || 'Lỗi khi lưu ca làm việc');
+    } finally {
+      setSubmitting(false);
     }
   };
 
@@ -291,7 +296,7 @@ export const Shifts = () => {
                         </span>
                       </td>
                       <td style={{ padding: '0.8rem 1rem', color: '#475569', fontFamily: 'monospace' }}>
-                        {shift.breakTime || '12:00 - 13:30'}
+                        {shift.breakTime || '—'}
                       </td>
                       <td style={{ padding: '0.8rem 1rem', textAlign: 'center' }}>
                         <span style={{ fontWeight: 700, color: '#0F172A' }}>{Number(shift.workHours)}h (1.0 công)</span>
@@ -322,6 +327,7 @@ export const Shifts = () => {
                             className="btn btn-outline"
                             style={{ height: 28, padding: '0 0.5rem', color: '#DC2626', borderColor: '#FECACA' }}
                             title="Xóa"
+                            disabled={submitting}
                             onClick={() => {
                               Swal.fire({
                                 title: 'Xóa ca làm việc?',
@@ -333,12 +339,15 @@ export const Shifts = () => {
                                 cancelButtonText: 'Hủy'
                               }).then(async (result) => {
                                 if (result.isConfirmed) {
+                                  setSubmitting(true);
                                   try {
                                     await axios.delete(`/api/attendance/shifts/${shift.id}`);
                                     fetchShifts();
                                     toast.success('Đã xóa ca làm việc thành công');
                                   } catch (e) {
-                                    toast.error('Lỗi khi xóa ca làm việc');
+                                    toast.error(e.response?.data?.error || 'Lỗi khi xóa ca làm việc');
+                                  } finally {
+                                    setSubmitting(false);
                                   }
                                 }
                               });
@@ -447,8 +456,10 @@ export const Shifts = () => {
               </div>
 
               <div className="modal-footer">
-                <button type="button" className="btn btn-secondary" onClick={() => setIsModalOpen(false)}>Hủy</button>
-                <button type="submit" className="btn btn-primary">Lưu cấu hình ca</button>
+                <button type="button" className="btn btn-secondary" onClick={() => setIsModalOpen(false)} disabled={submitting}>Hủy</button>
+                <button type="submit" className="btn btn-primary" disabled={submitting}>
+                  {submitting ? 'Đang lưu...' : 'Lưu cấu hình ca'}
+                </button>
               </div>
             </form>
           </div>

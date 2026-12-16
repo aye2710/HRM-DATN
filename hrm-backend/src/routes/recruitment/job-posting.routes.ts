@@ -32,15 +32,28 @@ router.get('/', async (req: Request, res: Response, next: NextFunction): Promise
   try {
     const statusQuery = req.query.status as string;
 
-    // BR-CAN-01: Cổng ứng viên chỉ nhận tin PUBLISHED và đã đến hoặc qua ngày phát hành
+    // BR-CAN-01: Cổng ứng viên chỉ nhận tin PUBLISHED, đã đến ngày phát hành và chưa hết hạn
     if (statusQuery === 'PUBLISHED') {
       const now = new Date();
+      const startOfToday = new Date(now);
+      startOfToday.setHours(0, 0, 0, 0);
+
       const publicJobs = await prisma.jobPosting.findMany({
-        where: { 
+        where: {
           status: 'PUBLISHED',
-          OR: [
-            { publishDate: null },
-            { publishDate: { lte: now } }
+          AND: [
+            {
+              OR: [
+                { publishDate: null },
+                { publishDate: { lte: now } }
+              ]
+            },
+            {
+              OR: [
+                { deadline: null },
+                { deadline: { gte: startOfToday } }
+              ]
+            }
           ]
         },
         include: {
@@ -95,7 +108,28 @@ router.post('/', authenticateToken, requireRole('ADMIN', 'SUPER_ADMIN', 'HR_MANA
       recruitmentReason, recruiterName, targetStartDate 
     } = req.body;
     
-    if (!title) return res.status(400).json({ error: 'Tiêu đề không được bỏ trống' });
+    if (!title || !String(title).trim()) return res.status(400).json({ error: 'Tiêu đề không được bỏ trống' });
+
+    const allowedStatuses = ['DRAFT', 'PUBLISHED', 'CLOSED'];
+    const targetStatus = status ? String(status).toUpperCase() : 'DRAFT';
+    if (!allowedStatuses.includes(targetStatus)) {
+      return res.status(400).json({ error: 'Trạng thái chiến dịch không hợp lệ (chỉ chấp nhận DRAFT, PUBLISHED, CLOSED).' });
+    }
+
+    const parsedAmount = amount !== undefined ? parseInt(String(amount), 10) : 1;
+    if (isNaN(parsedAmount) || parsedAmount < 1) {
+      return res.status(400).json({ error: 'Số lượng cần tuyển phải là số nguyên >= 1.' });
+    }
+
+    const parsedPublish = publishDate ? new Date(publishDate as string) : new Date();
+    const parsedDeadline = deadline ? new Date(deadline as string) : null;
+    const parsedTargetStart = targetStartDate ? new Date(targetStartDate as string) : null;
+    if (isNaN(parsedPublish.getTime()) || (parsedDeadline && isNaN(parsedDeadline.getTime())) || (parsedTargetStart && isNaN(parsedTargetStart.getTime()))) {
+      return res.status(400).json({ error: 'Định dạng ngày phát hành / ngày kết thúc / ngày nhận việc dự kiến không hợp lệ.' });
+    }
+    if (parsedDeadline && parsedDeadline.toISOString().slice(0, 10) < parsedPublish.toISOString().slice(0, 10)) {
+      return res.status(400).json({ error: 'Ngày kết thúc không được nhỏ hơn Ngày phát hành.' });
+    }
 
     // 1. Kiểm tra Định biên nhân sự (Quota) của phòng ban
     if (departmentId) {
@@ -114,12 +148,11 @@ router.post('/', authenticateToken, requireRole('ADMIN', 'SUPER_ADMIN', 'HR_MANA
 
       if (dept) {
         const currentEmployees = dept._count.employees;
-        const requestedAmount = amount ? parseInt(amount as string) : 1;
         const quota = dept.quota || 15;
 
-        if (currentEmployees + requestedAmount > quota) {
+        if (currentEmployees + parsedAmount > quota) {
           return res.status(400).json({
-            error: `Phòng ban "${dept.name}" đã vượt trần định biên nhân sự! (Hiện tại: ${currentEmployees}/${quota} nhân sự, đang yêu cầu tuyển thêm: ${requestedAmount}). Cần phê duyệt nâng định biên trước khi đăng tuyển.`
+            error: `Phòng ban "${dept.name}" đã vượt trần định biên nhân sự! (Hiện tại: ${currentEmployees}/${quota} nhân sự, đang yêu cầu tuyển thêm: ${parsedAmount}). Cần phê duyệt nâng định biên trước khi đăng tuyển.`
           });
         }
       }
@@ -127,13 +160,13 @@ router.post('/', authenticateToken, requireRole('ADMIN', 'SUPER_ADMIN', 'HR_MANA
 
     const newJob = await prisma.jobPosting.create({
       data: { 
-        title: title as string,
+        title: String(title).trim(),
         description: (description as string) || '',
-        status: (status as string) || 'DRAFT',
-        amount: amount ? parseInt(amount as string) : 1,
-        publishDate: publishDate ? new Date(publishDate as string) : new Date(),
-        deadline: deadline ? new Date(deadline as string) : null,
-        targetStartDate: targetStartDate ? new Date(targetStartDate as string) : null,
+        status: targetStatus,
+        amount: parsedAmount,
+        publishDate: parsedPublish,
+        deadline: parsedDeadline,
+        targetStartDate: parsedTargetStart,
         departmentId: departmentId ? (departmentId as string) : null,
         positionId: positionId ? (positionId as string) : null,
         salaryRange: salaryRange ? (salaryRange as string) : null,
@@ -222,7 +255,7 @@ router.put('/:id', authenticateToken, requireRole('ADMIN', 'SUPER_ADMIN', 'HR_MA
     }
 
     // 3. Kiểm tra Số lượng cần tuyển (>= số đã HIRED và không vượt trần định biên)
-    const parsedAmount = amount !== undefined ? parseInt(amount as string) : existingJob.amount;
+    const parsedAmount = amount !== undefined ? parseInt(String(amount), 10) : existingJob.amount;
     if (isNaN(parsedAmount) || parsedAmount < 1) {
       return res.status(400).json({ error: 'Số lượng cần tuyển phải lớn hơn hoặc bằng 1.' });
     }
@@ -230,6 +263,13 @@ router.put('/:id', authenticateToken, requireRole('ADMIN', 'SUPER_ADMIN', 'HR_MA
       return res.status(400).json({
         error: `Số lượng cần tuyển (${parsedAmount}) không được nhỏ hơn số nhân sự đã tiếp nhận (${hiredCount}).`
       });
+    }
+    const targetUpdateStatus = status !== undefined ? String(status).toUpperCase() : existingJob.status;
+    if (!['DRAFT', 'PUBLISHED', 'CLOSED'].includes(targetUpdateStatus)) {
+      return res.status(400).json({ error: 'Trạng thái chiến dịch không hợp lệ.' });
+    }
+    if (existingJob.status === 'CLOSED' && targetUpdateStatus === 'PUBLISHED' && hiredCount >= parsedAmount) {
+      return res.status(400).json({ error: `Chiến dịch đã tuyển đủ ${hiredCount}/${parsedAmount} chỉ tiêu, cần tăng số lượng tuyển trước khi mở lại.` });
     }
 
     const effectiveDeptId = departmentId === '' ? null : (departmentId ? String(departmentId) : existingJob.departmentId);

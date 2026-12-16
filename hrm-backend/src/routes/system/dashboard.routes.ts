@@ -1,7 +1,8 @@
 import { Router, Request, Response } from 'express';
 import { prisma } from '../../db';
-import { authenticateToken } from '../../middlewares/auth.middleware';
+import { authenticateToken, requireRole } from '../../middlewares/auth.middleware';
 import { getSettingValue } from './setting.routes';
+import { getVnNowParts } from '../../utils/date';
 import {
   buildHierarchyStats,
   buildMonthlyEmployeeSeries,
@@ -9,20 +10,33 @@ import {
 } from '../../utils/hrAnalytics';
 
 const router = Router();
+const managementOnly = requireRole('ADMIN', 'SUPER_ADMIN', 'HR_MANAGER', 'DEPARTMENT_HEAD', 'MANAGER', 'ACCOUNTANT');
 
 // Áp dụng xác thực cho bảng điều khiển
 router.use(authenticateToken);
 
 const MS_PER_DAY = 1000 * 60 * 60 * 24;
 
+function numSetting(val: unknown, fallback: number): number {
+  if (val === '' || val === null || val === undefined) return fallback;
+  const n = Number(val);
+  return Number.isFinite(n) ? n : fallback;
+}
+
 function formatShortDate(date: Date | null | undefined): string {
   if (!date) return '—';
   const d = new Date(date);
-  return `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}`;
+  return `${String(d.getUTCDate()).padStart(2, '0')}/${String(d.getUTCMonth() + 1).padStart(2, '0')}`;
 }
 
 function daysBetween(fromDate: Date, toDate: Date): number {
   return Math.ceil((toDate.getTime() - fromDate.getTime()) / MS_PER_DAY);
+}
+
+function calendarDaysBetweenUtc(fromUtc: Date, targetDate: Date): number {
+  const t = new Date(targetDate);
+  const tUtc = Date.UTC(t.getUTCFullYear(), t.getUTCMonth(), t.getUTCDate());
+  return Math.round((tUtc - fromUtc.getTime()) / MS_PER_DAY);
 }
 
 function buildContractBuckets(
@@ -35,7 +49,7 @@ function buildContractBuckets(
     employee: { fullName: string; status: string; department: { name: string } | null } | null;
   }>,
   warnDays: number,
-  now: Date
+  nowUtc: Date
 ) {
   let overdueCount = 0;
   let le15Count = 0;
@@ -52,15 +66,21 @@ function buildContractBuckets(
     route: string;
   }> = [];
 
+  const employeesWithActive = new Set(
+    contracts.filter(c => c.status === 'ACTIVE').map(c => c.employeeId)
+  );
+
   for (const c of contracts) {
     if (c.status === 'TERMINATED' || c.employee?.status === 'RESIGNED') continue;
     if (c.status === 'EXPIRED') {
-      overdueCount++;
+      if (!employeesWithActive.has(c.employeeId)) {
+        overdueCount++;
+      }
       continue;
     }
     if (c.status !== 'ACTIVE' || !c.endDate) continue;
 
-    const daysLeft = daysBetween(now, new Date(c.endDate));
+    const daysLeft = calendarDaysBetweenUtc(nowUtc, new Date(c.endDate));
     if (daysLeft < 0) {
       overdueCount++;
       expiringAlerts.push({
@@ -152,24 +172,33 @@ function computePayrollCutoffDays(cutoffDay: number, now: Date): number {
 }
 
 function computeExpiringLeaveDays(
-  balances: Array<{ year: number; totalDays: unknown; usedDays: unknown }>,
+  balances: Array<{
+    year: number;
+    totalDays: unknown;
+    usedDays: unknown;
+    carryForwardDays?: unknown;
+    carryForwardUsed?: unknown;
+  }>,
   carryExpiryMmDd: string,
   maxCarryForward: number,
-  now: Date
+  vnNow: ReturnType<typeof getVnNowParts>
 ): number {
-  const currentYear = now.getFullYear();
-  const month = now.getMonth() + 1;
+  const currentYear = vnNow.year;
+  const month = vnNow.month;
 
-  // Trước mốc hết hạn bảo lưu (VD: 31/03): kiểm tra phép tồn năm cũ chưa dùng hết
+  // Trước mốc hết hạn bảo lưu (VD: 31/03): tính phép tồn năm cũ chuyển sang năm nay chưa dùng hết
   const [expMonth, expDay] = String(carryExpiryMmDd || '03-31').split('-').map(Number);
   if (expMonth && expDay) {
-    const carryExpiryDate = new Date(currentYear, expMonth - 1, expDay, 23, 59, 59);
-    const daysToCarryExpiry = daysBetween(now, carryExpiryDate);
+    const carryExpiryUtc = new Date(Date.UTC(currentYear, expMonth - 1, expDay));
+    const daysToCarryExpiry = Math.round((carryExpiryUtc.getTime() - vnNow.utcDate.getTime()) / MS_PER_DAY);
     if (daysToCarryExpiry >= 0 && daysToCarryExpiry <= 30) {
       return Number(
         balances
-          .filter(b => b.year === currentYear - 1)
-          .reduce((sum, b) => sum + Math.max(0, Number(b.totalDays) - Number(b.usedDays)), 0)
+          .filter(b => b.year === currentYear)
+          .reduce((sum, b) => {
+            const carryLeft = Math.max(0, Number(b.carryForwardDays || 0) - Number(b.carryForwardUsed || 0));
+            return sum + carryLeft;
+          }, 0)
           .toFixed(1)
       );
     }
@@ -192,10 +221,9 @@ function computeExpiringLeaveDays(
 }
 
 // GET /api/dashboard/stats - Thống kê nhanh bảng điều khiển thời gian thực
-router.get('/stats', async (req: Request, res: Response) => {
+router.get('/stats', managementOnly, async (req: Request, res: Response) => {
   try {
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
+    const vnNow = getVnNowParts();
 
     const [
       totalEmployees,
@@ -211,16 +239,19 @@ router.get('/stats', async (req: Request, res: Response) => {
       prisma.leaveRequest.count({ where: { status: 'PENDING' } }),
       prisma.oTRequest.count({ where: { status: 'PENDING' } }),
       prisma.jobPosting.count({ where: { status: 'PUBLISHED' } }),
-      prisma.attendance.count({ where: { date: today, checkIn: { not: null } } }),
+      prisma.attendance.count({ where: { date: vnNow.utcDate, checkIn: { not: null } } }),
       prisma.contract.findMany({
-        where: { status: 'ACTIVE' },
-        select: { baseSalary: true }
+        where: {
+          status: 'ACTIVE',
+          employee: { status: { not: 'RESIGNED' } },
+          OR: [{ endDate: null }, { endDate: { gte: vnNow.utcDate } }]
+        },
+        select: { baseSalary: true, allowance: true }
       })
     ]);
 
-    const totalPayroll = contracts.reduce((sum, c) => sum + Number(c.baseSalary || 0), 0);
-    const estimatedPayroll =
-      totalPayroll > 0 ? `${(totalPayroll / 1000000).toFixed(1)}M` : `${activeEmployees * 10}M`;
+    const totalPayroll = contracts.reduce((sum, c) => sum + Number(c.baseSalary || 0) + Number(c.allowance || 0), 0);
+    const estimatedPayroll = `${(totalPayroll / 1000000).toFixed(1)}M`;
 
     res.status(200).json({
       totalEmployees: activeEmployees || totalEmployees,
@@ -238,29 +269,39 @@ router.get('/stats', async (req: Request, res: Response) => {
 });
 
 // GET /api/dashboard/overview - Dữ liệu thời gian thực đầy đủ cho trang Tổng quan nội bộ
-router.get('/overview', async (req: any, res: Response): Promise<any> => {
+router.get('/overview', managementOnly, async (req: any, res: Response): Promise<any> => {
   try {
-    const userRole = String(req.user?.role || '').toUpperCase();
-    if (userRole === 'EMPLOYEE' || userRole === 'CANDIDATE') {
-      return res.status(403).json({ error: 'Không có quyền truy cập bảng điều khiển quản trị.' });
-    }
-
     const now = new Date();
-    const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0, 0);
+    const vnNow = getVnNowParts(now);
     const bounds = getPeriodBounds(req.query.period, req.query.year, req.query.month, now);
+    const periodDateStart = bounds.period === 'YEAR'
+      ? new Date(Date.UTC(bounds.year, 0, 1))
+      : new Date(Date.UTC(bounds.year, bounds.month - 1, 1));
+    const periodDateEnd = bounds.period === 'YEAR'
+      ? new Date(Date.UTC(bounds.year, 11, 31, 23, 59, 59, 999))
+      : new Date(Date.UTC(bounds.year, bounds.month, 0, 23, 59, 59, 999));
 
-    const [cutoffSetting, warnDaysSetting, carryExpirySetting, maxCarrySetting, internDurationSetting] = await Promise.all([
+    const [
+      cutoffSetting,
+      warnDaysSetting,
+      carryExpirySetting,
+      maxCarrySetting,
+      internDurationSetting,
+      onboardingDeadlineSetting
+    ] = await Promise.all([
       getSettingValue('PAYROLL_CUTOFF_DAY', 25),
       getSettingValue('CONTRACT_EXPIRY_WARN_DAYS', 30),
       getSettingValue('CARRY_FORWARD_EXPIRY_DATE', '03-31'),
-      getSettingValue('MAX_LEAVE_CARRY_FORWARD', 5),
-      getSettingValue('INTERN_DURATION_MONTHS', 3)
+      getSettingValue('MAX_CARRY_FORWARD_DAYS', 5),
+      getSettingValue('INTERN_DURATION_MONTHS', 3),
+      getSettingValue('ONBOARDING_CHECKLIST_DEADLINE', 7)
     ]);
 
-    const cutoffDay = Number(cutoffSetting) || 25;
-    const warnDays = Number(warnDaysSetting) || 30;
-    const maxCarryForward = Number(maxCarrySetting) || 5;
-    const internDurationMonths = Math.max(1, Number(internDurationSetting) || 3);
+    const cutoffDay = numSetting(cutoffSetting, 25);
+    const warnDays = numSetting(warnDaysSetting, 30);
+    const maxCarryForward = numSetting(maxCarrySetting, 5);
+    const internDurationMonths = Math.max(1, numSetting(internDurationSetting, 3));
+    const onboardingDeadlineDays = Math.max(1, numSetting(onboardingDeadlineSetting, 7));
 
     const [
       allEmployees,
@@ -344,16 +385,16 @@ router.get('/overview', async (req: any, res: Response): Promise<any> => {
         orderBy: { createdAt: 'desc' }
       }),
       prisma.leaveRequest.count({
-        where: { status: 'APPROVED', startDate: { gte: bounds.start, lte: bounds.end } }
+        where: { status: 'APPROVED', startDate: { lte: periodDateEnd }, endDate: { gte: periodDateStart } }
       }),
       prisma.oTRequest.count({
-        where: { status: 'APPROVED', date: { gte: bounds.start, lte: bounds.end } }
+        where: { status: 'APPROVED', date: { gte: periodDateStart, lte: periodDateEnd } }
       }),
       prisma.attendanceAdjustment.count({
-        where: { status: 'APPROVED', date: { gte: bounds.start, lte: bounds.end } }
+        where: { status: 'APPROVED', date: { gte: periodDateStart, lte: periodDateEnd } }
       }),
       prisma.attendance.count({
-        where: { status: 'LATE', date: { gte: bounds.start, lte: bounds.end } }
+        where: { status: 'LATE', date: { gte: periodDateStart, lte: periodDateEnd } }
       }),
       prisma.jobPosting.findMany({
         where: { status: 'PUBLISHED' },
@@ -459,7 +500,7 @@ router.get('/overview', async (req: any, res: Response): Promise<any> => {
     const hierarchyStats = buildHierarchyStats(activeEmps);
 
     // 3. Contracts, Payroll & Data quality
-    const contractSummary = buildContractBuckets(allContracts, warnDays, now);
+    const contractSummary = buildContractBuckets(allContracts, warnDays, vnNow.utcDate);
     const dataQuality = buildDataQualityStats(activeEmps);
 
     const activeSalaryContracts = allContracts.filter(
@@ -486,7 +527,7 @@ router.get('/overview', async (req: any, res: Response): Promise<any> => {
       0
     );
     const payslipCount = matchingPayrollPeriods.reduce((sum, p) => sum + p.payslips.length, 0);
-    const hasPayslips = payslipCount > 0 && periodGross > 0;
+    const hasPayslips = payslipCount > 0;
 
     const payrollSummary = {
       source: hasPayslips ? 'PAYROLL' : 'CONTRACTS',
@@ -540,11 +581,17 @@ router.get('/overview', async (req: any, res: Response): Promise<any> => {
       }
     }
     const onboardingItems = Array.from(onbMap.values())
-      .map(item => ({
-        ...item,
-        percent: item.total > 0 ? Math.round((item.completed / item.total) * 100) : 0,
-        dueDateLabel: formatShortDate(item.probationEndDate)
-      }))
+      .map(item => {
+        const dueDate = item.joinDate
+          ? new Date(new Date(item.joinDate).getTime() + onboardingDeadlineDays * 24 * 60 * 60 * 1000)
+          : item.probationEndDate;
+        return {
+          ...item,
+          checklistDueDate: dueDate,
+          percent: item.total > 0 ? Math.round((item.completed / item.total) * 100) : 0,
+          dueDateLabel: formatShortDate(dueDate)
+        };
+      })
       .sort((a, b) => {
         const aDone = a.percent >= 100 ? 1 : 0;
         const bDone = b.percent >= 100 ? 1 : 0;
@@ -553,7 +600,7 @@ router.get('/overview', async (req: any, res: Response): Promise<any> => {
       });
     const activeOnboardingCount = onboardingItems.filter(i => i.percent < 100 || i.total === 0).length;
     const overdueOnboardingCount = onboardingItems.filter(
-      i => (i.percent < 100 || i.total === 0) && i.probationEndDate && new Date(i.probationEndDate) < todayStart
+      i => (i.percent < 100 || i.total === 0) && i.checklistDueDate && new Date(i.checklistDueDate) < vnNow.utcDate
     ).length;
 
     // 5. Real Urgent Alerts
@@ -638,10 +685,14 @@ router.get('/overview', async (req: any, res: Response): Promise<any> => {
 
     const incompleteMissingCount = Math.max(dataQuality.missingBank, dataQuality.missingCccd, dataQuality.missingTaxOrBhxh);
     if (incompleteMissingCount > 0) {
+      const badgeParts = [];
+      if (dataQuality.missingBank > 0) badgeParts.push(`${dataQuality.missingBank} STK`);
+      if (dataQuality.missingCccd > 0) badgeParts.push(`${dataQuality.missingCccd} CCCD`);
+      if (dataQuality.missingTaxOrBhxh > 0) badgeParts.push(`${dataQuality.missingTaxOrBhxh} MST/BHXH`);
       urgentAlerts.push({
         title: 'Bổ sung thông tin định danh / STK / BHXH',
         subtitle: `${dataQuality.total - dataQuality.completeProfiles} nhân sự chưa hoàn thiện hồ sơ`,
-        badgeText: `${dataQuality.missingBank} thiếu STK`,
+        badgeText: badgeParts.length > 0 ? `Thiếu ${badgeParts.slice(0, 2).join(', ')}` : 'Cần rà soát',
         severity: 'INFO',
         ageDays: 1,
         route: '/internal/employees'
@@ -738,13 +789,13 @@ router.get('/overview', async (req: any, res: Response): Promise<any> => {
     const totalPendingApprovals = pendingLeavesList.length + pendingAdjustmentsList.length + pendingOTList.length;
 
     // 7. Attendance & Leave breakdown (period-scoped)
-    const expLeaveDays = computeExpiringLeaveDays(leaveBalances, String(carryExpirySetting || '03-31'), maxCarryForward, now);
+    const expLeaveDays = computeExpiringLeaveDays(leaveBalances, String(carryExpirySetting || '03-31'), maxCarryForward, vnNow);
     const totalActivityItems = approvedLeavesInPeriod + approvedOTInPeriod + approvedAdjustmentsInPeriod;
 
     // 8. Running workflows matrix
-    const overdueLeaves = pendingLeavesList.filter(l => new Date(l.startDate) < todayStart).length;
-    const overdueOT = pendingOTList.filter(o => new Date(o.date) < todayStart).length;
-    const overdueDecisions = pendingDecisionsList.filter(d => new Date(d.effectiveDate) < todayStart).length;
+    const overdueLeaves = pendingLeavesList.filter(l => new Date(l.startDate) < vnNow.utcDate).length;
+    const overdueOT = pendingOTList.filter(o => new Date(o.date) < vnNow.utcDate).length;
+    const overdueDecisions = pendingDecisionsList.filter(d => new Date(d.effectiveDate) < vnNow.utcDate).length;
     const twoDaysAgo = new Date(now.getTime() - 2 * MS_PER_DAY);
     const overdueAdjs = pendingAdjustmentsList.filter(a => new Date(a.createdAt) < twoDaysAgo).length;
     const overdueProfReqs = pendingProfileReqs.filter(p => new Date(p.createdAt) < twoDaysAgo).length;

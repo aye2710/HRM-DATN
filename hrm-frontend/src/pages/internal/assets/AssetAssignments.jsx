@@ -7,9 +7,20 @@ import {
 import toast from 'react-hot-toast';
 import { TablePagination, usePagination } from '../../../components/common/TablePagination';
 import { DateInput } from '../../../components/common/DateInput';
-import { formatDate } from '../../../utils/dateUtils';
+import { formatDate, toISODateString } from '../../../utils/dateUtils';
 import { PageHeader } from '../../../components/common/PageHeader';
 import { API_BASE_URL } from '../../../services/api';
+
+const isArmAsset = (a) =>
+  a.status === 'AVAILABLE' &&
+  (a.code?.startsWith('TS-ARM-') ||
+    (a.category === 'OFFICE_EQUIPMENT' &&
+      !a.code?.startsWith('TS-KB-') &&
+      !a.name?.toLowerCase().includes('phím')));
+
+const isKeyboardAsset = (a) =>
+  a.status === 'AVAILABLE' &&
+  (a.code?.startsWith('TS-KB-') || a.name?.toLowerCase().includes('phím'));
 
 export const AssetAssignments = () => {
   const [assignments, setAssignments] = useState([]);
@@ -64,10 +75,14 @@ export const AssetAssignments = () => {
         fetch(`${API_BASE_URL}/api/employees`, { headers })
       ]);
 
+      if (!assetsRes.ok || !assignsRes.ok) {
+        throw new Error('Không thể tải dữ liệu bàn giao tài sản');
+      }
+
       const [assetsData, assignsData, empsData] = await Promise.all([
         assetsRes.json(),
         assignsRes.json(),
-        empsRes.json()
+        empsRes.ok ? empsRes.json() : Promise.resolve([])
       ]);
 
       if (Array.isArray(assetsData)) setAssets(assetsData);
@@ -85,8 +100,8 @@ export const AssetAssignments = () => {
   const applyPresetCombo = (presetType) => {
     const availPcs = assets.filter(a => a.category === 'DESKTOP' && a.status === 'AVAILABLE');
     const availMonitors = assets.filter(a => a.category === 'MONITOR' && a.status === 'AVAILABLE');
-    const availArms = assets.filter(a => (a.code?.startsWith('TS-ARM-') || a.category === 'OFFICE_EQUIPMENT') && a.status === 'AVAILABLE');
-    const availKbs = assets.filter(a => (a.code?.startsWith('TS-KB-') || a.name?.toLowerCase().includes('phím')) && a.status === 'AVAILABLE');
+    const availArms = assets.filter(isArmAsset);
+    const availKbs = assets.filter(isKeyboardAsset);
 
     if (presetType === 'FULL_WORKSTATION') {
       setBatchAssignForm(prev => ({
@@ -137,14 +152,14 @@ export const AssetAssignments = () => {
   const handleOpenBatchAssignModal = () => {
     const availPcs = assets.filter(a => a.category === 'DESKTOP' && a.status === 'AVAILABLE');
     const availMonitors = assets.filter(a => a.category === 'MONITOR' && a.status === 'AVAILABLE');
-    const availArms = assets.filter(a => (a.code?.startsWith('TS-ARM-') || a.category === 'OFFICE_EQUIPMENT') && a.status === 'AVAILABLE');
-    const availKbs = assets.filter(a => (a.code?.startsWith('TS-KB-') || a.name?.toLowerCase().includes('phím')) && a.status === 'AVAILABLE');
+    const availArms = assets.filter(isArmAsset);
+    const availKbs = assets.filter(isKeyboardAsset);
 
     const firstActiveEmp = employees.find(e => e.status !== 'RESIGNED');
 
     setBatchAssignForm({
       employeeId: firstActiveEmp?.id || '',
-      assignedDate: new Date().toISOString().split('T')[0],
+      assignedDate: toISODateString(new Date()),
       notes: '',
       includePc: true,
       pcAssetId: availPcs[0]?.id || '',
@@ -354,13 +369,13 @@ export const AssetAssignments = () => {
         const record = empMap.get(as.employee.id);
         const parsed = parseItems(as);
         for (const it of parsed) {
-          const itemCode = it.code || it.serial;
-          if (itemCode && !record.items.some(x => x.code === itemCode)) {
+          const itemKey = it.assetId || it.id || it.code || it.serial;
+          if (itemKey && !record.items.some(x => (x.id && x.id === itemKey) || (x.code && it.code && x.code === it.code))) {
             record.items.push({
               id: it.assetId || it.id,
-              code: itemCode,
+              code: it.code || it.serial,
               name: it.name,
-              serial: it.serial || it.code || itemCode,
+              serial: it.serial || it.code || '',
               condition: it.condition || 'Đang sử dụng',
               price: it.price || 0
             });
@@ -431,11 +446,14 @@ export const AssetAssignments = () => {
     const matchesStatus = assignmentStatusFilter === 'ALL' || assign.status === assignmentStatusFilter;
     const itemsList = parseItems(assign);
     const itemsText = itemsList.map(i => i.name).join(' ');
-    const matchesSearch = 
-      assign.employee?.fullName?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      assign.handoverDocCode?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      itemsText.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      assign.asset?.name?.toLowerCase().includes(searchTerm.toLowerCase());
+    const q = searchTerm.toLowerCase().trim();
+    const matchesSearch = !q ||
+      assign.employee?.fullName?.toLowerCase().includes(q) ||
+      assign.employee?.code?.toLowerCase().includes(q) ||
+      assign.handoverDocCode?.toLowerCase().includes(q) ||
+      itemsText.toLowerCase().includes(q) ||
+      assign.asset?.code?.toLowerCase().includes(q) ||
+      assign.asset?.name?.toLowerCase().includes(q);
     return matchesStatus && matchesSearch;
   });
 
@@ -786,13 +804,26 @@ export const AssetAssignments = () => {
                             <select
                               className="form-input text-xs font-mono font-bold flex-1"
                               value={batchAssignForm.monitor1AssetId}
-                              onChange={(e) => setBatchAssignForm({ ...batchAssignForm, monitor1AssetId: e.target.value })}
+                              onChange={(e) => {
+                                const nextM1 = e.target.value;
+                                setBatchAssignForm(prev => ({
+                                  ...prev,
+                                  monitor1AssetId: nextM1,
+                                  monitor2AssetId: prev.monitor2AssetId === nextM1
+                                    ? (availMonitors.find(m => m.id !== nextM1)?.id || '')
+                                    : prev.monitor2AssetId
+                                }));
+                              }}
                             >
-                              {availMonitors.map(m => (
-                                <option key={m.id} value={m.id}>
-                                  [{m.code}] - {m.name} ({m.condition || 'Mới 100%'})
-                                </option>
-                              ))}
+                              {availMonitors.length === 0 ? (
+                                <option value="">Hết màn hình trong kho</option>
+                              ) : (
+                                availMonitors.map(m => (
+                                  <option key={m.id} value={m.id}>
+                                    [{m.code}] - {m.name} ({m.condition || 'Mới 100%'})
+                                  </option>
+                                ))
+                              )}
                             </select>
                           </div>
                           {batchAssignForm.monitorQty === 2 && (
@@ -819,7 +850,7 @@ export const AssetAssignments = () => {
 
                 {/* 3. Giá đỡ Arm F160 */}
                 {(() => {
-                  const availArms = assets.filter(a => (a.code?.startsWith('TS-ARM-') || a.category === 'OFFICE_EQUIPMENT') && a.status === 'AVAILABLE');
+                  const availArms = assets.filter(isArmAsset);
                   return (
                     <div style={{ background: batchAssignForm.includeArm ? '#eff6ff' : '#f8fafc', padding: '0.75rem 1rem', borderRadius: 8, border: `1px solid ${batchAssignForm.includeArm ? '#bfdbfe' : '#e2e8f0'}` }}>
                       <div className="flex items-center justify-between">
@@ -973,7 +1004,7 @@ export const AssetAssignments = () => {
 
               {/* Danh sách thiết bị nhân sự đang giữ sẽ được hoàn trả về kho */}
               {(() => {
-                const curEmp = activeEmployeesWithAssets.find(e => e.id === batchReturnEmpId) || activeEmployeesWithAssets[0];
+                const curEmp = activeEmployeesWithAssets.find(e => e.id === batchReturnEmpId) || null;
                 const heldList = curEmp?.items || [];
 
                 return (

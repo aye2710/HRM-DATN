@@ -103,6 +103,17 @@ export const OnboardingMgmt = () => {
   const [activeTab, setActiveTab] = useState(0); // 0: IT_SUPPORT, 1: ADMIN, 2: HR, 3: MANAGER
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [showConfirmPopup, setShowConfirmPopup] = useState(false);
+  const [togglingKey, setTogglingKey] = useState(null);
+
+  const countValidCompletedTasks = (taskList = []) =>
+    checklistItems.reduce(
+      (sum, grp) =>
+        sum +
+        grp.items.filter(name =>
+          taskList.some(t => t.taskName === name && t.category === grp.category && t.isCompleted)
+        ).length,
+      0
+    );
 
 
 
@@ -134,6 +145,9 @@ export const OnboardingMgmt = () => {
   };
 
   const toggleTask = async (taskName, category, currentStatus) => {
+    const key = `${category}::${taskName}`;
+    if (togglingKey === key) return;
+    setTogglingKey(key);
     try {
       const res = await axios.post('/api/onboarding/task/toggle', {
         employeeId: selectedEmp.id,
@@ -158,7 +172,9 @@ export const OnboardingMgmt = () => {
       ));
 
     } catch (error) {
-      toast.error("Lỗi cập nhật tiến độ công việc");
+      toast.error(error.response?.data?.error || "Lỗi cập nhật tiến độ công việc");
+    } finally {
+      setTogglingKey(null);
     }
   };
 
@@ -168,8 +184,8 @@ export const OnboardingMgmt = () => {
   };
 
   const totalTasks = checklistItems.reduce((acc, curr) => acc + curr.items.length, 0);
-  const completedTasks = tasks.filter(t => t.isCompleted).length;
-  const progressPercent = Math.round((completedTasks / totalTasks) * 100) || 0;
+  const completedTasks = countValidCompletedTasks(tasks);
+  const progressPercent = Math.min(100, Math.round((completedTasks / totalTasks) * 100) || 0);
 
   const handleCompleteOnboarding = () => {
     if (progressPercent < 100) {
@@ -182,15 +198,16 @@ export const OnboardingMgmt = () => {
     setShowConfirmPopup(false);
     setIsSubmitting(true);
     try {
-      await axios.post('/api/onboarding/complete', {
+      const res = await axios.post('/api/onboarding/complete', {
         employeeId: selectedEmp.id
       });
-      const nextStatusStr = selectedEmp.position?.level?.toLowerCase() === 'intern' ? 'THỰC TẬP' : 'THỬ VIỆC';
+      const finalStatus = res.data?.employee?.status;
+      const nextStatusStr = finalStatus === 'INTERNSHIP' ? 'THỰC TẬP' : finalStatus === 'ACTIVE' ? 'CHÍNH THỨC' : 'THỬ VIỆC';
       toast.success(`Đã chuyển nhân viên ${selectedEmp.fullName} sang trạng thái ${nextStatusStr}!`);
       handleClosePanel();
       fetchNewbies();
     } catch (error) {
-      toast.error("Có lỗi xảy ra khi hoàn tất hội nhập");
+      toast.error(error.response?.data?.error || "Có lỗi xảy ra khi hoàn tất hội nhập");
     } finally {
       setIsSubmitting(false);
     }
@@ -205,9 +222,8 @@ export const OnboardingMgmt = () => {
         (emp.code && emp.code.toLowerCase().includes(q)) ||
         (emp.position?.title && emp.position.title.toLowerCase().includes(q));
 
-      const empTasks = emp.onboardingTasks || [];
-      const empCompleted = empTasks.filter(t => t.isCompleted).length;
-      const empProgress = Math.round((empCompleted / totalTasks) * 100) || 0;
+      const empCompleted = countValidCompletedTasks(emp.onboardingTasks || []);
+      const empProgress = Math.min(100, Math.round((empCompleted / totalTasks) * 100) || 0);
 
       const matchFilter = filterProgress === 'ALL' || 
         (filterProgress === 'COMPLETED' ? empProgress === 100 : empProgress < 100);
@@ -326,9 +342,8 @@ export const OnboardingMgmt = () => {
                 </tr>
               ) : (
                 paginatedNewbies.map(emp => {
-                  const empTasks = emp.onboardingTasks || [];
-                  const doneTasks = empTasks.filter(t => t.isCompleted).length;
-                  const percent = Math.round((doneTasks / totalTasks) * 100) || 0;
+                  const doneTasks = countValidCompletedTasks(emp.onboardingTasks || []);
+                  const percent = Math.min(100, Math.round((doneTasks / totalTasks) * 100) || 0);
                   const isAllDone = percent === 100;
 
                   return (

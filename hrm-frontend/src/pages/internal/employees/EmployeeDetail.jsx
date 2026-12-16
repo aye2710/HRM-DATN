@@ -202,21 +202,11 @@ export const EmployeeDetail = () => {
   };
 
   // State Khóa đào tạo (Training) mô phỏng chính xác giao diện ảnh mẫu
-  const [trainings, setTrainings] = useState([
-    {
-      id: 'train-1',
-      courseName: 'Khóa đào tạo nghiệp vụ nhân sự chuyên sâu',
-      startDate: '2025-10-01',
-      endDate: '2025-10-15',
-      decisionNumber: 'QĐ-2025/23523/LLA',
-      fileName: 'sample-document.docx',
-      result: 'Đạt (Xuất sắc)'
-    }
-  ]);
+  const [trainings, setTrainings] = useState([]);
   const [isAddingTraining, setIsAddingTraining] = useState(false);
   const [newTrainingForm, setNewTrainingForm] = useState({
     courseName: '',
-    startDate: new Date().toISOString().split('T')[0],
+    startDate: new Date().toLocaleDateString('en-CA'),
     endDate: '',
     decisionNumber: '',
     fileName: '',
@@ -226,6 +216,7 @@ export const EmployeeDetail = () => {
   // Modal Hợp đồng
   const [showAddContractModal, setShowAddContractModal] = useState(false);
   const [viewingContractFile, setViewingContractFile] = useState(null);
+  const [isSavingProfile, setIsSavingProfile] = useState(false);
   const [newContractForm, setNewContractForm] = useState({
     contractNumber: '',
     contractType: 'OFFICIAL_1Y',
@@ -233,7 +224,7 @@ export const EmployeeDetail = () => {
     allowance: '0',
     insuranceSalary: '',
     paymentMethod: 'BANK_TRANSFER',
-    startDate: new Date().toISOString().split('T')[0],
+    startDate: new Date().toLocaleDateString('en-CA'),
     endDate: '',
     signBy: 'Ban Giám Đốc',
     workLocation: 'Trụ sở chính',
@@ -384,6 +375,7 @@ export const EmployeeDetail = () => {
   };
 
   const handleSave = async () => {
+    setIsSavingProfile(true);
     try {
       await axios.put(`/api/employees/${id}`, employee);
       toast.success('Đã cập nhật hồ sơ thành công!');
@@ -391,6 +383,8 @@ export const EmployeeDetail = () => {
       fetchData();
     } catch (error) {
       toast.error(error.response?.data?.error || 'Lỗi lưu dữ liệu');
+    } finally {
+      setIsSavingProfile(false);
     }
   };
 
@@ -415,7 +409,7 @@ export const EmployeeDetail = () => {
     setIsAddingTraining(false);
     setNewTrainingForm({
       courseName: '',
-      startDate: new Date().toISOString().split('T')[0],
+      startDate: new Date().toLocaleDateString('en-CA'),
       endDate: '',
       decisionNumber: '',
       fileName: '',
@@ -463,7 +457,7 @@ export const EmployeeDetail = () => {
       toast.success('Đã xóa thành công!');
       fetchData();
     } catch (err) {
-      toast.error('Lỗi khi xóa');
+      toast.error(err.response?.data?.error || 'Lỗi khi xóa');
     }
   };
 
@@ -498,7 +492,7 @@ export const EmployeeDetail = () => {
       toast.success('Đã xóa bằng cấp!');
       fetchData();
     } catch (err) {
-      toast.error('Lỗi khi xóa bằng cấp');
+      toast.error(err.response?.data?.error || 'Lỗi khi xóa bằng cấp');
     }
   };
 
@@ -515,7 +509,7 @@ export const EmployeeDetail = () => {
       setCertForm({
         name: '',
         issuedBy: '',
-        issueDate: new Date().toISOString().split('T')[0],
+        issueDate: new Date().toLocaleDateString('en-CA'),
         expiryDate: '',
         fileUrl: ''
       });
@@ -532,7 +526,7 @@ export const EmployeeDetail = () => {
       toast.success('Đã xóa chứng chỉ!');
       fetchData();
     } catch (err) {
-      toast.error('Lỗi khi xóa chứng chỉ');
+      toast.error(err.response?.data?.error || 'Lỗi khi xóa chứng chỉ');
     }
   };
 
@@ -561,7 +555,7 @@ export const EmployeeDetail = () => {
         allowance: '0',
         insuranceSalary: '',
         paymentMethod: 'BANK_TRANSFER',
-        startDate: new Date().toISOString().split('T')[0],
+        startDate: new Date().toLocaleDateString('en-CA'),
         endDate: '',
         signBy: 'Ban Giám Đốc',
         workLocation: 'Trụ sở chính',
@@ -673,24 +667,27 @@ export const EmployeeDetail = () => {
                 Chỉnh sửa
               </button>
             ) : (
-              <button
-                type="button"
-                onClick={() => setIsEditMode(false)}
-                className="btn btn-outline"
-                style={{ padding: '6px 14px', fontSize: '0.825rem' }}
-              >
-                Hủy
-              </button>
+              <>
+                <button
+                  type="button"
+                  onClick={() => setIsEditMode(false)}
+                  disabled={isSavingProfile}
+                  className="btn btn-outline"
+                  style={{ padding: '6px 14px', fontSize: '0.825rem' }}
+                >
+                  Hủy
+                </button>
+                <button
+                  type="button"
+                  onClick={handleSave}
+                  disabled={isSavingProfile}
+                  className="btn btn-primary"
+                  style={{ padding: '6px 20px', fontSize: '0.85rem', fontWeight: 700, display: 'flex', alignItems: 'center', gap: '6px' }}
+                >
+                  <Save size={15} /> {isSavingProfile ? 'Đang lưu...' : 'Lưu'}
+                </button>
+              </>
             )}
-
-            <button
-              type="button"
-              onClick={handleSave}
-              className="btn btn-primary"
-              style={{ padding: '6px 20px', fontSize: '0.85rem', fontWeight: 700, display: 'flex', alignItems: 'center', gap: '6px' }}
-            >
-              <Save size={15} /> Lưu
-            </button>
           </>
         }
       />

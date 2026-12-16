@@ -2,6 +2,8 @@ import { Router, Request, Response } from 'express';
 import { prisma } from '../../db';
 import { authenticateToken, requireRole } from '../../middlewares/auth.middleware';
 import { createAuditLog } from '../../utils/audit';
+import { parseCalendarDateToUtc } from '../../utils/date';
+import { isPayrollPeriodLocked } from './leave.routes';
 
 const router = Router();
 
@@ -30,8 +32,17 @@ router.post('/', hrOnly, async (req: any, res: Response): Promise<any> => {
       return res.status(400).json({ error: 'Tên ngày lễ và ngày áp dụng không được để trống.' });
     }
 
-    const holidayDate = new Date(date);
-    holidayDate.setHours(0, 0, 0, 0);
+    const parsedDate = parseCalendarDateToUtc(date);
+    if (!parsedDate) {
+      return res.status(400).json({ error: 'Định dạng ngày áp dụng không hợp lệ.' });
+    }
+    const holidayDate = parsedDate.utcDate;
+
+    if (await isPayrollPeriodLocked(holidayDate, holidayDate)) {
+      return res.status(403).json({
+        error: 'Kỳ công/lương của tháng này đã KHÓA SỔ (LOCKED). Không thể thêm mới ngày nghỉ lễ vào kỳ đã quyết toán!'
+      });
+    }
 
     const existing = await prisma.holiday.findFirst({
       where: { date: holidayDate }
@@ -49,7 +60,7 @@ router.post('/', hrOnly, async (req: any, res: Response): Promise<any> => {
       tableName: 'Holiday',
       recordId: holiday.id,
       accountId: req.user?.accountId,
-      details: `Khai báo ngày nghỉ lễ "${holiday.name}" ngày ${date} (Điều 112 BLLĐ 2019)`
+      details: `Khai báo ngày nghỉ lễ "${holiday.name}" ngày ${parsedDate.dateStr} (Điều 112 BLLĐ 2019)`
     });
 
     return res.status(201).json(holiday);
@@ -65,6 +76,12 @@ router.delete('/:id', hrOnly, async (req: any, res: Response): Promise<any> => {
     const holiday = await prisma.holiday.findUnique({ where: { id } });
     if (!holiday) {
       return res.status(404).json({ error: 'Không tìm thấy ngày lễ để xóa.' });
+    }
+
+    if (await isPayrollPeriodLocked(holiday.date, holiday.date)) {
+      return res.status(403).json({
+        error: 'Kỳ công/lương của tháng này đã KHÓA SỔ (LOCKED). Không thể xóa ngày nghỉ lễ thuộc kỳ đã quyết toán!'
+      });
     }
 
     await prisma.holiday.delete({ where: { id } });

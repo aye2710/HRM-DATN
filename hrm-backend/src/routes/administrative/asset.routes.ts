@@ -99,7 +99,7 @@ const seedDemoAssets = async () => {
 };
 
 // 1. GET /api/assets/stats - Thống kê tài sản kho
-router.get('/stats', async (req: Request, res: Response) => {
+router.get('/stats', itOrHrOnly, async (req: Request, res: Response) => {
   try {
 
     const [total, available, assigned, maintenance, disposed, lost, assets] = await Promise.all([
@@ -130,7 +130,7 @@ router.get('/stats', async (req: Request, res: Response) => {
 });
 
 // 1.5 GET /api/assets/products - Danh mục sản phẩm tổng hợp (mỗi sản phẩm 1 mã + cột theo dõi số lượng + danh sách 20 mã bên trong và ma trận người giữ)
-router.get('/products', async (req: Request, res: Response): Promise<any> => {
+router.get('/products', itOrHrOnly, async (req: Request, res: Response): Promise<any> => {
   try {
 
     const assets = await prisma.asset.findMany({
@@ -228,6 +228,8 @@ router.get('/products', async (req: Request, res: Response): Promise<any> => {
       // Tìm thông tin người giữ: ưu tiên assignment trực tiếp, fallback qua combo
       let holder = a.assignments && a.assignments[0] ? {
         id: a.assignments[0].id,
+        employeeId: a.assignments[0].employee?.id || a.assignments[0].employeeId,
+        status: a.assignments[0].status || AssignmentStatus.ACTIVE,
         assignedDate: a.assignments[0].assignedDate,
         handoverDocCode: a.assignments[0].handoverDocCode,
         conditionOnAssign: a.assignments[0].conditionOnAssign,
@@ -242,6 +244,8 @@ router.get('/products', async (req: Request, res: Response): Promise<any> => {
             if (found) {
               holder = {
                 id: cb.id,
+                employeeId: cb.employee?.id || cb.employeeId,
+                status: AssignmentStatus.ACTIVE,
                 assignedDate: cb.assignedDate,
                 handoverDocCode: cb.handoverDocCode,
                 conditionOnAssign: cb.conditionOnAssign,
@@ -278,7 +282,7 @@ router.get('/products', async (req: Request, res: Response): Promise<any> => {
 });
 
 // 2. GET /api/assets - Danh sách danh mục tài sản (kèm tìm kiếm và lọc)
-router.get('/', async (req: Request, res: Response) => {
+router.get('/', itOrHrOnly, async (req: Request, res: Response) => {
   try {
 
     const { search, category, status } = req.query;
@@ -346,6 +350,8 @@ router.get('/', async (req: Request, res: Response) => {
             if (found) {
               (a as any).assignments = [{
                 id: cb.id,
+                employeeId: cb.employee?.id || cb.employeeId,
+                status: AssignmentStatus.ACTIVE,
                 assignedDate: cb.assignedDate,
                 handoverDocCode: cb.handoverDocCode,
                 conditionOnAssign: cb.conditionOnAssign,
@@ -372,8 +378,12 @@ router.get('/assignments', async (req: any, res: Response): Promise<any> => {
     let employeeId = req.query.employeeId as string;
     const userRole = req.user?.role?.toUpperCase();
 
-    // Chặn IDOR: Nhân viên thường chỉ được xem các lượt bàn giao tài sản của chính mình
-    if (userRole === 'EMPLOYEE') {
+    // Chặn IDOR: Chỉ IT/HR/Admin được xem toàn bộ; nhân sự khác chỉ xem tài sản của chính mình
+    const allowedAllRoles = ['ADMIN', 'SUPER_ADMIN', 'HR_MANAGER', 'HR_STAFF', 'IT_SUPPORT'];
+    if (!allowedAllRoles.includes(userRole || '')) {
+      if (!req.user?.employeeId) {
+        return res.status(403).json({ error: 'Không có quyền truy cập lịch sử bàn giao tài sản.' });
+      }
       employeeId = req.user.employeeId;
     }
 
@@ -419,6 +429,21 @@ router.post('/', itOrHrOnly, async (req: any, res: Response): Promise<any> => {
       return res.status(400).json({ error: 'Tên thiết bị không được để trống.' });
     }
 
+    const parsedPrice = price !== undefined && price !== '' && price !== null ? Number(price) : 0;
+    if (!Number.isFinite(parsedPrice) || parsedPrice < 0) {
+      return res.status(400).json({ error: 'Giá trị tài sản phải là số không âm hợp lệ.' });
+    }
+
+    const parsedPurchaseDate = purchaseDate ? new Date(purchaseDate) : null;
+    if (parsedPurchaseDate && isNaN(parsedPurchaseDate.getTime())) {
+      return res.status(400).json({ error: 'Ngày mua tài sản không hợp lệ.' });
+    }
+
+    const nextCategory = (category || AssetCategory.LAPTOP) as AssetCategory;
+    if (!Object.values(AssetCategory).includes(nextCategory)) {
+      return res.status(400).json({ error: 'Chủng loại tài sản không hợp lệ.' });
+    }
+
     const qty = Math.max(1, Math.min(Number(quantity) || 1, 100));
 
     // Auto generate base code if empty
@@ -455,10 +480,10 @@ router.post('/', itOrHrOnly, async (req: any, res: Response): Promise<any> => {
         data: {
           code: assetCode,
           name: String(name).trim(),
-          category: category || AssetCategory.LAPTOP,
+          category: nextCategory,
           serialNumber: serialNumber ? String(serialNumber).trim() : null,
-          price: price !== undefined ? Number(price) : 0,
-          purchaseDate: purchaseDate ? new Date(purchaseDate) : null,
+          price: parsedPrice,
+          purchaseDate: parsedPurchaseDate,
           supplier: supplier ? String(supplier).trim() : null,
           condition: condition ? String(condition).trim() : 'Mới 100%',
           location: location ? String(location).trim() : 'Kho CNTT',
@@ -483,8 +508,8 @@ router.post('/', itOrHrOnly, async (req: any, res: Response): Promise<any> => {
       const startNum = match ? parseInt(match[2], 10) : 1;
       const padLen = match ? match[2].length : 3;
 
-      const itemsToCreate = [];
-      const codesToCheck = [];
+      const itemsToCreate: any[] = [];
+      const codesToCheck: string[] = [];
 
       for (let i = 0; i < qty; i++) {
         const curCode = `${prefixPart}${String(startNum + i).padStart(padLen, '0')}`;
@@ -492,10 +517,10 @@ router.post('/', itOrHrOnly, async (req: any, res: Response): Promise<any> => {
         itemsToCreate.push({
           code: curCode,
           name: String(name).trim(),
-          category: category || AssetCategory.LAPTOP,
+          category: nextCategory,
           serialNumber: serialNumber ? `${String(serialNumber).trim()}-${i + 1}` : null,
-          price: price !== undefined ? Number(price) : 0,
-          purchaseDate: purchaseDate ? new Date(purchaseDate) : null,
+          price: parsedPrice,
+          purchaseDate: parsedPurchaseDate,
           supplier: supplier ? String(supplier).trim() : null,
           condition: condition ? String(condition).trim() : 'Mới 100%',
           location: location ? String(location).trim() : 'Kho CNTT',
@@ -504,20 +529,20 @@ router.post('/', itOrHrOnly, async (req: any, res: Response): Promise<any> => {
         });
       }
 
-      const dupes = await prisma.asset.findMany({
-        where: { code: { in: codesToCheck } },
-        select: { code: true }
-      });
-
-      if (dupes.length > 0) {
-        return res.status(400).json({ 
-          error: `Trùng lặp mã: Các mã [${dupes.map(d => d.code).join(', ')}] đã tồn tại trong hệ thống. Vui lòng chọn số bắt đầu khác.` 
+      await prisma.$transaction(async (tx) => {
+        const dupes = await tx.asset.findMany({
+          where: { code: { in: codesToCheck } },
+          select: { code: true }
         });
-      }
 
-      await prisma.$transaction(
-        itemsToCreate.map(item => prisma.asset.create({ data: item }))
-      );
+        if (dupes.length > 0) {
+          throw new Error(`Trùng lặp mã: Các mã [${dupes.map(d => d.code).join(', ')}] đã tồn tại trong hệ thống. Vui lòng chọn số bắt đầu khác.`);
+        }
+
+        for (const item of itemsToCreate) {
+          await tx.asset.create({ data: item });
+        }
+      });
 
       await createAuditLog({
         action: 'CREATE_ASSET_BATCH',
@@ -536,7 +561,8 @@ router.post('/', itOrHrOnly, async (req: any, res: Response): Promise<any> => {
     }
   } catch (error: any) {
     console.error('Error creating asset:', error);
-    return res.status(500).json({ error: error.message || 'Lỗi khi nhập kho tài sản' });
+    const status = error?.message?.includes('Trùng lặp mã') ? 400 : (error?.code === 'P2002' ? 400 : 500);
+    return res.status(status).json({ error: error.message || 'Lỗi khi nhập kho tài sản' });
   }
 });
 
@@ -549,7 +575,6 @@ router.post('/bulk-import', itOrHrOnly, async (req: any, res: Response): Promise
     }
 
     const existingAssets = await prisma.asset.findMany({
-      where: { isDeleted: false },
       select: { code: true, serialNumber: true }
     });
 
@@ -631,7 +656,8 @@ router.post('/bulk-import', itOrHrOnly, async (req: any, res: Response): Promise
         padLen = 3;
       }
 
-      const price = Number(String(item.price || '0').replace(/[^0-9]/g, '')) || 0;
+      const rawPrice = Number(String(item.price || '0').replace(/,/g, '').replace(/[^\d.-]/g, ''));
+      const price = Number.isFinite(rawPrice) ? Math.max(0, Math.round(rawPrice)) : 0;
       let purchaseDate = item.purchaseDate ? new Date(item.purchaseDate) : new Date();
       if (isNaN(purchaseDate.getTime())) purchaseDate = new Date();
 
@@ -692,6 +718,16 @@ router.post('/bulk-import', itOrHrOnly, async (req: any, res: Response): Promise
       }
     }
 
+    if (results.successCount > 0) {
+      await createAuditLog({
+        action: 'BULK_IMPORT_ASSETS',
+        tableName: 'Asset',
+        recordId: 'BATCH_IMPORT',
+        accountId: req.user?.accountId,
+        details: `Nhập kho hàng loạt ${results.successCount} thiết bị từ ${results.totalRows} dòng Excel.`
+      });
+    }
+
     return res.status(200).json({
       message: `Đã nạp thành công ${results.successCount} thiết bị vào kho từ ${results.totalRows} dòng Excel.`,
       ...results
@@ -715,8 +751,12 @@ router.put('/products/:productCode', itOrHrOnly, async (req: any, res: Response)
     const updateData: any = {
       name: String(name).trim()
     };
-    if (price !== undefined && price !== '') {
-      updateData.price = Number(price);
+    if (price !== undefined && price !== '' && price !== null) {
+      const parsedPrice = Number(price);
+      if (!Number.isFinite(parsedPrice) || parsedPrice < 0) {
+        return res.status(400).json({ error: 'Giá tiền sản phẩm phải là số không âm hợp lệ.' });
+      }
+      updateData.price = parsedPrice;
     }
     if (notes !== undefined) {
       updateData.notes = notes ? String(notes).trim() : null;
@@ -733,9 +773,15 @@ router.put('/products/:productCode', itOrHrOnly, async (req: any, res: Response)
       else if (productCode === 'SP-KB-EDRA') prefix = 'TS-KB-';
       else {
         const raw = productCode.replace('SP-', '');
-        prefix = `TS-${raw}-`;
+        if (Object.values(AssetCategory).includes(raw as AssetCategory)) {
+          whereClause.category = raw as AssetCategory;
+        } else {
+          prefix = `TS-${raw}-`;
+        }
       }
-      whereClause.code = { startsWith: prefix };
+      if (prefix) {
+        whereClause.code = { startsWith: prefix };
+      }
     }
 
     const result = await prisma.asset.updateMany({
@@ -768,20 +814,55 @@ router.put('/:id', itOrHrOnly, async (req: any, res: Response): Promise<any> => 
     const { name, category, serialNumber, price, purchaseDate, supplier, status, condition, location, notes } = req.body;
 
     const existing = await prisma.asset.findUnique({ where: { id } });
-    if (!existing) {
+    if (!existing || existing.isDeleted) {
       return res.status(404).json({ error: 'Không tìm thấy tài sản để cập nhật.' });
+    }
+
+    let parsedPrice: number | undefined;
+    if (price !== undefined && price !== '' && price !== null) {
+      parsedPrice = Number(price);
+      if (!Number.isFinite(parsedPrice) || parsedPrice < 0) {
+        return res.status(400).json({ error: 'Giá trị tài sản phải là số không âm hợp lệ.' });
+      }
+    }
+
+    let parsedPurchaseDate: Date | null | undefined;
+    if (purchaseDate !== undefined) {
+      if (purchaseDate) {
+        parsedPurchaseDate = new Date(purchaseDate);
+        if (isNaN(parsedPurchaseDate.getTime())) {
+          return res.status(400).json({ error: 'Ngày mua tài sản không hợp lệ.' });
+        }
+      } else {
+        parsedPurchaseDate = null;
+      }
+    }
+
+    if (category && !Object.values(AssetCategory).includes(category)) {
+      return res.status(400).json({ error: 'Chủng loại tài sản không hợp lệ.' });
+    }
+
+    let validatedStatus: AssetStatus | undefined;
+    if (status !== undefined && status !== existing.status) {
+      if (!Object.values(AssetStatus).includes(status)) {
+        return res.status(400).json({ error: 'Trạng thái tài sản không hợp lệ.' });
+      }
+      if (existing.status === AssetStatus.ASSIGNED || status === AssetStatus.ASSIGNED) {
+        return res.status(400).json({ error: 'Không thể đổi trực tiếp trạng thái đang bàn giao (ASSIGNED); vui lòng dùng chức năng Bàn giao / Thu hồi.' });
+      }
+      validatedStatus = status;
     }
 
     const updated = await prisma.asset.update({
       where: { id },
       data: {
-        ...(name && { name: String(name).trim() }),
+        ...(name && String(name).trim() && { name: String(name).trim() }),
         ...(category && { category }),
         ...(serialNumber !== undefined && { serialNumber: serialNumber ? String(serialNumber).trim() : null }),
-        ...(price !== undefined && { price: Number(price) }),
-        ...(purchaseDate !== undefined && { purchaseDate: purchaseDate ? new Date(purchaseDate) : null }),
+        ...(parsedPrice !== undefined && { price: parsedPrice }),
+        ...(parsedPurchaseDate !== undefined && { purchaseDate: parsedPurchaseDate }),
         ...(supplier !== undefined && { supplier: supplier ? String(supplier).trim() : null }),
-        ...(status && { status }),
+        ...(validatedStatus && { status: validatedStatus }),
         ...(condition !== undefined && { condition: condition ? String(condition).trim() : null }),
         ...(location !== undefined && { location: location ? String(location).trim() : null }),
         ...(notes !== undefined && { notes: notes ? String(notes).trim() : null })
@@ -884,41 +965,41 @@ router.post('/assign', itOrHrOnly, async (req: any, res: Response): Promise<any>
 
     const docCode = handoverDocCode || `${Math.floor(1000 + Math.random() * 9000)}/2026/BBBG-LLA`;
     const serializedItems = Array.isArray(items) && items.length > 0 ? JSON.stringify(items) : null;
+    const assignDateObj = assignedDate ? new Date(assignedDate) : new Date();
+    if (isNaN(assignDateObj.getTime())) {
+      return res.status(400).json({ error: 'Ngày bàn giao không hợp lệ.' });
+    }
 
     const assignment = await prisma.$transaction(async (tx) => {
-      let linkedAsset = null;
-      if (assetId) {
-        linkedAsset = await tx.asset.findUnique({ where: { id: assetId } });
-        if (!linkedAsset) throw new Error('Tài sản không tồn tại');
-
-        if (linkedAsset.status === AssetStatus.ASSIGNED) {
-          throw new Error('Tài sản này đang được bàn giao cho nhân sự khác');
+      const claimAsset = async (targetAssetId: string) => {
+        const assetRecord = await tx.asset.findUnique({ where: { id: targetAssetId } });
+        if (!assetRecord || assetRecord.isDeleted) {
+          throw new Error(`Tài sản (${targetAssetId}) không tồn tại hoặc đã bị xóa`);
         }
-
-        if (linkedAsset.status === AssetStatus.MAINTENANCE || linkedAsset.status === AssetStatus.DISPOSED || (linkedAsset.status as string) === 'LOST') {
-          throw new Error('Tài sản đang bảo trì, đã thanh lý hoặc báo mất, không thể bàn giao');
-        }
-
-        await tx.asset.update({
-          where: { id: assetId },
+        const claimed = await tx.asset.updateMany({
+          where: { id: targetAssetId, status: AssetStatus.AVAILABLE, isDeleted: false },
           data: { status: AssetStatus.ASSIGNED }
         });
+        if (claimed.count !== 1) {
+          throw new Error(`Tài sản [${assetRecord.code}] không ở trạng thái sẵn sàng (AVAILABLE), không thể bàn giao`);
+        }
+      };
+
+      if (assetId) {
+        await claimAsset(assetId);
       }
 
-      // Nếu trong items có các assetId cụ thể từ kho, cập nhật tất cả sang ASSIGNED và tạo AssetAssignment
+      // Nếu trong items có các assetId cụ thể từ kho, kiểm tra và khóa nguyên tử tất cả sang ASSIGNED
       if (Array.isArray(items)) {
         for (const item of items) {
           if (item.assetId && item.assetId !== assetId) {
-            await tx.asset.update({
-              where: { id: item.assetId },
-              data: { status: AssetStatus.ASSIGNED }
-            }).catch(() => {});
+            await claimAsset(item.assetId);
 
             await tx.assetAssignment.create({
               data: {
                 assetId: item.assetId,
                 employeeId,
-                assignedDate: assignedDate ? new Date(assignedDate) : new Date(),
+                assignedDate: assignDateObj,
                 conditionOnAssign: item.condition || conditionOnAssign || 'Mới 100%',
                 handoverDocCode: docCode,
                 notes: `Bàn giao kèm bộ Combo Onboarding (Biên bản ${docCode})`,
@@ -926,21 +1007,18 @@ router.post('/assign', itOrHrOnly, async (req: any, res: Response): Promise<any>
                 handoverPerson: handoverPerson ? String(handoverPerson).trim() : 'Đỗ Thị Nguyệt',
                 handoverPersonRole: handoverPersonRole ? String(handoverPersonRole).trim() : 'Hành chính - Kế toán'
               }
-            }).catch(() => {});
+            });
           }
           if (Array.isArray(item.assetIds)) {
             for (const subId of item.assetIds) {
               if (subId && subId !== assetId) {
-                await tx.asset.update({
-                  where: { id: subId },
-                  data: { status: AssetStatus.ASSIGNED }
-                }).catch(() => {});
+                await claimAsset(subId);
 
                 await tx.assetAssignment.create({
                   data: {
                     assetId: subId,
                     employeeId,
-                    assignedDate: assignedDate ? new Date(assignedDate) : new Date(),
+                    assignedDate: assignDateObj,
                     conditionOnAssign: item.condition || conditionOnAssign || 'Mới 100%',
                     handoverDocCode: docCode,
                     notes: `Bàn giao kèm bộ Combo Onboarding (Biên bản ${docCode})`,
@@ -948,7 +1026,7 @@ router.post('/assign', itOrHrOnly, async (req: any, res: Response): Promise<any>
                     handoverPerson: handoverPerson ? String(handoverPerson).trim() : 'Đỗ Thị Nguyệt',
                     handoverPersonRole: handoverPersonRole ? String(handoverPersonRole).trim() : 'Hành chính - Kế toán'
                   }
-                }).catch(() => {});
+                });
               }
             }
           }
@@ -959,7 +1037,7 @@ router.post('/assign', itOrHrOnly, async (req: any, res: Response): Promise<any>
         data: {
           assetId: assetId || null,
           employeeId,
-          assignedDate: assignedDate ? new Date(assignedDate) : new Date(),
+          assignedDate: assignDateObj,
           conditionOnAssign: conditionOnAssign || 'Thiết bị hoạt động bình thường, đầy đủ phụ kiện',
           handoverDocCode: docCode,
           notes: notes ? String(notes).trim() : null,
@@ -1046,8 +1124,19 @@ router.post('/assignments/batch-return', itOrHrOnly, async (req: any, res: Respo
     }
 
     const retDate = returnedDate ? new Date(returnedDate) : new Date();
+    if (isNaN(retDate.getTime())) {
+      return res.status(400).json({ error: 'Ngày thu hồi không hợp lệ.' });
+    }
+    const parsedComp = compensationAmount !== undefined && compensationAmount !== '' && compensationAmount !== null
+      ? Number(compensationAmount)
+      : 0;
+    if (!Number.isFinite(parsedComp) || parsedComp < 0) {
+      return res.status(400).json({ error: 'Số tiền bồi thường không hợp lệ.' });
+    }
+
     const cond = conditionOnReturn || 'Thiết bị hoàn trả đầy đủ phụ kiện, hoạt động bình thường';
     const targetAssetIds = activeAssetsForEmp.map(a => a.id);
+    const targetAssetIdSet = new Set(targetAssetIds);
     const docCode = `${Math.floor(1000 + Math.random() * 9000)}/2026/BBTH-LLA`;
 
     await prisma.$transaction(async (tx) => {
@@ -1060,7 +1149,7 @@ router.post('/assignments/batch-return', itOrHrOnly, async (req: any, res: Respo
         }
       });
 
-      // 2. Cập nhật các Assignment cũ về RETURNED
+      // 2. Cập nhật các Assignment cũ về RETURNED (kèm tiền bồi thường nếu có)
       await tx.assetAssignment.updateMany({
         where: {
           assetId: { in: targetAssetIds },
@@ -1071,9 +1160,41 @@ router.post('/assignments/batch-return', itOrHrOnly, async (req: any, res: Respo
           status: AssignmentStatus.RETURNED,
           returnedDate: retDate,
           conditionOnReturn: cond,
+          compensationAmount: parsedComp,
+          compensationReason: compensationReason ? String(compensationReason).trim() : null,
           notes: notes ? `Thu hồi trọn bộ: ${notes}` : 'Thu hồi trọn bộ'
         }
       });
+
+      // 3. Đóng các biên bản Combo cha (assetId: null) đang ACTIVE thuộc nhân sự này nếu toàn bộ item nằm trong lượt thu hồi
+      const comboParentAssignments = await tx.assetAssignment.findMany({
+        where: { employeeId, status: AssignmentStatus.ACTIVE, assetId: null, itemsJson: { not: null } }
+      });
+      for (const cb of comboParentAssignments) {
+        try {
+          const parsed = JSON.parse(cb.itemsJson || '[]');
+          const cbIds: string[] = [];
+          if (Array.isArray(parsed)) {
+            for (const it of parsed) {
+              if (it.assetId) cbIds.push(it.assetId);
+              if (Array.isArray(it.assetIds)) cbIds.push(...it.assetIds);
+            }
+          }
+          if (cbIds.length === 0 || cbIds.some(cid => targetAssetIdSet.has(cid))) {
+            await tx.assetAssignment.update({
+              where: { id: cb.id },
+              data: {
+                status: AssignmentStatus.RETURNED,
+                returnedDate: retDate,
+                conditionOnReturn: cond,
+                compensationAmount: parsedComp,
+                compensationReason: compensationReason ? String(compensationReason).trim() : null,
+                notes: notes ? `Thu hồi trọn bộ: ${notes}` : 'Thu hồi trọn bộ'
+              }
+            });
+          }
+        } catch (e) {}
+      }
     });
 
     await createAuditLog({
@@ -1099,7 +1220,7 @@ router.post('/assignments/batch-return', itOrHrOnly, async (req: any, res: Respo
         quantity: 1,
         condition: cond
       })),
-      compensationAmount: compensationAmount || 0,
+      compensationAmount: parsedComp,
       compensationReason: compensationReason || null
     };
 
@@ -1128,6 +1249,21 @@ router.post('/assignments/:id/return', itOrHrOnly, async (req: any, res: Respons
       dataWipeNotes
     } = req.body;
 
+    const retDate = returnedDate ? new Date(returnedDate) : new Date();
+    if (isNaN(retDate.getTime())) {
+      return res.status(400).json({ error: 'Ngày thu hồi không hợp lệ.' });
+    }
+    const parsedComp = compensationAmount !== undefined && compensationAmount !== '' && compensationAmount !== null
+      ? Number(compensationAmount)
+      : 0;
+    if (!Number.isFinite(parsedComp) || parsedComp < 0) {
+      return res.status(400).json({ error: 'Số tiền bồi thường không hợp lệ.' });
+    }
+    const targetStatus = (nextAssetStatus || AssetStatus.AVAILABLE) as AssetStatus;
+    if (!Object.values(AssetStatus).includes(targetStatus) || targetStatus === AssetStatus.ASSIGNED) {
+      return res.status(400).json({ error: 'Trạng thái tài sản sau thu hồi không hợp lệ.' });
+    }
+
     const result = await prisma.$transaction(async (tx) => {
       const assignment = await tx.assetAssignment.findUnique({
         where: { id },
@@ -1142,16 +1278,16 @@ router.post('/assignments/:id/return', itOrHrOnly, async (req: any, res: Respons
         throw new Error('Tài sản này đã được thu hồi hoặc báo mất trước đó');
       }
 
-      const targetAssignmentStatus = nextAssetStatus === 'LOST' 
-        ? ('LOST' as any) 
+      const targetAssignmentStatus = targetStatus === ('LOST' as any)
+        ? ('LOST' as any)
         : (conditionOnReturn && conditionOnReturn.toLowerCase().includes('hỏng') ? AssignmentStatus.DAMAGED : AssignmentStatus.RETURNED);
 
       const updatedAssignment = await tx.assetAssignment.update({
         where: { id },
         data: {
-          returnedDate: returnedDate ? new Date(returnedDate) : new Date(),
+          returnedDate: retDate,
           conditionOnReturn: conditionOnReturn || 'Thiết bị hoàn trả nguyên vẹn',
-          compensationAmount: compensationAmount ? Number(compensationAmount) : 0,
+          compensationAmount: parsedComp,
           compensationReason: compensationReason ? String(compensationReason).trim() : null,
           securityWiped: securityWiped !== undefined ? Boolean(securityWiped) : true,
           dataWipeNotes: dataWipeNotes ? String(dataWipeNotes).trim() : null,
@@ -1160,12 +1296,11 @@ router.post('/assignments/:id/return', itOrHrOnly, async (req: any, res: Respons
         }
       });
 
-      const targetStatus = nextAssetStatus || AssetStatus.AVAILABLE;
       if (assignment.assetId) {
         await tx.asset.update({
           where: { id: assignment.assetId },
           data: {
-            status: targetStatus as any,
+            status: targetStatus,
             condition: conditionOnReturn || assignment.asset?.condition
           }
         });
@@ -1173,60 +1308,63 @@ router.post('/assignments/:id/return', itOrHrOnly, async (req: any, res: Respons
 
       // Trả lại toàn bộ các thiết bị con đã bàn giao theo combo về lại kho
       if (assignment.itemsJson) {
+        let parsedItems: any = null;
         try {
-          const parsedItems = JSON.parse(assignment.itemsJson);
-          if (Array.isArray(parsedItems)) {
-            for (const it of parsedItems) {
-              if (it.assetId && it.assetId !== assignment.assetId) {
-                await tx.asset.update({
-                  where: { id: it.assetId },
-                  data: {
-                    status: targetStatus as any,
-                    condition: conditionOnReturn || it.condition
-                  }
-                }).catch(() => {});
+          parsedItems = JSON.parse(assignment.itemsJson);
+        } catch (e) {
+          parsedItems = null;
+        }
+        if (Array.isArray(parsedItems)) {
+          for (const it of parsedItems) {
+            if (it.assetId && it.assetId !== assignment.assetId) {
+              await tx.asset.updateMany({
+                where: { id: it.assetId, isDeleted: false },
+                data: {
+                  status: targetStatus,
+                  condition: conditionOnReturn || it.condition
+                }
+              });
 
-                await tx.assetAssignment.updateMany({
-                  where: { assetId: it.assetId, status: AssignmentStatus.ACTIVE },
-                  data: {
-                    returnedDate: returnedDate ? new Date(returnedDate) : new Date(),
-                    status: targetAssignmentStatus,
-                    conditionOnReturn: conditionOnReturn || 'Thu hồi theo combo BBBG-LLA'
-                  }
-                }).catch(() => {});
-              }
-              if (Array.isArray(it.assetIds)) {
-                for (const subId of it.assetIds) {
-                  if (subId && subId !== assignment.assetId) {
-                    await tx.asset.update({
-                      where: { id: subId },
-                      data: {
-                        status: targetStatus as any,
-                        condition: conditionOnReturn || it.condition
-                      }
-                    }).catch(() => {});
+              await tx.assetAssignment.updateMany({
+                where: { assetId: it.assetId, employeeId: assignment.employeeId, status: AssignmentStatus.ACTIVE },
+                data: {
+                  returnedDate: retDate,
+                  status: targetAssignmentStatus,
+                  conditionOnReturn: conditionOnReturn || 'Thu hồi theo combo BBBG-LLA'
+                }
+              });
+            }
+            if (Array.isArray(it.assetIds)) {
+              for (const subId of it.assetIds) {
+                if (subId && subId !== assignment.assetId) {
+                  await tx.asset.updateMany({
+                    where: { id: subId, isDeleted: false },
+                    data: {
+                      status: targetStatus,
+                      condition: conditionOnReturn || it.condition
+                    }
+                  });
 
-                    await tx.assetAssignment.updateMany({
-                      where: { assetId: subId, status: AssignmentStatus.ACTIVE },
-                      data: {
-                        returnedDate: returnedDate ? new Date(returnedDate) : new Date(),
-                        status: targetAssignmentStatus,
-                        conditionOnReturn: conditionOnReturn || 'Thu hồi theo combo BBBG-LLA'
-                      }
-                    }).catch(() => {});
-                  }
+                  await tx.assetAssignment.updateMany({
+                    where: { assetId: subId, employeeId: assignment.employeeId, status: AssignmentStatus.ACTIVE },
+                    data: {
+                      returnedDate: retDate,
+                      status: targetAssignmentStatus,
+                      conditionOnReturn: conditionOnReturn || 'Thu hồi theo combo BBBG-LLA'
+                    }
+                  });
                 }
               }
             }
           }
-        } catch (e) {}
+        }
       }
 
       return { 
         updatedAssignment, 
         assetName: assignment.asset?.name || 'Tài sản', 
         employeeName: assignment.employee.fullName,
-        compensation: compensationAmount ? Number(compensationAmount) : 0
+        compensation: parsedComp
       };
     });
 
@@ -1293,28 +1431,35 @@ router.post('/:id/maintenance', itOrHrOnly, async (req: any, res: Response): Pro
     const { issueDescription, condition } = req.body;
 
     const asset = await prisma.asset.findUnique({ where: { id } });
-    if (!asset) {
+    if (!asset || asset.isDeleted) {
       return res.status(404).json({ error: 'Không tìm thấy tài sản.' });
     }
+    if (asset.status === AssetStatus.DISPOSED || (asset.status as string) === 'LOST') {
+      return res.status(400).json({ error: 'Không thể báo hỏng/bảo trì tài sản đã thanh lý hoặc đã mất.' });
+    }
 
-    const updated = await prisma.asset.update({
-      where: { id },
-      data: {
-        status: AssetStatus.MAINTENANCE,
-        condition: condition || 'Cần sửa chữa / bảo hành',
-        notes: issueDescription 
-          ? `${asset.notes ? asset.notes + ' | ' : ''}Báo hỏng (${new Date().toLocaleDateString('vi-VN')}): ${issueDescription}` 
-          : asset.notes
-      }
-    });
+    const updated = await prisma.$transaction(async (tx) => {
+      const nextAsset = await tx.asset.update({
+        where: { id },
+        data: {
+          status: AssetStatus.MAINTENANCE,
+          condition: condition || 'Cần sửa chữa / bảo hành',
+          notes: issueDescription 
+            ? `${asset.notes ? asset.notes + ' | ' : ''}Báo hỏng (${new Date().toLocaleDateString('vi-VN')}): ${issueDescription}` 
+            : asset.notes
+        }
+      });
 
-    await prisma.assetAssignment.updateMany({
-      where: { assetId: id, status: AssignmentStatus.ACTIVE },
-      data: {
-        status: AssignmentStatus.DAMAGED,
-        conditionOnReturn: condition || issueDescription || 'Báo hỏng trong quá trình sử dụng',
-        returnedDate: new Date()
-      }
+      await tx.assetAssignment.updateMany({
+        where: { assetId: id, status: AssignmentStatus.ACTIVE },
+        data: {
+          status: AssignmentStatus.DAMAGED,
+          conditionOnReturn: condition || issueDescription || 'Báo hỏng trong quá trình sử dụng',
+          returnedDate: new Date()
+        }
+      });
+
+      return nextAsset;
     });
 
     await createAuditLog({

@@ -18,39 +18,48 @@ const DEFAULT_SETTINGS = [
   // ==========================================
   {
     category: 'PAYROLL',
-    key: 'INSURANCE_RATE',
-    name: 'Tỷ lệ trích BHXH, BHYT, BHTN của người lao động',
-    value: '10.5',
+    key: 'BHXH_RATE',
+    name: 'Tỷ lệ trích Bảo hiểm xã hội (BHXH) NLĐ đóng',
+    value: '8',
     dataType: 'PERCENT',
     unit: '%',
-    description: 'Bao gồm BHXH 8%, BHYT 1.5%, BHTN 1% trừ trực tiếp vào lương tháng.'
+    description: 'Tỷ lệ đóng BHXH bắt buộc của người lao động (8% trên mức lương đóng BHXH, trần 20× lương cơ sở).'
   },
   {
     category: 'PAYROLL',
-    key: 'PERSONAL_DEDUCTION',
-    name: 'Mức giảm trừ gia cảnh bản thân (Thuế TNCN)',
-    value: '11000000',
-    dataType: 'NUMBER',
-    unit: 'VNĐ / tháng',
-    description: 'Mức miễn trừ tính thuế TNCN cho cá nhân người nộp thuế theo Luật Thuế TNCN hiện hành.'
+    key: 'BHYT_RATE',
+    name: 'Tỷ lệ trích Bảo hiểm y tế (BHYT) NLĐ đóng',
+    value: '1.5',
+    dataType: 'PERCENT',
+    unit: '%',
+    description: 'Tỷ lệ đóng BHYT bắt buộc của người lao động (1.5% trên mức lương đóng BHXH, trần 20× lương cơ sở).'
   },
   {
     category: 'PAYROLL',
-    key: 'DEPENDENT_DEDUCTION',
-    name: 'Mức giảm trừ mỗi người phụ thuộc',
-    value: '4400000',
-    dataType: 'NUMBER',
-    unit: 'VNĐ / người / tháng',
-    description: 'Mức giảm trừ cho mỗi người phụ thuộc có đăng ký MST hợp lệ.'
+    key: 'BHTN_RATE',
+    name: 'Tỷ lệ trích Bảo hiểm thất nghiệp (BHTN) NLĐ đóng',
+    value: '1',
+    dataType: 'PERCENT',
+    unit: '%',
+    description: 'Tỷ lệ đóng BHTN của người lao động (1% trên mức lương đóng BHTN, trần 20× lương tối thiểu vùng).'
   },
   {
     category: 'PAYROLL',
     key: 'MAX_INSURANCE_SALARY',
-    name: 'Mức trần lương tính đóng BHXH bắt buộc',
+    name: 'Mức trần lương đóng BHXH & BHYT (20× Lương cơ sở)',
     value: '46800000',
     dataType: 'NUMBER',
     unit: 'VNĐ',
-    description: 'Tương đương 20 lần mức lương cơ sở (2.340.000 VNĐ x 20).'
+    description: 'Tương đương 20 lần mức lương cơ sở (2.340.000 VNĐ x 20) áp dụng cho BHXH 8% và BHYT 1.5%.'
+  },
+  {
+    category: 'PAYROLL',
+    key: 'MAX_BHTN_SALARY',
+    name: 'Mức trần lương đóng BHTN (20× Lương tối thiểu vùng)',
+    value: '99200000',
+    dataType: 'NUMBER',
+    unit: 'VNĐ',
+    description: 'Tương đương 20 lần mức lương tối thiểu vùng I (4.960.000 VNĐ x 20) áp dụng riêng cho BHTN 1%.'
   },
   {
     category: 'PAYROLL',
@@ -60,6 +69,15 @@ const DEFAULT_SETTINGS = [
     dataType: 'NUMBER',
     unit: 'Tháng',
     description: 'Số tháng làm việc chính thức trước khi bắt đầu trích đóng BHXH, BHYT, BHTN (ví dụ: 3 = sau 3 tháng chính thức mới đóng; 0 = đóng ngay khi ký hợp đồng chính thức).'
+  },
+  {
+    category: 'PAYROLL',
+    key: 'BHXH_UNPAID_ABSENT_EXEMPT_DAYS',
+    name: 'Số ngày nghỉ không lương miễn đóng BHXH trong tháng',
+    value: '14',
+    dataType: 'NUMBER',
+    unit: 'Ngày',
+    description: 'Theo Luật BHXH: Nếu nhân sự nghỉ không hưởng lương từ mức ngày này trở lên trong tháng thì tháng đó không trích đóng BHXH, BHYT, BHTN.'
   },
   {
     category: 'PAYROLL',
@@ -118,11 +136,11 @@ const DEFAULT_SETTINGS = [
   {
     category: 'PAYROLL',
     key: 'UNION_FEE_RATE',
-    name: 'Mức đóng Quỹ Công đoàn mặc định hàng tháng',
-    value: '0',
+    name: 'Mức đóng Quỹ Công đoàn sau khi ký hợp đồng chính thức',
+    value: '100000',
     dataType: 'NUMBER',
     unit: 'VNĐ / tháng',
-    description: 'Mức trích nộp Quỹ Công đoàn hàng tháng trên bảng lương (cột Quỹ Công đoàn).'
+    description: 'Mức trích nộp Quỹ Công đoàn hàng tháng trên bảng lương (cột P - mặc định 100.000 VNĐ/tháng). Tự động áp dụng từ khi nhân viên đã ký hợp đồng chính thức; thực tập và thử việc chưa ký chính thức sẽ không trừ.'
   },
 
   // ==========================================
@@ -181,6 +199,33 @@ const DEFAULT_SETTINGS = [
     dataType: 'PERCENT',
     unit: '%',
     description: 'Tối thiểu 300% chưa kể tiền lương ngày lễ đối với người lao động hưởng lương ngày.'
+  },
+  {
+    category: 'ATTENDANCE',
+    key: 'MAX_OT_HOURS_DAY',
+    name: 'Giới hạn số giờ làm thêm tối đa trong ngày',
+    value: '4',
+    dataType: 'NUMBER',
+    unit: 'Giờ / ngày',
+    description: 'Điều 107 Bộ luật Lao động 2019: Không quá 50% số giờ làm việc bình thường trong 01 ngày (mặc định 4 giờ/ngày).'
+  },
+  {
+    category: 'ATTENDANCE',
+    key: 'MAX_OT_HOURS_MONTH',
+    name: 'Giới hạn số giờ làm thêm tối đa trong tháng',
+    value: '40',
+    dataType: 'NUMBER',
+    unit: 'Giờ / tháng',
+    description: 'Điều 107 Bộ luật Lao động 2019: Tổng số giờ làm thêm không quá 40 giờ trong 01 tháng.'
+  },
+  {
+    category: 'ATTENDANCE',
+    key: 'MAX_OT_HOURS_YEAR',
+    name: 'Giới hạn số giờ làm thêm tối đa trong năm',
+    value: '200',
+    dataType: 'NUMBER',
+    unit: 'Giờ / năm',
+    description: 'Điều 107 Bộ luật Lao động 2019: Không quá 200 giờ trong 01 năm (trường hợp đặc biệt tối đa 300 giờ).'
   },
   {
     category: 'ATTENDANCE',
@@ -293,6 +338,15 @@ const DEFAULT_SETTINGS = [
     dataType: 'NUMBER',
     unit: 'Ngày',
     description: 'Điều 27 Bộ luật Lao động 2019: Tối đa 30 ngày đối với công việc có chức danh nghề nghiệp cần trình độ trung cấp.'
+  },
+  {
+    category: 'HR',
+    key: 'MAX_INTERNSHIP_DAYS',
+    name: 'Thời gian tối đa của Hợp đồng Thực tập',
+    value: '93',
+    dataType: 'NUMBER',
+    unit: 'Ngày',
+    description: 'Giới hạn số ngày tối đa khi lập Hợp đồng Thực tập (mặc định 93 ngày ≈ 3 tháng).'
   },
   {
     category: 'HR',
@@ -512,11 +566,17 @@ const DEFAULT_SETTINGS = [
 ];
 
 let seedInFlight: Promise<void> | null = null;
+let didSeedSettings = false;
 
-export const seedDefaultSettings = async () => {
+export const seedDefaultSettings = async (force = false) => {
+  if (didSeedSettings && !force) return;
   if (seedInFlight) return seedInFlight;
 
   seedInFlight = (async () => {
+    // Gỡ bỏ các tham số cũ không còn sử dụng (gộp bảo hiểm & giảm trừ Thuế TNCN)
+    await prisma.systemSetting.deleteMany({
+      where: { key: { in: ['INSURANCE_RATE', 'PERSONAL_DEDUCTION', 'DEPENDENT_DEDUCTION'] } }
+    });
     for (const s of DEFAULT_SETTINGS) {
       await prisma.systemSetting.upsert({
         where: { key: s.key },
@@ -529,13 +589,33 @@ export const seedDefaultSettings = async () => {
           data: { value: '26', name: s.name, description: s.description }
         });
       }
+      if (s.key === 'UNION_FEE_RATE') {
+        await prisma.systemSetting.updateMany({
+          where: {
+            key: s.key,
+            value: '0',
+            description: 'Mức trích nộp Quỹ Công đoàn hàng tháng trên bảng lương (cột Quỹ Công đoàn).'
+          },
+          data: { value: '100000', name: s.name, description: s.description }
+        });
+      }
     }
+    didSeedSettings = true;
   })().finally(() => {
     seedInFlight = null;
   });
 
   return seedInFlight;
 };
+
+const DEFAULT_SETTINGS_MAP = new Map(DEFAULT_SETTINGS.map(s => [s.key, s.value]));
+const DEFAULT_SETTINGS_OBJ_MAP = new Map(DEFAULT_SETTINGS.map(s => [s.key, s]));
+
+const attachDefaultValues = (rows: any[]) =>
+  rows.map(r => ({
+    ...r,
+    defaultValue: DEFAULT_SETTINGS_MAP.has(r.key) ? DEFAULT_SETTINGS_MAP.get(r.key) : r.value
+  }));
 
 // GET /api/settings - Lấy toàn bộ tham số nghiệp vụ (Cần đăng nhập)
 router.get('/', authenticateToken, async (req: Request, res: Response) => {
@@ -545,10 +625,10 @@ router.get('/', authenticateToken, async (req: Request, res: Response) => {
       orderBy: [{ category: 'asc' }, { key: 'asc' }]
     });
 
-    res.json(settings);
+    res.json(attachDefaultValues(settings));
   } catch (error: any) {
     console.error('Error fetching settings:', error);
-    res.status(500).json({ error: error.message });
+    res.status(500).json({ error: 'Lỗi khi tải cấu hình tham số nghiệp vụ' });
   }
 });
 
@@ -582,7 +662,7 @@ router.post('/reset', authenticateToken, adminOnly, async (req: any, res: Respon
       orderBy: [{ category: 'asc' }, { key: 'asc' }]
     });
 
-    return res.json({ message: 'Đã khôi phục toàn bộ tham số về giá trị chuẩn mặc định!', settings });
+    return res.json({ message: 'Đã khôi phục toàn bộ tham số về giá trị chuẩn mặc định!', settings: attachDefaultValues(settings) });
   } catch (error: any) {
     console.error('Error resetting settings:', error);
     return res.status(500).json({ error: error.message });
@@ -593,42 +673,91 @@ router.post('/reset', authenticateToken, adminOnly, async (req: any, res: Respon
 router.put('/bulk', authenticateToken, adminOnly, async (req: any, res: Response): Promise<any> => {
   try {
     const { updates } = req.body;
-    if (!Array.isArray(updates)) {
+    if (!Array.isArray(updates) || updates.length === 0) {
       return res.status(400).json({ error: 'Dữ liệu cập nhật không hợp lệ' });
     }
 
-    const updatedItems = [];
+    const existingRows = await prisma.systemSetting.findMany();
+    const existingMap = new Map(existingRows.map(r => [r.key, r]));
+
+    const validatedUpdates: { key: string; value: string; oldValue: string }[] = [];
     for (const item of updates) {
-      if (item.key && item.value !== undefined) {
-        const updated = await prisma.systemSetting.upsert({
-          where: { key: item.key },
-          update: { value: String(item.value) },
+      const key = String(item?.key || '').trim();
+      if (!key || item.value === undefined || item.value === null) continue;
+      const existing = existingMap.get(key);
+      const defMeta = DEFAULT_SETTINGS_OBJ_MAP.get(key);
+      if (!existing && !defMeta) {
+        return res.status(400).json({ error: `Tham số "${key}" không tồn tại trong danh mục hệ thống.` });
+      }
+      const dataType = existing?.dataType || defMeta?.dataType || 'TEXT';
+      const valStr = String(item.value).trim();
+
+      if (dataType === 'NUMBER' || dataType === 'PERCENT' || dataType === 'CURRENCY') {
+        const num = Number(valStr);
+        if (valStr === '' || !Number.isFinite(num) || num < 0) {
+          return res.status(400).json({ error: `Giá trị của tham số "${key}" phải là số hợp lệ (>= 0).` });
+        }
+        if (dataType === 'PERCENT' && num > 100) {
+          return res.status(400).json({ error: `Tỷ lệ phần trăm "${key}" không được vượt quá 100%.` });
+        }
+        if (key === 'STANDARD_WORK_HOURS_PER_DAY' && num <= 0) {
+          return res.status(400).json({ error: 'Số giờ công chuẩn mỗi ngày phải lớn hơn 0.' });
+        }
+      } else if (dataType === 'BOOLEAN') {
+        if (valStr !== 'true' && valStr !== 'false') {
+          return res.status(400).json({ error: `Tham số "${key}" chỉ nhận giá trị true hoặc false.` });
+        }
+      } else if (key === 'SATURDAY_ANCHOR_DATE' && !/^\d{4}-\d{2}-\d{2}$/.test(valStr)) {
+        return res.status(400).json({ error: 'Ngày mốc Thứ 7 (SATURDAY_ANCHOR_DATE) phải có định dạng YYYY-MM-DD.' });
+      } else if (key === 'CARRY_FORWARD_EXPIRY_DATE' && !/^\d{2}-\d{2}$/.test(valStr)) {
+        return res.status(400).json({ error: 'Ngày hết hạn phép tồn (CARRY_FORWARD_EXPIRY_DATE) phải có định dạng MM-DD.' });
+      } else if ((key === 'WORK_START_TIME' || key === 'WORK_END_TIME') && !/^\d{2}:\d{2}$/.test(valStr)) {
+        return res.status(400).json({ error: `Giờ làm việc "${key}" phải có định dạng HH:mm.` });
+      }
+
+      validatedUpdates.push({ key, value: valStr, oldValue: existing?.value ?? '' });
+    }
+
+    const updatedItems = await prisma.$transaction(async (tx) => {
+      const results = [];
+      for (const u of validatedUpdates) {
+        const defMeta = DEFAULT_SETTINGS_OBJ_MAP.get(u.key);
+        const updated = await tx.systemSetting.upsert({
+          where: { key: u.key },
+          update: { value: u.value },
           create: {
-            category: item.category || 'GENERAL',
-            key: item.key,
-            name: item.name || item.key,
-            value: String(item.value),
-            dataType: item.dataType || 'STRING',
-            unit: item.unit || '',
-            description: item.description || ''
+            category: defMeta?.category || 'GENERAL',
+            key: u.key,
+            name: defMeta?.name || u.key,
+            value: u.value,
+            dataType: defMeta?.dataType || 'TEXT',
+            unit: defMeta?.unit || '',
+            description: defMeta?.description || ''
           }
         });
-        updatedItems.push(updated);
+        results.push(updated);
       }
-    }
+      return results;
+    });
+
+    const changeSummary = validatedUpdates
+      .filter(u => u.oldValue !== u.value)
+      .slice(0, 8)
+      .map(u => `${u.key}: ${u.oldValue} -> ${u.value}`)
+      .join('; ');
 
     await createAuditLog({
       action: 'UPDATE_SETTINGS',
       tableName: 'SystemSetting',
       recordId: 'BULK',
       accountId: req.user?.accountId,
-      details: `Đã cập nhật ${updatedItems.length} tham số nghiệp vụ hệ thống.`
+      details: `Đã cập nhật ${updatedItems.length} tham số nghiệp vụ hệ thống.${changeSummary ? ` (${changeSummary})` : ''}`
     });
 
-    res.json({ message: 'Lưu cấu hình tham số nghiệp vụ thành công', settings: updatedItems });
+    res.json({ message: 'Lưu cấu hình tham số nghiệp vụ thành công', settings: attachDefaultValues(updatedItems) });
   } catch (error: any) {
     console.error('Error updating settings:', error);
-    res.status(500).json({ error: error.message });
+    res.status(500).json({ error: 'Lỗi khi lưu cấu hình tham số nghiệp vụ' });
   }
 });
 
@@ -854,7 +983,7 @@ export const seedDefaultPermissionsAndRoles = async () => {
 };
 
 // GET /api/settings/permissions - Lấy danh mục quyền hạn
-router.get('/permissions', authenticateToken, async (req: Request, res: Response) => {
+router.get('/permissions', authenticateToken, hrOrAdmin, async (req: Request, res: Response) => {
   try {
     await seedDefaultPermissionsAndRoles();
     const permissions = await prisma.permission.findMany({
@@ -863,12 +992,12 @@ router.get('/permissions', authenticateToken, async (req: Request, res: Response
     res.json(permissions);
   } catch (error: any) {
     console.error('Error fetching permissions:', error);
-    res.status(500).json({ error: error.message });
+    res.status(500).json({ error: 'Lỗi khi tải danh mục quyền hạn' });
   }
 });
 
 // GET /api/settings/roles - Lấy danh sách vai trò và quyền hạn
-router.get('/roles', authenticateToken, async (req: Request, res: Response) => {
+router.get('/roles', authenticateToken, hrOrAdmin, async (req: Request, res: Response) => {
   try {
     await seedDefaultPermissionsAndRoles();
     const roles = await prisma.role.findMany({
@@ -1016,7 +1145,8 @@ router.put('/roles/:id/permissions', authenticateToken, adminOnly, async (req: a
     }
 
     // Bảo vệ quyền Super Admin cốt lõi
-    if (role.name === 'ADMIN' || role.name === 'SUPER_ADMIN') {
+    const upperRoleName = role.name.toUpperCase();
+    if (upperRoleName === 'ADMIN' || upperRoleName === 'SUPER_ADMIN') {
       if (!permissions.includes('SYS_RBAC') || !permissions.includes('SYS_AUDIT')) {
         return res.status(400).json({ error: 'Không thể tước quyền Quản trị hệ thống của Quản trị viên!' });
       }
@@ -1114,12 +1244,12 @@ router.delete('/roles/:id', authenticateToken, adminOnly, async (req: any, res: 
 const MODULE_TABLE_MAP: Record<string, string[]> = {
   SECURITY: ['Account', 'Role', 'RolePermission', 'SystemSetting', 'MANUAL_ENTRY'],
   HR: ['Employee', 'Contract', 'Department', 'Position', 'Decision'],
-  TIME_PAYROLL: [
-    'Attendance', 'AttendanceAdjustment', 'Shift', 'Holiday',
-    'LeaveRequest', 'LeavePolicy', 'LeaveTypeConfig', 'OTRequest',
-    'PayrollPeriod', 'Payslip', 'KPI', 'KPITemplate', 'PerformanceReview', 'ReviewCycle'
-  ],
-  RECRUITMENT_ASSET: ['JobPosting', 'Candidate', 'InterviewRound', 'JobOffer', 'Asset', 'AssetAssignment']
+  ATTENDANCE: ['Attendance', 'AttendanceAdjustment', 'Shift', 'Holiday', 'OTRequest'],
+  LEAVE: ['LeaveRequest', 'LeavePolicy', 'LeaveTypeConfig'],
+  PAYROLL: ['PayrollPeriod', 'Payslip'],
+  KPI: ['KPI', 'KPITemplate', 'PerformanceReview', 'ReviewCycle'],
+  RECRUITMENT: ['JobPosting', 'Candidate', 'InterviewRound', 'JobOffer', 'PreOnboardingProfile'],
+  ASSET: ['Asset', 'AssetAssignment']
 };
 
 // GET /api/settings/audit-logs - Tra cứu nhật ký kiểm toán (HR / Admin Only)
@@ -1129,35 +1259,117 @@ router.get('/audit-logs', authenticateToken, hrOrAdmin, async (req: Request, res
     const limit = Math.min(100, Math.max(1, parseInt(req.query.limit as string) || 15));
     const search = (req.query.search as string || '').trim();
     const action = (req.query.action as string || '').trim();
+    const actionGroup = (req.query.actionGroup as string || 'ALL').trim().toUpperCase();
+    const tableFilter = (req.query.tableName as string || 'ALL').trim();
     const moduleKey = (req.query.module as string || 'ALL').trim().toUpperCase();
     const fromDate = (req.query.fromDate as string || '').trim();
     const toDate = (req.query.toDate as string || '').trim();
 
-    const where: any = {};
+    const moduleWhere: any = {};
+    if (moduleKey && moduleKey !== 'ALL' && MODULE_TABLE_MAP[moduleKey]) {
+      moduleWhere.tableName = { in: MODULE_TABLE_MAP[moduleKey] };
+    }
+
+    const where: any = { ...moduleWhere };
+    if (tableFilter && tableFilter !== 'ALL') {
+      if (moduleKey && moduleKey !== 'ALL' && MODULE_TABLE_MAP[moduleKey]) {
+        where.tableName = MODULE_TABLE_MAP[moduleKey].includes(tableFilter)
+          ? tableFilter
+          : { in: [] };
+      } else {
+        where.tableName = tableFilter;
+      }
+    }
+
     if (action && action !== 'ALL') {
       where.action = action;
+    } else if (actionGroup && actionGroup !== 'ALL') {
+      const groupKeywords: Record<string, string[]> = {
+        CREATE: ['CREATE', 'ADD', 'IMPORT', 'ASSIGN', 'SEND', 'ACCEPT', 'SUBMIT', 'INITIATE'],
+        UPDATE: ['UPDATE', 'EDIT', 'ADJUST', 'RESET', 'CHANGE', 'TRANSFER', 'MANUAL', 'SELF_REVIEW', 'MAINTENANCE'],
+        APPROVE: ['APPROVE', 'FINALIZE', 'GENERATE', 'COMPLETE', 'OVERRIDE', 'SWEEP', 'LOCK_PAYROLL', 'UNLOCK_PAYROLL', 'LOCK_PAYSLIP', 'UNLOCK_PAYSLIP', 'UNLOCK_ACCOUNT'],
+        DELETE: ['DELETE', 'REJECT', 'CANCEL', 'REMOVE', 'TERMINATE', 'FAILED', 'BLOCKED', 'REVOKE', 'NO_SHOW', 'RETURN', 'CUTOFF'],
+        SECURITY: ['LOGIN', 'PASSWORD', 'ROLE', 'SETTINGS', 'LOCK_ACCOUNT', 'UNLOCK_ACCOUNT', 'CREATE_ACCOUNT']
+      };
+      const kws = groupKeywords[actionGroup];
+      if (kws && kws.length > 0) {
+        const kwConditions: any[] = kws.map(kw => ({ action: { contains: kw, mode: 'insensitive' } }));
+        if (actionGroup === 'DELETE') {
+          kwConditions.push({ action: 'LOCK_ACCOUNT' });
+        }
+        where.AND = [
+          ...(where.AND || []),
+          { OR: kwConditions }
+        ];
+      }
     }
-    if (moduleKey && moduleKey !== 'ALL' && MODULE_TABLE_MAP[moduleKey]) {
-      where.tableName = { in: MODULE_TABLE_MAP[moduleKey] };
-    }
+
     if (fromDate || toDate) {
+      if (fromDate && !/^\d{4}-\d{2}-\d{2}$/.test(fromDate)) {
+        return res.status(400).json({ error: 'Định dạng fromDate không hợp lệ (YYYY-MM-DD)' });
+      }
+      if (toDate && !/^\d{4}-\d{2}-\d{2}$/.test(toDate)) {
+        return res.status(400).json({ error: 'Định dạng toDate không hợp lệ (YYYY-MM-DD)' });
+      }
       where.createdAt = {};
       if (fromDate) where.createdAt.gte = new Date(`${fromDate}T00:00:00+07:00`);
       if (toDate) where.createdAt.lte = new Date(`${toDate}T23:59:59.999+07:00`);
     }
     if (search) {
-      where.OR = [
-        { action: { contains: search, mode: 'insensitive' } },
-        { tableName: { contains: search, mode: 'insensitive' } },
-        { details: { contains: search, mode: 'insensitive' } },
-        { recordId: { contains: search, mode: 'insensitive' } }
+      const matchingAccounts = await prisma.account.findMany({
+        where: {
+          OR: [
+            { username: { contains: search, mode: 'insensitive' } },
+            { employee: { fullName: { contains: search, mode: 'insensitive' } } }
+          ]
+        },
+        select: { id: true }
+      });
+      const matchedAccIds = matchingAccounts.map(a => a.id);
+      where.AND = [
+        ...(where.AND || []),
+        {
+          OR: [
+            { action: { contains: search, mode: 'insensitive' } },
+            { tableName: { contains: search, mode: 'insensitive' } },
+            { details: { contains: search, mode: 'insensitive' } },
+            { recordId: { contains: search, mode: 'insensitive' } },
+            ...(matchedAccIds.length > 0 ? [{ accountId: { in: matchedAccIds } }] : [])
+          ]
+        }
       ];
     }
 
-    const startOfToday = new Date();
-    startOfToday.setHours(0, 0, 0, 0);
+    const vnTodayStr = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Ho_Chi_Minh' }).format(new Date());
+    const startOfToday = new Date(`${vnTodayStr}T00:00:00+07:00`);
 
-    const [total, logs, distinctActions, totalAll, todayCount, securityCount, hrCount, timePayrollCount, recruitmentAssetCount] = await Promise.all([
+    const actionScopeWhere: any = { ...moduleWhere };
+    if (tableFilter && tableFilter !== 'ALL') {
+      if (moduleKey && moduleKey !== 'ALL' && MODULE_TABLE_MAP[moduleKey]) {
+        actionScopeWhere.tableName = MODULE_TABLE_MAP[moduleKey].includes(tableFilter)
+          ? tableFilter
+          : { in: [] };
+      } else {
+        actionScopeWhere.tableName = tableFilter;
+      }
+    }
+
+    const [
+      total,
+      logs,
+      distinctActions,
+      distinctTables,
+      totalAll,
+      todayCount,
+      securityCount,
+      hrCount,
+      attendanceCount,
+      leaveCount,
+      payrollCount,
+      kpiCount,
+      recruitmentCount,
+      assetCount
+    ] = await Promise.all([
       prisma.auditLog.count({ where }),
       prisma.auditLog.findMany({
         where,
@@ -1166,16 +1378,27 @@ router.get('/audit-logs', authenticateToken, hrOrAdmin, async (req: Request, res
         take: limit
       }),
       prisma.auditLog.findMany({
+        where: actionScopeWhere,
         distinct: ['action'],
         select: { action: true },
         orderBy: { action: 'asc' }
+      }),
+      prisma.auditLog.findMany({
+        where: moduleWhere,
+        distinct: ['tableName'],
+        select: { tableName: true },
+        orderBy: { tableName: 'asc' }
       }),
       prisma.auditLog.count(),
       prisma.auditLog.count({ where: { createdAt: { gte: startOfToday } } }),
       prisma.auditLog.count({ where: { tableName: { in: MODULE_TABLE_MAP.SECURITY } } }),
       prisma.auditLog.count({ where: { tableName: { in: MODULE_TABLE_MAP.HR } } }),
-      prisma.auditLog.count({ where: { tableName: { in: MODULE_TABLE_MAP.TIME_PAYROLL } } }),
-      prisma.auditLog.count({ where: { tableName: { in: MODULE_TABLE_MAP.RECRUITMENT_ASSET } } })
+      prisma.auditLog.count({ where: { tableName: { in: MODULE_TABLE_MAP.ATTENDANCE } } }),
+      prisma.auditLog.count({ where: { tableName: { in: MODULE_TABLE_MAP.LEAVE } } }),
+      prisma.auditLog.count({ where: { tableName: { in: MODULE_TABLE_MAP.PAYROLL } } }),
+      prisma.auditLog.count({ where: { tableName: { in: MODULE_TABLE_MAP.KPI } } }),
+      prisma.auditLog.count({ where: { tableName: { in: MODULE_TABLE_MAP.RECRUITMENT } } }),
+      prisma.auditLog.count({ where: { tableName: { in: MODULE_TABLE_MAP.ASSET } } })
     ]);
 
     // Enrich logs with account username & employee fullName
@@ -1209,13 +1432,18 @@ router.get('/audit-logs', authenticateToken, hrOrAdmin, async (req: Request, res
     res.json({
       data: formattedLogs,
       actions: distinctActions.map(a => a.action),
+      tables: distinctTables.map(t => t.tableName).filter(Boolean),
       summary: {
         totalAll,
         todayCount,
         securityCount,
         hrCount,
-        timePayrollCount,
-        recruitmentAssetCount
+        attendanceCount,
+        leaveCount,
+        payrollCount,
+        kpiCount,
+        recruitmentCount,
+        assetCount
       },
       pagination: {
         page,
@@ -1231,6 +1459,13 @@ router.get('/audit-logs', authenticateToken, hrOrAdmin, async (req: Request, res
 });
 
 // POST /api/settings/audit-logs - Ghi vết kiểm toán thủ công (Manual audit entry)
+const ALLOWED_MANUAL_AUDIT_ACTIONS = new Set([
+  'SECURITY_NOTE',
+  'AUDIT_VERIFY',
+  'DB_BACKUP',
+  'ACCESS_OVERRIDE'
+]);
+
 router.post('/audit-logs', authenticateToken, hrOrAdmin, async (req: any, res: Response): Promise<any> => {
   try {
     const { action, resource, details } = req.body;
@@ -1238,10 +1473,15 @@ router.post('/audit-logs', authenticateToken, hrOrAdmin, async (req: any, res: R
       return res.status(400).json({ error: 'Hành động và Đối tượng không được để trống' });
     }
 
+    const cleanAction = String(action).trim().toUpperCase();
+    if (!ALLOWED_MANUAL_AUDIT_ACTIONS.has(cleanAction)) {
+      return res.status(400).json({ error: 'Loại hành động ghi vết thủ công không nằm trong danh sách cho phép.' });
+    }
+
     const log = await createAuditLog({
-      action: action.trim().toUpperCase(),
+      action: cleanAction,
       tableName: 'MANUAL_ENTRY',
-      recordId: resource.trim(),
+      recordId: String(resource).trim(),
       accountId: req.user?.accountId,
       details: details || null
     });
@@ -1249,7 +1489,7 @@ router.post('/audit-logs', authenticateToken, hrOrAdmin, async (req: any, res: R
     res.status(201).json({ message: 'Ghi nhật ký kiểm toán thành công', log });
   } catch (error: any) {
     console.error('Error logging audit entry:', error);
-    res.status(500).json({ error: error.message });
+    res.status(500).json({ error: 'Lỗi khi ghi nhật ký kiểm toán' });
   }
 });
 

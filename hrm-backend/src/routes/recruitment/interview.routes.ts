@@ -25,24 +25,31 @@ export const checkAndExpireInterviews = async () => {
 
     if (expiredInterviews.length > 0) {
       const expiredIds = expiredInterviews.map(i => i.id);
-      const candidateIds = expiredInterviews.map(i => i.candidateId);
+      const candidateIds = Array.from(new Set(expiredInterviews.map(i => i.candidateId)));
 
-      await prisma.interviewRound.updateMany({
-        where: { id: { in: expiredIds } },
-        data: {
-          status: 'CANCELLED',
-          candidateResponse: 'Hệ thống tự động hủy: Ứng viên không xác nhận tham gia trong vòng 24 giờ.'
-        }
-      });
+      await prisma.$transaction(async (tx) => {
+        await tx.interviewRound.updateMany({
+          where: { id: { in: expiredIds } },
+          data: {
+            status: 'CANCELLED',
+            candidateResponse: 'Hệ thống tự động hủy: Ứng viên không xác nhận tham gia trong vòng 24 giờ.'
+          }
+        });
 
-      // Tự động chuyển ứng viên sang REJECTED (Loại vì quá hạn phản hồi)
-      await prisma.candidate.updateMany({
-        where: {
-          id: { in: candidateIds },
-          status: 'INTERVIEWING'
-        },
-        data: {
-          status: 'REJECTED'
+        // Chỉ loại ứng viên nếu không còn vòng phỏng vấn nào khác đang hoạt động (CONFIRMED / COMPLETED / PENDING_CONFIRMATION)
+        for (const cid of candidateIds) {
+          const activeRounds = await tx.interviewRound.count({
+            where: {
+              candidateId: cid,
+              status: { in: ['PENDING_CONFIRMATION', 'CONFIRMED', 'COMPLETED'] }
+            }
+          });
+          if (activeRounds === 0) {
+            await tx.candidate.updateMany({
+              where: { id: cid, status: 'INTERVIEWING' },
+              data: { status: 'REJECTED' }
+            });
+          }
         }
       });
     }
@@ -82,41 +89,53 @@ router.post('/', async (req: Request, res: Response): Promise<any> => {
       return res.status(400).json({ error: 'Vui lòng điền đầy đủ Ứng viên, Người phỏng vấn và Thời gian phỏng vấn.' });
     }
 
+    const parsedScheduledAt = new Date(scheduledAt);
+    if (isNaN(parsedScheduledAt.getTime())) {
+      return res.status(400).json({ error: 'Thời gian phỏng vấn không hợp lệ.' });
+    }
+
     const candidate = await prisma.candidate.findUnique({ where: { id: candidateId } });
     if (!candidate) {
       return res.status(404).json({ error: 'Không tìm thấy thông tin ứng viên.' });
+    }
+    if (candidate.status === 'HIRED' || candidate.status === 'REJECTED') {
+      return res.status(400).json({ error: `Không thể lên lịch phỏng vấn cho ứng viên đang ở trạng thái ${candidate.status}.` });
     }
 
     const now = new Date();
     const expiresAt = new Date(now.getTime() + 24 * 60 * 60 * 1000); // 24 giờ kể từ thời điểm tạo
 
-    const newInterview = await prisma.interviewRound.create({
-      data: { 
-        candidateId: candidateId as string,
-        interviewerId: interviewerId as string,
-        roundName: (roundName as string) || 'Phỏng vấn',
-        scheduledAt: new Date(scheduledAt),
-        location: location || 'Trực tuyến (Google Meet / Zoom)',
-        status: 'PENDING_CONFIRMATION',
-        createdAt: now,
-        expiresAt: expiresAt
-      },
-      include: {
-        candidate: {
-          include: {
-            jobPosting: true
+    const newInterview = await prisma.$transaction(async (tx) => {
+      const created = await tx.interviewRound.create({
+        data: { 
+          candidateId: candidateId as string,
+          interviewerId: interviewerId as string,
+          roundName: (roundName as string) || 'Phỏng vấn',
+          scheduledAt: parsedScheduledAt,
+          location: location || 'Trực tuyến (Google Meet / Zoom)',
+          status: 'PENDING_CONFIRMATION',
+          createdAt: now,
+          expiresAt: expiresAt
+        },
+        include: {
+          candidate: {
+            include: {
+              jobPosting: true
+            }
           }
         }
-      }
-    });
-
-    // Cập nhật trạng thái candidate sang INTERVIEWING nếu đang ở trạng thái trước đó
-    if (['SOURCED', 'APPLIED', 'SCREENING'].includes(candidate.status)) {
-      await prisma.candidate.update({
-        where: { id: candidateId },
-        data: { status: 'INTERVIEWING' }
       });
-    }
+
+      // Cập nhật trạng thái candidate sang INTERVIEWING nếu đang ở trạng thái trước đó
+      if (['SOURCED', 'APPLIED', 'SCREENING'].includes(candidate.status)) {
+        await tx.candidate.update({
+          where: { id: candidateId },
+          data: { status: 'INTERVIEWING' }
+        });
+      }
+
+      return created;
+    });
 
     // Tự động tạo Magic Link (24h) và gửi email mời phỏng vấn tới Ứng viên
     if (candidate.email) {
@@ -173,6 +192,16 @@ router.patch('/:id/status', async (req: Request, res: Response): Promise<any> =>
     const id = req.params.id as string;
     const { status, candidateResponse } = req.body;
 
+    const allowedStatuses = ['PENDING_CONFIRMATION', 'CONFIRMED', 'DECLINED', 'CANCELLED', 'COMPLETED'];
+    if (!status || !allowedStatuses.includes(String(status))) {
+      return res.status(400).json({ error: 'Trạng thái phỏng vấn không hợp lệ.' });
+    }
+
+    const existing = await prisma.interviewRound.findUnique({ where: { id } });
+    if (!existing) {
+      return res.status(404).json({ error: 'Không tìm thấy lịch phỏng vấn.' });
+    }
+
     const updated = await prisma.interviewRound.update({
       where: { id },
       data: {
@@ -220,8 +249,8 @@ router.post('/:id/feedback', async (req: Request, res: Response): Promise<any> =
       return res.status(404).json({ error: 'Không tìm thấy lịch phỏng vấn tương ứng.' });
     }
 
-    if (interview.status === 'CANCELLED') {
-      return res.status(400).json({ error: 'Lịch phỏng vấn này đã bị hủy, không thể gửi đánh giá kết quả.' });
+    if (interview.status === 'CANCELLED' || interview.status === 'DECLINED') {
+      return res.status(400).json({ error: 'Lịch phỏng vấn này đã bị hủy hoặc ứng viên từ chối/xin đổi lịch, không thể gửi đánh giá kết quả.' });
     }
 
     const result = await prisma.$transaction(async (tx) => {
@@ -279,6 +308,22 @@ router.put('/:id', async (req: Request, res: Response): Promise<any> => {
   try {
     const id = req.params.id as string;
     const { interviewerId, roundName, scheduledAt, location, status } = req.body;
+    const existing = await prisma.interviewRound.findUnique({ where: { id } });
+    if (!existing) {
+      return res.status(404).json({ error: 'Không tìm thấy lịch phỏng vấn.' });
+    }
+    if (existing.status === 'COMPLETED') {
+      return res.status(400).json({ error: 'Buổi phỏng vấn đã hoàn thành đánh giá, không thể dời lịch lại.' });
+    }
+
+    let parsedScheduledAt: Date | undefined;
+    if (scheduledAt) {
+      parsedScheduledAt = new Date(scheduledAt);
+      if (isNaN(parsedScheduledAt.getTime())) {
+        return res.status(400).json({ error: 'Thời gian phỏng vấn không hợp lệ.' });
+      }
+    }
+
     const now = new Date();
     const updated = await prisma.interviewRound.update({
       where: { id },
@@ -287,7 +332,7 @@ router.put('/:id', async (req: Request, res: Response): Promise<any> => {
         roundName,
         location,
         status: status || 'PENDING_CONFIRMATION',
-        scheduledAt: scheduledAt ? new Date(scheduledAt) : undefined,
+        scheduledAt: parsedScheduledAt,
         expiresAt: new Date(now.getTime() + 24 * 60 * 60 * 1000),
         candidateResponse: null,
         respondedAt: null
@@ -349,7 +394,11 @@ router.put('/:id', async (req: Request, res: Response): Promise<any> => {
 router.delete('/:id', async (req: Request, res: Response): Promise<any> => {
   try {
     const id = req.params.id as string;
-    
+    const existing = await prisma.interviewRound.findUnique({ where: { id } });
+    if (!existing) {
+      return res.status(404).json({ error: 'Không tìm thấy lịch phỏng vấn cần xóa.' });
+    }
+
     await prisma.$transaction(async (tx) => {
       // 1. Xóa các feedbacks gắn với vòng phỏng vấn này
       await tx.candidateFeedback.deleteMany({
@@ -389,6 +438,12 @@ router.post('/:id/no-show', async (req: Request, res: Response): Promise<any> =>
 
     if (!interview) {
       return res.status(404).json({ error: 'Không tìm thấy lịch phỏng vấn.' });
+    }
+    if (interview.candidate?.status === 'HIRED') {
+      return res.status(400).json({ error: 'Ứng viên đã được tiếp nhận chính thức (HIRED), không thể ghi nhận No-show.' });
+    }
+    if (interview.status === 'COMPLETED') {
+      return res.status(400).json({ error: 'Lịch phỏng vấn đã hoàn tất đánh giá.' });
     }
 
     const cancelReason = reason || 'Ứng viên vắng mặt không lý do (No-show)';

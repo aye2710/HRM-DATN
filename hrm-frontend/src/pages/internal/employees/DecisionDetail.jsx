@@ -96,7 +96,7 @@ export const DecisionDetail = () => {
         toast.success('Đã từ chối quyết định');
         fetchDecisionData();
       } catch (error) {
-        toast.error('Lỗi khi từ chối quyết định');
+        toast.error(error.response?.data?.error || 'Lỗi khi từ chối quyết định');
       }
     }
   };
@@ -178,9 +178,10 @@ export const DecisionDetail = () => {
         toast.success('Đã cập nhật tệp đính kèm thành công!');
         fetchDecisionData();
       } catch (err) {
-        toast.error('Lỗi khi lưu tệp đính kèm');
+        toast.error(err.response?.data?.error || 'Lỗi khi lưu tệp đính kèm');
       } finally {
         setUploadingScan(false);
+        e.target.value = '';
       }
     };
     reader.readAsDataURL(file);
@@ -277,13 +278,13 @@ export const DecisionDetail = () => {
             visibility: visible !important;
           }
           #official-decision-a4 {
-            position: fixed !important;
+            position: absolute !important;
             left: 0 !important;
             top: 0 !important;
             width: 100% !important;
-            height: 100% !important;
+            height: auto !important;
             margin: 0 !important;
-            padding: 20mm 20mm !important;
+            padding: 18mm 20mm !important;
             background: white !important;
             color: black !important;
             box-shadow: none !important;
@@ -321,6 +322,14 @@ export const DecisionDetail = () => {
           badge={renderStatusBadge(decision.status)}
           actions={
             <>
+              <button
+                onClick={() => window.print()}
+                className="btn btn-outline"
+                style={{ padding: '0.55rem 0.95rem', height: '38px', display: 'flex', alignItems: 'center', gap: '6px', fontWeight: 600 }}
+              >
+                <Printer size={16} /> In Quyết định (A4)
+              </button>
+
               {decision.fileUrl && (
                 <button 
                   onClick={() => setPreviewScan(true)}
@@ -408,7 +417,7 @@ export const DecisionDetail = () => {
               QUYẾT ĐỊNH ĐÃ BỊ TỪ CHỐI BAN HÀNH
             </div>
             <div style={{ fontSize: '0.85rem', color: '#7f1d1d', marginTop: '4px' }}>
-              Lý do từ chối: <em>"{decision.reason || decision.rejectionReason || 'Văn bản chưa đủ điều kiện ban hành'}"</em>
+              Lý do từ chối: <em>"{decision.reason || 'Văn bản chưa đủ điều kiện ban hành'}"</em>
             </div>
           </div>
         </div>
@@ -870,11 +879,11 @@ export const DecisionDetail = () => {
                 <div style={{ padding: '0.75rem', backgroundColor: '#fef2f2', borderRadius: '8px', border: '1px solid #fecaca' }}>
                   <div style={{ fontSize: '0.75rem', color: '#991b1b', fontWeight: 600 }}>Tác động hồ sơ:</div>
                   <div style={{ fontWeight: 800, color: '#dc2626', fontSize: '0.95rem', marginTop: '2px' }}>
-                    Đổi trạng thái nhân sự sang ĐÃ THÔI VIỆC (RESIGNED)
+                    Kích hoạt quy trình Bàn giao & Chờ thôi việc (Offboarding)
                   </div>
                 </div>
                 <div style={{ fontSize: '0.78rem', color: '#7f1d1d', backgroundColor: '#fee2e2', padding: '8px 10px', borderRadius: '6px' }}>
-                  ⚠️ Khi ban hành: Khóa tài khoản đăng nhập Employee Portal, kết thúc HĐLĐ và chốt công.
+                  ⚠️ Khi ban hành: Nạp checklist bàn giao 4 giai đoạn (BM-02) và hẹn ngày làm việc cuối; tài khoản & hợp đồng được khóa khi hoàn tất chốt bàn giao hoặc đến hạn 18:00.
                 </div>
               </div>
             )}
@@ -994,7 +1003,7 @@ export const DecisionDetail = () => {
                   </button>
                   <a 
                     href={decision.fileUrl} 
-                    download={`QuyetDinh_${decision.decisionNumber.replace(/\//g, '_')}.png`}
+                    download={`QuyetDinh_${decision.decisionNumber.replace(/\//g, '_')}.${String(decision.fileUrl).startsWith('data:application/pdf') ? 'pdf' : 'png'}`}
                     className="btn btn-outline" 
                     style={{ flex: 1, height: '34px', fontSize: '0.8rem', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '4px', textDecoration: 'none' }}
                   >
@@ -1006,9 +1015,9 @@ export const DecisionDetail = () => {
               <div style={{ textAlign: 'center', padding: '1.25rem 0.5rem', border: '1.5px dashed #cbd5e1', borderRadius: '8px', backgroundColor: '#f8fafc' }}>
                 <UploadCloud size={30} color="#94a3b8" style={{ margin: '0 auto 8px auto' }} />
                 <div style={{ fontSize: '0.8rem', color: '#64748b', marginBottom: '8px' }}>Chưa có bản scan lưu trữ</div>
-                <label className="btn btn-outline" style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', fontSize: '0.75rem', height: '32px', cursor: 'pointer' }}>
+                <label className="btn btn-outline" style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', fontSize: '0.75rem', height: '32px', cursor: uploadingScan ? 'wait' : 'pointer', opacity: uploadingScan ? 0.6 : 1 }}>
                   <span>{uploadingScan ? 'Đang tải...' : 'Tải lên bản scan'}</span>
-                  <input type="file" accept="image/*,application/pdf" onChange={handleUploadScanFile} style={{ display: 'none' }} />
+                  <input type="file" accept="image/*,application/pdf" onChange={handleUploadScanFile} disabled={uploadingScan} style={{ display: 'none' }} />
                 </label>
               </div>
             )}
@@ -1086,16 +1095,24 @@ export const DecisionDetail = () => {
               </button>
             </div>
             <div style={{ padding: '1rem', overflowY: 'auto', textAlign: 'center', backgroundColor: '#f8fafc', flex: 1 }}>
-              <img 
-                src={decision.fileUrl} 
-                alt="Bản scan đầy đủ" 
-                style={{ maxWidth: '100%', height: 'auto', borderRadius: '4px', boxShadow: '0 4px 6px -1px rgba(0,0,0,0.1)' }} 
-              />
+              {String(decision.fileUrl).startsWith('data:application/pdf') ? (
+                <iframe
+                  src={decision.fileUrl}
+                  title="Bản scan PDF đầy đủ"
+                  style={{ width: '100%', height: '72vh', border: 'none', borderRadius: '4px', backgroundColor: '#ffffff' }}
+                />
+              ) : (
+                <img 
+                  src={decision.fileUrl} 
+                  alt="Bản scan đầy đủ" 
+                  style={{ maxWidth: '100%', height: 'auto', borderRadius: '4px', boxShadow: '0 4px 6px -1px rgba(0,0,0,0.1)' }} 
+                />
+              )}
             </div>
             <div style={{ padding: '0.75rem 1.25rem', borderTop: '1px solid #e2e8f0', display: 'flex', justifyContent: 'flex-end', gap: '0.75rem' }}>
               <a 
                 href={decision.fileUrl} 
-                download={`QuyetDinh_${decision.decisionNumber.replace(/\//g, '_')}.png`}
+                download={`QuyetDinh_${decision.decisionNumber.replace(/\//g, '_')}.${String(decision.fileUrl).startsWith('data:application/pdf') ? 'pdf' : 'png'}`}
                 className="btn btn-primary"
                 style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', fontSize: '0.85rem' }}
               >

@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import { 
   X, CheckSquare, Laptop, Building, FileSignature, 
   CheckCircle2, AlertCircle, RotateCcw, 
-  ShieldAlert, DollarSign, Users, ExternalLink, FileText
+  ShieldAlert, DollarSign, Users, ExternalLink, FileText, Printer
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import axios from 'axios';
@@ -86,10 +86,16 @@ export const HandoverDrawerModal = ({
       return;
     }
 
+    const securityTaskName = 'Khóa an ninh tài khoản hệ thống lúc 18:00 ngày làm việc cuối';
+    const allStageTasks = [...workTasks, ...itTasks, ...adminTasks, ...hrTasks].filter(t => t.taskName !== securityTaskName);
+    const pendingStageTasks = allStageTasks.filter(t => !isTaskDone(t.taskName));
+    const hasPendingTasks = pendingStageTasks.length > 0;
+
     const confirm = await Swal.fire({
-      title: 'Chốt Thôi Việc & Khóa An Ninh?',
+      title: hasPendingTasks ? 'Checklist bàn giao chưa hoàn tất!' : 'Chốt Thôi Việc & Khóa An Ninh?',
       html: `
         <div style="text-align: left; font-size: 0.9rem;">
+          ${hasPendingTasks ? `<p style="color:#b45309; background:#fffbeb; border:1px solid #fde68a; padding:8px 10px; border-radius:6px; margin-bottom:10px;"><strong>Lưu ý:</strong> Hiện còn <b>${pendingStageTasks.length} đầu việc</b> bàn giao chưa hoàn thành. Nếu vẫn bấm chốt, hệ thống sẽ ghi nhận hoàn tất ngoại lệ.</p>` : ''}
           <p>Hệ thống sẽ thực hiện theo <b>Quy trình Thôi việc & Bàn giao</b>:</p>
           <ul>
             <li>Chuyển trạng thái nhân sự thành <b>ĐÃ NGHỈ VIỆC (RESIGNED)</b></li>
@@ -101,7 +107,7 @@ export const HandoverDrawerModal = ({
       `,
       icon: 'warning',
       showCancelButton: true,
-      confirmButtonText: 'Đồng ý chốt thôi việc',
+      confirmButtonText: hasPendingTasks ? 'Xác nhận chốt ngoại lệ' : 'Đồng ý chốt thôi việc',
       cancelButtonText: 'Xem lại',
       confirmButtonColor: '#dc2626'
     });
@@ -109,7 +115,8 @@ export const HandoverDrawerModal = ({
     if (confirm.isConfirmed) {
       try {
         await axios.post('/api/offboarding/finalize', {
-          employeeId: employee.id
+          employeeId: employee.id,
+          allowIncomplete: hasPendingTasks
         });
         Swal.fire('Thành công!', 'Nhân sự đã hoàn tất toàn bộ quy trình thôi việc và được chuyển vào Sổ Lịch sử.', 'success');
         onClose();
@@ -505,7 +512,8 @@ export const HandoverDrawerModal = ({
                     </div>
 
                     <Link
-                      to="/internal/employees/decisions/create"
+                      to={`/internal/employees/decisions/create?type=TERMINATION&employeeId=${employee.id}`}
+                      onClick={onClose}
                       className="btn btn-outline"
                       style={{ padding: '4px 10px', fontSize: '0.78rem', borderColor: '#fca5a5', color: '#b91c1c', backgroundColor: '#ffffff' }}
                     >
@@ -722,14 +730,29 @@ export const InitiateOffboardingModal = ({ employee, onClose, onSuccess }) => {
 export const Bm02PrintModal = ({ employee, onClose }) => {
   if (!employee) return null;
 
+  const handlePrint = () => {
+    window.print();
+  };
+
   return createPortal(
     <div style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, background: 'rgba(0,0,0,0.75)', backdropFilter: 'blur(5px)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1050, padding: '1rem' }}>
-      <div className="card animate-scale-up" style={{ width: '100%', maxWidth: '780px', maxHeight: '92vh', overflowY: 'auto', background: '#ffffff', color: '#1e293b', padding: '2.5rem' }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid #e2e8f0', paddingBottom: '0.75rem', marginBottom: '1rem' }}>
+      <style>{`
+        @media print {
+          body * { visibility: hidden; }
+          #bm02-print-sheet, #bm02-print-sheet * { visibility: visible; }
+          #bm02-print-sheet { position: fixed; left: 0; top: 0; width: 100%; max-width: 100% !important; max-height: none !important; box-shadow: none !important; padding: 1.5cm !important; }
+          .bm02-no-print { display: none !important; }
+        }
+      `}</style>
+      <div id="bm02-print-sheet" className="card animate-scale-up" style={{ width: '100%', maxWidth: '780px', maxHeight: '92vh', overflowY: 'auto', background: '#ffffff', color: '#1e293b', padding: '2.5rem' }}>
+        <div className="bm02-no-print" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid #e2e8f0', paddingBottom: '0.75rem', marginBottom: '1rem' }}>
           <span style={{ fontSize: '0.75rem', fontWeight: 800, textTransform: 'uppercase', color: '#059669' }}>
             Hệ thống Quản Trị Doanh Nghiệp • Biểu mẫu chuẩn BM-02
           </span>
           <div style={{ display: 'flex', gap: '0.5rem' }}>
+            <button onClick={handlePrint} className="btn btn-primary" style={{ padding: '4px 12px', fontSize: '0.8rem', display: 'inline-flex', alignItems: 'center', gap: '5px', backgroundColor: '#0284c7', borderColor: '#0284c7' }}>
+              <Printer size={14} /> In Biên bản (A4)
+            </button>
             <button onClick={onClose} className="btn btn-outline" style={{ padding: '4px 10px', fontSize: '0.8rem' }}>
               <X size={14} /> Đóng
             </button>
@@ -785,10 +808,10 @@ export const Bm02PrintModal = ({ employee, onClose }) => {
                     <td style={{ border: '1px solid #cbd5e1', padding: '6px' }}>{as.asset?.code || as.asset?.assetCode}</td>
                     <td style={{ border: '1px solid #cbd5e1', padding: '6px' }}>{as.asset?.serialNumber || 'Theo máy'}</td>
                     <td style={{ border: '1px solid #cbd5e1', padding: '6px', color: as.status === 'RETURNED' ? '#16a34a' : '#d97706' }}>
-                      {as.status === 'RETURNED' ? 'Đã thu hồi - Hoạt động tốt' : 'Đang bàn giao hoàn trả'}
+                      {as.status === 'RETURNED' ? (as.conditionOnReturn || 'Đã thu hồi - Hoạt động tốt') : 'Chưa thu hồi (Đang giao NV)'}
                     </td>
-                    <td style={{ border: '1px solid #cbd5e1', padding: '6px', textAlign: 'center', color: '#16a34a', fontWeight: 700 }}>
-                      ✓ Đạt
+                    <td style={{ border: '1px solid #cbd5e1', padding: '6px', textAlign: 'center', color: as.status === 'RETURNED' ? '#16a34a' : '#d97706', fontWeight: 700 }}>
+                      {as.status === 'RETURNED' ? '✓ Đạt' : '⏳ Chờ trả'}
                     </td>
                   </tr>
                 ))

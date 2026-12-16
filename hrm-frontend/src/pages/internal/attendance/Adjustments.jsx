@@ -1,21 +1,31 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { RefreshCcw, Search, CheckCircle, XCircle, Plus, ArrowRight, FileCheck2, ArrowLeft, Send, Calendar } from 'lucide-react';
+import { RefreshCcw, Search, CheckCircle, XCircle, Plus, ArrowRight, FileCheck2, ArrowLeft, Send, Calendar, Eye } from 'lucide-react';
 import axios from 'axios';
 import toast from 'react-hot-toast';
 import Swal from 'sweetalert2';
 import { useNavigate } from 'react-router-dom';
 import { TablePagination, usePagination } from '../../../components/common/TablePagination';
 import { DateInput } from '../../../components/common/DateInput';
-import { formatDate } from '../../../utils/dateUtils';
-import { ExplanationA4Preview, formatExplanationTypeBadge } from '../../../components/attendance/AttendanceShared';
+import { formatDate, toISODateString } from '../../../utils/dateUtils';
+import { ExplanationA4Preview, formatExplanationTypeBadge, getExplanationCategory } from '../../../components/attendance/AttendanceShared';
 import { PageHeader } from '../../../components/common/PageHeader';
+
+const DEFAULT_OLD_TIME_BY_TYPE = {
+  'Đơn xác nhận chấm công (Quên Check-out)': '07:54 / — (Thiếu giờ ra)',
+  'Đơn xác nhận chấm công (Quên Check-in)': '— / 17:35 (Thiếu giờ vào)',
+  'Đơn xác nhận chấm công (Chưa làm dấu vân tay)': 'Chưa có dữ liệu máy chấm công',
+  'Đơn xin phép đi muộn (5p - 60p)': 'Đi muộn trong khoảng cho phép',
+  'Đơn xin phép về sớm (Trước giờ tan ca)': 'Về sớm trước giờ tan ca'
+};
 
 export const Adjustments = () => {
   const navigate = useNavigate();
   const now = new Date();
+  const todayStr = toISODateString(now);
   const [adjustments, setAdjustments] = useState([]);
   const [employees, setEmployees] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [processingId, setProcessingId] = useState(null);
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState('ALL');
   const [selectedMonth, setSelectedMonth] = useState(now.getMonth() + 1);
@@ -27,15 +37,15 @@ export const Adjustments = () => {
   const [formData, setFormData] = useState({
     id: null,
     employeeId: '',
-    date: now.toISOString().split('T')[0],
+    date: todayStr,
     type: 'Đơn xác nhận chấm công (Quên Check-out)',
-    oldTime: '07:54 / — (Thiếu giờ ra)',
+    oldTime: DEFAULT_OLD_TIME_BY_TYPE['Đơn xác nhận chấm công (Quên Check-out)'],
     reason: 'do chưa làm dấu vân tay / quên quét vân tay lúc ra về',
     status: 'PENDING',
     readOnly: false,
     empFullName: '',
-    empDept: 'IT',
-    empPos: 'BA'
+    empDept: '—',
+    empPos: '—'
   });
 
   const fetchAdjustments = async () => {
@@ -54,8 +64,8 @@ export const Adjustments = () => {
           ...prev,
           employeeId: first.id,
           empFullName: first.fullName,
-          empDept: first.department?.name || 'IT',
-          empPos: first.position?.title || 'BA'
+          empDept: first.department?.name || '—',
+          empPos: first.position?.title || '—'
         }));
       }
     } catch (err) {
@@ -71,12 +81,13 @@ export const Adjustments = () => {
   }, []);
 
   const handleUpdateStatus = async (adj, status) => {
+    if (processingId) return;
     const isApprove = status === 'APPROVED';
 
     Swal.fire({
       title: isApprove ? 'Xác nhận phê duyệt đơn?' : 'Từ chối đơn này?',
       html: isApprove
-        ? `Nhân sự: <strong>${adj.employee?.fullName}</strong> (${new Date(adj.date).toLocaleDateString('vi-VN')})<br/>Loại đơn: <strong>${adj.type}</strong><br/>Khi HCNS-KT duyệt, hệ thống tự động cập nhật sang <strong>Bảng công Ma trận (${adj.newTime})</strong>.`
+        ? `Nhân sự: <strong>${adj.employee?.fullName}</strong> (${formatDate(adj.date)})<br/>Loại đơn: <strong>${adj.type}</strong><br/>Khi HCNS-KT duyệt, hệ thống tự động cập nhật sang <strong>Bảng công Ma trận (${adj.newTime})</strong>.`
         : `Từ chối đơn của <strong>${adj.employee?.fullName}</strong>? Ngày công sẽ giữ nguyên theo log máy chấm công.`,
       icon: isApprove ? 'question' : 'warning',
       showCancelButton: true,
@@ -86,16 +97,19 @@ export const Adjustments = () => {
       cancelButtonText: 'Hủy'
     }).then(async (result) => {
       if (result.isConfirmed) {
+        setProcessingId(adj.id);
         try {
           await axios.put(`/api/attendance/adjustments/${adj.id}/status`, { status });
           toast.success(
             isApprove
-              ? `Đã duyệt đơn của ${adj.employee?.fullName}! Bảng công ngày ${new Date(adj.date).toLocaleDateString('vi-VN')} đã cập nhật.`
+              ? `Đã duyệt đơn của ${adj.employee?.fullName}! Bảng công ngày ${formatDate(adj.date)} đã cập nhật.`
               : 'Đã từ chối đơn.'
           );
           fetchAdjustments();
         } catch (err) {
           toast.error(err.response?.data?.error || 'Lỗi xử lý yêu cầu');
+        } finally {
+          setProcessingId(null);
         }
       }
     });
@@ -106,15 +120,15 @@ export const Adjustments = () => {
     setFormData({
       id: null,
       employeeId: first?.id || '',
-      date: now.toISOString().split('T')[0],
+      date: toISODateString(new Date()),
       type: 'Đơn xác nhận chấm công (Quên Check-out)',
-      oldTime: '07:54 / — (Thiếu giờ ra)',
+      oldTime: DEFAULT_OLD_TIME_BY_TYPE['Đơn xác nhận chấm công (Quên Check-out)'],
       reason: 'do chưa làm dấu vân tay / quên quét vân tay lúc ra về',
       status: 'PENDING',
       readOnly: false,
-      empFullName: first?.fullName || 'Lê Hữu Trúc',
-      empDept: first?.department?.name || 'IT',
-      empPos: first?.position?.title || 'BA'
+      empFullName: first?.fullName || '—',
+      empDept: first?.department?.name || '—',
+      empPos: first?.position?.title || '—'
     });
     setViewMode('FORM_PAGE');
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -124,15 +138,15 @@ export const Adjustments = () => {
     setFormData({
       id: adj.id,
       employeeId: adj.employeeId,
-      date: adj.date ? new Date(adj.date).toISOString().split('T')[0] : now.toISOString().split('T')[0],
+      date: toISODateString(adj.date) || toISODateString(new Date()),
       type: adj.type,
       oldTime: adj.oldTime || '',
       reason: adj.reason || '',
       status: adj.status || 'PENDING',
       readOnly: true,
-      empFullName: adj.employee?.fullName || 'Lê Hữu Trúc',
-      empDept: adj.employee?.department?.name || 'IT',
-      empPos: adj.employee?.position?.title || 'BA'
+      empFullName: adj.employee?.fullName || '—',
+      empDept: adj.employee?.department?.name || '—',
+      empPos: adj.employee?.position?.title || '—'
     });
     setViewMode('FORM_PAGE');
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -140,6 +154,7 @@ export const Adjustments = () => {
 
   const handleCreateAdjustment = async (e) => {
     e.preventDefault();
+    if (submitting) return;
     if (!formData.employeeId || !formData.date || !formData.reason.trim()) {
       return toast.error('Vui lòng chọn nhân viên, ngày và nhập lý do!');
     }
@@ -165,9 +180,11 @@ export const Adjustments = () => {
   const monthFilteredAdjustments = useMemo(() => {
     return adjustments.filter(adj => {
       if (!adj.date) return true;
-      const d = new Date(adj.date);
-      if (selectedYear !== 'ALL' && d.getFullYear() !== Number(selectedYear)) return false;
-      if (selectedMonth !== 'ALL' && (d.getMonth() + 1) !== Number(selectedMonth)) return false;
+      const dStr = toISODateString(adj.date);
+      if (!dStr) return true;
+      const [y, m] = dStr.split('-').map(Number);
+      if (selectedYear !== 'ALL' && y !== Number(selectedYear)) return false;
+      if (selectedMonth !== 'ALL' && m !== Number(selectedMonth)) return false;
       return true;
     });
   }, [adjustments, selectedMonth, selectedYear]);
@@ -258,9 +275,9 @@ export const Adjustments = () => {
                     setFormData({
                       ...formData,
                       employeeId: e.target.value,
-                      empFullName: emp?.fullName || 'Lê Hữu Trúc',
-                      empDept: emp?.department?.name || 'IT',
-                      empPos: emp?.position?.title || 'BA'
+                      empFullName: emp?.fullName || '—',
+                      empDept: emp?.department?.name || '—',
+                      empPos: emp?.position?.title || '—'
                     });
                   }}
                   required
@@ -279,7 +296,7 @@ export const Adjustments = () => {
                   <DateInput
                     className="form-input"
                     value={formData.date}
-                    max={now.toISOString().split('T')[0]}
+                    max={todayStr}
                     disabled={formData.readOnly}
                     onChange={e => setFormData({ ...formData, date: e.target.value })}
                     required
@@ -292,7 +309,14 @@ export const Adjustments = () => {
                     style={{ width: '100%' }}
                     value={formData.type}
                     disabled={formData.readOnly}
-                    onChange={e => setFormData({ ...formData, type: e.target.value })}
+                    onChange={e => {
+                      const nextType = e.target.value;
+                      setFormData(prev => ({
+                        ...prev,
+                        type: nextType,
+                        oldTime: DEFAULT_OLD_TIME_BY_TYPE[nextType] || ''
+                      }));
+                    }}
                   >
                     <option value="Đơn xác nhận chấm công (Quên Check-out)">Đơn xác nhận công (Quên Check-out)</option>
                     <option value="Đơn xác nhận chấm công (Quên Check-in)">Đơn xác nhận công (Quên Check-in)</option>
@@ -334,6 +358,7 @@ export const Adjustments = () => {
             positionTitle={formData.empPos}
             deptName={formData.empDept}
             date={formData.date}
+            category={getExplanationCategory(formData.type)}
             subType={formData.type}
             reason={formData.reason}
             status={formData.status}
@@ -562,7 +587,7 @@ export const Adjustments = () => {
                       {/* Cột 2: Ngày & Loại đơn */}
                       <td style={{ padding: '0.65rem 0.85rem' }}>
                         <div style={{ fontWeight: 700, color: '#0F172A', fontSize: '0.8rem', marginBottom: 3 }}>
-                          {new Date(adj.date).toLocaleDateString('vi-VN')}
+                          {formatDate(adj.date)}
                         </div>
                         <span style={{
                           display: 'inline-block',
@@ -644,53 +669,76 @@ export const Adjustments = () => {
                         )}
                       </td>
 
-                      {/* Cột 6: Thao tác xử lý (Chỉ dùng icon Duyệt / Từ chối) */}
+                      {/* Cột 6: Thao tác xử lý */}
                       <td style={{ padding: '0.65rem 1rem', textAlign: 'center' }}>
-                        {adj.status === 'PENDING' ? (
-                          <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
-                            <button
-                              onClick={() => handleUpdateStatus(adj, 'APPROVED')}
-                              style={{
-                                height: 28,
-                                width: 28,
-                                padding: 0,
-                                borderRadius: '6px',
-                                border: 'none',
-                                backgroundColor: '#16A34A',
-                                color: '#FFFFFF',
-                                cursor: 'pointer',
-                                display: 'inline-flex',
-                                alignItems: 'center',
-                                justifyContent: 'center',
-                                boxShadow: '0 1px 2px rgba(22, 163, 74, 0.2)'
-                              }}
-                              title="Duyệt đơn"
-                            >
-                              <CheckCircle size={15} />
-                            </button>
-                            <button
-                              onClick={() => handleUpdateStatus(adj, 'REJECTED')}
-                              style={{
-                                height: 28,
-                                width: 28,
-                                padding: 0,
-                                borderRadius: '6px',
-                                border: '1px solid #FECACA',
-                                backgroundColor: '#FEF2F2',
-                                color: '#DC2626',
-                                cursor: 'pointer',
-                                display: 'inline-flex',
-                                alignItems: 'center',
-                                justifyContent: 'center'
-                              }}
-                              title="Từ chối đơn"
-                            >
-                              <XCircle size={15} />
-                            </button>
-                          </div>
-                        ) : (
-                          <span style={{ fontSize: '0.75rem', color: '#CBD5E1' }}>—</span>
-                        )}
+                        <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+                          <button
+                            onClick={() => openViewDocPage(adj)}
+                            style={{
+                              height: 28,
+                              width: 28,
+                              padding: 0,
+                              borderRadius: '6px',
+                              border: '1px solid #CBD5E1',
+                              backgroundColor: '#F8FAFC',
+                              color: '#334155',
+                              cursor: 'pointer',
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              justifyContent: 'center'
+                            }}
+                            title="Xem biên bản A4"
+                          >
+                            <Eye size={14} />
+                          </button>
+                          {adj.status === 'PENDING' && (
+                            <>
+                              <button
+                                onClick={() => handleUpdateStatus(adj, 'APPROVED')}
+                                disabled={processingId === adj.id}
+                                style={{
+                                  height: 28,
+                                  width: 28,
+                                  padding: 0,
+                                  borderRadius: '6px',
+                                  border: 'none',
+                                  backgroundColor: '#16A34A',
+                                  color: '#FFFFFF',
+                                  cursor: processingId === adj.id ? 'not-allowed' : 'pointer',
+                                  opacity: processingId === adj.id ? 0.6 : 1,
+                                  display: 'inline-flex',
+                                  alignItems: 'center',
+                                  justifyContent: 'center',
+                                  boxShadow: '0 1px 2px rgba(22, 163, 74, 0.2)'
+                                }}
+                                title="Duyệt đơn"
+                              >
+                                <CheckCircle size={15} />
+                              </button>
+                              <button
+                                onClick={() => handleUpdateStatus(adj, 'REJECTED')}
+                                disabled={processingId === adj.id}
+                                style={{
+                                  height: 28,
+                                  width: 28,
+                                  padding: 0,
+                                  borderRadius: '6px',
+                                  border: '1px solid #FECACA',
+                                  backgroundColor: '#FEF2F2',
+                                  color: '#DC2626',
+                                  cursor: processingId === adj.id ? 'not-allowed' : 'pointer',
+                                  opacity: processingId === adj.id ? 0.6 : 1,
+                                  display: 'inline-flex',
+                                  alignItems: 'center',
+                                  justifyContent: 'center'
+                                }}
+                                title="Từ chối đơn"
+                              >
+                                <XCircle size={15} />
+                              </button>
+                            </>
+                          )}
+                        </div>
                       </td>
                     </tr>
                   );

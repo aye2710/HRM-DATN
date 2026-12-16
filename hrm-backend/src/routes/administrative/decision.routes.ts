@@ -2,6 +2,34 @@ import { Router, Request, Response } from 'express';
 import { prisma } from '../../db';
 import { authenticateToken, requireRole } from '../../middlewares/auth.middleware';
 import { createAuditLog } from '../../utils/audit';
+import { ensureOffboardingChecklist } from '../hr/offboarding.routes';
+
+const cleanupOrphanedOffboarding = async (employeeId: string, excludeDecisionId?: string) => {
+  const otherTermCount = await prisma.decision.count({
+    where: {
+      employeeId,
+      type: 'TERMINATION',
+      status: { in: ['PENDING', 'APPROVED'] },
+      ...(excludeDecisionId ? { id: { not: excludeDecisionId } } : {})
+    }
+  });
+  if (otherTermCount > 0) return;
+
+  const empCheck = await prisma.employee.findUnique({ where: { id: employeeId }, select: { status: true } });
+  if (empCheck && empCheck.status !== 'RESIGNED') {
+    await prisma.employee.update({
+      where: { id: employeeId },
+      data: { resignationDate: null, resignationReason: null }
+    });
+    await prisma.onboardingTask.deleteMany({
+      where: {
+        employeeId,
+        category: { startsWith: 'OFFBOARDING_' },
+        isCompleted: false
+      }
+    });
+  }
+};
 
 const router = Router();
 
@@ -134,6 +162,28 @@ router.post('/', hrManagerOnly, async (req: any, res: Response): Promise<any> =>
     const currentSalary = emp.contracts[0]?.baseSalary || 0;
     const currentDeptId = emp.departmentId || null;
     const currentPosId = emp.positionId || null;
+    const parsedEffectiveDate = effectiveDate ? new Date(effectiveDate) : new Date();
+    if (isNaN(parsedEffectiveDate.getTime())) {
+      return res.status(400).json({ error: 'Ngày hiệu lực quyết định không hợp lệ.' });
+    }
+    if (newSalary !== undefined && newSalary !== '' && newSalary !== null && (isNaN(Number(newSalary)) || Number(newSalary) <= 0)) {
+      return res.status(400).json({ error: 'Mức lương mới phải lớn hơn 0.' });
+    }
+    if (rewardAmount !== undefined && rewardAmount !== '' && rewardAmount !== null && (isNaN(Number(rewardAmount)) || Number(rewardAmount) <= 0)) {
+      return res.status(400).json({ error: 'Mức tiền thưởng phải lớn hơn 0.' });
+    }
+
+    if (newDepartmentId && newDepartmentId !== emp.departmentId && ['TRANSFER', 'PROMOTION', 'DEMOTION'].includes(type)) {
+      const destDept = await prisma.department.findUnique({
+        where: { id: newDepartmentId },
+        include: { _count: { select: { employees: { where: { status: { not: 'RESIGNED' } } } } } }
+      });
+      if (destDept && destDept.quota && destDept._count.employees >= destDept.quota) {
+        return res.status(400).json({
+          error: `Phòng ban đích "${destDept.name}" đã đạt trần định biên nhân sự (${destDept._count.employees}/${destDept.quota}).`
+        });
+      }
+    }
 
     const newDecision = await prisma.decision.create({
       data: {
@@ -148,7 +198,7 @@ router.post('/', hrManagerOnly, async (req: any, res: Response): Promise<any> =>
         oldPositionId: oldPositionId || currentPosId,
         newPositionId: newPositionId || null,
         reason: reason ? String(reason).trim() : '',
-        effectiveDate: effectiveDate ? new Date(effectiveDate) : new Date(),
+        effectiveDate: parsedEffectiveDate,
         status: status === 'DRAFT' ? 'DRAFT' : 'PENDING',
         signBy: signBy ? String(signBy).trim() : 'Ban Giám Đốc',
         fileUrl: fileUrl || null,
@@ -158,50 +208,17 @@ router.post('/', hrManagerOnly, async (req: any, res: Response): Promise<any> =>
       }
     });
 
-    // Nếu là Quyết định Thôi việc / Chấm dứt HĐ: Tự động đồng bộ sang phân hệ Thôi việc & Bàn giao
-    if (type === 'TERMINATION') {
-      const eff = effectiveDate ? new Date(effectiveDate) : new Date();
+    // Nếu là Quyết định Thôi việc / Chấm dứt HĐ ở trạng thái chờ duyệt (PENDING): Tự động đồng bộ sang phân hệ Thôi việc & Bàn giao
+    if (type === 'TERMINATION' && newDecision.status !== 'DRAFT') {
       await prisma.employee.update({
         where: { id: employeeId },
         data: {
-          resignationDate: eff,
+          resignationDate: parsedEffectiveDate,
           resignationReason: reason ? String(reason).trim() : title
         }
       });
 
-      const existingTasks = await prisma.onboardingTask.count({
-        where: {
-          employeeId,
-          category: { in: ['OFFBOARDING_WORK', 'OFFBOARDING_IT', 'OFFBOARDING_ADMIN', 'OFFBOARDING_HR'] }
-        }
-      });
-
-      if (existingTasks === 0) {
-        const DEFAULT_OFFBOARDING = [
-          { taskName: 'Bàn giao tài liệu nghiệp vụ, quy trình và đầu việc đang phụ trách', category: 'OFFBOARDING_WORK' },
-          { taskName: 'Chuyển giao mã nguồn, tài khoản dự án và đầu mối khách hàng', category: 'OFFBOARDING_WORK' },
-          { taskName: 'Trưởng bộ phận ký biên bản nghiệm thu bàn giao chuyên môn', category: 'OFFBOARDING_WORK' },
-          { taskName: 'Kiểm kê và thu hồi Laptop làm việc & Bộ sạc chính hãng', category: 'OFFBOARDING_IT' },
-          { taskName: 'Thu hồi tài khoản Email, M365/Workspace và phần mềm nội bộ', category: 'OFFBOARDING_IT' },
-          { taskName: 'Thu hồi quyền truy cập VPN, máy chủ và hạ tầng kỹ thuật', category: 'OFFBOARDING_IT' },
-          { taskName: 'Lập & ký Biên bản thu hồi tài sản theo biểu mẫu BM-02', category: 'OFFBOARDING_IT' },
-          { taskName: 'Thu hồi thẻ từ ra vào tòa nhà, thẻ gửi xe công ty', category: 'OFFBOARDING_ADMIN' },
-          { taskName: 'Bàn giao chìa khóa tủ cá nhân & các tài sản hành chính', category: 'OFFBOARDING_ADMIN' },
-          { taskName: 'Soạn thảo & Ban hành Quyết định chấm dứt HĐLĐ (trình BGĐ)', category: 'OFFBOARDING_HR' },
-          { taskName: 'Chốt ngày công thực tế & quyết toán tiền nghỉ phép năm còn tồn', category: 'OFFBOARDING_HR' },
-          { taskName: 'Thanh lý hợp đồng lao động & bàn giao sổ BHXH', category: 'OFFBOARDING_HR' },
-          { taskName: 'Khóa an ninh tài khoản hệ thống vào cuối ngày làm việc cuối cùng', category: 'OFFBOARDING_HR' }
-        ];
-
-        await prisma.onboardingTask.createMany({
-          data: DEFAULT_OFFBOARDING.map((t) => ({
-            employeeId,
-            taskName: t.taskName,
-            category: t.category,
-            isCompleted: false
-          }))
-        });
-      }
+      await ensureOffboardingChecklist(prisma, employeeId);
     }
 
     await createAuditLog({
@@ -222,18 +239,45 @@ router.post('/', hrManagerOnly, async (req: any, res: Response): Promise<any> =>
   }
 });
 
-// 3.5. PUT: Cập nhật thông tin quyết định (Bản scan / File đính kèm)
+// 3.5. PUT: Cập nhật thông tin quyết định (Bản scan / File đính kèm / Gửi duyệt nháp)
 router.put('/:id', hrManagerOnly, async (req: any, res: Response): Promise<any> => {
   try {
     const id = req.params.id as string;
-    const { fileUrl, reason } = req.body;
+    const { fileUrl, reason, status } = req.body;
+    const existing = await prisma.decision.findUnique({ where: { id } });
+    if (!existing) {
+      return res.status(404).json({ error: 'Không tìm thấy quyết định.' });
+    }
+    const nextStatus = existing.status === 'DRAFT' && status === 'PENDING' ? 'PENDING' : undefined;
+
     const updated = await prisma.decision.update({
       where: { id },
       data: {
         ...(fileUrl !== undefined && { fileUrl }),
-        ...(reason !== undefined && { reason })
+        ...(reason !== undefined && { reason }),
+        ...(nextStatus && { status: nextStatus })
       }
     });
+
+    if (nextStatus === 'PENDING' && updated.type === 'TERMINATION') {
+      await prisma.employee.update({
+        where: { id: updated.employeeId },
+        data: {
+          resignationDate: updated.effectiveDate || new Date(),
+          resignationReason: updated.reason || updated.title
+        }
+      });
+      await ensureOffboardingChecklist(prisma, updated.employeeId);
+    }
+
+    await createAuditLog({
+      action: 'UPDATE_DECISION',
+      tableName: 'Decision',
+      recordId: updated.id,
+      accountId: req.user?.accountId,
+      details: `Cập nhật quyết định [${updated.decisionNumber}]${nextStatus ? ' (Chuyển chờ duyệt)' : ''}`
+    });
+
     return res.json(updated);
   } catch (error: any) {
     return res.status(500).json({ error: error.message || 'Lỗi khi cập nhật quyết định' });
@@ -256,6 +300,19 @@ router.put('/:id/approve', hrManagerOnly, async (req: any, res: Response): Promi
       if (!decision) throw new Error('Không tìm thấy quyết định');
       if (decision.status === 'APPROVED') {
         throw new Error('Quyết định này đã được phê duyệt và ban hành trước đó!');
+      }
+      if (decision.status === 'REJECTED' || decision.status === 'CANCELLED') {
+        throw new Error(`Không thể phê duyệt quyết định đang ở trạng thái ${decision.status}.`);
+      }
+
+      if (decision.newDepartmentId && decision.newDepartmentId !== decision.employee?.departmentId && ['TRANSFER', 'PROMOTION', 'DEMOTION'].includes(decision.type)) {
+        const destDept = await tx.department.findUnique({
+          where: { id: decision.newDepartmentId },
+          include: { _count: { select: { employees: { where: { status: { not: 'RESIGNED' } } } } } }
+        });
+        if (destDept && destDept.quota && destDept._count.employees >= destDept.quota) {
+          throw new Error(`Phòng ban đích "${destDept.name}" đã đạt trần định biên nhân sự (${destDept._count.employees}/${destDept.quota}).`);
+        }
       }
 
       const empId = decision.employeeId;
@@ -465,39 +522,7 @@ router.put('/:id/approve', hrManagerOnly, async (req: any, res: Response): Promi
         });
 
         // Tự động nạp bộ checklist 4 giai đoạn nếu chưa có
-        const existingTasks = await tx.onboardingTask.count({
-          where: {
-            employeeId: empId,
-            category: { in: ['OFFBOARDING_WORK', 'OFFBOARDING_IT', 'OFFBOARDING_ADMIN', 'OFFBOARDING_HR'] }
-          }
-        });
-
-        if (existingTasks === 0) {
-          const DEFAULT_OFFBOARDING = [
-            { taskName: 'Bàn giao tài liệu nghiệp vụ, quy trình và đầu việc đang phụ trách', category: 'OFFBOARDING_WORK' },
-            { taskName: 'Chuyển giao mã nguồn, tài khoản dự án và đầu mối khách hàng', category: 'OFFBOARDING_WORK' },
-            { taskName: 'Trưởng bộ phận ký biên bản nghiệm thu bàn giao chuyên môn', category: 'OFFBOARDING_WORK' },
-            { taskName: 'Kiểm kê và thu hồi Laptop làm việc & Bộ sạc chính hãng', category: 'OFFBOARDING_IT' },
-            { taskName: 'Thu hồi tài khoản Email, M365/Workspace và phần mềm nội bộ', category: 'OFFBOARDING_IT' },
-            { taskName: 'Thu hồi quyền truy cập VPN, máy chủ và hạ tầng kỹ thuật', category: 'OFFBOARDING_IT' },
-            { taskName: 'Lập & ký Biên bản thu hồi tài sản theo biểu mẫu BM-02', category: 'OFFBOARDING_IT' },
-            { taskName: 'Thu hồi thẻ từ ra vào tòa nhà, thẻ gửi xe công ty', category: 'OFFBOARDING_ADMIN' },
-            { taskName: 'Bàn giao chìa khóa tủ cá nhân & các tài sản hành chính', category: 'OFFBOARDING_ADMIN' },
-            { taskName: 'Soạn thảo & Ban hành Quyết định chấm dứt HĐLĐ (trình BGĐ)', category: 'OFFBOARDING_HR' },
-            { taskName: 'Chốt ngày công thực tế & quyết toán tiền nghỉ phép năm còn tồn', category: 'OFFBOARDING_HR' },
-            { taskName: 'Thanh lý hợp đồng lao động & bàn giao sổ BHXH', category: 'OFFBOARDING_HR' },
-            { taskName: 'Khóa an ninh tài khoản hệ thống vào cuối ngày làm việc cuối cùng', category: 'OFFBOARDING_HR' }
-          ];
-
-          await tx.onboardingTask.createMany({
-            data: DEFAULT_OFFBOARDING.map((t) => ({
-              employeeId: empId,
-              taskName: t.taskName,
-              category: t.category,
-              isCompleted: false
-            }))
-          });
-        }
+        await ensureOffboardingChecklist(tx, empId);
 
         // Tự động đánh dấu đầu việc "Soạn thảo & Ban hành Quyết định chấm dứt HĐLĐ (trình BGĐ)" thành HOÀN THÀNH
         const decTask = await tx.onboardingTask.findFirst({
@@ -600,39 +625,14 @@ router.put('/:id/approve', hrManagerOnly, async (req: any, res: Response): Promi
             }
           });
 
-          const existingTasks = await tx.onboardingTask.count({
+          await ensureOffboardingChecklist(tx, empId);
+          await tx.onboardingTask.updateMany({
             where: {
               employeeId: empId,
-              category: { in: ['OFFBOARDING_WORK', 'OFFBOARDING_IT', 'OFFBOARDING_ADMIN', 'OFFBOARDING_HR'] }
-            }
+              taskName: 'Soạn thảo & Ban hành Quyết định chấm dứt HĐLĐ (trình BGĐ)'
+            },
+            data: { isCompleted: true }
           });
-
-          if (existingTasks === 0) {
-            const DEFAULT_OFFBOARDING = [
-              { taskName: 'Bàn giao tài liệu nghiệp vụ, quy trình và đầu việc đang phụ trách', category: 'OFFBOARDING_WORK' },
-              { taskName: 'Chuyển giao mã nguồn, tài khoản dự án và đầu mối khách hàng', category: 'OFFBOARDING_WORK' },
-              { taskName: 'Trưởng bộ phận ký biên bản nghiệm thu bàn giao chuyên môn', category: 'OFFBOARDING_WORK' },
-              { taskName: 'Kiểm kê và thu hồi Laptop làm việc & Bộ sạc chính hãng', category: 'OFFBOARDING_IT' },
-              { taskName: 'Thu hồi tài khoản Email, M365/Workspace và phần mềm nội bộ', category: 'OFFBOARDING_IT' },
-              { taskName: 'Thu hồi quyền truy cập VPN, máy chủ và hạ tầng kỹ thuật', category: 'OFFBOARDING_IT' },
-              { taskName: 'Lập & ký Biên bản thu hồi tài sản theo biểu mẫu BM-02', category: 'OFFBOARDING_IT' },
-              { taskName: 'Thu hồi thẻ từ ra vào tòa nhà, thẻ gửi xe công ty', category: 'OFFBOARDING_ADMIN' },
-              { taskName: 'Bàn giao chìa khóa tủ cá nhân & các tài sản hành chính', category: 'OFFBOARDING_ADMIN' },
-              { taskName: 'Soạn thảo & Ban hành Quyết định chấm dứt HĐLĐ (trình BGĐ)', category: 'OFFBOARDING_HR' },
-              { taskName: 'Chốt ngày công thực tế & quyết toán tiền nghỉ phép năm còn tồn', category: 'OFFBOARDING_HR' },
-              { taskName: 'Thanh lý hợp đồng lao động & bàn giao sổ BHXH', category: 'OFFBOARDING_HR' },
-              { taskName: 'Khóa an ninh tài khoản hệ thống vào cuối ngày làm việc cuối cùng', category: 'OFFBOARDING_HR' }
-            ];
-
-            await tx.onboardingTask.createMany({
-              data: DEFAULT_OFFBOARDING.map((t) => ({
-                employeeId: empId,
-                taskName: t.taskName,
-                category: t.category,
-                isCompleted: t.taskName.includes('Ban hành Quyết định')
-              }))
-            });
-          }
         }
       }
 
@@ -667,8 +667,8 @@ router.put('/:id/reject', hrManagerOnly, async (req: any, res: Response): Promis
     if (!existing) {
       return res.status(404).json({ error: 'Không tìm thấy quyết định' });
     }
-    if (existing.status === 'APPROVED') {
-      return res.status(400).json({ error: 'Không thể từ chối quyết định đã được phê duyệt và ban hành!' });
+    if (existing.status === 'APPROVED' || existing.status === 'CANCELLED') {
+      return res.status(400).json({ error: 'Không thể từ chối quyết định đã được ban hành hoặc đã thu hồi!' });
     }
 
     const updated = await prisma.decision.update({
@@ -678,6 +678,10 @@ router.put('/:id/reject', hrManagerOnly, async (req: any, res: Response): Promis
         reason: reason ? `[TỪ CHỐI]: ${reason}` : undefined
       }
     });
+
+    if (existing.type === 'TERMINATION') {
+      await cleanupOrphanedOffboarding(existing.employeeId, id);
+    }
 
     await createAuditLog({
       action: 'REJECT_DECISION',
@@ -699,11 +703,15 @@ router.delete('/:id', hrManagerOnly, async (req: any, res: Response): Promise<an
     const id = req.params.id as string;
     const dec = await prisma.decision.findUnique({ where: { id } });
     if (!dec) return res.status(404).json({ error: 'Không tìm thấy quyết định' });
-    if (dec.status === 'APPROVED') {
-      return res.status(400).json({ error: 'Không thể xóa quyết định đã được ban hành!' });
+    if (dec.status === 'APPROVED' || dec.status === 'CANCELLED') {
+      return res.status(400).json({ error: 'Không thể xóa quyết định đã ban hành hoặc đã thu hồi (lưu vết kiểm toán)!' });
     }
 
     await prisma.decision.delete({ where: { id } });
+
+    if (dec.type === 'TERMINATION') {
+      await cleanupOrphanedOffboarding(dec.employeeId);
+    }
 
     await createAuditLog({
       action: 'DELETE_DECISION',
@@ -745,35 +753,40 @@ router.put('/:id/revoke', hrManagerOnly, async (req: any, res: Response): Promis
 
       // Hoàn tác nghiệp vụ tương ứng theo loại quyết định:
       // A. Hoàn tác Điều chỉnh lương -> Trả lại mức lương cũ
-      if (decision.type === 'SALARY_ADJUSTMENT' && decision.oldSalary) {
-        const activeContract = await tx.contract.findFirst({
-          where: { employeeId: empId, status: 'ACTIVE' }
+      if (decision.type === 'SALARY_ADJUSTMENT') {
+        await tx.contractAppendix.deleteMany({
+          where: { decisionId: decision.id }
         });
-        if (activeContract) {
-          await tx.contractAppendix.deleteMany({
-            where: { decisionId: decision.id }
+        if (decision.oldSalary !== null && decision.oldSalary !== undefined) {
+          const activeContract = await tx.contract.findFirst({
+            where: { employeeId: empId, status: 'ACTIVE' }
           });
-          await tx.contract.update({
-            where: { id: activeContract.id },
-            data: { baseSalary: decision.oldSalary }
+          if (activeContract) {
+            await tx.contract.update({
+              where: { id: activeContract.id },
+              data: { baseSalary: decision.oldSalary }
+            });
+          }
+          await tx.employmentHistory.create({
+            data: {
+              employeeId: empId,
+              changeReason: `[THU HỒI QĐ ${decision.decisionNumber}] Khôi phục lương cũ: ${Number(decision.oldSalary).toLocaleString('vi-VN')} VNĐ. Lý do: ${revokeReason}`,
+              salary: decision.oldSalary,
+              effectiveDate: now
+            }
           });
         }
-
-        await tx.employmentHistory.create({
-          data: {
-            employeeId: empId,
-            changeReason: `[THU HỒI QĐ ${decision.decisionNumber}] Khôi phục lương cũ: ${Number(decision.oldSalary).toLocaleString('vi-VN')} VNĐ. Lý do: ${revokeReason}`,
-            salary: decision.oldSalary,
-            effectiveDate: now
-          }
-        });
       }
 
-      // B. Hoàn tác Bổ nhiệm chức vụ -> Trả lại chức vụ cũ & lương cũ (nếu có)
+      // B. Hoàn tác Bổ nhiệm chức vụ / Tiếp nhận -> Trả lại chức vụ cũ & lương cũ (nếu có)
       if (decision.type === 'PROMOTION' || decision.type === 'DEMOTION' || decision.type === 'RECRUITMENT') {
-        const empRollback: any = {};
-        if (decision.oldPositionId) empRollback.positionId = decision.oldPositionId;
-        if (decision.oldDepartmentId) empRollback.departmentId = decision.oldDepartmentId;
+        const empRollback: any = {
+          ...(decision.oldPositionId !== undefined ? { positionId: decision.oldPositionId } : {}),
+          ...(decision.oldDepartmentId !== undefined ? { departmentId: decision.oldDepartmentId } : {})
+        };
+        if (decision.type === 'RECRUITMENT' && decision.employee?.status === 'ACTIVE') {
+          empRollback.status = 'PROBATION';
+        }
 
         if (Object.keys(empRollback).length > 0) {
           await tx.employee.update({
@@ -782,11 +795,11 @@ router.put('/:id/revoke', hrManagerOnly, async (req: any, res: Response): Promis
           });
         }
 
-        // Xóa Phụ lục HĐ liên kết với quyết định này & hoàn tác lương HĐ
+        // Xóa Phụ lục HĐ liên kết với quyết định này & hoàn tác lương HĐ (chỉ khi QĐ có thay đổi lương)
         await tx.contractAppendix.deleteMany({
           where: { decisionId: decision.id }
         });
-        if (decision.oldSalary) {
+        if (decision.newSalary !== null && decision.oldSalary !== null && decision.oldSalary !== undefined) {
           const activeContract = await tx.contract.findFirst({
             where: { employeeId: empId, status: 'ACTIVE' }
           });
@@ -803,8 +816,8 @@ router.put('/:id/revoke', hrManagerOnly, async (req: any, res: Response): Promis
             employeeId: empId,
             positionId: decision.oldPositionId || undefined,
             departmentId: decision.oldDepartmentId || undefined,
-            changeReason: `[THU HỒI QĐ ${decision.decisionNumber}] Hủy quyết định bổ nhiệm, khôi phục thông tin cũ. Lý do: ${revokeReason}`,
-            salary: decision.oldSalary || undefined,
+            changeReason: `[THU HỒI QĐ ${decision.decisionNumber}] Hủy quyết định ${decision.type === 'RECRUITMENT' ? 'tiếp nhận' : 'bổ nhiệm'}, khôi phục thông tin cũ. Lý do: ${revokeReason}`,
+            salary: decision.newSalary !== null ? (decision.oldSalary || undefined) : undefined,
             effectiveDate: now
           }
         });
@@ -812,22 +825,19 @@ router.put('/:id/revoke', hrManagerOnly, async (req: any, res: Response): Promis
 
       // C. Hoàn tác Điều chuyển công tác / vị trí -> Trả lại phòng ban, chức vụ & lương cũ
       if (decision.type === 'TRANSFER') {
-        const empRollback: any = {};
-        if (decision.oldDepartmentId) empRollback.departmentId = decision.oldDepartmentId;
-        if (decision.oldPositionId) empRollback.positionId = decision.oldPositionId;
-
-        if (Object.keys(empRollback).length > 0) {
-          await tx.employee.update({
-            where: { id: empId },
-            data: empRollback
-          });
-        }
+        await tx.employee.update({
+          where: { id: empId },
+          data: {
+            ...(decision.oldDepartmentId !== undefined ? { departmentId: decision.oldDepartmentId } : {}),
+            ...(decision.oldPositionId !== undefined ? { positionId: decision.oldPositionId } : {})
+          }
+        });
 
         // Xóa Phụ lục HĐ liên kết với quyết định này & hoàn tác lương HĐ
         await tx.contractAppendix.deleteMany({
           where: { decisionId: decision.id }
         });
-        if (decision.oldSalary) {
+        if (decision.newSalary !== null && decision.oldSalary !== null && decision.oldSalary !== undefined) {
           const activeContract = await tx.contract.findFirst({
             where: { employeeId: empId, status: 'ACTIVE' }
           });
@@ -845,17 +855,35 @@ router.put('/:id/revoke', hrManagerOnly, async (req: any, res: Response): Promis
             departmentId: decision.oldDepartmentId || undefined,
             positionId: decision.oldPositionId || undefined,
             changeReason: `[THU HỒI QĐ ${decision.decisionNumber}] Hủy quyết định điều chuyển, khôi phục đơn vị & vị trí cũ. Lý do: ${revokeReason}`,
-            salary: decision.oldSalary || undefined,
+            salary: decision.newSalary !== null ? (decision.oldSalary || undefined) : undefined,
             effectiveDate: now
           }
         });
       }
 
-      // D. Hoàn tác Thôi việc -> Khôi phục trạng thái ACTIVE, mở khóa tài khoản và hợp đồng
+      // D. Hoàn tác Thôi việc -> Khôi phục trạng thái làm việc, xóa ngày dự kiến nghỉ nếu không còn QĐ thôi việc khác
       if (decision.type === 'TERMINATION') {
+        const latestContract = await tx.contract.findFirst({
+          where: { employeeId: empId },
+          orderBy: { createdAt: 'desc' }
+        });
+        const restoredStatus =
+          latestContract?.contractType === 'INTERNSHIP'
+            ? 'INTERNSHIP'
+            : latestContract?.contractType === 'PROBATION'
+              ? 'PROBATION'
+              : 'ACTIVE';
+
         await tx.employee.update({
           where: { id: empId },
-          data: { status: 'ACTIVE' }
+          data: { status: restoredStatus, resignationDate: null, resignationReason: null }
+        });
+
+        await tx.onboardingTask.deleteMany({
+          where: {
+            employeeId: empId,
+            category: { startsWith: 'OFFBOARDING_' }
+          }
         });
 
         await tx.account.updateMany({
@@ -863,31 +891,51 @@ router.put('/:id/revoke', hrManagerOnly, async (req: any, res: Response): Promis
           data: { isActive: true }
         });
 
-        const latestContract = await tx.contract.findFirst({
-          where: { employeeId: empId },
-          orderBy: { createdAt: 'desc' }
-        });
-        if (latestContract) {
+        if (latestContract && latestContract.status === 'TERMINATED') {
           await tx.contract.update({
             where: { id: latestContract.id },
-            data: { status: 'ACTIVE', endDate: null }
+            data: { status: 'ACTIVE' }
           });
         }
 
         await tx.employmentHistory.create({
           data: {
             employeeId: empId,
-            changeReason: `[THU HỒI QĐ ${decision.decisionNumber}] Hủy quyết định thôi việc, khôi phục trạng thái làm việc (ACTIVE). Lý do: ${revokeReason}`,
+            changeReason: `[THU HỒI QĐ ${decision.decisionNumber}] Hủy quyết định thôi việc, khôi phục trạng thái làm việc (${restoredStatus}). Lý do: ${revokeReason}`,
             effectiveDate: now
           }
         });
       }
 
-      // E. Khen thưởng / Kỷ luật
+      // E. Khen thưởng / Kỷ luật (hoàn tác Cách chức / Sa thải nếu có)
       if (decision.type === 'REWARD' || decision.type === 'DISCIPLINE') {
+        if (decision.type === 'DISCIPLINE') {
+          const empRestore: any = {};
+          if (decision.disciplineForm?.toLowerCase().includes('cách chức')) {
+            empRestore.positionId = decision.oldPositionId || null;
+            empRestore.departmentId = decision.oldDepartmentId || null;
+          }
+          if (decision.disciplineForm?.toLowerCase().includes('sa thải')) {
+            empRestore.resignationDate = null;
+            empRestore.resignationReason = null;
+            await tx.onboardingTask.deleteMany({
+              where: { employeeId: empId, category: { startsWith: 'OFFBOARDING_' } }
+            });
+            await tx.account.updateMany({
+              where: { employeeId: empId },
+              data: { isActive: true }
+            });
+          }
+          if (Object.keys(empRestore).length > 0) {
+            await tx.employee.update({ where: { id: empId }, data: empRestore });
+          }
+        }
+
         await tx.employmentHistory.create({
           data: {
             employeeId: empId,
+            departmentId: decision.oldDepartmentId || undefined,
+            positionId: decision.oldPositionId || undefined,
             changeReason: `[THU HỒI QĐ ${decision.decisionNumber}] Hủy quyết định ${decision.type === 'REWARD' ? 'khen thưởng' : 'kỷ luật'}. Lý do: ${revokeReason}`,
             effectiveDate: now
           }

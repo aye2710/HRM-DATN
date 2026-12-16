@@ -18,12 +18,14 @@ export const PayrollPeriods = () => {
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState('ALL');
   const [calculatingId, setCalculatingId] = useState(null);
+  const [togglingId, setTogglingId] = useState(null);
+  const [deletingId, setDeletingId] = useState(null);
 
   // Modal tạo kỳ lương
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [newMonth, setNewMonth] = useState(new Date().getMonth() + 1);
   const [newYear, setNewYear] = useState(new Date().getFullYear());
-  const [standardWorkingDays, setStandardWorkingDays] = useState(22);
+  const [standardWorkingDays, setStandardWorkingDays] = useState(26);
   const [autoGenerate, setAutoGenerate] = useState(true);
   const [submitting, setSubmitting] = useState(false);
 
@@ -47,6 +49,19 @@ export const PayrollPeriods = () => {
   useEffect(() => {
     setCurrentPage(1);
   }, [searchTerm, statusFilter]);
+
+  useEffect(() => {
+    if (!showCreateModal) return;
+    let active = true;
+    axios.get(`/api/payroll/period/info?month=${newMonth}&year=${newYear}`)
+      .then(res => {
+        if (active && res.data?.standardWorkingDays) {
+          setStandardWorkingDays(Number(res.data.standardWorkingDays));
+        }
+      })
+      .catch(() => {});
+    return () => { active = false; };
+  }, [showCreateModal, newMonth, newYear]);
 
   const formatCurrency = (val) => {
     return new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(Number(val) || 0);
@@ -110,6 +125,7 @@ export const PayrollPeriods = () => {
 
   // Khóa / Mở Khóa Kỳ Lương
   const handleToggleLock = async (period) => {
+    if (togglingId) return;
     const isLocked = period.status === 'LOCKED';
     const actionText = isLocked ? 'MỞ KHÓA' : 'KHÓA SỔ';
     const confirmText = isLocked
@@ -127,6 +143,7 @@ export const PayrollPeriods = () => {
     });
 
     if (result.isConfirmed) {
+      setTogglingId(period.id);
       try {
         const nextStatus = isLocked ? 'DRAFT' : 'LOCKED';
         await axios.post('/api/payroll/period/toggle-lock', {
@@ -137,13 +154,16 @@ export const PayrollPeriods = () => {
         toast.success(`Đã ${actionText} ${period.name} thành công!`);
         fetchPeriods();
       } catch (err) {
-        toast.error('Lỗi khi thay đổi trạng thái kỳ lương');
+        toast.error(err.response?.data?.error || 'Lỗi khi thay đổi trạng thái kỳ lương');
+      } finally {
+        setTogglingId(null);
       }
     }
   };
 
   // Xóa Kỳ Lương
   const handleDeletePeriod = async (period) => {
+    if (deletingId) return;
     if (period.status === 'LOCKED') {
       return toast.error('Kỳ lương đã khóa sổ, không được phép xóa!');
     }
@@ -159,12 +179,15 @@ export const PayrollPeriods = () => {
     });
 
     if (result.isConfirmed) {
+      setDeletingId(period.id);
       try {
         await axios.delete(`/api/payroll/periods/${period.id}`);
         toast.success(`Đã xóa ${period.name}`);
         fetchPeriods();
       } catch (err) {
         toast.error(err.response?.data?.error || 'Lỗi khi xóa kỳ lương');
+      } finally {
+        setDeletingId(null);
       }
     }
   };
@@ -174,21 +197,23 @@ export const PayrollPeriods = () => {
     navigate(`/internal/payroll/payslips?month=${period.month}&year=${period.year}`);
   };
 
+  const sortedPeriods = useMemo(() => {
+    return [...periods].sort((a, b) => {
+      const timeA = Number(a.year || 0) * 100 + Number(a.month || 0);
+      const timeB = Number(b.year || 0) * 100 + Number(b.month || 0);
+      return timeB - timeA;
+    });
+  }, [periods]);
+
   // Lọc và sắp xếp danh sách chính xác theo tháng/năm giảm dần (Kỳ mới nhất luôn ở trên cùng)
   const filteredPeriods = useMemo(() => {
-    return [...periods]
-      .sort((a, b) => {
-        const timeA = Number(a.year || 0) * 100 + Number(a.month || 0);
-        const timeB = Number(b.year || 0) * 100 + Number(b.month || 0);
-        return timeB - timeA;
-      })
-      .filter(p => {
-        const q = searchTerm.toLowerCase().trim();
-        const matchSearch = !q || p.name.toLowerCase().includes(q) || p.monthYear.includes(q);
-        const matchStatus = statusFilter === 'ALL' || p.status === statusFilter;
-        return matchSearch && matchStatus;
-      });
-  }, [periods, searchTerm, statusFilter]);
+    return sortedPeriods.filter(p => {
+      const q = searchTerm.toLowerCase().trim();
+      const matchSearch = !q || (p.name || '').toLowerCase().includes(q) || (p.monthYear || '').includes(q);
+      const matchStatus = statusFilter === 'ALL' || p.status === statusFilter;
+      return matchSearch && matchStatus;
+    });
+  }, [sortedPeriods, searchTerm, statusFilter]);
 
   // Phân trang
   const {
@@ -205,7 +230,7 @@ export const PayrollPeriods = () => {
   const totalCount = periods.length;
   const draftCount = periods.filter(p => p.status === 'DRAFT').length;
   const lockedCount = periods.filter(p => p.status === 'LOCKED').length;
-  const latestNet = periods.length > 0 ? periods[0].totalNet : 0;
+  const latestNet = sortedPeriods.length > 0 ? sortedPeriods[0].totalNet : 0;
 
   return (
     <div className="flex-col gap-5 animate-fade-in" style={{ padding: '0 0.5rem' }}>
@@ -379,7 +404,7 @@ export const PayrollPeriods = () => {
                     </td>
 
                     <td>
-                      <span className="badge badge-info font-bold">{period.standardWorkingDays || 22} ngày</span>
+                      <span className="badge badge-info font-bold">{period.standardWorkingDays || 26} ngày</span>
                     </td>
 
                     <td>
@@ -461,6 +486,7 @@ export const PayrollPeriods = () => {
                         {/* 3. Khóa / Mở Khóa */}
                         <button 
                           onClick={() => handleToggleLock(period)}
+                          disabled={togglingId === period.id}
                           className="btn btn-outline"
                           style={{ 
                             width: 32, 
@@ -472,7 +498,8 @@ export const PayrollPeriods = () => {
                             borderRadius: '8px', 
                             color: period.status === 'LOCKED' ? '#0284C7' : '#EF4444',
                             borderColor: period.status === 'LOCKED' ? '#BAE6FD' : '#FECACA',
-                            backgroundColor: period.status === 'LOCKED' ? '#F0F9FF' : '#FEF2F2'
+                            backgroundColor: period.status === 'LOCKED' ? '#F0F9FF' : '#FEF2F2',
+                            opacity: togglingId === period.id ? 0.6 : 1
                           }}
                           title={period.status === 'LOCKED' ? "Mở khóa sổ kỳ lương này" : "Khóa sổ kỳ lương này"}
                         >
@@ -483,6 +510,7 @@ export const PayrollPeriods = () => {
                         {period.status === 'DRAFT' && (
                           <button 
                             onClick={() => handleDeletePeriod(period)}
+                            disabled={deletingId === period.id}
                             className="btn btn-outline"
                             style={{ 
                               width: 32, 
@@ -494,7 +522,8 @@ export const PayrollPeriods = () => {
                               borderRadius: '8px', 
                               color: '#DC2626',
                               borderColor: '#FCA5A5',
-                              backgroundColor: '#FFF1F2'
+                              backgroundColor: '#FFF1F2',
+                              opacity: deletingId === period.id ? 0.6 : 1
                             }}
                             title="Xóa kỳ lương này (Chỉ xóa được khi là Bản nháp)"
                           >
@@ -538,41 +567,43 @@ export const PayrollPeriods = () => {
           zIndex: 9999,
           padding: '1rem'
         }}>
-          <div className="card glass animate-fade-in" style={{
+          <div className="card animate-fade-in" style={{
             width: '100%',
             maxWidth: '520px',
-            backgroundColor: '#1e1e2d',
-            border: '1px solid rgba(255, 255, 255, 0.15)',
-            boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.7)',
+            backgroundColor: '#FFFFFF',
+            border: '1px solid #E2E8F0',
+            boxShadow: '0 25px 50px -12px rgba(15, 23, 42, 0.25)',
             borderRadius: '16px',
-            padding: '2rem'
+            padding: '2rem',
+            color: '#0F172A'
           }}>
-            <div className="flex justify-between items-center mb-6" style={{ borderBottom: '1px solid rgba(255, 255, 255, 0.1)', paddingBottom: '1rem' }}>
+            <div className="flex justify-between items-center mb-6" style={{ borderBottom: '1px solid #E2E8F0', paddingBottom: '1rem' }}>
               <div className="flex items-center gap-3">
-                <div className="p-2.5 rounded-xl" style={{ backgroundColor: 'rgba(105, 108, 255, 0.15)' }}>
-                  <CalendarClock size={24} color="var(--primary)" />
+                <div className="p-2.5 rounded-xl" style={{ backgroundColor: '#EFF6FF' }}>
+                  <CalendarClock size={24} color="#2563EB" />
                 </div>
                 <div>
-                  <h2 style={{ fontSize: '1.25rem', fontWeight: 700, margin: 0, color: '#fff' }}>
+                  <h2 style={{ fontSize: '1.2rem', fontWeight: 800, margin: 0, color: '#0F172A' }}>
                     Khởi Tạo Kỳ Lương Mới
                   </h2>
-                  <p className="text-muted text-xs mt-0.5">Thiết lập chu kỳ tính công & trả lương doanh nghiệp</p>
+                  <p className="text-xs mt-0.5" style={{ color: '#64748B', margin: 0 }}>Thiết lập chu kỳ tính công &amp; trả lương doanh nghiệp</p>
                 </div>
               </div>
               <button 
+                type="button"
                 onClick={() => setShowCreateModal(false)}
                 className="btn btn-outline" 
                 style={{ padding: '0.4rem', border: 'none', borderRadius: '50%' }}
               >
-                <X size={20} color="var(--text-muted)" />
+                <X size={20} color="#64748B" />
               </button>
             </div>
 
             <form onSubmit={handleCreatePeriod} className="flex-col gap-4">
               <div className="grid grid-cols-2 gap-4">
                 <div className="form-group">
-                  <label className="form-label" style={{ fontWeight: 600, color: 'var(--text-main)' }}>
-                    Tháng <span style={{ color: 'var(--error)' }}>*</span>
+                  <label className="form-label" style={{ fontWeight: 600, color: '#334155' }}>
+                    Tháng <span style={{ color: '#EF4444' }}>*</span>
                   </label>
                   <select 
                     className="form-input"
@@ -587,8 +618,8 @@ export const PayrollPeriods = () => {
                 </div>
 
                 <div className="form-group">
-                  <label className="form-label" style={{ fontWeight: 600, color: 'var(--text-main)' }}>
-                    Năm <span style={{ color: 'var(--error)' }}>*</span>
+                  <label className="form-label" style={{ fontWeight: 600, color: '#334155' }}>
+                    Năm <span style={{ color: '#EF4444' }}>*</span>
                   </label>
                   <select 
                     className="form-input"
@@ -604,7 +635,7 @@ export const PayrollPeriods = () => {
               </div>
 
               <div className="form-group">
-                <label className="form-label" style={{ fontWeight: 600, color: 'var(--text-main)' }}>
+                <label className="form-label" style={{ fontWeight: 600, color: '#334155' }}>
                   Số ngày công chuẩn trong tháng (Standard Days)
                 </label>
                 <div className="flex items-center gap-3">
@@ -617,33 +648,33 @@ export const PayrollPeriods = () => {
                     onChange={e => setStandardWorkingDays(e.target.value)}
                     required
                   />
-                  <span className="text-sm text-muted" style={{ whiteSpace: 'nowrap' }}>ngày làm việc</span>
+                  <span className="text-sm" style={{ whiteSpace: 'nowrap', color: '#475569' }}>ngày làm việc</span>
                 </div>
-                <span className="text-xs text-muted mt-1 block">
-                  Quy chuẩn tiêu chuẩn của doanh nghiệp là 22 ngày công / tháng (nghỉ T7, CN).
+                <span className="text-xs mt-1 block" style={{ color: '#64748B' }}>
+                  Công chuẩn tự động tính theo số ngày làm việc T2–T6 + Thứ 7 cách tuần (mặc định ~26 công/tháng).
                 </span>
               </div>
 
-              <div className="p-3 rounded-xl mt-2" style={{ backgroundColor: 'rgba(105, 108, 255, 0.08)', border: '1px solid rgba(105, 108, 255, 0.2)' }}>
+              <div className="p-3 rounded-xl mt-2" style={{ backgroundColor: '#EFF6FF', border: '1px solid #BFDBFE' }}>
                 <label className="flex items-center gap-3 cursor-pointer" style={{ margin: 0 }}>
                   <input 
                     type="checkbox" 
                     checked={autoGenerate} 
                     onChange={e => setAutoGenerate(e.target.checked)}
-                    style={{ width: 18, height: 18, accentColor: 'var(--primary)' }}
+                    style={{ width: 18, height: 18, accentColor: '#2563EB' }}
                   />
                   <div>
-                    <span style={{ fontWeight: 600, fontSize: '0.9rem', color: 'var(--text-main)' }}>
+                    <span style={{ fontWeight: 700, fontSize: '0.9rem', color: '#1E293B' }}>
                       Tự động tính lương cho toàn bộ nhân sự ngay
                     </span>
-                    <p className="text-xs text-muted mb-0 mt-0.5">
+                    <p className="text-xs mb-0 mt-0.5" style={{ color: '#475569' }}>
                       Hệ thống sẽ quét hợp đồng lao động, dữ liệu chấm công và tính lương Gross/Net tự động.
                     </p>
                   </div>
                 </label>
               </div>
 
-              <div className="flex justify-end gap-3 mt-6 pt-4" style={{ borderTop: '1px solid rgba(255, 255, 255, 0.1)' }}>
+              <div className="flex justify-end gap-3 mt-6 pt-4" style={{ borderTop: '1px solid #E2E8F0' }}>
                 <button 
                   type="button" 
                   onClick={() => setShowCreateModal(false)} 

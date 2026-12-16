@@ -143,7 +143,7 @@ export const DecisionCreate = () => {
     oldPositionId: '',
     newPositionId: '',
     reason: initialReason,
-    effectiveDate: new Date().toISOString().split('T')[0],
+    effectiveDate: new Date().toLocaleDateString('en-CA'),
     signBy: 'Ban Giám Đốc',
     fileUrl: '',
     rewardAmount: '',
@@ -182,7 +182,7 @@ export const DecisionCreate = () => {
           const matchedEmp = activeEmps.find(e => e.id === paramEmpId);
           if (matchedEmp) {
             const activeContract = matchedEmp.contracts?.find(c => c.status === 'ACTIVE') || matchedEmp.contracts?.[0];
-            initOldSalary = activeContract?.baseSalary ? Number(activeContract.baseSalary) : (matchedEmp.salary || 0);
+            initOldSalary = activeContract?.baseSalary ? Number(activeContract.baseSalary) : 0;
             initOldDept = matchedEmp.departmentId || '';
             initOldPos = matchedEmp.positionId || '';
           }
@@ -211,7 +211,7 @@ export const DecisionCreate = () => {
     const emp = employees.find(item => item.id === empId);
     if (emp) {
       const activeContract = emp.contracts?.find(c => c.status === 'ACTIVE') || emp.contracts?.[0];
-      const currentSalary = activeContract?.baseSalary ? Number(activeContract.baseSalary) : (emp.salary || 0);
+      const currentSalary = activeContract?.baseSalary ? Number(activeContract.baseSalary) : 0;
       setFormData(prev => ({
         ...prev,
         employeeId: empId,
@@ -232,7 +232,11 @@ export const DecisionCreate = () => {
       ...prev,
       type: newType,
       title: cfg ? cfg.defaultTitle : prev.title,
-      reason: cfg ? cfg.defaultReason : prev.reason
+      reason: cfg ? cfg.defaultReason : prev.reason,
+      newSalary: '',
+      newDepartmentId: '',
+      newPositionId: '',
+      rewardAmount: ''
     }));
   };
 
@@ -267,6 +271,7 @@ export const DecisionCreate = () => {
       toast.success('Đã tải lên tệp đính kèm!');
     };
     reader.readAsDataURL(file);
+    e.target.value = '';
   };
 
   const handleSave = async (statusTarget = 'PENDING') => {
@@ -920,7 +925,13 @@ export const DecisionCreate = () => {
             <label className="form-label" style={{ fontSize: '0.8rem', fontWeight: 600 }}>Tệp văn bản scan hoặc PDF đính kèm (Tùy chọn)</label>
             {formData.fileUrl ? (
               <div style={{ border: '1px solid #E2E8F0', borderRadius: '8px', padding: '10px', backgroundColor: '#F8FAFC', display: 'flex', alignItems: 'center', gap: '12px' }}>
-                <img src={formData.fileUrl} alt="Scan QĐ" style={{ width: '56px', height: '56px', objectFit: 'cover', borderRadius: '6px', border: '1px solid #CBD5E1' }} />
+                {String(formData.fileUrl).startsWith('data:application/pdf') ? (
+                  <div style={{ width: '56px', height: '56px', borderRadius: '6px', border: '1px solid #FECACA', backgroundColor: '#FEF2F2', color: '#DC2626', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 800, fontSize: '0.75rem' }}>
+                    PDF
+                  </div>
+                ) : (
+                  <img src={formData.fileUrl} alt="Scan QĐ" style={{ width: '56px', height: '56px', objectFit: 'cover', borderRadius: '6px', border: '1px solid #CBD5E1' }} />
+                )}
                 <div style={{ flex: 1, minWidth: 0 }}>
                   <span style={{ fontSize: '0.85rem', fontWeight: 600, color: '#0F172A', display: 'block' }}>Đã đính kèm tệp văn bản</span>
                   <button

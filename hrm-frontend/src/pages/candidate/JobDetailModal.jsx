@@ -10,7 +10,7 @@ export const JobDetailModal = ({ isOpen, onClose, job, onApply }) => {
   if (!isOpen || !job) return null;
 
   const handleShare = () => {
-    const url = `${window.location.origin}/candidate#job-${job.id}`;
+    const url = `${window.location.origin}/#job-${job.id}`;
     if (navigator.clipboard) {
       navigator.clipboard.writeText(url);
       toast.success('Đã sao chép liên kết vị trí tuyển dụng!');
@@ -83,7 +83,7 @@ export const JobDetailModal = ({ isOpen, onClose, job, onApply }) => {
                 <span className="flex items-center gap-1.5">
                   <MapPin size={16} /> {job.location || 'Hà Nội'} {job.workplaceType ? `(${job.workplaceType})` : ''}
                 </span>
-                <span className="flex items-center gap-1.5"><Building size={16} /> LLA Technology</span>
+                <span className="flex items-center gap-1.5"><Building size={16} /> Công ty TNHH LLA</span>
                 <span className="flex items-center gap-1.5" style={{ color: 'var(--success)', fontWeight: 700 }}>
                   <DollarSign size={16} /> {job.salaryRange || 'Thỏa thuận hấp dẫn'}
                 </span>
@@ -135,11 +135,11 @@ export const JobDetailModal = ({ isOpen, onClose, job, onApply }) => {
             </div>
             <div>
               <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)', display: 'block' }}>Hình thức làm việc</span>
-              <strong style={{ fontSize: '0.95rem', color: 'var(--text-main)' }}>{job.jobType || 'Full-time'} (Hybrid)</strong>
+              <strong style={{ fontSize: '0.95rem', color: 'var(--text-main)' }}>{job.jobType || 'Full-time'} ({job.workplaceType || 'On-site'})</strong>
             </div>
             <div>
               <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)', display: 'block' }}>Kinh nghiệm yêu cầu</span>
-              <strong style={{ fontSize: '0.95rem', color: 'var(--text-main)' }}>{job.level ? `${job.level} (từ 1 - 3+ năm)` : 'Phù hợp theo cấp bậc'}</strong>
+              <strong style={{ fontSize: '0.95rem', color: 'var(--text-main)' }}>{job.experienceLevel || job.level || 'Phù hợp theo cấp bậc'}</strong>
             </div>
           </div>
 

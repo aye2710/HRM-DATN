@@ -10,13 +10,17 @@ import toast from 'react-hot-toast';
 import Swal from 'sweetalert2';
 import { TablePagination, usePagination } from '../../../components/common/TablePagination';
 import { DateInput } from '../../../components/common/DateInput';
-import { formatDate } from '../../../utils/dateUtils';
+import { formatDate, toISODateString } from '../../../utils/dateUtils';
 import { PageHeader } from '../../../components/common/PageHeader';
 
 export const LeaveMgmt = () => {
+  const todayStr = toISODateString(new Date());
   const [leaves, setLeaves] = useState([]);
   const [employees, setEmployees] = useState([]);
+  const [holidays, setHolidays] = useState([]);
+  const [satConfig, setSatConfig] = useState({ mode: 'ALTERNATING', anchor: '2026-11-07' });
   const [loading, setLoading] = useState(true);
+  const [processingId, setProcessingId] = useState(null);
 
   // States bộ lọc
   const [searchTerm, setSearchTerm] = useState('');
@@ -37,34 +41,63 @@ export const LeaveMgmt = () => {
     session: 'ALL_DAY',
     startSession: 'MORNING',
     endSession: 'AFTERNOON',
-    startDate: '2026-11-24',
-    endDate: '2026-11-24',
+    startDate: todayStr,
+    endDate: todayStr,
     handoverPerson: '',
     reason: ''
   });
 
+  const activeEmployees = useMemo(
+    () => employees.filter(e => e.status !== 'RESIGNED'),
+    [employees]
+  );
+
+  const activeLeaveTypes = useMemo(
+    () => leaveTypes.filter(t => !t.status || t.status === 'Hoạt động'),
+    [leaveTypes]
+  );
+
+  const holidaySet = useMemo(
+    () => new Set(holidays.map(h => toISODateString(h.date)).filter(Boolean)),
+    [holidays]
+  );
+
   const fetchLeaves = async () => {
     setLoading(true);
     try {
-      const [leavesRes, empsRes, typesRes] = await Promise.all([
+      const [leavesRes, empsRes, typesRes, holidaysRes, settingsRes] = await Promise.all([
         axios.get('/api/leaves'),
         axios.get('/api/employees').catch(() => ({ data: [] })),
-        axios.get('/api/leave-config/types').catch(() => ({ data: [] }))
+        axios.get('/api/leave-config/types').catch(() => ({ data: [] })),
+        axios.get('/api/holidays').catch(() => ({ data: [] })),
+        axios.get('/api/settings').catch(() => ({ data: [] }))
       ]);
       setLeaves(leavesRes.data || []);
-      setEmployees(empsRes.data || []);
+      const allEmps = empsRes.data || [];
+      const activeEmps = allEmps.filter(e => e.status !== 'RESIGNED');
+      setEmployees(allEmps);
       const types = typesRes.data || [];
+      const activeTypes = types.filter(t => !t.status || t.status === 'Hoạt động');
       setLeaveTypes(types);
-      if (empsRes.data?.length > 0 && !createForm.employeeId) {
+      setHolidays(holidaysRes.data || []);
+      const settingList = Array.isArray(settingsRes.data) ? settingsRes.data : [];
+      const sMap = Object.fromEntries(settingList.map(s => [s.key, s.value]));
+      setSatConfig({
+        mode: String(sMap.SATURDAY_WORK_MODE || 'ALTERNATING').toUpperCase().trim(),
+        anchor: String(sMap.SATURDAY_ANCHOR_DATE || '2026-11-07').trim()
+      });
+
+      if (activeEmps.length > 0 && !createForm.employeeId) {
         setCreateForm(prev => ({ 
           ...prev, 
-          employeeId: empsRes.data[0].id,
-          leaveTypeId: types[0]?.id || ''
+          employeeId: activeEmps[0].id,
+          leaveTypeId: activeTypes[0]?.id || types[0]?.id || '',
+          leaveType: (activeTypes[0] || types[0])?.paid ? 'PAID' : 'UNPAID'
         }));
       }
     } catch (err) {
       console.error('Lỗi khi tải dữ liệu nghỉ phép:', err);
-      toast.error('Lỗi tải danh sách đơn nghỉ phép');
+      toast.error(err.response?.data?.error || 'Lỗi tải danh sách đơn nghỉ phép');
     } finally {
       setLoading(false);
     }
@@ -76,6 +109,7 @@ export const LeaveMgmt = () => {
 
   // Xử lý Duyệt / Từ chối đơn
   const handleUpdateStatus = async (id, newStatus, empName) => {
+    if (processingId) return;
     const isApprove = newStatus === 'APPROVED';
     const actionText = isApprove ? 'Duyệt' : 'Từ chối';
     
@@ -91,17 +125,21 @@ export const LeaveMgmt = () => {
 
     if (!result.isConfirmed) return;
 
+    setProcessingId(id);
     try {
       await axios.put(`/api/leaves/${id}/status`, { status: newStatus });
       toast.success(`Đã ${actionText.toLowerCase()} đơn nghỉ phép thành công!`);
       fetchLeaves();
     } catch (err) {
       toast.error(err.response?.data?.error || 'Lỗi khi cập nhật trạng thái đơn');
+    } finally {
+      setProcessingId(null);
     }
   };
 
   // Thu hồi đơn nghỉ phép đã duyệt
   const handleRevokeStatus = async (id, empName) => {
+    if (processingId) return;
     const result = await Swal.fire({
       title: 'Thu hồi đơn nghỉ phép đã duyệt?',
       html: `Bạn có chắc muốn <b>thu hồi</b> đơn nghỉ phép đã duyệt của <b>${empName || 'nhân viên này'}</b>?<br/><span style="font-size:0.85rem;color:#DC2626;">Hệ thống sẽ tự động hoàn trả số ngày phép về quỹ phép và rollback trạng thái ON_LEAVE trên Bảng chấm công.</span>`,
@@ -114,32 +152,47 @@ export const LeaveMgmt = () => {
 
     if (!result.isConfirmed) return;
 
+    setProcessingId(id);
     try {
       await axios.put(`/api/leaves/${id}/status`, { status: 'REJECTED' });
       toast.success('Đã thu hồi đơn và hoàn lại ngày phép, bảng công thành công!');
       fetchLeaves();
     } catch (err) {
       toast.error(err.response?.data?.error || 'Lỗi khi thu hồi đơn nghỉ phép');
+    } finally {
+      setProcessingId(null);
     }
   };
 
   // Tạo đơn nghỉ phép mới từ HR
   const handleCreateSubmit = async (e) => {
     e.preventDefault();
+    if (submitting) return;
     if (!createForm.employeeId || !createForm.startDate || !createForm.endDate) {
       return toast.error('Vui lòng điền đầy đủ thông tin bắt buộc');
     }
     setSubmitting(true);
     try {
-      await axios.post('/api/leaves', createForm);
+      const payload = {
+        ...createForm,
+        session: createForm.startDate === createForm.endDate ? createForm.session : 'ALL_DAY',
+        startSession: createForm.startDate === createForm.endDate && createForm.session !== 'ALL_DAY' ? createForm.session : 'MORNING',
+        endSession: createForm.startDate === createForm.endDate && createForm.session !== 'ALL_DAY' ? createForm.session : 'AFTERNOON'
+      };
+      await axios.post('/api/leaves', payload);
       toast.success('Lập đơn xin nghỉ phép thành công!');
       setShowCreateModal(false);
+      const currentToday = toISODateString(new Date());
+      const defaultType = activeLeaveTypes[0] || leaveTypes[0];
       setCreateForm({
-        employeeId: employees[0]?.id || '',
-        leaveType: 'PAID',
+        employeeId: activeEmployees[0]?.id || '',
+        leaveTypeId: defaultType?.id || '',
+        leaveType: defaultType?.paid ? 'PAID' : 'UNPAID',
         session: 'ALL_DAY',
-        startDate: '2026-11-24',
-        endDate: '2026-11-24',
+        startSession: 'MORNING',
+        endSession: 'AFTERNOON',
+        startDate: currentToday,
+        endDate: currentToday,
         handoverPerson: '',
         reason: ''
       });
@@ -233,14 +286,47 @@ export const LeaveMgmt = () => {
     paginatedItems: currentLeaves,
   } = usePagination(filteredLeaves, 10);
 
-  // Helper tính số ngày làm việc sơ bộ hiển thị
-  const formatLeaveDays = (startDate, endDate, session) => {
-    if (session === 'MORNING') return '0.5 công (Sáng)';
-    if (session === 'AFTERNOON') return '0.5 công (Chiều)';
-    const start = new Date(startDate);
-    const end = new Date(endDate);
-    const diffTime = Math.abs(end.getTime() - start.getTime());
-    const days = Math.round(diffTime / (1000 * 3600 * 24)) + 1;
+  const isWorkingSaturday = (y, m, d) => {
+    if (satConfig.mode === 'NONE') return false;
+    if (satConfig.mode === 'ALL') return true;
+    const [ay = 2026, am = 11, ad = 7] = satConfig.anchor.split('-').map(Number);
+    const diffDays = Math.round((Date.UTC(y, m - 1, d) - Date.UTC(ay, am - 1, ad)) / 86400000);
+    return Math.abs(Math.round(diffDays / 7)) % 2 === 0;
+  };
+
+  // Helper tính số ngày làm việc thực tế (loại trừ Chủ nhật, T7 nghỉ và Ngày lễ)
+  const formatLeaveDays = (startDate, endDate, session, startSession = 'MORNING', endSession = 'AFTERNOON') => {
+    const sStr = toISODateString(startDate);
+    const eStr = toISODateString(endDate);
+    if (!sStr || !eStr) return '0 ngày';
+    if (sStr === eStr && session === 'MORNING') return '0.5 công (Sáng)';
+    if (sStr === eStr && session === 'AFTERNOON') return '0.5 công (Chiều)';
+
+    const [sy, sm, sd] = sStr.split('-').map(Number);
+    const [ey, em, ed] = eStr.split('-').map(Number);
+    const cur = new Date(Date.UTC(sy, sm - 1, sd));
+    const endUtc = new Date(Date.UTC(ey, em - 1, ed));
+    if (cur > endUtc) return '0 ngày';
+
+    let days = 0;
+    while (cur <= endUtc) {
+      const y = cur.getUTCFullYear();
+      const m = cur.getUTCMonth() + 1;
+      const d = cur.getUTCDate();
+      const dow = cur.getUTCDay();
+      const dStr = `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+      if (!holidaySet.has(dStr) && dow !== 0 && (dow !== 6 || isWorkingSaturday(y, m, d))) {
+        let f = 1.0;
+        const isFirst = cur.getTime() === Date.UTC(sy, sm - 1, sd);
+        const isLast = cur.getTime() === endUtc.getTime();
+        if (!isFirst || !isLast) {
+          if (isFirst && startSession === 'AFTERNOON') f = 0.5;
+          else if (isLast && endSession === 'MORNING') f = 0.5;
+        }
+        days += f;
+      }
+      cur.setUTCDate(cur.getUTCDate() + 1);
+    }
     return `${days} ngày làm việc`;
   };
 
@@ -656,6 +742,7 @@ export const LeaveMgmt = () => {
                           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.5rem' }}>
                             <button
                               onClick={() => handleUpdateStatus(lr.id, 'APPROVED', emp?.fullName)}
+                              disabled={processingId === lr.id}
                               title="Phê duyệt đơn xin nghỉ"
                               style={{
                                 width: 32,
@@ -667,7 +754,8 @@ export const LeaveMgmt = () => {
                                 display: 'flex',
                                 alignItems: 'center',
                                 justifyContent: 'center',
-                                cursor: 'pointer',
+                                cursor: processingId === lr.id ? 'not-allowed' : 'pointer',
+                                opacity: processingId === lr.id ? 0.6 : 1,
                                 transition: 'all 0.15s'
                               }}
                               onMouseOver={(e) => { e.currentTarget.style.backgroundColor = '#16A34A'; e.currentTarget.style.color = '#FFFFFF'; }}
@@ -677,6 +765,7 @@ export const LeaveMgmt = () => {
                             </button>
                             <button
                               onClick={() => handleUpdateStatus(lr.id, 'REJECTED', emp?.fullName)}
+                              disabled={processingId === lr.id}
                               title="Từ chối đơn"
                               style={{
                                 width: 32,
@@ -688,7 +777,8 @@ export const LeaveMgmt = () => {
                                 display: 'flex',
                                 alignItems: 'center',
                                 justifyContent: 'center',
-                                cursor: 'pointer',
+                                cursor: processingId === lr.id ? 'not-allowed' : 'pointer',
+                                opacity: processingId === lr.id ? 0.6 : 1,
                                 transition: 'all 0.15s'
                               }}
                               onMouseOver={(e) => { e.currentTarget.style.backgroundColor = '#DC2626'; e.currentTarget.style.color = '#FFFFFF'; }}
@@ -701,6 +791,7 @@ export const LeaveMgmt = () => {
                           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.4rem' }}>
                             <button
                               onClick={() => handleRevokeStatus(lr.id, emp?.fullName)}
+                              disabled={processingId === lr.id}
                               title="Thu hồi phê duyệt (Hoàn lại ngày phép & rollback bảng công)"
                               style={{
                                 padding: '3px 8px',
@@ -710,7 +801,8 @@ export const LeaveMgmt = () => {
                                 backgroundColor: '#FFF1F2',
                                 color: '#E11D48',
                                 border: '1px solid #FECDD3',
-                                cursor: 'pointer',
+                                cursor: processingId === lr.id ? 'not-allowed' : 'pointer',
+                                opacity: processingId === lr.id ? 0.6 : 1,
                                 display: 'inline-flex',
                                 alignItems: 'center',
                                 gap: '4px',
@@ -719,7 +811,7 @@ export const LeaveMgmt = () => {
                               onMouseOver={(e) => { e.currentTarget.style.backgroundColor = '#E11D48'; e.currentTarget.style.color = '#FFFFFF'; }}
                               onMouseOut={(e) => { e.currentTarget.style.backgroundColor = '#FFF1F2'; e.currentTarget.style.color = '#E11D48'; }}
                             >
-                              <RotateCcw size={12} /> Thu hồi
+                              <RotateCcw size={12} /> {processingId === lr.id ? 'Đang xử lý...' : 'Thu hồi'}
                             </button>
                           </div>
                         ) : (
@@ -805,7 +897,7 @@ export const LeaveMgmt = () => {
                   onChange={(e) => setCreateForm({ ...createForm, employeeId: e.target.value })}
                   required
                 >
-                  {employees.map(emp => (
+                  {activeEmployees.map(emp => (
                     <option key={emp.id} value={emp.id}>
                       {emp.fullName} ({emp.code}) - {emp.department?.name || 'N/A'}
                     </option>
@@ -823,7 +915,7 @@ export const LeaveMgmt = () => {
                     style={{ width: '100%' }}
                     value={createForm.leaveTypeId}
                     onChange={(e) => {
-                      const selected = leaveTypes.find(t => t.id === e.target.value);
+                      const selected = activeLeaveTypes.find(t => t.id === e.target.value);
                       setCreateForm({ 
                         ...createForm, 
                         leaveTypeId: e.target.value,
@@ -831,7 +923,7 @@ export const LeaveMgmt = () => {
                       });
                     }}
                   >
-                    {leaveTypes.map(t => (
+                    {activeLeaveTypes.map(t => (
                       <option key={t.id} value={t.id}>
                         {t.name} {!t.deductAnnualLeave ? '(Không trừ phép năm)' : '(Trừ phép năm)'}
                       </option>
@@ -846,12 +938,17 @@ export const LeaveMgmt = () => {
                   <select 
                     className="form-input"
                     style={{ width: '100%' }}
-                    value={createForm.session}
+                    disabled={createForm.startDate !== createForm.endDate}
+                    value={createForm.startDate === createForm.endDate ? createForm.session : 'ALL_DAY'}
                     onChange={(e) => setCreateForm({ ...createForm, session: e.target.value })}
                   >
                     <option value="ALL_DAY">Cả ngày (1.0 công)</option>
-                    <option value="MORNING">Nửa ngày (Sáng - 0.5 công)</option>
-                    <option value="AFTERNOON">Nửa ngày (Chiều - 0.5 công)</option>
+                    {createForm.startDate === createForm.endDate && (
+                      <>
+                        <option value="MORNING">Nửa ngày (Sáng - 0.5 công)</option>
+                        <option value="AFTERNOON">Nửa ngày (Chiều - 0.5 công)</option>
+                      </>
+                    )}
                   </select>
                 </div>
               </div>
@@ -883,7 +980,14 @@ export const LeaveMgmt = () => {
                     className="form-input"
                     style={{ width: '100%' }}
                     value={createForm.startDate}
-                    onChange={(e) => setCreateForm({ ...createForm, startDate: e.target.value })}
+                    onChange={(e) => {
+                      const nextStart = e.target.value;
+                      setCreateForm(prev => ({
+                        ...prev,
+                        startDate: nextStart,
+                        session: nextStart === prev.endDate ? prev.session : 'ALL_DAY'
+                      }));
+                    }}
                     required
                   />
                 </div>
@@ -896,7 +1000,14 @@ export const LeaveMgmt = () => {
                     className="form-input"
                     style={{ width: '100%' }}
                     value={createForm.endDate}
-                    onChange={(e) => setCreateForm({ ...createForm, endDate: e.target.value })}
+                    onChange={(e) => {
+                      const nextEnd = e.target.value;
+                      setCreateForm(prev => ({
+                        ...prev,
+                        endDate: nextEnd,
+                        session: prev.startDate === nextEnd ? prev.session : 'ALL_DAY'
+                      }));
+                    }}
                     required
                   />
                 </div>

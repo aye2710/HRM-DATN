@@ -32,6 +32,7 @@ export const CandidateApplicationsModal = ({ isOpen, onClose, candidateUser }) =
   const [selectedCandidate, setSelectedCandidate] = useState(null);
   const [selectedOffer, setSelectedOffer] = useState(null);
   const [showPreOnboard, setShowPreOnboard] = useState(false);
+  const [confirmingInterviewId, setConfirmingInterviewId] = useState(null);
 
   // Modal Báo bận / Xin đổi lịch phỏng vấn
   const [interviewDeclineModal, setInterviewDeclineModal] = useState({
@@ -126,6 +127,7 @@ export const CandidateApplicationsModal = ({ isOpen, onClose, candidateUser }) =
   };
 
   const handleConfirmInterview = async (interviewId) => {
+    setConfirmingInterviewId(interviewId);
     const token = localStorage.getItem('candidateToken');
     try {
       const res = await axios.post(
@@ -138,6 +140,8 @@ export const CandidateApplicationsModal = ({ isOpen, onClose, candidateUser }) =
     } catch (err) {
       toast.error(err.response?.data?.error || 'Có lỗi xảy ra khi xác nhận phỏng vấn.');
       fetchApplications();
+    } finally {
+      setConfirmingInterviewId(null);
     }
   };
 
@@ -628,6 +632,7 @@ export const CandidateApplicationsModal = ({ isOpen, onClose, candidateUser }) =
                                     <button
                                       type="button"
                                       onClick={() => handleConfirmInterview(inv.id)}
+                                      disabled={confirmingInterviewId === inv.id}
                                       className="btn btn-primary"
                                       style={{
                                         fontSize: '0.8125rem',
@@ -638,10 +643,11 @@ export const CandidateApplicationsModal = ({ isOpen, onClose, candidateUser }) =
                                         borderColor: '#10B981',
                                         display: 'flex',
                                         alignItems: 'center',
-                                        gap: '0.35rem'
+                                        gap: '0.35rem',
+                                        opacity: confirmingInterviewId === inv.id ? 0.7 : 1
                                       }}
                                     >
-                                      <CheckCircle2 size={15} /> Xác nhận tham gia
+                                      <CheckCircle2 size={15} /> {confirmingInterviewId === inv.id ? 'Đang xác nhận...' : 'Xác nhận tham gia'}
                                     </button>
                                   </div>
                                 )}
@@ -660,7 +666,8 @@ export const CandidateApplicationsModal = ({ isOpen, onClose, candidateUser }) =
                         const offerRemainingMs = offerExpiresAt.getTime() - Date.now();
                         const offerRemainingHours = Math.max(0, Math.floor(offerRemainingMs / (1000 * 60 * 60)));
                         const offerRemainingMinutes = Math.max(0, Math.floor((offerRemainingMs % (1000 * 60 * 60)) / (1000 * 60)));
-                        const isOfferExpired = (offerRemainingMs <= 0 && isOfferPending) || (offer.status === 'REJECTED' && offer.declineReason?.includes('24'));
+                        const isOfferExpired = (offerRemainingMs <= 0 && isOfferPending) || (offer.status === 'REJECTED' && (offer.declineReason?.includes('24') || offer.declineReason?.includes('tự động hủy')));
+                        const isOfferRejected = offer.status === 'REJECTED' && !isOfferExpired;
 
                         return (
                           <div
@@ -669,11 +676,15 @@ export const CandidateApplicationsModal = ({ isOpen, onClose, candidateUser }) =
                               border: '1px solid #E2E8F0',
                               borderLeft: offer.status === 'ACCEPTED'
                                 ? '4px solid #10B981'
+                                : isOfferRejected
+                                ? '4px solid #EF4444'
                                 : isOfferExpired
                                 ? '4px solid #94A3B8'
                                 : '4px solid #4F46E5',
                               backgroundColor: offer.status === 'ACCEPTED'
                                 ? '#F0FDF4'
+                                : isOfferRejected
+                                ? '#FEF2F2'
                                 : isOfferExpired
                                 ? '#F8FAFC'
                                 : '#EEF2FF',
@@ -767,7 +778,12 @@ export const CandidateApplicationsModal = ({ isOpen, onClose, candidateUser }) =
                                   Loại hợp đồng
                                 </span>
                                 <div style={{ fontSize: '0.875rem', fontWeight: 600, color: '#0F172A', marginTop: '4px' }}>
-                                  {offer.contractType === 'PROBATION' ? 'Thử việc (Hưởng 85% lương)' : offer.contractType || 'Thử việc'}
+                                  {({
+                                    INTERNSHIP: 'Thực tập sinh',
+                                    PROBATION: `Thử việc (Hưởng ${offer.probationRate ?? 85}% lương)`,
+                                    OFFICIAL_1Y: 'Chính thức 1 năm',
+                                    INDEFINITE: 'Không xác định thời hạn'
+                                  }[offer.contractType] || offer.contractType || 'Thử việc')}
                                 </div>
                               </div>
                             </div>
@@ -810,7 +826,7 @@ export const CandidateApplicationsModal = ({ isOpen, onClose, candidateUser }) =
                                 gap: '0.5rem'
                               }}>
                                 <Clock size={15} style={{ flexShrink: 0 }} />
-                                <span>Vui lòng phản hồi trong vòng <strong>24 giờ</strong> (Còn lại: <strong>{offerRemainingHours}h {offerRemainingMinutes}p</strong>).</span>
+                                <span>Vui lòng phản hồi trước <strong>{offerExpiresAt.toLocaleString('vi-VN', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit', year: 'numeric' })}</strong> (Còn lại: <strong>{offerRemainingHours}h {offerRemainingMinutes}p</strong>).</span>
                               </div>
                             )}
 
@@ -1005,7 +1021,7 @@ export const CandidateApplicationsModal = ({ isOpen, onClose, candidateUser }) =
               >
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.4rem' }}>
                   <span style={{ fontWeight: 600, color: 'var(--text-main)' }}>
-                    {interviewDeclineModal.interview?.name || 'Buổi phỏng vấn'}
+                    {interviewDeclineModal.interview?.roundName || interviewDeclineModal.interview?.name || 'Buổi phỏng vấn'}
                   </span>
                   <span style={{ color: 'var(--text-muted)', fontSize: '0.75rem' }}>
                     {interviewDeclineModal.app?.jobPosting?.title}

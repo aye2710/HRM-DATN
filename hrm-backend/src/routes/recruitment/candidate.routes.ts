@@ -1,7 +1,18 @@
 import { Router, Request, Response } from 'express';
+import fs from 'fs';
+import path from 'path';
+import bcrypt from 'bcryptjs';
 import { prisma } from '../../db';
 import { authenticateToken, requireRole } from '../../middlewares/auth.middleware';
-import { assertJobHasOpenSlots, autoCloseJobIfFilled, RecruitmentLimitError } from '../../utils/recruitment.helper';
+import {
+  assertJobHasOpenSlots,
+  autoCloseJobIfFilled,
+  RecruitmentLimitError,
+  generateUniqueEmployeeCode,
+  generateUniqueUsername,
+  buildInitialContractEndDate
+} from '../../utils/recruitment.helper';
+import { sendWelcomeAccountEmail } from '../../utils/mailer';
 import { createAuditLog } from '../../utils/audit';
 
 const router = Router();
@@ -9,6 +20,41 @@ const router = Router();
 // ==========================================
 // 1. PUBLIC ENDPOINTS (Cổng Tuyển Dụng Ứng Viên)
 // ==========================================
+
+// POST: Upload file CV thật (PDF/DOC/DOCX <= 5MB) lưu vào /uploads/cvs
+router.post('/upload-cv', async (req: Request, res: Response): Promise<any> => {
+  try {
+    const { fileName, contentBase64 } = req.body;
+    if (!fileName || !contentBase64) {
+      return res.status(400).json({ error: 'Thiếu tên file hoặc nội dung tệp CV.' });
+    }
+
+    const cleanName = path.basename(String(fileName));
+    const ext = path.extname(cleanName).toLowerCase();
+    if (!['.pdf', '.doc', '.docx'].includes(ext)) {
+      return res.status(400).json({ error: 'Chỉ chấp nhận tệp CV định dạng .PDF, .DOC hoặc .DOCX.' });
+    }
+
+    const rawBase64 = String(contentBase64).includes(',') ? String(contentBase64).split(',')[1] : String(contentBase64);
+    const buffer = Buffer.from(rawBase64, 'base64');
+    if (buffer.length === 0 || buffer.length > 5 * 1024 * 1024) {
+      return res.status(400).json({ error: 'Kích thước tệp CV không hợp lệ hoặc vượt quá 5MB.' });
+    }
+
+    const cvDir = path.join(__dirname, '../../../uploads/cvs');
+    if (!fs.existsSync(cvDir)) {
+      fs.mkdirSync(cvDir, { recursive: true });
+    }
+    const safeBase = cleanName.replace(/[^a-zA-Z0-9._-]/g, '_').slice(0, 80);
+    const savedName = `${Date.now()}_${safeBase}`;
+    fs.writeFileSync(path.join(cvDir, savedName), buffer);
+
+    return res.status(201).json({ cvUrl: `/uploads/cvs/${savedName}` });
+  } catch (error) {
+    console.error('Error uploading CV:', error);
+    return res.status(500).json({ error: 'Lỗi máy chủ khi tải lên tệp CV.' });
+  }
+});
 
 // GET: Tra cứu trạng thái hồ sơ theo email và mã bảo mật (BR-CAN-08)
 router.get('/track', async (req: Request, res: Response): Promise<any> => {
@@ -23,7 +69,7 @@ router.get('/track', async (req: Request, res: Response): Promise<any> => {
       });
     }
     
-    const cleanCode = code.replace(/^(LLA-|APP-)/i, '').trim();
+    const cleanCode = code.replace(/^(LLA-APP-|LLA-|APP-)/i, '').trim();
     
     const applications = await prisma.candidate.findMany({
       where: { 
@@ -91,15 +137,26 @@ router.post('/', async (req: Request, res: Response): Promise<any> => {
       return res.status(400).json({ error: 'Định dạng email không hợp lệ.' });
     }
 
-    // 2. BR-CAN-01: Kiểm tra vị trí tuyển dụng có đang mở (PUBLISHED) không
+    // 2. BR-CAN-01: Kiểm tra vị trí tuyển dụng có đang mở (PUBLISHED), đã đến ngày phát hành, chưa hết hạn & còn chỉ tiêu
     const job = await prisma.jobPosting.findUnique({
       where: { id: jobPostingId.trim() },
-      select: { id: true, status: true, title: true }
+      select: { id: true, status: true, title: true, publishDate: true, deadline: true }
     });
+
+    const now = new Date();
+    const startOfToday = new Date(now);
+    startOfToday.setHours(0, 0, 0, 0);
 
     if (!job || job.status !== 'PUBLISHED') {
       return res.status(400).json({ error: 'Vị trí tuyển dụng này hiện không mở tiếp nhận hồ sơ.' });
     }
+    if (job.publishDate && new Date(job.publishDate) > now) {
+      return res.status(400).json({ error: 'Tin tuyển dụng này chưa tới ngày phát hành.' });
+    }
+    if (job.deadline && new Date(job.deadline) < startOfToday) {
+      return res.status(400).json({ error: 'Tin tuyển dụng này đã hết hạn nộp hồ sơ.' });
+    }
+    await assertJobHasOpenSlots(prisma, job.id);
 
     // 3. BR-CAN-04: Kiểm tra chống nộp trùng lặp (Cùng email cho cùng 1 job)
     const existing = await prisma.candidate.findFirst({
@@ -130,7 +187,15 @@ router.post('/', async (req: Request, res: Response): Promise<any> => {
       }
     });
 
-    const trackingCode = `LLA-APP-${newCandidate.id.substring(0, 6).toUpperCase()}`;
+    const trackingCode = `LLA-${newCandidate.id.substring(0, 8).toUpperCase()}`;
+
+    await createAuditLog({
+      action: 'CREATE_CANDIDATE',
+      tableName: 'Candidate',
+      recordId: newCandidate.id,
+      accountId: 'PUBLIC_PORTAL',
+      details: `Ứng viên ${newCandidate.name} (${newCandidate.email}) nộp hồ sơ trực tuyến vào vị trí "${newCandidate.jobPosting?.title || ''}"`
+    });
 
     return res.status(201).json({
       ...newCandidate,
@@ -138,6 +203,9 @@ router.post('/', async (req: Request, res: Response): Promise<any> => {
       message: 'Nộp hồ sơ ứng tuyển thành công!'
     });
   } catch (error: any) {
+    if (error instanceof RecruitmentLimitError) {
+      return res.status(400).json({ error: error.message });
+    }
     if (error.code === 'P2002') {
       return res.status(409).json({ 
         error: 'Email của bạn đã nộp hồ sơ cho vị trí này rồi! Vui lòng theo dõi trong mục "Hồ sơ của tôi".' 
@@ -227,7 +295,7 @@ router.put('/:id', async (req: Request, res: Response): Promise<any> => {
       }
     }
 
-    // 2. Xử lý trường hợp chuyển sang HIRED (Auto-provisioning Employee & Contract)
+    // 2. Xử lý trường hợp chuyển sang HIRED (Auto-provisioning Employee & Contract & Account)
     if (status === 'HIRED') {
       const result = await prisma.$transaction(async (tx) => {
         // Kiểm tra chiến dịch tuyển dụng còn chỉ tiêu hay đã tuyển đủ
@@ -235,89 +303,113 @@ router.put('/:id', async (req: Request, res: Response): Promise<any> => {
           await assertJobHasOpenSlots(tx, candidate.jobPostingId);
         }
 
-        // Cập nhật trạng thái ứng viên
-        const updatedCandidate = await tx.candidate.update({
-          where: { id },
-          data: { status: 'HIRED' },
-          include: { jobPosting: true }
-        });
-
         // Kiểm tra xem đã có Employee tương ứng chưa
-        let existingEmp = await tx.employee.findFirst({
-          where: { 
+        const existingEmp = await tx.employee.findFirst({
+          where: {
             OR: [
               { email: candidate.email },
               ...(candidate.preOnboarding?.cccd ? [{ cccd: candidate.preOnboarding.cccd }] : [])
             ]
           }
         });
+        if (existingEmp) {
+          throw new Error(`Đã tồn tại hồ sơ nhân viên ${existingEmp.fullName} (${existingEmp.code}) trùng Email hoặc CCCD trong hệ thống.`);
+        }
 
-        if (!existingEmp) {
-          // Sinh mã nhân viên chuẩn NV0001
-          const count = await tx.employee.count();
-          let nextNum = count + 1;
-          let candidateCode = `NV${String(nextNum).padStart(4, '0')}`;
-          while (await tx.employee.findUnique({ where: { code: candidateCode } })) {
-            nextNum++;
-            candidateCode = `NV${String(nextNum).padStart(4, '0')}`;
+        // Cập nhật trạng thái ứng viên
+        const updatedCandidate = await tx.candidate.update({
+          where: { id },
+          data: { status: 'HIRED' },
+          include: {
+            jobPosting: {
+              include: { department: true, position: true }
+            }
           }
+        });
 
-          const po = candidate.preOnboarding;
-          const offer = candidate.offer;
-          const baseSalary = offer ? Number(offer.baseSalary) : 10000000;
-          const contractStartDate = offer?.startDate || new Date();
+        const candidateCode = await generateUniqueEmployeeCode(tx);
+        const po = candidate.preOnboarding;
+        const offer = candidate.offer;
+        const baseSalary = offer ? Number(offer.baseSalary) : 10000000;
+        const contractStartDate = offer?.startDate ? new Date(offer.startDate) : new Date();
+        const contractType = (offer?.contractType as any) || 'PROBATION';
+        const contractEndDate = buildInitialContractEndDate(contractType, contractStartDate);
 
-          // Kế thừa toàn bộ dữ liệu Pre-Onboarding do ứng viên tự khai
-          const newEmployee = await tx.employee.create({
-            data: {
-              code: candidateCode,
-              fullName: updatedCandidate.name,
-              email: candidate.email,
-              phone: candidate.phone,
-              cccd: po?.cccd || null,
-              gender: po?.gender || null,
-              dateOfBirth: po?.dateOfBirth ? new Date(po.dateOfBirth) : null,
-              address: po?.address || null,
-              nationality: po?.nationality || 'Việt Nam',
-              maritalStatus: po?.maritalStatus || null,
-              taxCode: po?.taxCode || null,
-              bankName: po?.bankName || null,
-              bankAccount: po?.bankAccount || null,
-              socialInsurance: po?.socialInsurance || null,
-              healthInsurance: po?.healthInsurance || null,
-              emergencyContactName: po?.emergencyContactName || null,
-              emergencyContactPhone: po?.emergencyContactPhone || null,
-              emergencyContactRelation: po?.emergencyContactRelation || null,
-              status: 'ONBOARDING',
-              joinDate: contractStartDate,
-              departmentId: candidate.jobPosting?.departmentId || null,
-              positionId: candidate.jobPosting?.positionId || null
-            }
-          });
+        // Kế thừa toàn bộ dữ liệu Pre-Onboarding do ứng viên tự khai
+        const newEmployee = await tx.employee.create({
+          data: {
+            code: candidateCode,
+            fullName: updatedCandidate.name,
+            email: candidate.email,
+            phone: candidate.phone,
+            cccd: po?.cccd || null,
+            gender: po?.gender || null,
+            dateOfBirth: po?.dateOfBirth ? new Date(po.dateOfBirth) : null,
+            address: po?.address || null,
+            nationality: po?.nationality || 'Việt Nam',
+            maritalStatus: po?.maritalStatus || null,
+            taxCode: po?.taxCode || null,
+            bankName: po?.bankName || null,
+            bankAccount: po?.bankAccount || null,
+            socialInsurance: po?.socialInsurance || null,
+            healthInsurance: po?.healthInsurance || null,
+            emergencyContactName: po?.emergencyContactName || null,
+            emergencyContactPhone: po?.emergencyContactPhone || null,
+            emergencyContactRelation: po?.emergencyContactRelation || null,
+            status: 'ONBOARDING',
+            joinDate: contractStartDate,
+            probationStartDate: contractType === 'PROBATION' ? contractStartDate : null,
+            probationEndDate: contractType === 'PROBATION' ? contractEndDate : null,
+            departmentId: candidate.jobPosting?.departmentId || null,
+            positionId: candidate.jobPosting?.positionId || null
+          }
+        });
 
-          // Tạo Hợp đồng lao động đầu tiên
-          await tx.contract.create({
-            data: {
-              employeeId: newEmployee.id,
-              contractType: (offer?.contractType as any) || 'PROBATION',
-              baseSalary: baseSalary,
-              startDate: contractStartDate,
-              status: 'ACTIVE'
-            }
-          });
+        // Tạo Hợp đồng lao động đầu tiên
+        await tx.contract.create({
+          data: {
+            employeeId: newEmployee.id,
+            contractNumber: `HĐLĐ-${new Date().getFullYear()}/${candidateCode}/LLA`,
+            contractType,
+            baseSalary,
+            startDate: contractStartDate,
+            endDate: contractEndDate,
+            status: 'ACTIVE'
+          }
+        });
 
-          // Tạo Lịch sử công tác ban đầu (EmploymentHistory)
-          await tx.employmentHistory.create({
-            data: {
-              employeeId: newEmployee.id,
-              departmentId: candidate.jobPosting?.departmentId || null,
-              positionId: candidate.jobPosting?.positionId || null,
-              changeReason: 'Tuyển mới (New Hire - Auto Provisioned)',
-              salary: baseSalary,
-              effectiveDate: contractStartDate
-            }
+        // Tạo Lịch sử công tác ban đầu (EmploymentHistory)
+        await tx.employmentHistory.create({
+          data: {
+            employeeId: newEmployee.id,
+            departmentId: candidate.jobPosting?.departmentId || null,
+            positionId: candidate.jobPosting?.positionId || null,
+            changeReason: 'Tuyển mới (New Hire - Auto Provisioned)',
+            salary: baseSalary,
+            effectiveDate: contractStartDate
+          }
+        });
+
+        // Tự động cấp tài khoản ESS (Employee Role + bắt buộc đổi mật khẩu lần đầu)
+        let employeeRole = await tx.role.findFirst({ where: { name: 'EMPLOYEE' } });
+        if (!employeeRole) {
+          employeeRole = await tx.role.create({
+            data: { name: 'EMPLOYEE', description: 'Nhân viên công ty' }
           });
         }
+        const username = await generateUniqueUsername(tx, candidateCode.toLowerCase());
+        const tempPassword = 'LLA@' + Math.floor(100000 + Math.random() * 900000);
+        const hashedPassword = await bcrypt.hash(tempPassword, 10);
+        await tx.account.create({
+          data: {
+            username,
+            password: hashedPassword,
+            employeeId: newEmployee.id,
+            roleId: employeeRole.id,
+            isActive: true,
+            mustChangePassword: true
+          }
+        });
 
         // Cập nhật JobOffer thành ACCEPTED nếu có
         if (candidate.offer && candidate.offer.status !== 'ACCEPTED') {
@@ -332,9 +424,30 @@ router.put('/:id', async (req: Request, res: Response): Promise<any> => {
           await autoCloseJobIfFilled(tx, candidate.jobPostingId);
         }
 
-        return updatedCandidate;
+        return { updatedCandidate, newEmployee, username, tempPassword };
       });
-      return res.json(result);
+
+      if (candidate.email && result.tempPassword) {
+        sendWelcomeAccountEmail({
+          to: candidate.email,
+          fullName: result.newEmployee.fullName,
+          employeeCode: result.newEmployee.code,
+          username: result.username,
+          temporaryPassword: result.tempPassword,
+          positionTitle: result.updatedCandidate.jobPosting?.position?.title || 'Nhân sự mới',
+          departmentName: result.updatedCandidate.jobPosting?.department?.name || 'Công ty TNHH LLA'
+        }).catch((err) => console.error('Lỗi khi gửi email chào mừng:', err));
+      }
+
+      await createAuditLog({
+        action: 'ACCEPT_OFFER_HIRE',
+        tableName: 'Candidate',
+        recordId: id,
+        accountId: (req as any).user?.accountId,
+        details: `Tiếp nhận ứng viên ${result.newEmployee.fullName} (${result.newEmployee.code}) từ bảng ATS sang Onboarding`
+      });
+
+      return res.json(result.updatedCandidate);
     }
 
     // 3. Các trường hợp cập nhật thông thường khác

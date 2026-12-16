@@ -8,6 +8,7 @@ import toast from 'react-hot-toast';
 import { TablePagination, usePagination } from '../../components/common/TablePagination';
 import { DateInput } from '../../components/common/DateInput';
 import { PageHeader } from '../../components/common/PageHeader';
+import { toISODateString, formatDate } from '../../utils/dateUtils';
 import {
   MonthNavigator,
   getAuthHeaders,
@@ -20,6 +21,7 @@ export const EmployeeOT = () => {
   const [selectedYear, setSelectedYear] = useState(now.getFullYear());
   const [loading, setLoading] = useState(true);
   const [myOtRequests, setMyOtRequests] = useState([]);
+  const [holidays, setHolidays] = useState([]);
   const [otSummary, setOtSummary] = useState({
     totalRequestedHours: 0,
     totalApprovedHours: 0,
@@ -33,8 +35,9 @@ export const EmployeeOT = () => {
   const [submittingOt, setSubmittingOt] = useState(false);
   const [statusFilter, setStatusFilter] = useState('ALL');
   const [confirmCancelOt, setConfirmCancelOt] = useState(null);
+  const [cancellingOt, setCancellingOt] = useState(false);
   const [otForm, setOtForm] = useState({
-    date: now.toISOString().split('T')[0],
+    date: toISODateString(now),
     requestHours: 2,
     reason: ''
   });
@@ -46,18 +49,38 @@ export const EmployeeOT = () => {
     setLoading(true);
     if (employeeId) {
       try {
-        const res = await axios.get(
-          `/api/ot/employee/${employeeId}?month=${monthQueryStr}`,
-          { headers: getAuthHeaders() }
-        );
-        if (res.data?.requests) setMyOtRequests(res.data.requests);
+        const [res, holidayRes] = await Promise.all([
+          axios.get(`/api/ot/employee/${employeeId}?month=${monthQueryStr}`, { headers: getAuthHeaders() }),
+          axios.get('/api/holidays', { headers: getAuthHeaders() }).catch(() => ({ data: [] }))
+        ]);
+        setMyOtRequests(res.data?.requests || []);
         if (res.data?.summary) setOtSummary(res.data.summary);
+        if (Array.isArray(holidayRes.data)) setHolidays(holidayRes.data);
       } catch (e) {
         console.error(e);
+        setMyOtRequests([]);
+        toast.error(e.response?.data?.error || 'Không thể tải dữ liệu làm thêm giờ (OT)');
       }
     }
     setLoading(false);
   }, [employeeId, monthQueryStr]);
+
+  const holidaySet = useMemo(
+    () => new Set(holidays.map(h => toISODateString(h.date)).filter(Boolean)),
+    [holidays]
+  );
+
+  const getOtMultiplierInfo = (rawDate) => {
+    const dStr = toISODateString(rawDate);
+    if (!dStr) return { label: 'Ngày thường (Hệ số 150%)', bg: '#EFF6FF', color: '#1D4ED8', localMidday: null };
+    const [y, m, d] = dStr.split('-').map(Number);
+    const localMidday = new Date(y, m - 1, d, 12, 0, 0);
+    const isHoliday = holidaySet.has(dStr);
+    const isWeekend = localMidday.getDay() === 0 || localMidday.getDay() === 6;
+    if (isHoliday) return { label: 'Ngày Lễ (Hệ số 300%)', bg: '#FEF2F2', color: '#DC2626', localMidday };
+    if (isWeekend) return { label: 'Cuối tuần (Hệ số 200%)', bg: '#FFFBEB', color: '#B45309', localMidday };
+    return { label: 'Ngày thường (Hệ số 150%)', bg: '#EFF6FF', color: '#1D4ED8', localMidday };
+  };
 
   useEffect(() => {
     fetchOtData();
@@ -113,7 +136,7 @@ export const EmployeeOT = () => {
         toast(res.data.warning, { icon: '⚠️', duration: 6000 });
       }
       setShowOtModal(false);
-      setOtForm({ date: now.toISOString().split('T')[0], requestHours: 2, reason: '' });
+      setOtForm({ date: toISODateString(new Date()), requestHours: 2, reason: '' });
       await fetchOtData();
     } catch (err) {
       toast.error(err.response?.data?.error || 'Lỗi khi gửi đăng ký OT');
@@ -123,6 +146,8 @@ export const EmployeeOT = () => {
   };
 
   const handleCancelOt = async (id) => {
+    if (cancellingOt) return;
+    setCancellingOt(true);
     try {
       await axios.delete(`/api/ot/${id}`, { headers: getAuthHeaders() });
       toast.success('Đã hủy đăng ký làm thêm!');
@@ -130,6 +155,8 @@ export const EmployeeOT = () => {
       await fetchOtData();
     } catch (err) {
       toast.error(err.response?.data?.error || 'Lỗi khi hủy đăng ký OT');
+    } finally {
+      setCancellingOt(false);
     }
   };
 
@@ -151,7 +178,10 @@ export const EmployeeOT = () => {
               onSelectYear={setSelectedYear}
             />
             <button
-              onClick={() => setShowOtModal(true)}
+              onClick={() => {
+                setOtForm({ date: toISODateString(new Date()), requestHours: 2, reason: '' });
+                setShowOtModal(true);
+              }}
               className="btn btn-primary"
               style={{ height: 34, padding: '0 0.9rem', fontSize: '0.8rem', fontWeight: 700, backgroundColor: '#7C3AED', borderColor: '#7C3AED' }}
             >
@@ -291,12 +321,11 @@ export const EmployeeOT = () => {
                 </tr>
               ) : (
                 paginatedOtRequests.map(ot => {
-                  const otD = new Date(ot.date);
-                  const isWeekend = otD.getDay() === 0 || otD.getDay() === 6;
+                  const mult = getOtMultiplierInfo(ot.date);
                   return (
                     <tr key={ot.id} style={{ borderBottom: '1px solid #F1F5F9' }}>
                       <td style={{ padding: '0.7rem 1.1rem', fontWeight: 700, color: '#0F172A', whiteSpace: 'nowrap' }}>
-                        {otD.toLocaleDateString('vi-VN', { weekday: 'short', day: '2-digit', month: '2-digit', year: 'numeric' })}
+                        {mult.localMidday ? mult.localMidday.toLocaleDateString('vi-VN', { weekday: 'short', day: '2-digit', month: '2-digit', year: 'numeric' }) : formatDate(ot.date)}
                       </td>
                       <td style={{ padding: '0.7rem 0.9rem', whiteSpace: 'nowrap' }}>
                         <span style={{
@@ -304,10 +333,10 @@ export const EmployeeOT = () => {
                           borderRadius: '4px',
                           fontSize: '0.73rem',
                           fontWeight: 700,
-                          backgroundColor: isWeekend ? '#FFFBEB' : '#EFF6FF',
-                          color: isWeekend ? '#B45309' : '#1D4ED8'
+                          backgroundColor: mult.bg,
+                          color: mult.color
                         }}>
-                          {isWeekend ? 'Cuối tuần (Hệ số 200%)' : 'Ngày thường (Hệ số 150%)'}
+                          {mult.label}
                         </span>
                       </td>
                       <td style={{ padding: '0.7rem 0.9rem', textAlign: 'center', fontWeight: 700, color: '#334155' }}>
@@ -337,7 +366,7 @@ export const EmployeeOT = () => {
                         )}
                       </td>
                       <td style={{ padding: '0.7rem 0.9rem', textAlign: 'center', fontWeight: 700, color: ot.status === 'APPROVED' ? '#15803D' : '#64748B' }}>
-                        {ot.status === 'APPROVED' ? `${Number(ot.actualHours || ot.requestHours).toFixed(1)}h` : '—'}
+                        {ot.status === 'APPROVED' ? `${Number(ot.actualHours ?? ot.requestHours).toFixed(1)}h` : '—'}
                       </td>
                       <td style={{ padding: '0.7rem 0.9rem', color: '#334155' }}>
                         {ot.reason || 'Làm thêm tiến độ dự án'}
@@ -509,19 +538,20 @@ export const EmployeeOT = () => {
             </div>
             <div style={{ padding: '1.1rem 1.25rem', fontSize: '0.875rem', color: '#334155', lineHeight: 1.5 }}>
               Bạn có chắc chắn muốn hủy đăng ký làm thêm giờ ngày{' '}
-              <strong>{new Date(confirmCancelOt.date).toLocaleDateString('vi-VN')}</strong> ({Number(confirmCancelOt.requestHours).toFixed(1)}h)?
+              <strong>{formatDate(confirmCancelOt.date)}</strong> ({Number(confirmCancelOt.requestHours).toFixed(1)}h)?
             </div>
             <div style={{ padding: '0.85rem 1.25rem', borderTop: '1px solid #E2E8F0', display: 'flex', justifyContent: 'flex-end', gap: '0.5rem', backgroundColor: '#F8FAFC' }}>
-              <button type="button" onClick={() => setConfirmCancelOt(null)} className="btn btn-outline">
+              <button type="button" onClick={() => setConfirmCancelOt(null)} className="btn btn-outline" disabled={cancellingOt}>
                 Giữ lại
               </button>
               <button
                 type="button"
                 onClick={() => handleCancelOt(confirmCancelOt.id)}
+                disabled={cancellingOt}
                 className="btn btn-primary"
                 style={{ backgroundColor: '#EF4444', borderColor: '#EF4444' }}
               >
-                Xác nhận hủy
+                {cancellingOt ? 'Đang hủy...' : 'Xác nhận hủy'}
               </button>
             </div>
           </div>

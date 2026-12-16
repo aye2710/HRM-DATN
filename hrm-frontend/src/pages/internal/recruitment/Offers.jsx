@@ -170,8 +170,8 @@ export const Offers = () => {
       baseSalary: candidate.offer ? String(candidate.offer.baseSalary) : '15000000',
       probationRate: candidate.offer ? String(candidate.offer.probationRate) : '85',
       startDate: candidate.offer?.startDate
-        ? new Date(candidate.offer.startDate).toISOString().split('T')[0]
-        : new Date(Date.now() + 7 * 86400000).toISOString().split('T')[0],
+        ? new Date(candidate.offer.startDate).toLocaleDateString('en-CA')
+        : new Date(Date.now() + 7 * 86400000).toLocaleDateString('en-CA'),
       contractType: candidate.offer?.contractType || 'PROBATION',
       notes: candidate.offer?.notes || 'Chào mừng bạn gia nhập đội ngũ Công ty!'
     });
@@ -217,7 +217,7 @@ export const Offers = () => {
         toast.success('Đã hủy Offer.');
         fetchOffers();
       })
-      .catch(() => toast.error('Lỗi khi từ chối Offer'));
+      .catch((err) => toast.error(err.response?.data?.error || 'Lỗi khi từ chối Offer'));
   };
 
   // --- KPIs Thống kê ---
@@ -284,7 +284,7 @@ export const Offers = () => {
       <PageHeader
         icon={<Briefcase size={20} />}
         title="Quản lý Thỏa thuận Offer"
-        subtitle="Theo dõi thỏa thuận tuyển dụng hai chiều, thời hạn phản hồi 24h và bàn giao ứng viên sang phân hệ Hội nhập."
+        subtitle="Theo dõi thỏa thuận tuyển dụng hai chiều, thời hạn phản hồi Offer theo cấu hình hệ thống và bàn giao ứng viên sang Hội nhập."
       />
 
       {/* 2. Toolbar & Bộ lọc Tìm kiếm (Flex gọn gàng, không bị kéo dãn) */}
@@ -317,8 +317,8 @@ export const Offers = () => {
             <option value="">Tất cả trạng thái Offer</option>
             <option value="ACCEPTED">Đã đồng ý Offer</option>
             <option value="HIRED">Đã tiếp nhận thành Nhân viên</option>
-            <option value="PENDING">Chờ phản hồi (24h)</option>
-            <option value="REJECTED">Từ chối / Quá hạn 24h</option>
+            <option value="PENDING">Chờ phản hồi</option>
+            <option value="REJECTED">Từ chối / Quá hạn</option>
             <option value="NO_OFFER">Chưa gửi Offer</option>
           </select>
         </div>
@@ -581,7 +581,7 @@ export const Offers = () => {
                               color: remainingHours !== null && remainingHours <= 6 ? '#DC2626' : '#92400E',
                               fontWeight: 600
                             }}>
-                              {remainingHours !== null ? `Còn ${remainingHours}h phản hồi` : 'Trong hạn 24h'}
+                              {remainingHours !== null ? `Còn ${remainingHours}h phản hồi` : 'Đang trong hạn'}
                             </div>
                           </div>
                         ) : isRejected ? (
@@ -592,7 +592,7 @@ export const Offers = () => {
                             fontSize: '0.74rem', fontWeight: 600, border: '1px solid #FECACA'
                           }}>
                             <XCircle size={13} />
-                            <span>{offer?.declineReason?.includes('24') ? 'Quá hạn 24h' : 'Từ chối Offer'}</span>
+                            <span>{(offer?.declineReason?.includes('24') || offer?.declineReason?.includes('tự động hủy')) ? 'Quá hạn phản hồi' : 'Từ chối Offer'}</span>
                           </div>
                         ) : (
                           <span style={{ fontSize: '0.75rem', color: '#94A3B8' }}>
@@ -638,23 +638,25 @@ export const Offers = () => {
                                 onClick={() => handleOpenSendOffer(c)}
                                 className="btn btn-outline"
                                 style={{ height: 28, width: 28, padding: 0, display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}
-                                title={offer ? 'Chỉnh sửa thỏa thuận Offer' : 'Tạo và gửi Thư mời nhận việc'}
+                                title={offer ? (isRejected ? 'Gửi lại Thư mời nhận việc' : 'Chỉnh sửa thỏa thuận Offer') : 'Tạo và gửi Thư mời nhận việc'}
                               >
                                 <Edit3 size={14} />
                               </button>
-                              <button
-                                onClick={() => handleReject(c.id)}
-                                title="Từ chối / Hủy Offer"
-                                style={{
-                                  height: 28, width: 28, display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
-                                  backgroundColor: '#FFFFFF', color: '#94A3B8', border: '1px solid #CBD5E1', borderRadius: '6px', cursor: 'pointer',
-                                  transition: 'all 0.15s ease'
-                                }}
-                                onMouseEnter={e => { e.currentTarget.style.color = '#EF4444'; e.currentTarget.style.borderColor = '#FECACA'; e.currentTarget.style.backgroundColor = '#FEF2F2'; }}
-                                onMouseLeave={e => { e.currentTarget.style.color = '#94A3B8'; e.currentTarget.style.borderColor = '#CBD5E1'; e.currentTarget.style.backgroundColor = '#FFFFFF'; }}
-                              >
-                                <X size={14} />
-                              </button>
+                              {offer && !isRejected && (
+                                <button
+                                  onClick={() => handleReject(c.id)}
+                                  title="Từ chối / Hủy Offer"
+                                  style={{
+                                    height: 28, width: 28, display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
+                                    backgroundColor: '#FFFFFF', color: '#94A3B8', border: '1px solid #CBD5E1', borderRadius: '6px', cursor: 'pointer',
+                                    transition: 'all 0.15s ease'
+                                  }}
+                                  onMouseEnter={e => { e.currentTarget.style.color = '#EF4444'; e.currentTarget.style.borderColor = '#FECACA'; e.currentTarget.style.backgroundColor = '#FEF2F2'; }}
+                                  onMouseLeave={e => { e.currentTarget.style.color = '#94A3B8'; e.currentTarget.style.borderColor = '#CBD5E1'; e.currentTarget.style.backgroundColor = '#FFFFFF'; }}
+                                >
+                                  <X size={14} />
+                                </button>
+                              )}
                             </>
                           )}
                         </div>
@@ -732,7 +734,7 @@ export const Offers = () => {
                   <div><span style={{ color: '#64748B', display: 'block', fontSize: '0.75rem' }}>Số CCCD / CMND:</span> <strong>{viewingProfile.preOnboarding?.cccd || '--'}</strong></div>
                   <div><span style={{ color: '#64748B', display: 'block', fontSize: '0.75rem' }}>Ngày sinh:</span> <strong>{viewingProfile.preOnboarding?.dateOfBirth ? new Date(viewingProfile.preOnboarding.dateOfBirth).toLocaleDateString('vi-VN') : '--'}</strong></div>
                   <div><span style={{ color: '#64748B', display: 'block', fontSize: '0.75rem' }}>Giới tính:</span> <strong>{viewingProfile.preOnboarding?.gender === 'MALE' ? 'Nam' : viewingProfile.preOnboarding?.gender === 'FEMALE' ? 'Nữ' : 'Khác'}</strong></div>
-                  <div><span style={{ color: '#64748B', display: 'block', fontSize: '0.75rem' }}>Tình trạng hôn nhân:</span> <strong>{viewingProfile.preOnboarding?.maritalStatus || 'Độc thân'}</strong></div>
+                  <div><span style={{ color: '#64748B', display: 'block', fontSize: '0.75rem' }}>Tình trạng hôn nhân:</span> <strong>{viewingProfile.preOnboarding?.maritalStatus === 'MARRIED' ? 'Đã kết hôn' : viewingProfile.preOnboarding?.maritalStatus === 'DIVORCED' ? 'Ly hôn' : 'Độc thân'}</strong></div>
                   <div style={{ gridColumn: 'span 2' }}><span style={{ color: '#64748B', display: 'block', fontSize: '0.75rem' }}>Địa chỉ thường trú:</span> <strong>{viewingProfile.preOnboarding?.address || '--'}</strong></div>
                 </div>
               </div>
@@ -828,7 +830,7 @@ export const Offers = () => {
                 >
                   <Clock size={16} color="#475569" style={{ flexShrink: 0 }} />
                   <span>
-                    <strong>Quy định phản hồi 24h:</strong> Hệ thống giới hạn thời gian phản hồi Offer trong <strong>24 giờ</strong> kể từ thời điểm gửi. Sau 24h nếu ứng viên không phản hồi, thư mời sẽ tự động chuyển sang trạng thái hết hạn.
+                    <strong>Thời hạn phản hồi Offer:</strong> Hạn chót phản hồi của ứng viên được áp dụng theo tham số cấu hình hệ thống (mặc định 3 ngày). Quá hạn mà chưa xác nhận, thư mời sẽ tự động đóng.
                   </span>
                 </div>
 
@@ -885,6 +887,7 @@ export const Offers = () => {
                       <option value="PROBATION">Thử việc (Probation)</option>
                       <option value="INTERNSHIP">Thực tập sinh</option>
                       <option value="OFFICIAL_1Y">Chính thức 1 năm</option>
+                      <option value="INDEFINITE">Không xác định thời hạn</option>
                     </select>
                   </div>
                 </div>

@@ -46,6 +46,7 @@ export const PreOnboardingHub = () => {
   const [showAcceptModal, setShowAcceptModal] = useState(false);
   const [acceptingCandidate, setAcceptingCandidate] = useState(null);
   const [empCode, setEmpCode] = useState('');
+  const [manualCccd, setManualCccd] = useState('');
   const [startDate, setStartDate] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -108,12 +109,12 @@ export const PreOnboardingHub = () => {
 
   const handleOpenAcceptModal = (candidate) => {
     setAcceptingCandidate(candidate);
-    let offerDate = new Date().toISOString().split('T')[0];
+    let offerDate = new Date().toLocaleDateString('en-CA');
     if (candidate?.offer?.startDate) {
       try {
         const d = new Date(candidate.offer.startDate);
         if (!isNaN(d.getTime())) {
-          offerDate = d.toISOString().split('T')[0];
+          offerDate = d.toLocaleDateString('en-CA');
         }
       } catch (e) {
         console.warn('Invalid startDate:', e);
@@ -121,23 +122,36 @@ export const PreOnboardingHub = () => {
     }
     setStartDate(offerDate);
     setEmpCode('');
+    setManualCccd(candidate?.preOnboarding?.cccd || '');
     setShowAcceptModal(true);
   };
 
-  const handleConfirmRevision = () => {
+  const handleConfirmRevision = async () => {
     if (!revisionNote.trim()) {
       return toast.error('Vui lòng nhập nội dung hướng dẫn chỉnh sửa / bổ sung hồ sơ!');
     }
-    toast.success(`Đã gửi yêu cầu chỉnh sửa hồ sơ tới ứng viên ${selectedCandidate.name} qua Cổng Ứng viên!`);
-    setShowRevisionModal(false);
-    setRevisionNote('');
-    setSelectedCandidate(null);
+    setIsSubmitting(true);
+    try {
+      const res = await axios.post(`/api/onboarding/pre-onboarding/${selectedCandidate.id}/request-revision`, {
+        reason: revisionNote.trim()
+      });
+      toast.success(res.data?.message || `Đã gửi yêu cầu chỉnh sửa hồ sơ tới ứng viên ${selectedCandidate.name}!`);
+      setShowRevisionModal(false);
+      setRevisionNote('');
+      setSelectedCandidate(null);
+      fetchPreOnboarding();
+    } catch (err) {
+      toast.error(err.response?.data?.error || 'Lỗi khi gửi yêu cầu bổ sung hồ sơ');
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   const handleConfirmRevoke = async () => {
     if (!revokeReason.trim()) {
       return toast.error('Vui lòng nhập lý do từ chối / thu hồi Offer!');
     }
+    setIsSubmitting(true);
     try {
       await axios.post(`/api/offers/${selectedCandidate.id}/reject`, {
         reason: revokeReason.trim()
@@ -152,16 +166,23 @@ export const PreOnboardingHub = () => {
       setShowRevokeModal(false);
       setSelectedCandidate(null);
       fetchPreOnboarding();
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
   const executeAcceptCandidate = async () => {
     if (!acceptingCandidate) return;
+    const effectiveCccd = (acceptingCandidate.preOnboarding?.cccd || manualCccd || '').trim();
+    if (!/^\d{12}$/.test(effectiveCccd)) {
+      return toast.error('Vui lòng nhập số CCCD gắn chip đủ 12 chữ số trước khi tiếp nhận.');
+    }
     setIsSubmitting(true);
     try {
       const payload = {
         candidateId: acceptingCandidate.id,
         employeeCode: empCode.trim() || undefined,
+        cccd: effectiveCccd,
         joinDate: startDate,
         departmentId: acceptingCandidate.jobPosting?.departmentId,
         positionId: acceptingCandidate.jobPosting?.positionId,
@@ -599,8 +620,10 @@ export const PreOnboardingHub = () => {
               onChange={e => setRevisionNote(e.target.value)}
             />
             <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.5rem' }}>
-              <button onClick={() => setShowRevisionModal(false)} className="btn btn-outline" style={{ height: 34, fontSize: '0.78rem' }}>Hủy</button>
-              <button onClick={handleConfirmRevision} className="btn btn-primary" style={{ height: 34, fontSize: '0.78rem', backgroundColor: '#D97706', borderColor: '#D97706' }}>Gửi yêu cầu chỉnh sửa</button>
+              <button onClick={() => setShowRevisionModal(false)} className="btn btn-outline" style={{ height: 34, fontSize: '0.78rem' }} disabled={isSubmitting}>Hủy</button>
+              <button onClick={handleConfirmRevision} disabled={isSubmitting} className="btn btn-primary" style={{ height: 34, fontSize: '0.78rem', backgroundColor: '#D97706', borderColor: '#D97706' }}>
+                {isSubmitting ? 'Đang gửi...' : 'Gửi yêu cầu chỉnh sửa'}
+              </button>
             </div>
           </div>
         </div>,
@@ -630,8 +653,10 @@ export const PreOnboardingHub = () => {
               onChange={e => setRevokeReason(e.target.value)}
             />
             <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.5rem' }}>
-              <button onClick={() => setShowRevokeModal(false)} className="btn btn-outline" style={{ height: 34, fontSize: '0.78rem' }}>Hủy</button>
-              <button onClick={handleConfirmRevoke} className="btn btn-primary" style={{ height: 34, fontSize: '0.78rem', backgroundColor: '#DC2626', borderColor: '#DC2626' }}>Xác nhận Hủy Offer</button>
+              <button onClick={() => setShowRevokeModal(false)} className="btn btn-outline" style={{ height: 34, fontSize: '0.78rem' }} disabled={isSubmitting}>Hủy</button>
+              <button onClick={handleConfirmRevoke} disabled={isSubmitting} className="btn btn-primary" style={{ height: 34, fontSize: '0.78rem', backgroundColor: '#DC2626', borderColor: '#DC2626' }}>
+                {isSubmitting ? 'Đang xử lý...' : 'Xác nhận Hủy Offer'}
+              </button>
             </div>
           </div>
         </div>,
@@ -725,6 +750,23 @@ export const PreOnboardingHub = () => {
                   Mặc định tự động điền theo Ngày nhận việc đã thỏa thuận trong Thư mời (Offer).
                 </span>
               </div>
+
+              {!acceptingCandidate.preOnboarding?.cccd && (
+                <div>
+                  <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 600, color: '#DC2626', marginBottom: '4px' }}>
+                    Số CCCD gắn chip (12 chữ số - Bổ sung do ứng viên chưa khai) *:
+                  </label>
+                  <input
+                    type="text"
+                    maxLength={12}
+                    className="form-input font-mono"
+                    style={{ width: '100%', fontSize: '0.85rem', height: 38 }}
+                    placeholder="Nhập đúng 12 chữ số CCCD..."
+                    value={manualCccd}
+                    onChange={(e) => setManualCccd(e.target.value.replace(/\D/g, ''))}
+                  />
+                </div>
+              )}
             </div>
 
             <div style={{
@@ -815,7 +857,8 @@ export const PreOnboardingHub = () => {
                 <button
                   type="button"
                   onClick={() => {
-                    const text = `Kính gửi Anh/Chị ${createdAccountModal.candidateName},\nThông tin tài khoản Cổng Nhân sự LLA HRM của bạn:\n- Mã NV: ${createdAccountModal.employeeCode}\n- Tên đăng nhập: ${createdAccountModal.username}\n- Mật khẩu: ${createdAccountModal.temporaryPassword}\n- Link đăng nhập Cổng Nhân sự: http://localhost:5173/employee/login\nVui lòng đổi mật khẩu ở lần đăng nhập đầu tiên.`;
+                    const loginPortalUrl = `${window.location.origin}/employee/login`;
+                    const text = `Kính gửi Anh/Chị ${createdAccountModal.candidateName},\nThông tin tài khoản Cổng Nhân sự LLA HRM của bạn:\n- Mã NV: ${createdAccountModal.employeeCode}\n- Tên đăng nhập: ${createdAccountModal.username}\n- Mật khẩu: ${createdAccountModal.temporaryPassword}\n- Link đăng nhập Cổng Nhân sự: ${loginPortalUrl}\nVui lòng đổi mật khẩu ở lần đăng nhập đầu tiên.`;
                     navigator.clipboard.writeText(text);
                     toast.success('Đã sao chép thông tin tài khoản vào Clipboard!');
                   }}

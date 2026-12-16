@@ -51,9 +51,12 @@ export const KPIAssignments = () => {
   const [updatingKpi, setUpdatingKpi] = useState(null);
   const [achievedVal, setAchievedVal] = useState(0);
   const [evidenceUrlVal, setEvidenceUrlVal] = useState('');
+  const [updatingSubmitting, setUpdatingSubmitting] = useState(false);
 
   // Modal 4: Chỉnh sửa chỉ tiêu KPI (Quản lý)
   const [editingKpi, setEditingKpi] = useState(null);
+  const [editSubmitting, setEditSubmitting] = useState(false);
+  const [deletingId, setDeletingId] = useState(null);
   const [editKpiForm, setEditKpiForm] = useState({
     description: '',
     target: 100,
@@ -76,7 +79,7 @@ export const KPIAssignments = () => {
         axios.get('/api/positions').catch(() => ({ data: [] }))
       ]);
       setKpis(kpiRes.data || []);
-      const emps = empRes.data || [];
+      const emps = (empRes.data || []).filter(e => !['RESIGNED', 'SUSPENDED'].includes(e.workStatus));
       setEmployees(emps);
       const tpls = tplRes.data || [];
       setTemplates(tpls);
@@ -362,7 +365,8 @@ export const KPIAssignments = () => {
   // Cập nhật tiến độ thực tế (Achieved)
   const handleUpdateAchieved = async (e) => {
     e.preventDefault();
-    if (!updatingKpi) return;
+    if (!updatingKpi || updatingSubmitting) return;
+    setUpdatingSubmitting(true);
     try {
       await axios.put(`/api/kpi/kpi/${updatingKpi.id}`, {
         achieved: Number(achievedVal),
@@ -372,7 +376,9 @@ export const KPIAssignments = () => {
       setUpdatingKpi(null);
       fetchData();
     } catch (err) {
-      toast.error('Lỗi khi cập nhật tiến độ');
+      toast.error(err.response?.data?.error || 'Lỗi khi cập nhật tiến độ');
+    } finally {
+      setUpdatingSubmitting(false);
     }
   };
 
@@ -380,20 +386,24 @@ export const KPIAssignments = () => {
   const handleOpenEditKpi = (k) => {
     setEditingKpi(k);
     setEditKpiForm({
-      description: k.description,
-      target: Number(k.target || 100),
-      achieved: Number(k.achieved || 0),
+      description: k.description || '',
+      target: Number(k.target ?? 100),
+      achieved: Number(k.achieved ?? 0),
       unit: k.unit || '%',
-      weight: Number(k.weight || 25),
+      weight: Number(k.weight ?? 25),
+      direction: k.direction || 'HIGHER_IS_BETTER',
+      maxScoreCap: Number(k.maxScoreCap ?? 120),
       category: k.category || 'OUTPUT',
-      period: k.period || 'Q3-2026'
+      period: k.period || 'Q3-2026',
+      evidenceUrl: k.evidenceUrl || ''
     });
   };
 
   // Lưu chỉnh sửa KPI
   const handleSaveEditKpi = async (e) => {
     e.preventDefault();
-    if (!editingKpi) return;
+    if (!editingKpi || editSubmitting) return;
+    setEditSubmitting(true);
     try {
       await axios.put(`/api/kpi/kpi/${editingKpi.id}`, {
         description: editKpiForm.description,
@@ -401,35 +411,44 @@ export const KPIAssignments = () => {
         achieved: Number(editKpiForm.achieved),
         unit: editKpiForm.unit,
         weight: Number(editKpiForm.weight),
+        direction: editKpiForm.direction,
+        maxScoreCap: Number(editKpiForm.maxScoreCap),
         category: editKpiForm.category,
-        period: editKpiForm.period
+        period: editKpiForm.period,
+        evidenceUrl: editKpiForm.evidenceUrl
       });
       toast.success('Đã cập nhật chỉ tiêu KPI thành công!');
       setEditingKpi(null);
       fetchData();
     } catch (err) {
-      toast.error('Lỗi khi cập nhật chỉ tiêu KPI');
+      toast.error(err.response?.data?.error || 'Lỗi khi cập nhật chỉ tiêu KPI');
+    } finally {
+      setEditSubmitting(false);
     }
   };
 
   const handleDeleteKpi = async (id, desc) => {
+    if (deletingId) return;
     if (!window.confirm(`Xác nhận xóa chỉ tiêu KPI: "${desc}"?`)) return;
+    setDeletingId(id);
     try {
       await axios.delete(`/api/kpi/kpi/${id}`);
       toast.success('Đã xóa KPI');
       fetchData();
     } catch (err) {
-      toast.error('Lỗi khi xóa KPI');
+      toast.error(err.response?.data?.error || 'Lỗi khi xóa KPI');
+    } finally {
+      setDeletingId(null);
     }
   };
 
   // Tính tỷ lệ % hoàn thành chuẩn hóa theo chiều đo & trần điểm
   const computeProgress = (target, achieved, unit, direction, maxCap = 120, minFloor = 0) => {
-    const t = Number(target || 0);
-    const a = Number(achieved || 0);
+    const t = Number(target ?? 0);
+    const a = Number(achieved ?? 0);
     const dir = direction || ((unit === 'ms' || unit === 'ngày' || unit === 'bug' || unit === 'lỗi' || unit === 'lần') ? 'LOWER_IS_BETTER' : 'HIGHER_IS_BETTER');
-    const cap = Number(maxCap || 120);
-    const floor = Number(minFloor || 0);
+    const cap = Number(maxCap ?? 120);
+    const floor = Number(minFloor ?? 0);
 
     if (dir === 'BOOLEAN') {
       if (t === 0) return a === 0 ? 100 : 0;
@@ -471,11 +490,15 @@ export const KPIAssignments = () => {
     return kpis.filter(k => {
       const q = searchTerm.toLowerCase().trim();
       const matchSearch = !q || 
-        k.description.toLowerCase().includes(q) ||
+        (k.description || '').toLowerCase().includes(q) ||
         (k.employee?.fullName && k.employee.fullName.toLowerCase().includes(q)) ||
         (k.employee?.code && k.employee.code.toLowerCase().includes(q));
 
-      const matchDept = filterDept === 'ALL' || k.employee?.department?.name === filterDept;
+      const matchDept = filterDept === 'ALL' || (
+        filterDept === 'Chưa phân phòng ban'
+          ? !k.employee?.department?.name
+          : k.employee?.department?.name === filterDept
+      );
 
       return matchSearch && matchDept;
     });
@@ -656,7 +679,7 @@ export const KPIAssignments = () => {
 
                     {/* Cột 4: Trọng số */}
                     <td style={{ padding: '12px 14px', textAlign: 'center', fontWeight: 700, color: '#2563EB', fontSize: '0.85rem' }}>
-                      {k.weight ? `${k.weight}%` : '25%'}
+                      {k.weight !== null && k.weight !== undefined ? `${k.weight}%` : '25%'}
                     </td>
 
                     {/* Cột 5: Mục tiêu */}
@@ -676,7 +699,7 @@ export const KPIAssignments = () => {
                       </div>
                       <div style={{ width: '100%', height: '7px', backgroundColor: '#E2E8F0', borderRadius: '99px', overflow: 'hidden' }}>
                         <div style={{
-                          width: `${progress}%`,
+                          width: `${Math.min(100, Math.max(0, progress))}%`,
                           height: '100%',
                           backgroundColor: isExcellent ? '#16A34A' : (isOnTrack ? '#2563EB' : '#EA580C'),
                           borderRadius: '99px'
@@ -722,7 +745,8 @@ export const KPIAssignments = () => {
                         </button>
                         <button
                           className="btn btn-outline"
-                          style={{ width: '32px', height: '32px', padding: 0, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', color: '#EF4444', borderColor: '#FECACA' }}
+                          disabled={deletingId === k.id}
+                          style={{ width: '32px', height: '32px', padding: 0, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', color: '#EF4444', borderColor: '#FECACA', opacity: deletingId === k.id ? 0.5 : 1 }}
                           title="Xóa chỉ tiêu này"
                           onClick={() => handleDeleteKpi(k.id, k.description)}
                         >
@@ -862,7 +886,7 @@ export const KPIAssignments = () => {
                         </span>
                         <DateInput
                           value={assignStartDate}
-                          onChange={val => setAssignStartDate(val)}
+                          onChange={e => setAssignStartDate(e.target.value)}
                           required
                           style={{ height: '38px', fontSize: '0.85rem' }}
                         />
@@ -873,7 +897,7 @@ export const KPIAssignments = () => {
                         </span>
                         <DateInput
                           value={assignEndDate}
-                          onChange={val => setAssignEndDate(val)}
+                          onChange={e => setAssignEndDate(e.target.value)}
                           required
                           style={{ height: '38px', fontSize: '0.85rem' }}
                         />
@@ -1063,7 +1087,7 @@ export const KPIAssignments = () => {
                               onClick={() => handleSelectAllInScope(individualEmployees)}
                               style={{ background: 'none', border: 'none', color: '#2563EB', fontSize: '0.78rem', fontWeight: 700, cursor: 'pointer' }}
                             >
-                              {selectedEmployeeIds.length === individualEmployees.length ? 'Bỏ chọn tất cả' : 'Chọn tất cả'}
+                              {individualEmployees.length > 0 && individualEmployees.every(e => selectedEmployeeIds.includes(e.id)) ? 'Bỏ chọn tất cả' : 'Chọn tất cả'}
                             </button>
                             <span className="badge" style={{ backgroundColor: '#EFF6FF', color: '#1D4ED8', fontSize: '0.78rem', fontWeight: 700, border: '1px solid #BFDBFE' }}>
                               Đã chọn: {selectedEmployeeIds.length} nhân sự
@@ -1310,11 +1334,11 @@ export const KPIAssignments = () => {
                     <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
                       <div>
                         <span style={{ fontSize: '0.75rem', color: '#64748B', fontWeight: 600, display: 'block', marginBottom: '3px' }}>Ngày bắt đầu *</span>
-                        <DateInput value={assignStartDate} onChange={val => setAssignStartDate(val)} required />
+                        <DateInput value={assignStartDate} onChange={e => setAssignStartDate(e.target.value)} required />
                       </div>
                       <div>
                         <span style={{ fontSize: '0.75rem', color: '#64748B', fontWeight: 600, display: 'block', marginBottom: '3px' }}>Ngày kết thúc (Hạn chót) *</span>
-                        <DateInput value={assignEndDate} onChange={val => setAssignEndDate(val)} required />
+                        <DateInput value={assignEndDate} onChange={e => setAssignEndDate(e.target.value)} required />
                       </div>
                     </div>
                   </div>
@@ -1422,8 +1446,8 @@ export const KPIAssignments = () => {
                 <button type="button" onClick={() => setUpdatingKpi(null)} className="btn btn-outline" style={{ fontSize: '0.85rem' }}>
                   Hủy
                 </button>
-                <button type="submit" className="btn btn-primary" style={{ fontSize: '0.85rem', padding: '6px 20px', fontWeight: 700 }}>
-                  Lưu Tiến Độ
+                <button type="submit" disabled={updatingSubmitting} className="btn btn-primary" style={{ fontSize: '0.85rem', padding: '6px 20px', fontWeight: 700, opacity: updatingSubmitting ? 0.7 : 1 }}>
+                  {updatingSubmitting ? 'Đang lưu...' : 'Lưu Tiến Độ'}
                 </button>
               </div>
 
@@ -1541,8 +1565,8 @@ export const KPIAssignments = () => {
                 <button type="button" onClick={() => setEditingKpi(null)} className="btn btn-outline" style={{ fontSize: '0.85rem' }}>
                   Hủy
                 </button>
-                <button type="submit" className="btn btn-primary" style={{ fontSize: '0.85rem', padding: '6px 20px', fontWeight: 700, backgroundColor: '#059669', borderColor: '#059669' }}>
-                  Cập nhật Chỉ Tiêu
+                <button type="submit" disabled={editSubmitting} className="btn btn-primary" style={{ fontSize: '0.85rem', padding: '6px 20px', fontWeight: 700, backgroundColor: '#059669', borderColor: '#059669', opacity: editSubmitting ? 0.7 : 1 }}>
+                  {editSubmitting ? 'Đang cập nhật...' : 'Cập nhật Chỉ Tiêu'}
                 </button>
               </div>
 

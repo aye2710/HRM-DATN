@@ -368,6 +368,14 @@ export const CandidateMagicResponse = () => {
           </div>
         </div>
 
+        {/* Success Alert Banner */}
+        {successMsg && (
+          <div className="rounded-xl p-4 bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm font-medium flex items-center gap-2">
+            <CheckCircle2 size={18} className="text-emerald-600 shrink-0" />
+            <span>{successMsg}</span>
+          </div>
+        )}
+
         {/* SLA / Expiration Banner */}
         {remainingTimeStr && (
           <div className={`rounded-xl p-4 flex items-center justify-between text-sm ${
@@ -379,7 +387,7 @@ export const CandidateMagicResponse = () => {
               <Clock size={18} className={expired ? 'text-red-600' : 'text-amber-600'} />
               <span>
                 {expired || remainingTimeStr === 'Đã hết hạn'
-                  ? 'Liên kết này đã quá hạn thời gian 24 giờ phản hồi.'
+                  ? 'Liên kết này đã quá thời hạn phản hồi.'
                   : `Thời hạn phản hồi tự động còn lại: `}
                 <strong>{remainingTimeStr !== 'Đã hết hạn' && remainingTimeStr}</strong>
               </span>
@@ -564,7 +572,8 @@ export const CandidateMagicResponse = () => {
                         </label>
                         <DateInput
                           value={rescheduleData.proposedDate}
-                          onChange={(val) => setRescheduleData(prev => ({ ...prev, proposedDate: val }))}
+                          min={new Date().toLocaleDateString('en-CA')}
+                          onChange={(e) => setRescheduleData(prev => ({ ...prev, proposedDate: e?.target ? e.target.value : e }))}
                           required
                         />
                       </div>
@@ -715,7 +724,12 @@ export const CandidateMagicResponse = () => {
                   <div>
                     <span className="text-xs text-slate-500">Loại hợp đồng:</span>
                     <p className="font-semibold text-slate-800">
-                      {offer.contractType === 'PROBATION' ? 'Hợp đồng Thử việc' : offer.contractType}
+                      {{
+                        INTERNSHIP: 'Hợp đồng Thực tập sinh',
+                        PROBATION: 'Hợp đồng Thử việc',
+                        OFFICIAL_1Y: 'Hợp đồng Xác định thời hạn (1 năm)',
+                        INDEFINITE: 'Hợp đồng Không xác định thời hạn'
+                      }[offer.contractType] || offer.contractType || 'Hợp đồng Thử việc'}
                     </p>
                   </div>
                   <div>
@@ -817,7 +831,8 @@ export const CandidateMagicResponse = () => {
                               </label>
                               <DateInput
                                 value={preOnboardingForm.dateOfBirth}
-                                onChange={(val) => setPreOnboardingForm(prev => ({ ...prev, dateOfBirth: val }))}
+                                max={new Date().toLocaleDateString('en-CA')}
+                                onChange={(e) => setPreOnboardingForm(prev => ({ ...prev, dateOfBirth: e?.target ? e.target.value : e }))}
                                 required
                               />
                             </div>

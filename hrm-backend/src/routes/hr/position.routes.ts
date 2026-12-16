@@ -32,22 +32,50 @@ router.post('/', hrOrgOnly, async (req, res): Promise<any> => {
   try {
     const { code, title, description, level, minSalary, maxSalary, departmentId, status } = req.body;
 
+    if (!code || !String(code).trim() || !title || !String(title).trim()) {
+      return res.status(400).json({ error: 'Mã vị trí và tên chức danh không được để trống.' });
+    }
+
+    const cleanCode = String(code).trim().toUpperCase();
+    const minSal = Number(minSalary ?? 0);
+    const maxSal = Number(maxSalary ?? 0);
+    if (!Number.isInteger(minSal) || !Number.isInteger(maxSal) || minSal < 0 || maxSal < 0 || minSal > 2147483647 || maxSal > 2147483647) {
+      return res.status(400).json({ error: 'Mức lương tối thiểu / tối đa phải là số nguyên từ 0 đến 2.147.483.647.' });
+    }
+    if (maxSal > 0 && minSal > maxSal) {
+      return res.status(400).json({ error: 'Lương tối thiểu không được lớn hơn lương tối đa.' });
+    }
+
+    const nextStatus = status !== undefined && status !== null && String(status).trim() !== ''
+      ? String(status).trim().toUpperCase()
+      : 'ACTIVE';
+    if (!['ACTIVE', 'INACTIVE'].includes(nextStatus)) {
+      return res.status(400).json({ error: 'Trạng thái vị trí chỉ nhận ACTIVE hoặc INACTIVE.' });
+    }
+
+    if (departmentId) {
+      const deptExists = await prisma.department.findUnique({ where: { id: String(departmentId) }, select: { id: true } });
+      if (!deptExists) {
+        return res.status(400).json({ error: 'Phòng ban trực thuộc không tồn tại.' });
+      }
+    }
+
     // Check code existence
-    const existingCode = await prisma.position.findUnique({ where: { code } });
+    const existingCode = await prisma.position.findUnique({ where: { code: cleanCode } });
     if (existingCode) {
       return res.status(400).json({ error: 'Mã vị trí đã tồn tại' });
     }
 
     const newPosition = await prisma.position.create({
       data: {
-        code,
-        title,
+        code: cleanCode,
+        title: String(title).trim(),
         description: description || '',
-        level,
-        minSalary: minSalary || 0,
-        maxSalary: maxSalary || 0,
+        level: level || 'Staff',
+        minSalary: minSal,
+        maxSalary: maxSal,
         departmentId: departmentId || null,
-        status: status || 'ACTIVE'
+        status: nextStatus
       }
     });
 
@@ -183,6 +211,10 @@ router.post('/bulk-import', hrOrgOnly, async (req, res): Promise<any> => {
         if (found) {
           deptId = found.id;
           deptCode = found.code;
+        } else if (!item.departmentCode) {
+          results.skippedCount++;
+          results.errors.push(`Dòng ${i + 1}: Không tìm thấy phòng ban "${String(item.departmentName).trim()}".`);
+          continue;
         }
       }
       if (!deptId && item.departmentCode) {
@@ -191,6 +223,10 @@ router.post('/bulk-import', hrOrgOnly, async (req, res): Promise<any> => {
         if (found) {
           deptId = found.id;
           deptCode = found.code;
+        } else {
+          results.skippedCount++;
+          results.errors.push(`Dòng ${i + 1}: Không tìm thấy mã phòng ban "${dCode}".`);
+          continue;
         }
       }
 
@@ -206,7 +242,13 @@ router.post('/bulk-import', hrOrgOnly, async (req, res): Promise<any> => {
       }
 
       // Mã vị trí
-      let code = item.code ? String(item.code).trim().toUpperCase() : '';
+      const explicitCode = item.code ? String(item.code).trim().toUpperCase() : '';
+      let code = explicitCode;
+      if (explicitCode && existingCodes.has(explicitCode)) {
+        results.skippedCount++;
+        results.errors.push(`Dòng ${i + 1}: Mã vị trí "${explicitCode}" đã tồn tại trong hệ thống.`);
+        continue;
+      }
       if (!code) {
         code = generateServerPositionCode(title, deptCode, existingCodes);
       }
@@ -222,9 +264,13 @@ router.post('/bulk-import', hrOrgOnly, async (req, res): Promise<any> => {
       }
 
       const level = item.level ? String(item.level).trim() : 'Staff';
-      const minSalary = Number(String(item.minSalary || '0').replace(/[^0-9]/g, '')) || 0;
-      const maxSalary = Number(String(item.maxSalary || '0').replace(/[^0-9]/g, '')) || 0;
-      const status = item.status && String(item.status).toUpperCase().includes('KHÓA') ? 'INACTIVE' : 'ACTIVE';
+      let minSalary = Math.min(2147483647, Math.max(0, Math.round(Number(String(item.minSalary || '0').replace(/,/g, '').replace(/[^\d.-]/g, '')) || 0)));
+      let maxSalary = Math.min(2147483647, Math.max(0, Math.round(Number(String(item.maxSalary || '0').replace(/,/g, '').replace(/[^\d.-]/g, '')) || 0)));
+      if (maxSalary > 0 && minSalary > maxSalary) {
+        [minSalary, maxSalary] = [maxSalary, minSalary];
+      }
+      const rawStatusStr = String(item.status || '').trim().toUpperCase();
+      const status = (rawStatusStr === 'INACTIVE' || rawStatusStr.includes('KHÓA') || rawStatusStr.includes('NGƯNG')) ? 'INACTIVE' : 'ACTIVE';
       const description = item.description ? String(item.description).trim() : '';
 
       try {
@@ -282,26 +328,53 @@ router.put('/:id', hrOrgOnly, async (req, res): Promise<any> => {
     }
 
     // Check code if changed
-    if (code) {
+    const cleanCode = code ? String(code).trim().toUpperCase() : undefined;
+    if (cleanCode) {
       const existingCode = await prisma.position.findFirst({
-        where: { code, id: { not: id } }
+        where: { code: cleanCode, id: { not: id } }
       });
       if (existingCode) {
         return res.status(400).json({ error: 'Mã vị trí đã tồn tại' });
       }
     }
 
+    const nextMin = minSalary !== undefined ? Number(minSalary) : Number(existingPos.minSalary || 0);
+    const nextMax = maxSalary !== undefined ? Number(maxSalary) : Number(existingPos.maxSalary || 0);
+    if (!Number.isInteger(nextMin) || !Number.isInteger(nextMax) || nextMin < 0 || nextMax < 0 || nextMin > 2147483647 || nextMax > 2147483647) {
+      return res.status(400).json({ error: 'Mức lương tối thiểu / tối đa phải là số nguyên từ 0 đến 2.147.483.647.' });
+    }
+    if (nextMax > 0 && nextMin > nextMax) {
+      return res.status(400).json({ error: 'Lương tối thiểu không được lớn hơn lương tối đa.' });
+    }
+
+    const cleanTitle = title !== undefined ? String(title).trim() : undefined;
+    if (cleanTitle !== undefined && !cleanTitle) {
+      return res.status(400).json({ error: 'Tên vị trí chức danh không được để trống.' });
+    }
+
+    const normalizedStatus = status !== undefined ? String(status).trim().toUpperCase() : undefined;
+    if (normalizedStatus !== undefined && !['ACTIVE', 'INACTIVE'].includes(normalizedStatus)) {
+      return res.status(400).json({ error: 'Trạng thái vị trí chỉ nhận ACTIVE hoặc INACTIVE.' });
+    }
+
+    if (departmentId) {
+      const deptExists = await prisma.department.findUnique({ where: { id: String(departmentId) }, select: { id: true } });
+      if (!deptExists) {
+        return res.status(400).json({ error: 'Phòng ban trực thuộc không tồn tại.' });
+      }
+    }
+
     const updatedPosition = await prisma.position.update({
       where: { id },
       data: {
-        code,
-        title,
-        description,
-        level,
-        minSalary,
-        maxSalary,
+        ...(cleanCode && { code: cleanCode }),
+        ...(cleanTitle && { title: cleanTitle }),
+        ...(description !== undefined && { description }),
+        ...(level !== undefined && { level }),
+        ...(minSalary !== undefined && { minSalary: nextMin }),
+        ...(maxSalary !== undefined && { maxSalary: nextMax }),
         ...(departmentId !== undefined ? { departmentId: departmentId || null } : {}),
-        status
+        ...(normalizedStatus !== undefined && { status: normalizedStatus })
       }
     });
 
@@ -309,8 +382,8 @@ router.put('/:id', hrOrgOnly, async (req, res): Promise<any> => {
     let action = 'UPDATE_POSITION';
     let details = `Cập nhật vị trí chức danh: "${updatedPosition.title}" (${updatedPosition.code}).`;
 
-    if (status && status !== existingPos.status) {
-      if (status === 'INACTIVE') {
+    if (normalizedStatus && normalizedStatus !== existingPos.status) {
+      if (normalizedStatus === 'INACTIVE') {
         action = 'LOCK_POSITION';
         details = `Khóa / Đóng băng vị trí chức danh: "${updatedPosition.title}" (Mã: ${updatedPosition.code}). Trạng thái sang INACTIVE.`;
       } else {
@@ -319,11 +392,11 @@ router.put('/:id', hrOrgOnly, async (req, res): Promise<any> => {
       }
     } else {
       const changes: string[] = [];
-      if (title && title !== existingPos.title) changes.push(`Chức danh: "${existingPos.title}" -> "${title}"`);
-      if (code && code !== existingPos.code) changes.push(`Mã: "${existingPos.code}" -> "${code}"`);
+      if (cleanTitle && cleanTitle !== existingPos.title) changes.push(`Chức danh: "${existingPos.title}" -> "${cleanTitle}"`);
+      if (cleanCode && cleanCode !== existingPos.code) changes.push(`Mã: "${existingPos.code}" -> "${cleanCode}"`);
       if (level && level !== existingPos.level) changes.push(`Cấp bậc: ${existingPos.level} -> ${level}`);
-      if (minSalary !== undefined && minSalary !== existingPos.minSalary) changes.push(`Lương sàn: ${existingPos.minSalary} -> ${minSalary}`);
-      if (maxSalary !== undefined && maxSalary !== existingPos.maxSalary) changes.push(`Lương trần: ${existingPos.maxSalary} -> ${maxSalary}`);
+      if (minSalary !== undefined && nextMin !== existingPos.minSalary) changes.push(`Lương sàn: ${existingPos.minSalary} -> ${nextMin}`);
+      if (maxSalary !== undefined && nextMax !== existingPos.maxSalary) changes.push(`Lương trần: ${existingPos.maxSalary} -> ${nextMax}`);
       if (changes.length > 0) details += ` Các mục thay đổi: ${changes.join(', ')}.`;
     }
 
@@ -345,10 +418,20 @@ router.put('/:id', hrOrgOnly, async (req, res): Promise<any> => {
 router.delete('/:id', hrOrgOnly, async (req, res): Promise<any> => {
   try {
     const { id } = req.params;
-    // Check if position has employees
+    // Check if position has employees or historical references
     const pos = await prisma.position.findUnique({
       where: { id },
-      include: { _count: { select: { employees: true } } }
+      include: {
+        _count: {
+          select: {
+            employees: true,
+            jobPostings: true,
+            employmentHistories: true,
+            decisions: true,
+            kpiTemplates: true
+          }
+        }
+      }
     });
 
     if (!pos) {
@@ -357,6 +440,11 @@ router.delete('/:id', hrOrgOnly, async (req, res): Promise<any> => {
 
     if (pos._count.employees > 0) {
       return res.status(400).json({ error: 'Không thể xóa vị trí đang có nhân viên' });
+    }
+    if (pos._count.jobPostings > 0 || pos._count.employmentHistories > 0 || pos._count.decisions > 0 || pos._count.kpiTemplates > 0) {
+      return res.status(400).json({
+        error: 'Vị trí này đang liên kết với tin tuyển dụng, mẫu KPI, quyết định hoặc lịch sử công tác; không thể xóa vĩnh viễn (hãy chuyển sang Ngưng hoạt động).'
+      });
     }
 
     await prisma.position.delete({ where: { id } });

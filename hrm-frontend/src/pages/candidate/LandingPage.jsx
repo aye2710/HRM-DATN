@@ -153,7 +153,16 @@ export const CandidateLandingPage = () => {
 
     axios.get('/api/job-postings?status=PUBLISHED')
       .then(res => {
-        setJobPostings(res.data || []);
+        const loadedJobs = res.data || [];
+        setJobPostings(loadedJobs);
+        if (window.location.hash && window.location.hash.startsWith('#job-')) {
+          const targetJobId = window.location.hash.replace('#job-', '');
+          const matchedJob = loadedJobs.find(j => j.id === targetJobId);
+          if (matchedJob) {
+            setSelectedDetailJob(matchedJob);
+            setShowDetailModal(true);
+          }
+        }
       })
       .catch(err => console.error("Lỗi lấy danh sách job", err))
       .finally(() => setLoading(false));
@@ -174,14 +183,24 @@ export const CandidateLandingPage = () => {
       const matchesDept = filterDept === 'ALL' || job.department?.name === filterDept;
 
       // Level filter
-      const matchesLevel = filterLevel === 'ALL' || (job.level && job.level.toLowerCase() === filterLevel.toLowerCase());
+      const matchesLevel = filterLevel === 'ALL' || (job.level && (
+        job.level.toLowerCase() === filterLevel.toLowerCase() ||
+        (filterLevel === 'Mid' && job.level.toLowerCase().includes('mid')) ||
+        (filterLevel === 'Manager' && (job.level.toLowerCase().includes('lead') || job.level.toLowerCase().includes('manager') || job.level.toLowerCase().includes('director')))
+      ));
 
-      // Publish date check (chỉ hiển thị nếu đã tới hoặc qua ngày phát hành)
-      const isPublishedDate = !job.publishDate || new Date(job.publishDate) <= new Date();
-      if (!isPublishedDate) return false;
+      // Publish date & deadline check
+      const now = new Date();
+      const startOfToday = new Date(now);
+      startOfToday.setHours(0, 0, 0, 0);
+      const isPublishedDate = !job.publishDate || new Date(job.publishDate) <= now;
+      const isBeforeDeadline = !job.deadline || new Date(job.deadline) >= startOfToday;
+      if (!isPublishedDate || !isBeforeDeadline) return false;
 
-      // Type filter
-      const matchesType = filterType === 'ALL' || (job.jobType && job.jobType.toLowerCase() === filterType.toLowerCase());
+      // Type filter (hỗ trợ cả jobType và workplaceType: Hybrid / Remote / On-site)
+      const matchesType = filterType === 'ALL' ||
+        (job.jobType && job.jobType.toLowerCase() === filterType.toLowerCase()) ||
+        (job.workplaceType && job.workplaceType.toLowerCase() === filterType.toLowerCase());
 
       return matchesKeyword && matchesDept && matchesLevel && matchesType;
     });
@@ -220,17 +239,27 @@ export const CandidateLandingPage = () => {
 
   const handleFileUpload = (e) => {
     const file = e.target.files[0];
-    if (file) {
-      if (file.size > 10 * 1024 * 1024) {
-        toast.error("Dung lượng file tối đa là 10MB");
-        return;
-      }
-      setUploadedFileName(file.name);
-      // Simulate file upload or convert to data URL/mock path
-      const fakeUploadedUrl = `https://careers.lla.vn/uploads/cv/${Date.now()}_${encodeURIComponent(file.name)}`;
-      setFormData(prev => ({ ...prev, cvUrl: fakeUploadedUrl }));
-      toast.success(`Đã đính kèm file: ${file.name}`);
+    if (!file) return;
+    if (file.size > 5 * 1024 * 1024) {
+      toast.error("Dung lượng file CV tối đa là 5MB");
+      return;
     }
+
+    const reader = new FileReader();
+    reader.onload = async () => {
+      try {
+        const res = await axios.post('/api/candidates/upload-cv', {
+          fileName: file.name,
+          contentBase64: reader.result
+        });
+        setUploadedFileName(file.name);
+        setFormData(prev => ({ ...prev, cvUrl: res.data.cvUrl }));
+        toast.success(`Đã tải lên CV: ${file.name}`);
+      } catch (err) {
+        toast.error(err.response?.data?.error || 'Lỗi khi tải lên tệp CV. Vui lòng thử dán link CV hoặc chọn file PDF/DOCX <= 5MB.');
+      }
+    };
+    reader.readAsDataURL(file);
   };
 
   const handleApplySubmit = (e) => {
@@ -289,10 +318,14 @@ export const CandidateLandingPage = () => {
 
     axios.get(`/api/candidates/track?${query.toString()}`)
       .then(res => {
-        setTrackResults(res.data);
+        setTrackResults(res.data || []);
       })
       .catch(err => {
-        toast.error(err.response?.data?.error || "Có lỗi xảy ra khi tra cứu hồ sơ.");
+        if (err.response?.status === 404) {
+          setTrackResults([]);
+        } else {
+          toast.error(err.response?.data?.error || "Có lỗi xảy ra khi tra cứu hồ sơ.");
+        }
         console.error(err);
       })
       .finally(() => {
@@ -324,6 +357,7 @@ export const CandidateLandingPage = () => {
         return { text: 'Đã qua sơ tuyển', color: '#0891b2', bg: 'rgba(8, 145, 178, 0.1)', step: '1/3' };
       case 'INTERVIEWING':
         return { text: 'Đang xếp lịch phỏng vấn', color: '#d97706', bg: 'rgba(217, 119, 6, 0.1)', step: '2/3' };
+      case 'OFFERING':
       case 'OFFERED':
         return { text: 'Đã nhận Thư mời (Offer)', color: '#16a34a', bg: 'rgba(22, 163, 74, 0.12)', step: '3/3' };
       case 'HIRED':
@@ -727,10 +761,12 @@ export const CandidateLandingPage = () => {
               >
                 <option value="ALL">Tất cả cấp bậc</option>
                 <option value="Intern">Intern / Thực tập</option>
-                <option value="Junior">Junior (1 - 2 năm)</option>
-                <option value="Mid">Mid-Level (2 - 4 năm)</option>
-                <option value="Senior">Senior (4+ năm)</option>
-                <option value="Manager">Lead / Manager</option>
+                <option value="Fresher">Fresher</option>
+                <option value="Junior">Junior</option>
+                <option value="Mid-level">Mid-level</option>
+                <option value="Senior">Senior</option>
+                <option value="Team Lead">Team Lead</option>
+                <option value="Manager">Manager / Director</option>
               </select>
             </div>
 
@@ -833,7 +869,7 @@ export const CandidateLandingPage = () => {
                   {/* Meta details */}
                   <div style={{ display: 'flex', alignItems: 'center', gap: '1.25rem', color: '#64748B', fontSize: '0.875rem', flexWrap: 'wrap' }}>
                     <span style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
-                      <MapPin size={15} /> Hà Nội / TP.HCM
+                      <MapPin size={15} /> {job.location || 'Hà Nội'} {job.workplaceType ? `(${job.workplaceType})` : ''}
                     </span>
                     <span style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', color: '#16A34A', fontWeight: 700 }}>
                       <DollarSign size={15} /> {job.salaryRange || 'Thương lượng hấp dẫn'}

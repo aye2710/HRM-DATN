@@ -9,11 +9,12 @@ import toast from 'react-hot-toast';
 import Swal from 'sweetalert2';
 import { TablePagination, usePagination } from '../../../components/common/TablePagination';
 import { DateInput } from '../../../components/common/DateInput';
-import { formatDate } from '../../../utils/dateUtils';
+import { formatDate, toISODateString } from '../../../utils/dateUtils';
 import { PageHeader } from '../../../components/common/PageHeader';
 import { parseExcelFile } from '../../../utils/excelHelper';
 
 export const AttendanceMgmt = () => {
+  const initialTodayStr = toISODateString(new Date());
   const [activeTab, setActiveTab] = useState('matrix'); // 'matrix' | 'daily' | 'monthly'
   const [attendances, setAttendances] = useState([]);
   const [employees, setEmployees] = useState([]);
@@ -21,9 +22,10 @@ export const AttendanceMgmt = () => {
   const [loading, setLoading] = useState(true);
   const [sweeping, setSweeping] = useState(false);
   const [syncingMonth, setSyncingMonth] = useState(false);
+  const [shiftPolicy, setShiftPolicy] = useState({ startTime: '08:00', graceMinutes: 5 });
 
   // Filters
-  const [selectedDate, setSelectedDate] = useState(new Date().toISOString().split('T')[0]);
+  const [selectedDate, setSelectedDate] = useState(initialTodayStr);
   const [selectedMonth, setSelectedMonth] = useState(new Date().getMonth() + 1);
   const [selectedYear, setSelectedYear] = useState(new Date().getFullYear());
   const [matrixRange, setMatrixRange] = useState('W1'); // 'W1' (1-8), 'W2' (9-16), 'W3' (17-24), 'W4' (25-end), 'ALL' (1-end)
@@ -35,7 +37,7 @@ export const AttendanceMgmt = () => {
   const [showManualModal, setShowManualModal] = useState(false);
   const [manualForm, setManualForm] = useState({
     employeeId: '',
-    date: new Date().toISOString().split('T')[0],
+    date: initialTodayStr,
     checkInTime: '08:00',
     checkOutTime: '17:30',
     status: 'NORMAL',
@@ -57,11 +59,13 @@ export const AttendanceMgmt = () => {
   const fetchData = async (autoSyncIfEmpty = false) => {
     setLoading(true);
     try {
-      const [attRes, empRes, deptRes, schedRes] = await Promise.all([
+      const [attRes, empRes, deptRes, schedRes, shiftsRes, settingsRes] = await Promise.all([
         axios.get(`/api/attendance?month=${monthStr}`),
         axios.get('/api/employees'),
         axios.get('/api/departments'),
-        axios.get(`/api/attendance/month-schedule?year=${selectedYear}&month=${selectedMonth}`)
+        axios.get(`/api/attendance/month-schedule?year=${selectedYear}&month=${selectedMonth}`),
+        axios.get('/api/attendance/shifts').catch(() => ({ data: [] })),
+        axios.get('/api/settings').catch(() => ({ data: [] }))
       ]);
       const activeEmps = (empRes.data || []).filter(e => e.status !== 'RESIGNED');
       setEmployees(activeEmps);
@@ -69,8 +73,21 @@ export const AttendanceMgmt = () => {
       const schedData = schedRes.data || { standardDays: 26, weekdayCount: 22, workingSaturdays: [], satMultiplier: 2 };
       setMonthSchedule(schedData);
 
+      const shiftsList = Array.isArray(shiftsRes.data) ? shiftsRes.data : [];
+      const defaultShift =
+        shiftsList.find(s => s.isActive && s.name?.toLowerCase().includes('hành chính')) ||
+        shiftsList.find(s => s.isActive && s.startTime === '08:00') ||
+        shiftsList.find(s => s.isActive) ||
+        shiftsList[0];
+      const settingsList = Array.isArray(settingsRes.data) ? settingsRes.data : [];
+      const graceSetting = settingsList.find(s => s.key === 'LATE_GRACE_PERIOD_MINUTES');
+      setShiftPolicy({
+        startTime: defaultShift?.startTime || '08:00',
+        graceMinutes: Number(graceSetting?.value ?? 5)
+      });
+
       let attList = attRes.data || [];
-      const todayIso = new Date().toISOString().split('T')[0];
+      const todayIso = toISODateString(new Date());
       const pastWorkingSats = (schedData.workingSaturdays || []).filter(s => s <= todayIso);
       const missingWorkingSat = pastWorkingSats.some(satStr => !attList.some(a => a.date && a.date.startsWith(satStr)));
 
@@ -281,9 +298,8 @@ export const AttendanceMgmt = () => {
   const monthlySummary = useMemo(() => {
     return employees.map(emp => {
       const empRecords = attendances.filter(att => {
-        if (!att.date || att.employeeId !== emp.id) return false;
-        const d = new Date(att.date);
-        return d.getMonth() + 1 === Number(selectedMonth) && d.getFullYear() === Number(selectedYear);
+        const dStr = toISODateString(att.date);
+        return dStr && att.employeeId === emp.id && dStr.slice(0, 7) === monthStr;
       });
 
       const totalActualDays = empRecords.reduce((sum, r) => sum + (Number(r.workingDay) || 0), 0);
@@ -564,7 +580,7 @@ export const AttendanceMgmt = () => {
 
   // Mở modal điều chỉnh công mới từ nút bấm header (reset trắng để HR tự chọn)
   const handleOpenNewAdjust = () => {
-    const todayStr = new Date().toISOString().split('T')[0];
+    const todayStr = toISODateString(new Date());
     const auto = calculateAutoWork('08:00', '17:30', todayStr, 'NORMAL');
     setManualForm({
       employeeId: '',
@@ -579,24 +595,36 @@ export const AttendanceMgmt = () => {
     setShowManualModal(true);
   };
 
+  const mapDbStatusToFormStatus = (att) => {
+    if (!att?.status) return 'NORMAL';
+    if (att.status === 'ON_LEAVE') {
+      const wd = Number(att.workingDay ?? 1);
+      if (wd === 0) return 'UNPAID_LEAVE';
+      if (wd > 0 && wd < 1) return 'ON_LEAVE_HALF';
+      return 'ON_LEAVE';
+    }
+    return att.status;
+  };
+
   // Tự động dò tìm dữ liệu công thực tế của nhân sự theo ngày được chọn để điền vào form
   const handleSyncFormWithAttendance = (empId, dateStr) => {
     if (!empId || !dateStr) return;
-    const att = attendances.find(a => 
-      a.employeeId === empId && a.date && (a.date.startsWith(dateStr) || a.date.split('T')[0] === dateStr)
+    const att = attendances.find(a =>
+      a.employeeId === empId && toISODateString(a.date) === dateStr
     );
 
     if (att) {
-      const inTime = att.checkIn ? formatTimeShort(att.checkIn) : '08:00';
-      const outTime = att.checkOut ? formatTimeShort(att.checkOut) : '17:30';
-      const auto = calculateAutoWork(inTime, outTime, dateStr, att.status || 'NORMAL');
+      const inTime = att.checkIn ? formatTimeShort(att.checkIn) : '';
+      const outTime = att.checkOut ? formatTimeShort(att.checkOut) : '';
+      const mappedStatus = mapDbStatusToFormStatus(att);
+      const auto = calculateAutoWork(inTime, outTime, dateStr, mappedStatus);
       setManualForm(prev => ({
         ...prev,
         employeeId: empId,
         date: dateStr,
         checkInTime: inTime,
         checkOutTime: outTime,
-        status: att.status || auto.status,
+        status: mappedStatus,
         workingDay: att.workingDay !== undefined ? Number(att.workingDay) : auto.work,
         note: prev.note || 'Hiệu chỉnh công trực tiếp bởi HR',
         autoHint: auto.hint
@@ -619,18 +647,19 @@ export const AttendanceMgmt = () => {
   // Quick Open Manual Adjustment from table row or matrix cell
   const handleOpenEditRow = (att, fallbackEmpId = '', fallbackDateStr = '') => {
     const targetEmpId = att?.employeeId || fallbackEmpId;
-    const targetDate = fallbackDateStr || (att?.date ? att.date.split('T')[0] : selectedDate);
+    const targetDate = fallbackDateStr || (att?.date ? toISODateString(att.date) : selectedDate);
 
     if (att) {
-      const inTime = att.checkIn ? formatTimeShort(att.checkIn) : '07:50';
-      const outTime = att.checkOut ? formatTimeShort(att.checkOut) : '17:35';
-      const auto = calculateAutoWork(inTime, outTime, targetDate, att.status || 'NORMAL');
+      const inTime = att.checkIn ? formatTimeShort(att.checkIn) : '';
+      const outTime = att.checkOut ? formatTimeShort(att.checkOut) : '';
+      const mappedStatus = mapDbStatusToFormStatus(att);
+      const auto = calculateAutoWork(inTime, outTime, targetDate, mappedStatus);
       setManualForm({
         employeeId: targetEmpId,
         date: targetDate,
         checkInTime: inTime,
         checkOutTime: outTime,
-        status: att.status || auto.status,
+        status: mappedStatus,
         workingDay: att.workingDay !== undefined ? Number(att.workingDay) : auto.work,
         note: 'Hiệu chỉnh công trực tiếp bởi HR',
         autoHint: auto.hint
@@ -653,6 +682,15 @@ export const AttendanceMgmt = () => {
 
   // Export CSV
   const handleExportCSV = () => {
+    const DAILY_STATUS_VI = {
+      NORMAL: 'Đúng giờ',
+      LATE: 'Đi muộn',
+      EARLY_LEAVE: 'Thiếu giờ / Về sớm',
+      ON_LEAVE: 'Nghỉ phép',
+      HOLIDAY: 'Ngày Lễ',
+      WFH: 'Làm từ xa (WFH)',
+      ABSENT: 'Vắng mặt'
+    };
     if (activeTab === 'daily') {
       if (dailyRecords.length === 0) return toast.error('Không có dữ liệu ngày để xuất');
       const headers = ['Mã NV', 'Họ và Tên', 'Phòng ban', 'Ngày', 'Giờ vào', 'Giờ ra', 'Trạng thái', 'Số công'];
@@ -660,10 +698,10 @@ export const AttendanceMgmt = () => {
         `"${r.employee?.code || ''}"`,
         `"${r.employee?.fullName || ''}"`,
         `"${r.employee?.department?.name || ''}"`,
-        `"${new Date(r.date).toLocaleDateString('vi-VN')}"`,
+        `"${formatDate(r.date)}"`,
         `"${r.checkIn ? formatTimeShort(r.checkIn) : '--:--'}"`,
         `"${r.checkOut ? formatTimeShort(r.checkOut) : '--:--'}"`,
-        `"${r.status === 'NORMAL' ? 'Đúng giờ' : r.status === 'LATE' ? 'Đi muộn' : r.status === 'WFH' ? 'Làm từ xa (WFH)' : 'Vắng mặt'}"`,
+        `"${DAILY_STATUS_VI[r.status] || r.status || 'Vắng mặt'}"`,
         Number(r.workingDay)
       ]);
       const csvContent = '\uFEFF' + [headers.join(','), ...rows.map(e => e.join(','))].join('\n');
@@ -675,6 +713,7 @@ export const AttendanceMgmt = () => {
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
+      URL.revokeObjectURL(url);
     } else {
       if (monthlySummary.length === 0) return toast.error('Không có dữ liệu tháng để xuất');
       const headers = ['Mã NV', 'Họ và Tên', 'Phòng ban', 'Công chuẩn', 'Công thực tế', 'Số lần đi muộn/thiếu giờ', 'Số ngày vắng', 'Tỷ lệ hoàn thành'];
@@ -697,6 +736,7 @@ export const AttendanceMgmt = () => {
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
+      URL.revokeObjectURL(url);
     }
   };
 
@@ -854,7 +894,18 @@ export const AttendanceMgmt = () => {
               <span style={{ fontSize: '0.78rem', fontWeight: 600, color: '#64748B', whiteSpace: 'nowrap' }}>Ngày:</span>
               <DateInput 
                 value={selectedDate} 
-                onChange={e => { setSelectedDate(e.target.value); setDailyPage(1); }}
+                onChange={e => {
+                  const newDate = e.target.value;
+                  setSelectedDate(newDate);
+                  setDailyPage(1);
+                  if (newDate && /^\d{4}-\d{2}-\d{2}$/.test(newDate)) {
+                    const [ny, nm] = newDate.split('-').map(Number);
+                    if (ny && nm && (ny !== Number(selectedYear) || nm !== Number(selectedMonth))) {
+                      setSelectedYear(ny);
+                      setSelectedMonth(nm);
+                    }
+                  }
+                }}
                 className="form-input"
                 style={{ width: '150px', fontSize: '0.8rem', height: 32 }}
               />
@@ -1257,13 +1308,14 @@ export const AttendanceMgmt = () => {
                   <tr>
                     <td colSpan={9} style={{ textAlign: 'center', padding: '2.5rem', color: '#94A3B8' }}>
                       <Clock size={28} style={{ margin: '0 auto 0.5rem', opacity: 0.4 }} />
-                      <div>Không có bản ghi chấm công nào trong ngày {new Date(selectedDate).toLocaleDateString('vi-VN')}.</div>
+                      <div>Không có bản ghi chấm công nào trong ngày {formatDate(selectedDate)}.</div>
                       <button
                         onClick={handleDailySweep}
+                        disabled={sweeping}
                         className="btn btn-outline"
                         style={{ marginTop: '0.75rem', fontSize: '0.8rem', height: 32 }}
                       >
-                        <Zap size={14} /> Quét chốt công ngày này
+                        <Zap size={14} /> {sweeping ? 'Đang quét chốt công...' : 'Quét chốt công ngày này'}
                       </button>
                     </td>
                   </tr>
@@ -1271,11 +1323,12 @@ export const AttendanceMgmt = () => {
                   paginatedDailyRecords.map(att => {
                     const checkInDate = att.checkIn ? new Date(att.checkIn) : null;
                     const checkOutDate = att.checkOut ? new Date(att.checkOut) : null;
-                    
+
                     let lateMinutes = 0;
-                    if (checkInDate) {
+                    if (checkInDate && att.status !== 'ON_LEAVE' && att.status !== 'HOLIDAY' && att.status !== 'ABSENT') {
+                      const [sH = 8, sM = 0] = String(shiftPolicy.startTime || '08:00').split(':').map(Number);
                       const totalMin = checkInDate.getHours() * 60 + checkInDate.getMinutes();
-                      const standardMin = 8 * 60 + 30;
+                      const standardMin = sH * 60 + sM;
                       if (totalMin > standardMin) {
                         lateMinutes = totalMin - standardMin;
                       }
@@ -1300,8 +1353,8 @@ export const AttendanceMgmt = () => {
                         </td>
                         <td style={{ padding: '0.65rem 1rem' }}>
                           {lateMinutes > 0 ? (
-                            <span style={{ color: lateMinutes > 15 ? '#B91C1C' : '#B45309', fontWeight: 600 }}>
-                              +{lateMinutes} phút {lateMinutes <= 15 ? '(ân hạn)' : ''}
+                            <span style={{ color: lateMinutes > shiftPolicy.graceMinutes ? '#B91C1C' : '#B45309', fontWeight: 600 }}>
+                              +{lateMinutes} phút {lateMinutes <= shiftPolicy.graceMinutes ? '(ân hạn)' : ''}
                             </span>
                           ) : (
                             <span style={{ color: '#059669', fontSize: '0.8rem' }}>Đúng giờ</span>
@@ -1482,7 +1535,7 @@ export const AttendanceMgmt = () => {
                   <DateInput 
                     className="form-input w-full"
                     value={manualForm.date}
-                    max={new Date().toISOString().split('T')[0]}
+                    max={toISODateString(new Date())}
                     onChange={e => {
                       const newDate = e.target.value;
                       const auto = calculateAutoWork(manualForm.checkInTime, manualForm.checkOutTime, newDate, manualForm.status);
@@ -1521,7 +1574,7 @@ export const AttendanceMgmt = () => {
                     <option value="ON_LEAVE_HALF">Nửa ngày phép có lương (Chữ P/2 - 0.5 công)</option>
                     <option value="UNPAID_LEAVE">Nghỉ không hưởng lương (Chữ KL - 0 công)</option>
                     <option value="HOLIDAY">Ngày Lễ tết BLLĐ (Chữ Lễ - Hưởng 100% lương)</option>
-                    <option value="WFH">Làm việc từ xa (WFH - 1.0 công)</option>
+                    <option value="WFH">Làm việc từ xa (Lưu dạng Đúng giờ - 1.0 công)</option>
                     <option value="ABSENT">Vắng không phép (Chữ KP - 0 công)</option>
                   </select>
                 </div>

@@ -105,7 +105,7 @@ export const RecruitmentATS = () => {
     INTERVIEWING: ['OFFERING', 'REJECTED'],
     OFFERING: ['HIRED', 'REJECTED'],
     HIRED: [],
-    REJECTED: ['SOURCED']
+    REJECTED: ['SOURCED', 'APPLIED', 'SCREENING']
   };
 
   const getNextStageInfo = (currentStatus) => {
@@ -145,6 +145,7 @@ export const RecruitmentATS = () => {
 
     const candidate = candidates.find(c => c.id === candidateId);
     if (!candidate || candidate.status === newStatus) return;
+    if (newStatus === 'SOURCED' && candidate.status === 'APPLIED') return;
 
     if (!checkValidTransition(candidate.status, newStatus)) {
       return toast.error("Thao tác không hợp lệ theo quy trình tuyển dụng chuẩn!");
@@ -246,7 +247,7 @@ export const RecruitmentATS = () => {
       `"${c.phone || ''}"`,
       `"${c.jobPosting?.title || ''}"`,
       `"${c.jobPosting?.department?.name || ''}"`,
-      `"${statuses.find(s => s.id === c.status)?.title || c.status}"`,
+      `"${c.status === 'APPLIED' ? 'Ứng tuyển trực tuyến' : (statuses.find(s => s.id === c.status)?.title || c.status)}"`,
       `"${c.cvUrl || ''}"`
     ]);
 
@@ -372,6 +373,7 @@ export const RecruitmentATS = () => {
             onChange={e => { setFilterStatus(e.target.value); setCurrentPage(1); }}
           >
             <option value="">Tất cả trạng thái vòng</option>
+            <option value="APPLIED">Ứng tuyển trực tuyến (Cổng UV)</option>
             {statuses.map(s => (
               <option key={s.id} value={s.id}>{s.title}</option>
             ))}
@@ -804,6 +806,7 @@ export const RecruitmentATS = () => {
                                 setPendingDrop({ candidateId: c.id, newStatus, candidateName: c.name });
                               }}
                             >
+                              {c.status === 'APPLIED' && <option value="APPLIED" style={{ color: '#000' }}>Ứng tuyển trực tuyến</option>}
                               {statuses.map(s => <option key={s.id} value={s.id} style={{ color: '#000' }}>{s.title}</option>)}
                             </select>
                           </td>

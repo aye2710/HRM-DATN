@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { 
   Lock, User, LogIn, ArrowLeft, Eye, EyeOff, 
-  Users, KeyRound, ShieldAlert, CheckCircle2
+  Users, KeyRound
 } from 'lucide-react';
 import axios from 'axios';
 import toast from 'react-hot-toast';
@@ -36,12 +36,14 @@ export const EmployeeLogin = () => {
     };
   }, []);
 
+  const clearAuthStorage = () => {
+    ['token', 'role', 'fullName', 'employeeCode', 'employeeId', 'username', 'mustChangePassword'].forEach(k =>
+      localStorage.removeItem(k)
+    );
+  };
+
   const handleLogoutCurrent = () => {
-    localStorage.removeItem('token');
-    localStorage.removeItem('role');
-    localStorage.removeItem('fullName');
-    localStorage.removeItem('employeeCode');
-    localStorage.removeItem('employeeId');
+    clearAuthStorage();
     toast.success('Đã đăng xuất tài khoản hiện tại.');
     window.location.reload();
   };
@@ -67,7 +69,7 @@ export const EmployeeLogin = () => {
 
       // Nếu tài khoản được yêu cầu đổi mật khẩu lần đầu (hoặc vừa được reset mật khẩu tạm)
       if (mustChangePassword) {
-        setTempAuthData({ token, user, username: loginUser.trim() });
+        setTempAuthData({ token, user, username: user.username || loginUser.trim() });
         setStep('FORCE_CHANGE_PASSWORD');
         setError('');
         toast('Tài khoản yêu cầu thiết lập mật khẩu mới lần đầu.', { icon: '🔐' });
@@ -75,21 +77,17 @@ export const EmployeeLogin = () => {
       }
       
       // Xóa sạch phiên cũ trước khi lưu phiên của nhân viên hiện tại (tách bạch từng nhân viên)
-      localStorage.removeItem('token');
-      localStorage.removeItem('role');
-      localStorage.removeItem('fullName');
-      localStorage.removeItem('employeeCode');
-      localStorage.removeItem('employeeId');
-      localStorage.removeItem('mustChangePassword');
+      clearAuthStorage();
 
       localStorage.setItem('token', token);
       localStorage.setItem('role', user.role);
-      localStorage.setItem('fullName', user.fullName || loginUser);
+      localStorage.setItem('username', user.username || loginUser.trim());
+      localStorage.setItem('fullName', user.fullName || loginUser.trim());
       localStorage.setItem('employeeCode', user.employeeCode || '');
       localStorage.setItem('employeeId', user.employeeId || '');
       localStorage.setItem('mustChangePassword', 'false');
 
-      toast.success(`Chào mừng trở lại, ${user.fullName || loginUser}!`);
+      toast.success(`Chào mừng trở lại, ${user.fullName || loginUser.trim()}!`);
       navigate('/employee');
     } catch (err) {
       setError(err.response?.data?.error || 'Tài khoản hoặc mật khẩu không chính xác.');
@@ -119,22 +117,20 @@ export const EmployeeLogin = () => {
     setError('');
 
     try {
-      await axios.post(
+      const changeRes = await axios.post(
         '/api/auth/first-time-change-password',
         { newPassword: trimmedNew },
         { headers: { Authorization: `Bearer ${tempAuthData.token}` } }
       );
 
-      // Lưu phiên chính thức sau khi đổi mật khẩu thành công
-      localStorage.removeItem('token');
-      localStorage.removeItem('role');
-      localStorage.removeItem('fullName');
-      localStorage.removeItem('employeeCode');
-      localStorage.removeItem('employeeId');
-      localStorage.removeItem('mustChangePassword');
+      const finalToken = changeRes.data?.token || tempAuthData.token;
 
-      localStorage.setItem('token', tempAuthData.token);
+      // Lưu phiên chính thức sau khi đổi mật khẩu thành công
+      clearAuthStorage();
+
+      localStorage.setItem('token', finalToken);
       localStorage.setItem('role', tempAuthData.user.role);
+      localStorage.setItem('username', tempAuthData.user.username || tempAuthData.username);
       localStorage.setItem('fullName', tempAuthData.user.fullName || tempAuthData.username);
       localStorage.setItem('employeeCode', tempAuthData.user.employeeCode || '');
       localStorage.setItem('employeeId', tempAuthData.user.employeeId || '');
@@ -152,7 +148,7 @@ export const EmployeeLogin = () => {
 
   const handleFormSubmit = (e) => {
     e.preventDefault();
-    if (!username || !password) {
+    if (!username.trim() || !password) {
       setError('Vui lòng nhập đầy đủ tên tài khoản và mật khẩu.');
       return;
     }
@@ -659,7 +655,8 @@ export const EmployeeLogin = () => {
                   fontWeight: 600,
                   fontSize: '0.95rem',
                   border: 'none',
-                  cursor: 'pointer',
+                  cursor: loading ? 'not-allowed' : 'pointer',
+                  opacity: loading ? 0.7 : 1,
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',

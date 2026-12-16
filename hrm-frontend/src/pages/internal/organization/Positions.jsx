@@ -137,6 +137,8 @@ export const Positions = () => {
   const [searchTerm, setSearchTerm] = useState('');
   const [positions, setPositions] = useState([]);
   const [departments, setDepartments] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [isSubmitting, setIsSubmitting] = useState(false);
   
   const [filterDepartment, setFilterDepartment] = useState('');
   const [filterLevel, setFilterLevel] = useState('');
@@ -282,15 +284,23 @@ export const Positions = () => {
   }, []);
 
   const fetchPositions = () => {
+    setLoading(true);
     axios.get('/api/positions')
       .then(res => setPositions(res.data))
-      .catch(err => console.error(err));
+      .catch(err => {
+        console.error(err);
+        toast.error(err.response?.data?.error || 'Không thể tải danh sách vị trí chức danh');
+      })
+      .finally(() => setLoading(false));
   };
 
   const fetchDepartments = () => {
     axios.get('/api/departments')
       .then(res => setDepartments(res.data))
-      .catch(err => console.error(err));
+      .catch(err => {
+        console.error(err);
+        toast.error('Không thể tải danh sách phòng ban');
+      });
   };
 
   const getDeptCode = (deptId) => {
@@ -300,6 +310,7 @@ export const Positions = () => {
 
   const handleOpenAdd = () => {
     setModalMode('add');
+    setEditingId('');
     setFormData({ code: '', title: '', description: '', level: 'Staff', minSalary: 0, maxSalary: 0, departmentId: '', status: 'ACTIVE' });
     setShowModal(true);
   };
@@ -365,14 +376,20 @@ export const Positions = () => {
 
     // Kiểm tra trùng lặp mã vị trí
     const isDuplicate = positions.some(
-      p => p.code.toUpperCase() === cleanCode && p.id !== editingId
+      p => p.code?.toUpperCase() === cleanCode && p.id !== editingId
     );
     if (isDuplicate) {
       toast.error(`Mã vị trí "${cleanCode}" đã tồn tại! Vui lòng chọn mã khác.`);
       return;
     }
 
-    if (formData.minSalary > 0 && formData.maxSalary > 0 && formData.minSalary > formData.maxSalary) {
+    const minSal = Math.round(Number(formData.minSalary || 0));
+    const maxSal = Math.round(Number(formData.maxSalary || 0));
+    if (!Number.isFinite(minSal) || !Number.isFinite(maxSal) || minSal < 0 || maxSal < 0 || minSal > 2147483647 || maxSal > 2147483647) {
+      toast.error('Mức lương phải nằm trong khoảng 0 đến 2.147.483.647 VNĐ!');
+      return;
+    }
+    if (minSal > 0 && maxSal > 0 && minSal > maxSal) {
       toast.error('Lương tối thiểu không được lớn hơn lương tối đa!');
       return;
     }
@@ -380,33 +397,32 @@ export const Positions = () => {
     const payload = {
       ...formData,
       title: cleanTitle,
-      code: cleanCode
+      code: cleanCode,
+      minSalary: minSal,
+      maxSalary: maxSal
     };
 
-    if (modalMode === 'add') {
-      axios.post('/api/positions', payload)
-        .then(() => {
-          toast.success('Đã thêm vị trí thành công!');
-          fetchPositions();
-          setShowModal(false);
-        })
-        .catch(err => toast.error(err.response?.data?.error || 'Lỗi thêm vị trí'));
-    } else {
-      axios.put(`/api/positions/${editingId}`, payload)
-        .then(() => {
-          toast.success('Đã cập nhật vị trí!');
-          fetchPositions();
-          setShowModal(false);
-        })
-        .catch(err => toast.error(err.response?.data?.error || 'Lỗi sửa vị trí'));
-    }
+    setIsSubmitting(true);
+    const reqPromise = modalMode === 'add'
+      ? axios.post('/api/positions', payload)
+      : axios.put(`/api/positions/${editingId}`, payload);
+
+    reqPromise
+      .then(() => {
+        toast.success(modalMode === 'add' ? 'Đã thêm vị trí thành công!' : 'Đã cập nhật vị trí!');
+        fetchPositions();
+        setShowModal(false);
+      })
+      .catch(err => toast.error(err.response?.data?.error || (modalMode === 'add' ? 'Lỗi thêm vị trí' : 'Lỗi sửa vị trí')))
+      .finally(() => setIsSubmitting(false));
   };
 
   const handleConfirmToggleStatus = () => {
-    if (!lockTarget) return;
+    if (!lockTarget || isSubmitting) return;
     const isCurrentlyActive = lockTarget.status === 'ACTIVE';
     const newStatus = isCurrentlyActive ? 'INACTIVE' : 'ACTIVE';
-    axios.put(`/api/positions/${lockTarget.id}`, { ...lockTarget, status: newStatus })
+    setIsSubmitting(true);
+    axios.put(`/api/positions/${lockTarget.id}`, { status: newStatus })
       .then(() => {
         toast.success(newStatus === 'ACTIVE' ? 'Đã mở khóa vị trí!' : 'Đã khóa vị trí!');
         fetchPositions();
@@ -415,17 +431,21 @@ export const Positions = () => {
       .catch(err => {
         toast.error(err.response?.data?.error || 'Lỗi cập nhật trạng thái');
         setLockTarget(null);
-      });
+      })
+      .finally(() => setIsSubmitting(false));
   };
 
   const handleDelete = () => {
-    if (!deleteId) return;
+    if (!deleteId || isSubmitting) return;
+    setIsSubmitting(true);
     axios.delete(`/api/positions/${deleteId}`)
       .then(() => {
+        toast.success('Đã xóa vị trí chức danh thành công!');
         fetchPositions();
         setDeleteId(null);
       })
-      .catch(err => toast.error(err.response?.data?.error || 'Lỗi xóa vị trí'));
+      .catch(err => toast.error(err.response?.data?.error || 'Lỗi xóa vị trí'))
+      .finally(() => setIsSubmitting(false));
   };
 
   const filteredPositions = positions.filter(pos => {
@@ -445,6 +465,12 @@ export const Positions = () => {
     paginatedItems: paginatedPositions,
   } = usePagination(filteredPositions, 10);
 
+  useEffect(() => {
+    if (currentPage > totalPages) {
+      setCurrentPage(Math.max(1, totalPages));
+    }
+  }, [currentPage, totalPages, setCurrentPage]);
+
   const {
     selectedIds,
     selectedSet,
@@ -454,7 +480,7 @@ export const Positions = () => {
     getHeaderCheckState,
     clearSelection,
     getSelectedItems
-  } = useTableSelection(positions);
+  } = useTableSelection(filteredPositions);
 
   const headerCheckState = getHeaderCheckState(paginatedPositions);
 
@@ -603,7 +629,11 @@ export const Positions = () => {
               </tr>
             </thead>
             <tbody>
-              {paginatedPositions.length === 0 ? (
+              {loading ? (
+                <tr>
+                  <td colSpan="8" className="text-center text-muted py-8">Đang tải danh sách vị trí chức danh...</td>
+                </tr>
+              ) : paginatedPositions.length === 0 ? (
                 <tr>
                   <td colSpan="8" className="text-center text-muted py-8">Không tìm thấy vị trí nào</td>
                 </tr>
@@ -638,10 +668,10 @@ export const Positions = () => {
                     </td>
                     <td>
                       <span className="money-text font-medium">
-                        {pos.minSalary === 0 && pos.maxSalary === 0 ? 'Thỏa thuận' :
-                          pos.minSalary === 0 ? `Đến ${pos.maxSalary.toLocaleString('vi-VN')} đ` :
-                          pos.maxSalary === 0 ? `Từ ${pos.minSalary.toLocaleString('vi-VN')} đ` :
-                          `${pos.minSalary.toLocaleString('vi-VN')} - ${pos.maxSalary.toLocaleString('vi-VN')} đ`}
+                        {Number(pos.minSalary || 0) === 0 && Number(pos.maxSalary || 0) === 0 ? 'Thỏa thuận' :
+                          Number(pos.minSalary || 0) === 0 ? `Đến ${Number(pos.maxSalary || 0).toLocaleString('vi-VN')} đ` :
+                          Number(pos.maxSalary || 0) === 0 ? `Từ ${Number(pos.minSalary || 0).toLocaleString('vi-VN')} đ` :
+                          `${Number(pos.minSalary || 0).toLocaleString('vi-VN')} - ${Number(pos.maxSalary || 0).toLocaleString('vi-VN')} đ`}
                       </span>
                     </td>
                     <td>
@@ -770,16 +800,21 @@ export const Positions = () => {
               {/* Row 2: Mã vị trí & Cấp bậc */}
               <div className="flex-col gap-2" style={{ gridColumn: 'span 1' }}>
                 <label className="text-sm font-medium text-[var(--text-muted)]">
-                  Mã vị trí <span className="text-xs text-[var(--text-muted)] font-normal">(Hệ thống tự sinh)</span>
+                  Mã vị trí <span className="text-xs text-[var(--text-muted)] font-normal">{modalMode === 'add' ? '(Tự sinh / Có thể sửa)' : '(Cố định)'}</span>
                 </label>
                 <input
                   type="text"
-                  readOnly
-                  disabled
+                  readOnly={modalMode === 'edit'}
+                  disabled={modalMode === 'edit'}
                   className="form-input w-full font-mono font-semibold"
                   value={formData.code}
+                  onChange={e => setFormData({ ...formData, code: e.target.value.toUpperCase() })}
                   placeholder="Hệ thống tự sinh theo vị trí..."
-                  style={{ textTransform: 'uppercase', letterSpacing: '1px', opacity: 0.75, cursor: 'not-allowed', backgroundColor: 'var(--bg-hover)' }}
+                  style={{
+                    textTransform: 'uppercase',
+                    letterSpacing: '1px',
+                    ...(modalMode === 'edit' ? { opacity: 0.75, cursor: 'not-allowed', backgroundColor: 'var(--bg-hover)' } : {})
+                  }}
                 />
               </div>
 
@@ -811,9 +846,16 @@ export const Positions = () => {
                   type="number"
                   step="500000"
                   min="0"
+                  max="2147483647"
                   className="form-input w-full font-mono font-medium"
                   value={formData.minSalary}
-                  onChange={e => setFormData({ ...formData, minSalary: Math.max(0, parseInt(e.target.value) || 0) })}
+                  onChange={e => {
+                    const v = e.target.value;
+                    setFormData({ ...formData, minSalary: v === '' ? '' : Math.min(2147483647, Math.max(0, parseInt(v, 10) || 0)) });
+                  }}
+                  onBlur={() => {
+                    if (formData.minSalary === '') setFormData(prev => ({ ...prev, minSalary: 0 }));
+                  }}
                   placeholder="0"
                 />
               </div>
@@ -831,9 +873,16 @@ export const Positions = () => {
                   type="number"
                   step="500000"
                   min="0"
+                  max="2147483647"
                   className="form-input w-full font-mono font-medium"
                   value={formData.maxSalary}
-                  onChange={e => setFormData({ ...formData, maxSalary: Math.max(0, parseInt(e.target.value) || 0) })}
+                  onChange={e => {
+                    const v = e.target.value;
+                    setFormData({ ...formData, maxSalary: v === '' ? '' : Math.min(2147483647, Math.max(0, parseInt(v, 10) || 0)) });
+                  }}
+                  onBlur={() => {
+                    if (formData.maxSalary === '') setFormData(prev => ({ ...prev, maxSalary: 0 }));
+                  }}
                   placeholder="0"
                 />
               </div>
@@ -852,8 +901,10 @@ export const Positions = () => {
             </div>
 
             <div className="flex justify-end" style={{ gap: '0.75rem', padding: '1.25rem', borderTop: '1px solid rgba(255,255,255,0.1)', backgroundColor: 'var(--bg-hover)' }}>
-              <button onClick={() => setShowModal(false)} className="btn btn-outline">Hủy bỏ</button>
-              <button onClick={handleSave} className="btn btn-primary">Lưu thông tin</button>
+              <button onClick={() => setShowModal(false)} className="btn btn-outline" disabled={isSubmitting}>Hủy bỏ</button>
+              <button onClick={handleSave} className="btn btn-primary" disabled={isSubmitting}>
+                {isSubmitting ? 'Đang lưu...' : 'Lưu thông tin'}
+              </button>
             </div>
           </div>
         </div>,
@@ -883,9 +934,10 @@ export const Positions = () => {
             </p>
 
             <div className="flex justify-center w-full" style={{ gap: '0.75rem' }}>
-              <button onClick={() => setLockTarget(null)} className="btn btn-outline" style={{ flex: 1 }}>Hủy</button>
+              <button onClick={() => setLockTarget(null)} className="btn btn-outline" style={{ flex: 1 }} disabled={isSubmitting}>Hủy</button>
               <button 
                 onClick={handleConfirmToggleStatus} 
+                disabled={isSubmitting}
                 className="btn" 
                 style={{ 
                   flex: 1, 
@@ -894,7 +946,7 @@ export const Positions = () => {
                   border: 'none'
                 }}
               >
-                {lockTarget.status === 'ACTIVE' ? 'Xác nhận khóa' : 'Xác nhận mở khóa'}
+                {isSubmitting ? 'Đang xử lý...' : (lockTarget.status === 'ACTIVE' ? 'Xác nhận khóa' : 'Xác nhận mở khóa')}
               </button>
             </div>
           </div>
@@ -914,8 +966,10 @@ export const Positions = () => {
             </p>
 
             <div className="flex justify-center w-full" style={{ gap: '0.75rem' }}>
-              <button onClick={() => setDeleteId(null)} className="btn btn-outline" style={{ flex: 1 }}>Hủy</button>
-              <button onClick={handleDelete} className="btn" style={{ flex: 1, backgroundColor: 'var(--error)', color: 'white' }}>Xóa vĩnh viễn</button>
+              <button onClick={() => setDeleteId(null)} className="btn btn-outline" style={{ flex: 1 }} disabled={isSubmitting}>Hủy</button>
+              <button onClick={handleDelete} disabled={isSubmitting} className="btn" style={{ flex: 1, backgroundColor: 'var(--error)', color: 'white' }}>
+                {isSubmitting ? 'Đang xóa...' : 'Xóa vĩnh viễn'}
+              </button>
             </div>
           </div>
         </div>,

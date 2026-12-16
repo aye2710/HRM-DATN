@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo, useCallback } from 'react';
+import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   Users,
@@ -76,7 +76,7 @@ function buildGrowthChartGeometry(points) {
   const stepX = points.length > 1 ? width / (points.length - 1) : 0;
 
   const coords = points.map((p, idx) => {
-    const x = Number((idx * stepX).toFixed(1));
+    const x = points.length === 1 ? Number((width / 2).toFixed(1)) : Number((idx * stepX).toFixed(1));
     const ratio = (Number(p.headcount || 0) - minVal) / span;
     const y = Number((bottomY - ratio * (bottomY - topY)).toFixed(1));
     return { x, y, point: p };
@@ -120,10 +120,18 @@ export const InternalDashboard = () => {
 
   const yearOptions = useMemo(() => {
     const curY = now.getFullYear();
-    return [curY - 2, curY - 1, curY];
+    return [curY - 2, curY - 1, curY, curY + 1];
   }, [now]);
 
+  const abortRef = useRef(null);
+
   const fetchData = useCallback(async (periodToLoad, yearToLoad, monthToLoad) => {
+    if (abortRef.current) {
+      abortRef.current.abort();
+    }
+    const controller = new AbortController();
+    abortRef.current = controller;
+
     try {
       setErrorMsg('');
       const token = localStorage.getItem('token');
@@ -131,21 +139,29 @@ export const InternalDashboard = () => {
 
       const res = await axios.get(
         `/api/dashboard/overview?period=${periodToLoad}&year=${yearToLoad}&month=${monthToLoad}`,
-        { headers }
+        { headers, signal: controller.signal }
       );
       setOverview(res.data || null);
       setLastUpdated(new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }));
     } catch (error) {
+      if (axios.isCancel(error) || error.name === 'CanceledError' || error.code === 'ERR_CANCELED') {
+        return;
+      }
       console.error('Lỗi khi tải dữ liệu Tổng quan:', error);
       setErrorMsg(error.response?.data?.error || 'Không thể tải dữ liệu tổng quan từ máy chủ');
     } finally {
-      setLoading(false);
-      setIsRefreshing(false);
+      if (abortRef.current === controller) {
+        setLoading(false);
+        setIsRefreshing(false);
+      }
     }
   }, []);
 
   useEffect(() => {
     fetchData(activePeriod, selectedYear, selectedMonth);
+    return () => {
+      if (abortRef.current) abortRef.current.abort();
+    };
   }, [activePeriod, selectedYear, selectedMonth, fetchData]);
 
   const handleManualRefresh = () => {
@@ -758,12 +774,14 @@ export const InternalDashboard = () => {
                   <title>Tháng {c.point.fullLabel}: {c.point.headcount} NV</title>
                 </circle>
               ))}
-              <g transform={`translate(${Math.min(265, Math.max(0, growthChart.lastCoord.x - 28))}, ${Math.max(0, growthChart.lastCoord.y - 24)})`}>
-                <rect width="52" height="18" rx="4" fill="#1D4ED8" />
-                <text x="26" y="13" fill="#FFFFFF" fontSize="10" fontWeight="bold" textAnchor="middle">
-                  {growthChart.lastCoord?.point?.headcount ?? headcount.activeTotal} NV
-                </text>
-              </g>
+              {growthChart.coords.length > 0 && (
+                <g transform={`translate(${Math.min(265, Math.max(0, growthChart.lastCoord.x - 28))}, ${Math.max(0, growthChart.lastCoord.y - 24)})`}>
+                  <rect width="52" height="18" rx="4" fill="#1D4ED8" />
+                  <text x="26" y="13" fill="#FFFFFF" fontSize="10" fontWeight="bold" textAnchor="middle">
+                    {growthChart.lastCoord?.point?.headcount ?? headcount.activeTotal} NV
+                  </text>
+                </g>
+              )}
             </svg>
 
             <div style={{ position: 'absolute', bottom: 0, left: 0, right: 0, display: 'flex', justifyContent: 'space-between', fontSize: '0.68rem', color: '#64748B' }}>

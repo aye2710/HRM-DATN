@@ -8,13 +8,15 @@ import axios from 'axios';
 import toast from 'react-hot-toast';
 import { TablePagination, usePagination } from '../../components/common/TablePagination';
 import { DateInput } from '../../components/common/DateInput';
-import { formatDate } from '../../utils/dateUtils';
+import { formatDate, toISODateString } from '../../utils/dateUtils';
 import { PageHeader } from '../../components/common/PageHeader';
 
 export const EmployeeLeave = () => {
   const [requests, setRequests] = useState([]);
   const [balance, setBalance] = useState({ totalDays: 12, usedDays: 0, carryForwardDays: 0, carryForwardUsed: 0 });
   const [quotaInfo, setQuotaInfo] = useState({ baseDays: 12, seniorityBonusDays: 0, yearsOfService: 0, approvalThreshold: 2 });
+  const [holidays, setHolidays] = useState([]);
+  const [satConfig, setSatConfig] = useState({ mode: 'ALTERNATING', anchor: '2026-11-07' });
   const [loading, setLoading] = useState(true);
   const [statusFilter, setStatusFilter] = useState('ALL');
   const [typeFilter, setTypeFilter] = useState('ALL');
@@ -36,15 +38,27 @@ export const EmployeeLeave = () => {
     reason: ''
   });
 
+  const activeLeaveTypes = useMemo(
+    () => leaveTypes.filter(t => !t.status || t.status === 'Hoạt động'),
+    [leaveTypes]
+  );
+
+  const holidaySet = useMemo(
+    () => new Set(holidays.map(h => toISODateString(h.date)).filter(Boolean)),
+    [holidays]
+  );
+
   const fetchData = useCallback(async () => {
     if (!employeeId) {
       setLoading(false);
       return;
     }
     try {
-      const [res, typesRes] = await Promise.all([
+      const [res, typesRes, holidaysRes, settingsRes] = await Promise.all([
         axios.get(`/api/leaves/employee/${employeeId}`),
-        axios.get('/api/leave-config/types').catch(() => ({ data: [] }))
+        axios.get('/api/leave-config/types').catch(() => ({ data: [] })),
+        axios.get('/api/holidays').catch(() => ({ data: [] })),
+        axios.get('/api/settings').catch(() => ({ data: [] }))
       ]);
       setRequests(res.data.requests || []);
       if (res.data.balance) {
@@ -54,16 +68,25 @@ export const EmployeeLeave = () => {
         setQuotaInfo(res.data.quotaInfo);
       }
       const types = typesRes.data || [];
+      const activeTypes = types.filter(t => !t.status || t.status === 'Hoạt động');
       setLeaveTypes(types);
-      if (types.length > 0) {
+      setHolidays(holidaysRes.data || []);
+      const sList = Array.isArray(settingsRes.data) ? settingsRes.data : [];
+      const sMap = Object.fromEntries(sList.map(s => [s.key, s.value]));
+      setSatConfig({
+        mode: String(sMap.SATURDAY_WORK_MODE || 'ALTERNATING').toUpperCase().trim(),
+        anchor: String(sMap.SATURDAY_ANCHOR_DATE || '2026-11-07').trim()
+      });
+      if (activeTypes.length > 0) {
         setFormData(prev => (prev.leaveTypeId ? prev : {
           ...prev,
-          leaveTypeId: types[0].id,
-          leaveType: types[0].paid ? 'PAID' : 'UNPAID'
+          leaveTypeId: activeTypes[0].id,
+          leaveType: activeTypes[0].paid ? 'PAID' : 'UNPAID'
         }));
       }
     } catch (error) {
       console.error('Lỗi khi tải dữ liệu nghỉ phép:', error);
+      toast.error(error.response?.data?.error || 'Lỗi khi tải dữ liệu nghỉ phép');
     } finally {
       setLoading(false);
     }
@@ -75,22 +98,40 @@ export const EmployeeLeave = () => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (submitting) return;
     if (!formData.startDate || !formData.endDate) {
       return toast.error('Vui lòng chọn ngày bắt đầu và kết thúc');
     }
-    if (new Date(formData.endDate) < new Date(formData.startDate)) {
+    if (formData.endDate < formData.startDate) {
       return toast.error('Ngày kết thúc không thể trước ngày bắt đầu');
     }
+
+    const isSameDay = formData.startDate === formData.endDate;
+    const payloadSession = isSameDay ? formData.session : 'ALL_DAY';
 
     setSubmitting(true);
     try {
       await axios.post('/api/leaves', {
         employeeId,
-        ...formData
+        ...formData,
+        session: payloadSession,
+        startSession: isSameDay && payloadSession !== 'ALL_DAY' ? payloadSession : 'MORNING',
+        endSession: isSameDay && payloadSession !== 'ALL_DAY' ? payloadSession : 'AFTERNOON'
       });
       toast.success('Đã gửi đơn xin nghỉ phép thành công!');
       setShowModal(false);
-      setFormData({ leaveType: 'PAID', session: 'ALL_DAY', startDate: '', endDate: '', handoverPerson: '', reason: '' });
+      const defaultType = activeLeaveTypes[0] || leaveTypes[0];
+      setFormData({
+        leaveTypeId: defaultType?.id || '',
+        leaveType: defaultType?.paid ? 'PAID' : 'UNPAID',
+        session: 'ALL_DAY',
+        startSession: 'MORNING',
+        endSession: 'AFTERNOON',
+        startDate: '',
+        endDate: '',
+        handoverPerson: '',
+        reason: ''
+      });
       fetchData();
     } catch (error) {
       toast.error(error.response?.data?.error || 'Lỗi khi nộp đơn xin nghỉ');
@@ -99,14 +140,46 @@ export const EmployeeLeave = () => {
     }
   };
 
+  const isWorkingSaturday = (y, m, d) => {
+    if (satConfig.mode === 'NONE') return false;
+    if (satConfig.mode === 'ALL') return true;
+    const [ay = 2026, am = 11, ad = 7] = satConfig.anchor.split('-').map(Number);
+    const diffDays = Math.round((Date.UTC(y, m - 1, d) - Date.UTC(ay, am - 1, ad)) / 86400000);
+    return Math.abs(Math.round(diffDays / 7)) % 2 === 0;
+  };
 
-  const calculateDays = (start, end, session = 'ALL_DAY') => {
-    if (!start || !end) return 0;
-    if (start === end && (session === 'MORNING' || session === 'AFTERNOON')) {
-      return 0.5;
+  const calculateDays = (start, end, session = 'ALL_DAY', startSession = 'MORNING', endSession = 'AFTERNOON') => {
+    const sStr = toISODateString(start);
+    const eStr = toISODateString(end);
+    if (!sStr || !eStr || eStr < sStr) return 0;
+
+    const [sy, sm, sd] = sStr.split('-').map(Number);
+    const [ey, em, ed] = eStr.split('-').map(Number);
+    const cur = new Date(Date.UTC(sy, sm - 1, sd));
+    const endUtc = new Date(Date.UTC(ey, em - 1, ed));
+
+    let workingDays = 0;
+    while (cur <= endUtc) {
+      const y = cur.getUTCFullYear();
+      const m = cur.getUTCMonth() + 1;
+      const d = cur.getUTCDate();
+      const dow = cur.getUTCDay();
+      const dStr = `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+      if (!holidaySet.has(dStr) && dow !== 0 && (dow !== 6 || isWorkingSaturday(y, m, d))) {
+        let fraction = 1.0;
+        const isFirst = cur.getTime() === Date.UTC(sy, sm - 1, sd);
+        const isLast = cur.getTime() === endUtc.getTime();
+        if (isFirst && isLast) {
+          if (session === 'MORNING' || session === 'AFTERNOON') fraction = 0.5;
+        } else {
+          if (isFirst && startSession === 'AFTERNOON') fraction = 0.5;
+          else if (isLast && endSession === 'MORNING') fraction = 0.5;
+        }
+        workingDays += fraction;
+      }
+      cur.setUTCDate(cur.getUTCDate() + 1);
     }
-    const diffTime = Math.abs(new Date(end) - new Date(start));
-    return Math.ceil(diffTime / (1000 * 60 * 60 * 24)) + 1;
+    return workingDays;
   };
 
   const totalDays = Number(balance.totalDays ?? 12);
@@ -133,8 +206,10 @@ export const EmployeeLeave = () => {
 
   const filteredRequests = requests.filter(req => {
     if (statusFilter !== 'ALL' && req.status !== statusFilter) return false;
-    if (typeFilter === 'PAID' && req.leaveType === 'UNPAID') return false;
-    if (typeFilter === 'UNPAID' && req.leaveType !== 'UNPAID') return false;
+    const paidBy = req.leaveTypeConfig?.paidBy;
+    const isUnpaidNone = paidBy === 'NONE' || (!paidBy && req.leaveType === 'UNPAID');
+    if (typeFilter === 'PAID' && isUnpaidNone) return false;
+    if (typeFilter === 'UNPAID' && !isUnpaidNone) return false;
     if (searchQuery.trim()) {
       const q = searchQuery.trim().toLowerCase();
       const reason = String(req.reason || '').toLowerCase();
@@ -340,8 +415,8 @@ export const EmployeeLeave = () => {
             {availableDays > 0
               ? `✓ Đủ điều kiện đăng ký nghỉ có hưởng lương${carryRemain > 0 ? ` (gồm ${carryRemain} ngày tồn)` : ''}`
               : rawRemain < 0
-                ? `⚠ Đã vượt quỹ phép ${Math.abs(rawRemain)} ngày (đơn mới tính không lương)`
-                : '⚠ Đã hết quỹ phép năm (đơn mới sẽ tính nghỉ không lương)'}
+                ? `⚠ Đã vượt quỹ phép ${Math.abs(rawRemain)} ngày (vui lòng chọn Nghỉ không lương)`
+                : '⚠ Đã hết quỹ phép năm (chỉ áp dụng Nghỉ không lương hoặc chế độ đặc biệt)'}
           </div>
         </div>
 
@@ -464,7 +539,7 @@ export const EmployeeLeave = () => {
                 {paginatedRequests.map((req, idx) => {
                   const typeBadge = getLeaveTypeBadge(req);
                   const statusBadge = getStatusBadge(req.status);
-                  const countDays = calculateDays(req.startDate, req.endDate, req.session);
+                  const countDays = calculateDays(req.startDate, req.endDate, req.session, req.startSession, req.endSession);
 
                   return (
                     <tr 
@@ -594,7 +669,7 @@ export const EmployeeLeave = () => {
                   className="form-input"
                   value={formData.leaveTypeId}
                   onChange={e => {
-                    const selected = leaveTypes.find(t => t.id === e.target.value);
+                    const selected = activeLeaveTypes.find(t => t.id === e.target.value);
                     setFormData({ 
                       ...formData, 
                       leaveTypeId: e.target.value,
@@ -603,7 +678,7 @@ export const EmployeeLeave = () => {
                   }}
                   style={{ width: '100%', height: '42px', backgroundColor: '#F8FAFC' }}
                 >
-                  {leaveTypes.map(t => (
+                  {activeLeaveTypes.map(t => (
                     <option key={t.id} value={t.id}>
                       {t.name} {t.deductAnnualLeave ? `(Trừ quỹ phép - Còn ${availableDays} ngày)` : '(Hưởng chế độ riêng - Không trừ phép năm)'}
                     </option>
@@ -650,7 +725,14 @@ export const EmployeeLeave = () => {
                     required
                     className="form-input"
                     value={formData.startDate}
-                    onChange={e => setFormData({ ...formData, startDate: e.target.value })}
+                    onChange={e => {
+                      const nextStart = e.target.value;
+                      setFormData(prev => ({
+                        ...prev,
+                        startDate: nextStart,
+                        session: nextStart === prev.endDate ? prev.session : 'ALL_DAY'
+                      }));
+                    }}
                     style={{ width: '100%', height: '42px', backgroundColor: '#F8FAFC' }}
                   />
                 </div>
@@ -662,7 +744,14 @@ export const EmployeeLeave = () => {
                     required
                     className="form-input"
                     value={formData.endDate}
-                    onChange={e => setFormData({ ...formData, endDate: e.target.value })}
+                    onChange={e => {
+                      const nextEnd = e.target.value;
+                      setFormData(prev => ({
+                        ...prev,
+                        endDate: nextEnd,
+                        session: prev.startDate === nextEnd ? prev.session : 'ALL_DAY'
+                      }));
+                    }}
                     style={{ width: '100%', height: '42px', backgroundColor: '#F8FAFC' }}
                   />
                 </div>

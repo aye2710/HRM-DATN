@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { 
-  UserMinus, Search, Filter, CheckCircle2, ArrowRight
+  UserMinus, Search, CheckCircle2, ArrowRight, ClipboardList, FileSignature
 } from 'lucide-react';
 import axios from 'axios';
 import toast from 'react-hot-toast';
@@ -164,7 +164,19 @@ export const OffboardingInitiate = () => {
               ) : paginatedEmployees.length === 0 ? (
                 <tr><td colSpan="7" style={{ textAlign: 'center', padding: '3rem', color: '#64748b' }}>Không tìm thấy nhân viên phù hợp</td></tr>
               ) : (
-                paginatedEmployees.map(emp => (
+                paginatedEmployees.map(emp => {
+                  const latestContractType = emp.contracts?.find(c => c.status === 'ACTIVE')?.contractType || emp.contracts?.[0]?.contractType;
+                  const contractLabelMap = {
+                    INDEFINITE: 'HĐ Không xác định thời hạn',
+                    OFFICIAL_1Y: 'HĐ Xác định thời hạn (1 năm)',
+                    OFFICIAL: 'HĐ Lao động chính thức',
+                    PROBATION: 'Hợp đồng Thử việc',
+                    INTERNSHIP: 'Hợp đồng Thực tập sinh'
+                  };
+                  const contractLabel = contractLabelMap[latestContractType] || 'Chưa có hợp đồng';
+                  const isOffboarding = Boolean(emp.resignationDate);
+
+                  return (
                   <tr key={emp.id}>
                     <td style={{ fontWeight: 600, color: 'var(--primary)' }}>{emp.code}</td>
                     <td>
@@ -175,26 +187,43 @@ export const OffboardingInitiate = () => {
                     <td>{emp.position?.title || 'Chưa có chức danh'}</td>
                     <td>
                       <span style={{ fontSize: '0.8rem', color: '#475569' }}>
-                        {emp.contracts?.[0]?.contractType === 'OFFICIAL' ? 'HĐ Lao động chính thức' : (emp.contracts?.[0]?.contractType || 'Thử việc')}
+                        {contractLabel}
                       </span>
                     </td>
                     <td>
-                      <span className="badge badge-success" style={{ fontSize: '0.72rem' }}>
-                        {emp.status === 'ACTIVE' ? 'Đang làm việc' : emp.status}
-                      </span>
+                      {isOffboarding ? (
+                        <span className="badge" style={{ fontSize: '0.72rem', backgroundColor: '#fff7ed', color: '#c2410c', border: '1px solid #fed7aa' }}>
+                          Đang bàn giao
+                        </span>
+                      ) : (
+                        <span className="badge badge-success" style={{ fontSize: '0.72rem' }}>
+                          {emp.status === 'ACTIVE' ? 'Đang làm việc' : emp.status}
+                        </span>
+                      )}
                     </td>
                     <td style={{ textAlign: 'right' }}>
-                      <button
-                        onClick={() => navigate(`/internal/employees/decisions/create?type=TERMINATION&employeeId=${emp.id}`)}
-                        className="btn btn-outline"
-                        style={{ height: 28, width: 28, padding: 0, color: '#dc2626', borderColor: '#fca5a5', display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}
-                        title="Soạn thảo Quyết định thôi việc & Kích hoạt bàn giao"
-                      >
-                        <UserMinus size={14} />
-                      </button>
+                      <div style={{ display: 'inline-flex', gap: '6px' }}>
+                        <button
+                          onClick={() => setShowInitiateModal(emp)}
+                          className="btn btn-outline"
+                          style={{ height: 28, padding: '0 8px', fontSize: '0.75rem', color: '#ea580c', borderColor: '#fdba74', display: 'inline-flex', alignItems: 'center', gap: '4px' }}
+                          title="Khởi tạo nhanh lịch nghỉ & bộ checklist bàn giao 4 giai đoạn"
+                        >
+                          <ClipboardList size={13} /> Bàn giao
+                        </button>
+                        <button
+                          onClick={() => navigate(`/internal/employees/decisions/create?type=TERMINATION&employeeId=${emp.id}`)}
+                          className="btn btn-outline"
+                          style={{ height: 28, padding: '0 8px', fontSize: '0.75rem', color: '#dc2626', borderColor: '#fca5a5', display: 'inline-flex', alignItems: 'center', gap: '4px' }}
+                          title="Soạn thảo Quyết định thôi việc & Kích hoạt bàn giao"
+                        >
+                          <FileSignature size={13} /> Lập QĐ
+                        </button>
+                      </div>
                     </td>
                   </tr>
-                ))
+                  );
+                })
               )}
             </tbody>
           </table>

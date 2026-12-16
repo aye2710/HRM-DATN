@@ -3,6 +3,7 @@ import bcrypt from 'bcryptjs';
 import { prisma } from '../../db';
 import { authenticateToken, requireRole } from '../../middlewares/auth.middleware';
 import { createAuditLog } from '../../utils/audit';
+import { getSettingValue } from '../system/setting.routes';
 
 const router = Router();
 
@@ -245,6 +246,14 @@ router.post('/', hrOnly, async (req: Request, res: Response): Promise<any> => {
       
       return emp;
     });
+
+    await createAuditLog({
+      action: 'CREATE_EMPLOYEE',
+      tableName: 'Employee',
+      recordId: newEmployee.id,
+      accountId: (req as any).user?.accountId,
+      details: `Thêm mới hồ sơ nhân sự ${newEmployee.fullName} (${newEmployee.code})`
+    });
     
     return res.status(201).json(newEmployee);
   } catch (error: any) {
@@ -321,9 +330,21 @@ router.post('/bulk-import', hrOnly, async (req: Request, res: Response): Promise
       }
 
       const cccd = row.cccd ? String(row.cccd).trim() : null;
+      if (cccd && !/^\d{9}(\d{3})?$/.test(cccd)) {
+        results.skippedCount++;
+        results.errors.push(`Dòng ${i + 1}: Số CCCD "${cccd}" không hợp lệ (9 hoặc 12 chữ số).`);
+        continue;
+      }
       if (cccd && existingCccds.has(cccd)) {
         results.skippedCount++;
         results.errors.push(`Dòng ${i + 1}: Số CCCD "${cccd}" đã tồn tại.`);
+        continue;
+      }
+
+      const cleanImportEmail = row.email ? String(row.email).trim().toLowerCase() : null;
+      if (cleanImportEmail && existingEmails.has(cleanImportEmail)) {
+        results.skippedCount++;
+        results.errors.push(`Dòng ${i + 1}: Email "${cleanImportEmail}" đã tồn tại.`);
         continue;
       }
 
@@ -350,7 +371,10 @@ router.post('/bulk-import', hrOnly, async (req: Request, res: Response): Promise
         if (typeof val === 'string' && val.includes('/')) {
           const parts = val.split('/');
           if (parts.length === 3) {
-            return new Date(`${parts[2]}-${parts[1]}-${parts[0]}`);
+            const pDay = parts[0].padStart(2, '0');
+            const pMonth = parts[1].padStart(2, '0');
+            const parsed = new Date(`${parts[2]}-${pMonth}-${pDay}`);
+            return isNaN(parsed.getTime()) ? null : parsed;
           }
         }
         const d = new Date(val);
@@ -361,35 +385,58 @@ router.post('/bulk-import', hrOnly, async (req: Request, res: Response): Promise
       const dateOfBirth = parseDate(row.dateOfBirth);
 
       try {
-        await prisma.employee.create({
-          data: {
-            code,
-            fullName,
-            phone: row.phone ? String(row.phone).trim() : null,
-            email: row.email ? String(row.email).trim() : null,
-            cccd,
-            gender: row.gender === 'Nữ' || row.gender === 'FEMALE' ? 'FEMALE' : 'MALE',
-            dateOfBirth,
-            address: row.address || row.permanentAddress || null,
-            permanentAddress: row.permanentAddress || row.address || null,
-            bankAccount: row.bankAccount ? String(row.bankAccount).trim() : null,
-            bankName: row.bankName ? String(row.bankName).trim() : null,
-            taxCode: row.taxCode ? String(row.taxCode).trim() : null,
-            socialInsurance: row.socialInsurance ? String(row.socialInsurance).trim() : null,
-            joinDate,
-            status: row.status === 'PROBATION' ? 'PROBATION' : 'ACTIVE',
-            departmentId,
-            positionId
-          }
+        const createdEmp = await prisma.$transaction(async (tx) => {
+          const empCreated = await tx.employee.create({
+            data: {
+              code,
+              fullName,
+              phone: row.phone ? String(row.phone).trim() : null,
+              email: cleanImportEmail,
+              cccd,
+              gender: row.gender === 'Nữ' || row.gender === 'FEMALE' ? 'FEMALE' : 'MALE',
+              dateOfBirth,
+              address: row.address || row.permanentAddress || null,
+              permanentAddress: row.permanentAddress || row.address || null,
+              bankAccount: row.bankAccount ? String(row.bankAccount).trim() : null,
+              bankName: row.bankName ? String(row.bankName).trim() : null,
+              taxCode: row.taxCode ? String(row.taxCode).trim() : null,
+              socialInsurance: row.socialInsurance ? String(row.socialInsurance).trim() : null,
+              joinDate,
+              status: row.status === 'PROBATION' ? 'PROBATION' : 'ACTIVE',
+              departmentId,
+              positionId
+            }
+          });
+          await tx.employmentHistory.create({
+            data: {
+              employeeId: empCreated.id,
+              departmentId,
+              positionId,
+              changeReason: 'Tuyển mới (Import Excel)',
+              effectiveDate: joinDate
+            }
+          });
+          return empCreated;
         });
 
         existingCodes.add(code.toLowerCase());
         if (cccd) existingCccds.add(cccd);
+        if (cleanImportEmail) existingEmails.add(cleanImportEmail);
         results.successCount++;
       } catch (err: any) {
         results.skippedCount++;
         results.errors.push(`Dòng ${i + 1} (${fullName}): ${err.message || 'Lỗi lưu dữ liệu'}`);
       }
+    }
+
+    if (results.successCount > 0) {
+      await createAuditLog({
+        action: 'IMPORT_EMPLOYEE',
+        tableName: 'Employee',
+        recordId: 'BULK_IMPORT',
+        accountId: (req as any).user?.accountId,
+        details: `Import hàng loạt ${results.successCount}/${results.total} hồ sơ nhân sự từ Excel`
+      });
     }
 
     return res.status(200).json({
@@ -449,11 +496,40 @@ router.put('/change-requests/:requestId/approve', hrOnly, async (req: any, res: 
     const proposed = JSON.parse(request.proposedData || '{}');
     const reviewerName = req.user?.fullName || req.user?.username || 'Cán bộ Nhân sự';
 
-    // Xử lý các trường ngày tháng nếu có
-    const updatePayload: any = { ...proposed };
-    if (updatePayload.dateOfBirth) updatePayload.dateOfBirth = new Date(updatePayload.dateOfBirth);
-    if (updatePayload.cccdIssueDate) updatePayload.cccdIssueDate = new Date(updatePayload.cccdIssueDate);
-    if (updatePayload.cccdExpiryDate) updatePayload.cccdExpiryDate = new Date(updatePayload.cccdExpiryDate);
+    // Whitelist các trường nhạy cảm hợp lệ & kiểm tra ngày / trùng lặp CCCD, MST
+    const allowedSensitive = [
+      'fullName', 'gender', 'dateOfBirth', 'nationality', 'ethnicity', 'religion',
+      'birthPlace', 'hometown', 'maritalStatus', 'permanentAddress',
+      'cccd', 'cccdIssueDate', 'cccdExpiryDate', 'cccdIssuePlace',
+      'highestEducation', 'bankName', 'bankBranch', 'bankAccount',
+      'bankAccountHolder', 'taxCode', 'socialInsurance', 'healthInsurance'
+    ];
+    const updatePayload: any = {};
+    for (const key of allowedSensitive) {
+      if (proposed[key] !== undefined) {
+        updatePayload[key] = proposed[key];
+      }
+    }
+    if (updatePayload.cccd) {
+      const cleanCccd = String(updatePayload.cccd).trim();
+      if (!/^\d{9}(\d{3})?$/.test(cleanCccd)) {
+        return res.status(400).json({ error: 'Số CCCD đề xuất không hợp lệ (yêu cầu 9 hoặc 12 chữ số).' });
+      }
+      const dup = await prisma.employee.findFirst({ where: { cccd: cleanCccd, id: { not: request.employeeId } } });
+      if (dup) {
+        return res.status(400).json({ error: `Số CCCD ${cleanCccd} đã tồn tại ở hồ sơ nhân sự khác.` });
+      }
+      updatePayload.cccd = cleanCccd;
+    }
+    for (const dateField of ['dateOfBirth', 'cccdIssueDate', 'cccdExpiryDate']) {
+      if (updatePayload[dateField]) {
+        const d = new Date(updatePayload[dateField]);
+        if (isNaN(d.getTime())) {
+          return res.status(400).json({ error: `Trường ngày ${dateField} không hợp lệ.` });
+        }
+        updatePayload[dateField] = d;
+      }
+    }
 
     // Cập nhật dữ liệu vào Employee và chuyển trạng thái Request sang APPROVED
     await prisma.$transaction([
@@ -470,6 +546,14 @@ router.put('/change-requests/:requestId/approve', hrOnly, async (req: any, res: 
         }
       })
     ]);
+
+    await createAuditLog({
+      action: 'APPROVE_PROFILE_CHANGE',
+      tableName: 'Employee',
+      recordId: request.employeeId,
+      accountId: req.user?.accountId,
+      details: `Phê duyệt yêu cầu chỉnh sửa hồ sơ cho nhân sự ${request.employee?.fullName || request.employeeId}`
+    });
 
     return res.json({
       success: true,
@@ -508,6 +592,14 @@ router.put('/change-requests/:requestId/reject', hrOnly, async (req: any, res: R
         reviewedBy: reviewerName,
         reviewedAt: new Date()
       }
+    });
+
+    await createAuditLog({
+      action: 'REJECT_PROFILE_CHANGE',
+      tableName: 'Employee',
+      recordId: request.employeeId,
+      accountId: req.user?.accountId,
+      details: `Từ chối yêu cầu chỉnh sửa hồ sơ (${rejectReason || 'Thông tin chưa chính xác'})`
     });
 
     return res.json({
@@ -761,48 +853,60 @@ router.put('/:id', async (req: any, res: Response): Promise<any> => {
       }
     }
 
+    const parseOptDate = (val: any): Date | null => {
+      if (!val) return null;
+      const d = new Date(val);
+      return isNaN(d.getTime()) ? null : d;
+    };
+
     const updatedEmployee = await prisma.employee.update({
       where: { id },
       data: {
         ...(cleanCode && { code: cleanCode }),
-        ...(fullName && { fullName: String(fullName).trim() }),
-        cccd: cleanCccd,
-        cccdIssueDate: cccdIssueDate ? new Date(cccdIssueDate) : null,
-        cccdIssuePlace: cccdIssuePlace ? String(cccdIssuePlace).trim() : null,
-        cccdExpiryDate: cccdExpiryDate ? new Date(cccdExpiryDate) : null,
-        birthPlace: birthPlace ? String(birthPlace).trim() : null,
-        hometown: hometown ? String(hometown).trim() : null,
-        ethnicity: ethnicity ? String(ethnicity).trim() : null,
-        religion: religion ? String(religion).trim() : null,
+        ...(fullName !== undefined && fullName && { fullName: String(fullName).trim() }),
+        ...(cccd !== undefined && { cccd: cleanCccd }),
+        ...(cccdIssueDate !== undefined && { cccdIssueDate: parseOptDate(cccdIssueDate) }),
+        ...(cccdIssuePlace !== undefined && { cccdIssuePlace: cccdIssuePlace ? String(cccdIssuePlace).trim() : null }),
+        ...(cccdExpiryDate !== undefined && { cccdExpiryDate: parseOptDate(cccdExpiryDate) }),
+        ...(birthPlace !== undefined && { birthPlace: birthPlace ? String(birthPlace).trim() : null }),
+        ...(hometown !== undefined && { hometown: hometown ? String(hometown).trim() : null }),
+        ...(ethnicity !== undefined && { ethnicity: ethnicity ? String(ethnicity).trim() : null }),
+        ...(religion !== undefined && { religion: religion ? String(religion).trim() : null }),
         ...(dataConsent !== undefined && { dataConsent: Boolean(dataConsent) }),
-        ...(dataConsentDate && { dataConsentDate: new Date(dataConsentDate) }),
+        ...(dataConsentDate !== undefined && { dataConsentDate: parseOptDate(dataConsentDate) }),
 
-        email: cleanEmail,
+        ...(email !== undefined && { email: cleanEmail }),
         ...(personalEmail !== undefined && { personalEmail: cleanPersonalEmail }),
-        phone: cleanPhone,
-        gender: gender || null,
-        dateOfBirth: dateOfBirth ? new Date(dateOfBirth) : null,
-        address: permanentAddress || address || null,
-        permanentAddress: permanentAddress ? String(permanentAddress).trim() : (address || null),
-        temporaryAddress: temporaryAddress ? String(temporaryAddress).trim() : null,
-        currentAddress: currentAddress ? String(currentAddress).trim() : null,
-        nationality: nationality ? String(nationality).trim() : null,
-        maritalStatus: maritalStatus || null,
-        taxCode: cleanTaxCode,
-        bankName: bankName ? String(bankName).trim() : null,
-        bankBranch: bankBranch ? String(bankBranch).trim() : null,
-        bankAccount: bankAccount ? String(bankAccount).trim() : null,
-        bankAccountHolder: bankAccountHolder ? String(bankAccountHolder).trim() : null,
-        socialInsurance: (socialInsurance || req.body.socialInsuranceNo) ? String(socialInsurance || req.body.socialInsuranceNo).trim() : null,
-        healthInsurance: healthInsurance ? String(healthInsurance).trim() : null,
-        emergencyContactName: emergencyContactName ? String(emergencyContactName).trim() : null,
-        emergencyContactPhone: emergencyContactPhone ? String(emergencyContactPhone).trim() : null,
-        emergencyContactRelation: emergencyContactRelation ? String(emergencyContactRelation).trim() : null,
+        ...(phone !== undefined && { phone: cleanPhone }),
+        ...(gender !== undefined && { gender: gender || null }),
+        ...(dateOfBirth !== undefined && { dateOfBirth: parseOptDate(dateOfBirth) }),
+        ...(permanentAddress !== undefined || address !== undefined
+          ? {
+              address: (permanentAddress || address) ? String(permanentAddress || address).trim() : null,
+              permanentAddress: permanentAddress ? String(permanentAddress).trim() : (address ? String(address).trim() : null)
+            }
+          : {}),
+        ...(temporaryAddress !== undefined && { temporaryAddress: temporaryAddress ? String(temporaryAddress).trim() : null }),
+        ...(currentAddress !== undefined && { currentAddress: currentAddress ? String(currentAddress).trim() : null }),
+        ...(nationality !== undefined && { nationality: nationality ? String(nationality).trim() : null }),
+        ...(maritalStatus !== undefined && { maritalStatus: maritalStatus || null }),
+        ...(taxCode !== undefined && { taxCode: cleanTaxCode }),
+        ...(bankName !== undefined && { bankName: bankName ? String(bankName).trim() : null }),
+        ...(bankBranch !== undefined && { bankBranch: bankBranch ? String(bankBranch).trim() : null }),
+        ...(bankAccount !== undefined && { bankAccount: bankAccount ? String(bankAccount).trim() : null }),
+        ...(bankAccountHolder !== undefined && { bankAccountHolder: bankAccountHolder ? String(bankAccountHolder).trim() : null }),
+        ...(effectiveSocialInsurance !== undefined && {
+          socialInsurance: effectiveSocialInsurance ? String(effectiveSocialInsurance).trim() : null
+        }),
+        ...(healthInsurance !== undefined && { healthInsurance: healthInsurance ? String(healthInsurance).trim() : null }),
+        ...(emergencyContactName !== undefined && { emergencyContactName: emergencyContactName ? String(emergencyContactName).trim() : null }),
+        ...(emergencyContactPhone !== undefined && { emergencyContactPhone: emergencyContactPhone ? String(emergencyContactPhone).trim() : null }),
+        ...(emergencyContactRelation !== undefined && { emergencyContactRelation: emergencyContactRelation ? String(emergencyContactRelation).trim() : null }),
         ...(emergencyContacts !== undefined && { 
           emergencyContacts: emergencyContacts ? (typeof emergencyContacts === 'string' ? emergencyContacts : JSON.stringify(emergencyContacts)) : null 
         }),
         
-        highestEducation: highestEducation || null,
+        ...(highestEducation !== undefined && { highestEducation: highestEducation || null }),
         ...(workExperience !== undefined && { 
           workExperience: workExperience ? (typeof workExperience === 'string' ? workExperience : JSON.stringify(workExperience)) : null 
         }),
@@ -812,16 +916,16 @@ router.put('/:id', async (req: any, res: Response): Promise<any> => {
         
         ...(isHR && {
           ...(status && { status }),
-          ...(managementRole && { managementRole }),
-          managerId: managerId !== undefined ? (managerId || null) : undefined,
-          ...(workLocation && { workLocation }),
-          ...(employmentType && { employmentType }),
-          ...(probationStartDate !== undefined && { probationStartDate: probationStartDate ? new Date(probationStartDate) : null }),
-          ...(probationEndDate !== undefined && { probationEndDate: probationEndDate ? new Date(probationEndDate) : null }),
-          ...(officialJoinDate !== undefined && { officialJoinDate: officialJoinDate ? new Date(officialJoinDate) : null }),
-          ...(resignationDate !== undefined && { resignationDate: resignationDate ? new Date(resignationDate) : null }),
+          ...(managementRole !== undefined && { managementRole: managementRole || null }),
+          ...(managerId !== undefined && { managerId: managerId || null }),
+          ...(workLocation !== undefined && { workLocation: workLocation || null }),
+          ...(employmentType !== undefined && { employmentType: employmentType || null }),
+          ...(probationStartDate !== undefined && { probationStartDate: parseOptDate(probationStartDate) }),
+          ...(probationEndDate !== undefined && { probationEndDate: parseOptDate(probationEndDate) }),
+          ...(officialJoinDate !== undefined && { officialJoinDate: parseOptDate(officialJoinDate) }),
+          ...(resignationDate !== undefined && { resignationDate: parseOptDate(resignationDate) }),
           ...(resignationReason !== undefined && { resignationReason: resignationReason ? String(resignationReason).trim() : null }),
-          ...(joinDate && { joinDate: new Date(joinDate) }),
+          ...(joinDate && { joinDate: parseOptDate(joinDate) || undefined }),
           ...(departmentId !== undefined && { departmentId: departmentId || null }),
           ...(positionId !== undefined && { positionId: positionId || null })
         })
@@ -832,6 +936,14 @@ router.put('/:id', async (req: any, res: Response): Promise<any> => {
         manager: { select: { id: true, fullName: true, code: true, position: { select: { title: true } } } }
       }
     });
+    await createAuditLog({
+      action: 'UPDATE_EMPLOYEE',
+      tableName: 'Employee',
+      recordId: updatedEmployee.id,
+      accountId: req.user?.accountId,
+      details: `Cập nhật thông tin hồ sơ nhân sự ${updatedEmployee.fullName} (${updatedEmployee.code})`
+    });
+
     return res.json(updatedEmployee);
   } catch (error) {
     console.error('Error updating employee:', error);
@@ -885,6 +997,14 @@ router.delete('/:id', hrOnly, async (req: Request, res: Response): Promise<any> 
       await tx.employee.delete({ where: { id } });
     });
 
+    await createAuditLog({
+      action: 'DELETE_EMPLOYEE',
+      tableName: 'Employee',
+      recordId: id,
+      accountId: (req as any).user?.accountId,
+      details: `Xóa hồ sơ nhân sự ${emp.fullName} (${emp.code})`
+    });
+
     return res.json({ message: 'Xóa nhân viên thành công' });
   } catch (error) {
     console.error('Error deleting employee:', error);
@@ -909,16 +1029,21 @@ router.post('/:id/terminate', hrOnly, async (req: Request, res: Response): Promi
     }
 
     const effectiveDate = lastWorkingDate ? new Date(lastWorkingDate) : new Date();
+    const autoLock = await getSettingValue('AUTO_LOCK_RESIGNED_ACCOUNTS', true);
 
-    await prisma.$transaction(async (tx) => {
+    const terminatedEmp = await prisma.$transaction(async (tx) => {
       // Lấy thông tin hiện tại
       const currentEmp = await tx.employee.findUnique({ where: { id } });
       if (!currentEmp) throw new Error('Không tìm thấy nhân viên');
       
-      // Đổi status nhân viên sang RESIGNED
+      // Đổi status nhân viên sang RESIGNED (giữ nguyên departmentId/positionId để phục vụ lịch sử & báo cáo)
       await tx.employee.update({
         where: { id },
-        data: { status: 'RESIGNED', departmentId: null, positionId: null }
+        data: {
+          status: 'RESIGNED',
+          resignationDate: effectiveDate,
+          resignationReason: terminationReason || currentEmp.resignationReason || 'Thôi việc & Hoàn tất thủ tục bàn giao'
+        }
       });
       
       // Đóng tất cả hợp đồng đang kích hoạt sang TERMINATED
@@ -927,11 +1052,13 @@ router.post('/:id/terminate', hrOnly, async (req: Request, res: Response): Promi
         data: { status: 'TERMINATED', endDate: effectiveDate }
       });
 
-      // Tự động thu hồi quyền & Khóa tài khoản lúc 18:00 ngày làm việc cuối cùng (An toàn bảo mật)
-      await tx.account.updateMany({
-        where: { employeeId: id },
-        data: { isActive: false }
-      });
+      // Tự động thu hồi quyền & Khóa tài khoản theo tham số AUTO_LOCK_RESIGNED_ACCOUNTS
+      if (autoLock !== false && String(autoLock) !== 'false') {
+        await tx.account.updateMany({
+          where: { employeeId: id },
+          data: { isActive: false }
+        });
+      }
       
       // Ghi nhật ký lịch sử công tác
       await tx.employmentHistory.create({
@@ -943,6 +1070,16 @@ router.post('/:id/terminate', hrOnly, async (req: Request, res: Response): Promi
           effectiveDate
         }
       });
+
+      return currentEmp;
+    });
+
+    await createAuditLog({
+      action: 'TERMINATE_EMPLOYEE',
+      tableName: 'Employee',
+      recordId: id,
+      accountId: (req as any).user?.accountId,
+      details: `Hoàn tất thủ tục thôi việc & khóa tài khoản cho ${terminatedEmp.fullName} (${terminatedEmp.code}) - Lý do: ${terminationReason || 'Thôi việc'}`
     });
     
     return res.json({ 
@@ -958,6 +1095,14 @@ router.post('/:id/terminate', hrOnly, async (req: Request, res: Response): Promi
 // 5b. Cron Check: Tự động khóa tài khoản nhân sự nghỉ việc lúc 18:00 (Security Check)
 router.post('/cron/auto-lock-resigned', hrOnly, async (req: Request, res: Response): Promise<any> => {
   try {
+    const autoLock = await getSettingValue('AUTO_LOCK_RESIGNED_ACCOUNTS', true);
+    if (autoLock === false || String(autoLock) === 'false') {
+      return res.json({
+        message: 'Cấu hình hệ thống đang tắt tự động khóa tài khoản nhân sự thôi việc.',
+        lockedCount: 0
+      });
+    }
+
     const resignedWithActiveAccounts = await prisma.account.findMany({
       where: {
         isActive: true,
@@ -972,6 +1117,14 @@ router.post('/cron/auto-lock-resigned', hrOnly, async (req: Request, res: Respon
           id: { in: resignedWithActiveAccounts.map(a => a.id) }
         },
         data: { isActive: false }
+      });
+
+      await createAuditLog({
+        action: 'TRIGGER_DAILY_SECURITY_CUTOFF',
+        tableName: 'Account',
+        recordId: 'SYSTEM',
+        accountId: (req as any).user?.accountId,
+        details: `Quét an ninh nhân sự nghỉ việc: Đã tự động khóa ${resignedWithActiveAccounts.length} tài khoản.`
       });
     }
 
@@ -993,20 +1146,31 @@ router.post('/:id/transfer', hrOnly, async (req: Request, res: Response): Promis
     if (!departmentId && !positionId && !newSalary) {
       return res.status(400).json({ error: 'Vui lòng chọn phòng ban, vị trí chức danh mới hoặc mức lương mới cần điều chuyển.' });
     }
+    if (newSalary !== undefined && newSalary !== '' && (isNaN(Number(newSalary)) || Number(newSalary) <= 0)) {
+      return res.status(400).json({ error: 'Mức lương mới phải lớn hơn 0.' });
+    }
+
+    const empCheck = await prisma.employee.findUnique({ where: { id }, select: { status: true, departmentId: true } });
+    if (!empCheck) {
+      return res.status(404).json({ error: 'Không tìm thấy nhân viên' });
+    }
+    if (empCheck.status === 'RESIGNED') {
+      return res.status(400).json({ error: 'Nhân sự đã thôi việc (RESIGNED), không thể điều chuyển công tác.' });
+    }
 
     // Kiểm tra định biên phòng ban đích
-    if (departmentId) {
-      const currentEmp = await prisma.employee.findUnique({ where: { id }, select: { departmentId: true } });
-      if (currentEmp?.departmentId !== departmentId) {
-        const destDept = await prisma.department.findUnique({
-          where: { id: departmentId },
-          include: { _count: { select: { employees: { where: { status: { not: 'RESIGNED' } } } } } }
+    if (departmentId && empCheck.departmentId !== departmentId) {
+      const destDept = await prisma.department.findUnique({
+        where: { id: departmentId },
+        include: { _count: { select: { employees: { where: { status: { not: 'RESIGNED' } } } } } }
+      });
+      if (!destDept) {
+        return res.status(400).json({ error: 'Phòng ban đích không tồn tại.' });
+      }
+      if (destDept.quota && destDept._count.employees >= destDept.quota) {
+        return res.status(400).json({
+          error: `Phòng ban đích "${destDept.name}" đã đạt trần định biên nhân sự (${destDept._count.employees}/${destDept.quota}). Không thể điều chuyển thêm!`
         });
-        if (destDept && destDept.quota && destDept._count.employees >= destDept.quota) {
-          return res.status(400).json({
-            error: `Phòng ban đích "${destDept.name}" đã đạt trần định biên nhân sự (${destDept._count.employees}/${destDept.quota}). Không thể điều chuyển thêm!`
-          });
-        }
       }
     }
     
@@ -1074,6 +1238,14 @@ router.post('/:id/transfer', hrOnly, async (req: Request, res: Response): Promis
       return emp;
     });
     
+    await createAuditLog({
+      action: 'TRANSFER_EMPLOYEE',
+      tableName: 'Employee',
+      recordId: id,
+      accountId: (req as any).user?.accountId,
+      details: `Điều chuyển công tác nhân sự ${updated.fullName} (${updated.code}) -> ${updated.department?.name || 'Giữ PB'} / ${updated.position?.title || 'Giữ CV'}${changeReason ? ` (${changeReason})` : ''}`
+    });
+
     return res.json(updated);
   } catch (error: any) {
     console.error('Error in POST /api/employees/:id/transfer:', error);
@@ -1150,6 +1322,11 @@ router.put('/:id/relatives/:relativeId', async (req: any, res: Response): Promis
 
     const { fullName, relation, dateOfBirth, taxCode, isDependent, cccd, taxDeductionStart, taxDeductionEnd, proofDocument } = req.body;
 
+    const existingRel = await prisma.relative.findFirst({ where: { id: relativeId, employeeId } });
+    if (!existingRel) {
+      return res.status(404).json({ error: 'Không tìm thấy thông tin người phụ thuộc của nhân viên này.' });
+    }
+
     const updated = await prisma.relative.update({
       where: { id: relativeId },
       data: {
@@ -1179,7 +1356,10 @@ router.delete('/:id/relatives/:relativeId', async (req: any, res: Response): Pro
       return res.status(403).json({ error: 'Bạn không có quyền xóa thông tin người thân của nhân viên này.' });
     }
 
-    await prisma.relative.delete({ where: { id: relativeId } });
+    const deletedRel = await prisma.relative.deleteMany({ where: { id: relativeId, employeeId } });
+    if (deletedRel.count === 0) {
+      return res.status(404).json({ error: 'Không tìm thấy người phụ thuộc thuộc hồ sơ nhân viên này.' });
+    }
     return res.json({ message: 'Đã xóa người thân/người phụ thuộc thành công' });
   } catch (error) {
     return res.status(500).json({ error: 'Lỗi khi xóa người phụ thuộc' });
@@ -1248,7 +1428,10 @@ router.delete('/:id/degrees/:degreeId', async (req: any, res: Response): Promise
       return res.status(403).json({ error: 'Bạn không có quyền xóa bằng cấp của nhân viên này.' });
     }
 
-    await prisma.degree.delete({ where: { id: degreeId } });
+    const deletedDeg = await prisma.degree.deleteMany({ where: { id: degreeId, employeeId } });
+    if (deletedDeg.count === 0) {
+      return res.status(404).json({ error: 'Không tìm thấy bằng cấp thuộc hồ sơ nhân viên này.' });
+    }
     return res.json({ message: 'Đã xóa bằng cấp thành công' });
   } catch (error) {
     return res.status(500).json({ error: 'Lỗi khi xóa bằng cấp' });
@@ -1316,7 +1499,10 @@ router.delete('/:id/certificates/:certId', async (req: any, res: Response): Prom
       return res.status(403).json({ error: 'Bạn không có quyền xóa chứng chỉ của nhân viên này.' });
     }
 
-    await prisma.certificate.delete({ where: { id: certId } });
+    const deletedCert = await prisma.certificate.deleteMany({ where: { id: certId, employeeId } });
+    if (deletedCert.count === 0) {
+      return res.status(404).json({ error: 'Không tìm thấy chứng chỉ thuộc hồ sơ nhân viên này.' });
+    }
     return res.json({ message: 'Đã xóa chứng chỉ thành công' });
   } catch (error) {
     return res.status(500).json({ error: 'Lỗi khi xóa chứng chỉ' });

@@ -1,8 +1,8 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { createPortal } from 'react-dom';
 import {
   Banknote, ShieldCheck, ArrowDownRight, ArrowUpRight, Eye, EyeOff,
-  Calendar, AlertTriangle, HelpCircle, X, Send
+  Calendar, AlertTriangle, HelpCircle, X, Mail, Printer
 } from 'lucide-react';
 import axios from 'axios';
 import toast from 'react-hot-toast';
@@ -36,13 +36,19 @@ export const EmployeePayslip = () => {
       }
       try {
         const res = await axios.get(`/api/payroll/employee/${employeeId}`);
-        const data = Array.isArray(res.data) ? res.data : (res.data?.payslips || []);
+        const rawData = Array.isArray(res.data) ? res.data : (res.data?.payslips || []);
+        const data = [...rawData].sort((a, b) => {
+          const [am = 0, ay = 0] = String(a.payrollPeriod?.monthYear || '').split('-').map(Number);
+          const [bm = 0, by = 0] = String(b.payrollPeriod?.monthYear || '').split('-').map(Number);
+          return (by * 100 + bm) - (ay * 100 + am);
+        });
         setPayslips(data);
         if (data.length > 0) {
           setSelectedPayslip(data[0]);
         }
       } catch (error) {
         console.error('Lỗi tải phiếu lương:', error);
+        toast.error(error.response?.data?.error || 'Không thể tải dữ liệu phiếu lương');
       } finally {
         setLoading(false);
       }
@@ -71,7 +77,7 @@ export const EmployeePayslip = () => {
           iconBg="#ECFDF5"
           iconColor="#059669"
           title="Phiếu Lương Điện Tử (My Payslip)"
-          subtitle="Minh bạch thu nhập, thuế TNCN, bảo hiểm và tiền lương thực lĩnh hàng tháng theo chuẩn Công ty LLA."
+          subtitle="Minh bạch thu nhập, bảo hiểm (BHXH, BHYT, BHTN) và tiền lương thực lĩnh hàng tháng theo chuẩn Công ty LLA."
         />
         <div style={{
           backgroundColor: '#FFFFFF',
@@ -113,11 +119,18 @@ export const EmployeePayslip = () => {
   const grossSalary = salaryByDays + fixedAllowance + ctpAndCommission + otAndBonus;
 
   const insuranceDeduction = Number(lla.insuranceDeduction ?? selectedPayslip.insuranceDeduction ?? 0);
-  const taxDeduction = Number(selectedPayslip.taxDeduction ?? 0);
+  const bhxhRate = Number(lla.bhxhRate ?? 8);
+  const bhytRate = Number(lla.bhytRate ?? 1.5);
+  const bhtnRate = Number(lla.bhtnRate ?? 1);
+  const insuranceBaseSalary = Number(lla.insuranceBaseSalary ?? 0);
+  const bhtnBaseSalary = Number(lla.bhtnBaseSalary ?? insuranceBaseSalary);
+  const bhxhDeduction = Number(lla.bhxhDeduction ?? (insuranceDeduction > 0 ? Math.round(insuranceBaseSalary * (bhxhRate / 100)) : 0));
+  const bhytDeduction = Number(lla.bhytDeduction ?? (insuranceDeduction > 0 ? Math.round(insuranceBaseSalary * (bhytRate / 100)) : 0));
+  const bhtnDeduction = Number(lla.bhtnDeduction ?? (insuranceDeduction > 0 ? Math.max(0, insuranceDeduction - bhxhDeduction - bhytDeduction) : 0));
   const latePenaltyAmount = Number(lla.latePenaltyAmount ?? 0);
   const advanceAmount = Number(lla.advanceAmount ?? 0);
   const unionFee = Number(lla.unionFee ?? 0);
-  const totalDeductions = insuranceDeduction + taxDeduction + latePenaltyAmount + advanceAmount + unionFee;
+  const totalDeductions = insuranceDeduction + advanceAmount + unionFee;
   const netSalary = Number(lla.netSalary ?? selectedPayslip.netSalary ?? (grossSalary - totalDeductions));
 
   const periodStatus = selectedPayslip.payrollPeriod?.status || 'DRAFT';
@@ -141,7 +154,13 @@ export const EmployeePayslip = () => {
     if (!inquiryNote.trim()) {
       return toast.error('Vui lòng nhập nội dung thắc mắc về phiếu lương');
     }
-    toast.success(`Đã ghi nhận thắc mắc kỳ lương Tháng ${monthNum}/${yearNum}. Bộ phận C&B (cb@lla.vn) sẽ phản hồi sớm nhất!`);
+    const subject = `[Thắc mắc phiếu lương T${monthNum}/${yearNum}] ${selectedPayslip.employee?.fullName || fullName} (${selectedPayslip.employee?.code || employeeCode})`;
+    const body = `Kính gửi Bộ phận C&B,\n\nNhân viên: ${selectedPayslip.employee?.fullName || fullName} (${selectedPayslip.employee?.code || employeeCode})\nKỳ lương: Tháng ${monthNum}/${yearNum}\n\nNội dung thắc mắc:\n${inquiryNote.trim()}`;
+    if (navigator.clipboard?.writeText) {
+      navigator.clipboard.writeText(`${subject}\n\n${body}`).catch(() => {});
+    }
+    window.location.href = `mailto:cb@lla.vn?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+    toast.success('Đã mở trình gửi email tới cb@lla.vn và sao chép nội dung vào clipboard!');
     setInquiryNote('');
     setShowInquiryModal(false);
   };
@@ -154,33 +173,52 @@ export const EmployeePayslip = () => {
     )
   ).sort((a, b) => Number(b) - Number(a));
 
-  const filteredPayslips = payslips.filter((p) => {
-    if (selectedYearFilter === 'ALL') return true;
-    const yr = p.payrollPeriod?.monthYear?.split('-')?.[1];
-    return yr === selectedYearFilter;
-  });
+  const filteredPayslips = useMemo(() => {
+    return payslips.filter((p) => {
+      if (selectedYearFilter === 'ALL') return true;
+      const yr = p.payrollPeriod?.monthYear?.split('-')?.[1];
+      return yr === selectedYearFilter;
+    });
+  }, [payslips, selectedYearFilter]);
+
+  useEffect(() => {
+    if (filteredPayslips.length > 0 && (!selectedPayslip || !filteredPayslips.some(p => p.id === selectedPayslip.id))) {
+      setSelectedPayslip(filteredPayslips[0]);
+    }
+  }, [filteredPayslips, selectedPayslip]);
 
   return (
     <div className="animate-fade-in" style={{ padding: '0 0.5rem', display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
       {/* 1. Header chuẩn đồng bộ */}
-      <div>
+      <div className="no-print">
         <PageHeader
           icon={<Banknote size={20} />}
           iconBg="#ECFDF5"
           iconColor="#059669"
           title="Phiếu Lương Điện Tử (My Payslip)"
-          subtitle="Minh bạch thu nhập, thuế TNCN, bảo hiểm và tiền lương thực lĩnh hàng tháng theo chuẩn Công ty LLA."
+          subtitle="Minh bạch thu nhập, bảo hiểm (BHXH, BHYT, BHTN) và tiền lương thực lĩnh hàng tháng theo chuẩn Công ty LLA."
           actions={
-            <button
-              type="button"
-              onClick={() => setShowAmounts((prev) => !prev)}
-              className="btn btn-outline"
-              style={{ height: '38px', fontSize: '0.82rem', display: 'flex', alignItems: 'center', gap: '0.35rem' }}
-              title={showAmounts ? 'Ẩn số tiền' : 'Hiển thị số tiền'}
-            >
-              {showAmounts ? <EyeOff size={15} /> : <Eye size={15} />}
-              {showAmounts ? 'Ẩn số' : 'Hiện số'}
-            </button>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+              <button
+                type="button"
+                onClick={() => setShowAmounts((prev) => !prev)}
+                className="btn btn-outline"
+                style={{ height: '38px', fontSize: '0.82rem', display: 'flex', alignItems: 'center', gap: '0.35rem' }}
+                title={showAmounts ? 'Ẩn số tiền' : 'Hiển thị số tiền'}
+              >
+                {showAmounts ? <EyeOff size={15} /> : <Eye size={15} />}
+                {showAmounts ? 'Ẩn số' : 'Hiện số'}
+              </button>
+              <button
+                type="button"
+                onClick={() => window.print()}
+                className="btn btn-primary"
+                style={{ height: '38px', fontSize: '0.82rem', display: 'flex', alignItems: 'center', gap: '0.35rem' }}
+              >
+                <Printer size={15} />
+                In phiếu lương
+              </button>
+            </div>
           }
         />
       </div>
@@ -200,7 +238,7 @@ export const EmployeePayslip = () => {
           <div style={{ fontSize: '1.65rem', fontWeight: 800, color: '#DC2626', marginTop: '0.25rem' }}>
             - {formatCurrency(totalDeductions)}
           </div>
-          <span style={{ fontSize: '0.75rem', color: '#DC2626' }}>BHXH (10.5%), Phạt muộn, Thuế TNCN</span>
+          <span style={{ fontSize: '0.75rem', color: '#DC2626' }}>BHXH, BHYT, BHTN, Tạm ứng, Công đoàn</span>
         </div>
 
         <div style={{
@@ -239,7 +277,7 @@ export const EmployeePayslip = () => {
       {/* 3. Bố cục 2 cột: Lịch sử kỳ lương bên trái + Chi tiết phiếu lương bên phải */}
       <div style={{ display: 'grid', gridTemplateColumns: '260px minmax(0, 1fr)', gap: '1.25rem', alignItems: 'start' }}>
         {/* Cột trái: Danh sách các kỳ lương */}
-        <div style={{
+        <div className="no-print" style={{
           backgroundColor: '#FFFFFF',
           borderRadius: '1rem',
           border: '1px solid #E2E8F0',
@@ -432,6 +470,41 @@ export const EmployeePayslip = () => {
 
           {/* Bảng kê chi tiết thu nhập & khấu trừ */}
           <div style={{ padding: '1.5rem 2.25rem' }}>
+            {lla.kpiGrade && (
+              <div style={{
+                marginBottom: '1.25rem',
+                padding: '0.85rem 1.15rem',
+                borderRadius: '0.75rem',
+                backgroundColor: '#FAF5FF',
+                border: '1px solid #E9D5FF',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                flexWrap: 'wrap',
+                gap: '0.5rem'
+              }}>
+                <div>
+                  <strong style={{ fontSize: '0.88rem', color: '#6B21A8', display: 'block' }}>
+                    Đánh giá hiệu suất KPI: Hạng {lla.kpiGrade} ({lla.kpiScore ?? 0} điểm)
+                  </strong>
+                  <span style={{ fontSize: '0.78rem', color: '#7E22CE' }}>
+                    {Number(lla.kpiBonus || 0) > 0
+                      ? `Thưởng hiệu suất KPI: +${formatCurrency(lla.kpiBonus)} (đã gộp vào mục Phụ cấp CTP / Hoa hồng)`
+                      : 'Chưa phát sinh khoản thưởng KPI trong kỳ này'}
+                  </span>
+                </div>
+                <span style={{
+                  padding: '3px 10px',
+                  borderRadius: '9999px',
+                  fontSize: '0.75rem',
+                  fontWeight: 700,
+                  backgroundColor: lla.kpiGrade === 'A' ? '#DCFCE7' : lla.kpiGrade === 'B' ? '#DBEAFE' : '#FEF3C7',
+                  color: lla.kpiGrade === 'A' ? '#166534' : lla.kpiGrade === 'B' ? '#1E40AF' : '#B45309'
+                }}>
+                  Hạng {lla.kpiGrade}
+                </span>
+              </div>
+            )}
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '2rem' }}>
               {/* Cột 1: Các khoản thu nhập */}
               <div>
@@ -456,7 +529,7 @@ export const EmployeePayslip = () => {
                       {lla.splitSegments.map((seg, sIdx) => (
                         <div key={sIdx} style={{ display: 'flex', justifyContent: 'space-between' }}>
                           <span>
-                            • {seg.fromDate.slice(8, 10)}/{seg.fromDate.slice(5, 7)}→{seg.toDate.slice(8, 10)}/{seg.toDate.slice(5, 7)} ({seg.stageLabel}, {seg.workingDays} công):
+                            • {seg.fromDate ? `${seg.fromDate.slice(8, 10)}/${seg.fromDate.slice(5, 7)}` : '—'}→{seg.toDate ? `${seg.toDate.slice(8, 10)}/${seg.toDate.slice(5, 7)}` : '—'} ({seg.stageLabel}, {seg.workingDays} công):
                           </span>
                           <strong>{formatCurrency(seg.salaryByDays)}</strong>
                         </div>
@@ -489,16 +562,16 @@ export const EmployeePayslip = () => {
                 </h4>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem', fontSize: '0.875rem' }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', color: '#334155' }}>
-                    <span>1. Trừ tiền BHXH (10.5% NLĐ):</span>
-                    <strong style={{ color: '#DC2626' }}>- {formatCurrency(insuranceDeduction)}</strong>
+                    <span>1. Trích đóng BHXH ({bhxhRate}% NLĐ):</span>
+                    <strong style={{ color: '#DC2626' }}>- {formatCurrency(bhxhDeduction)}</strong>
                   </div>
                   <div style={{ display: 'flex', justifyContent: 'space-between', color: '#334155' }}>
-                    <span>2. Thuế Thu nhập Cá nhân (TNCN):</span>
-                    <strong style={{ color: '#DC2626' }}>- {formatCurrency(taxDeduction)}</strong>
+                    <span>2. Trích đóng BHYT ({bhytRate}% NLĐ):</span>
+                    <strong style={{ color: '#DC2626' }}>- {formatCurrency(bhytDeduction)}</strong>
                   </div>
                   <div style={{ display: 'flex', justifyContent: 'space-between', color: '#334155' }}>
-                    <span>3. Phạt đi muộn (quá 3 lần/tháng):</span>
-                    <strong style={{ color: '#DC2626' }}>- {formatCurrency(latePenaltyAmount)}</strong>
+                    <span>3. Trích đóng BHTN ({bhtnRate}% NLĐ):</span>
+                    <strong style={{ color: '#DC2626' }}>- {formatCurrency(bhtnDeduction)}</strong>
                   </div>
                   <div style={{ display: 'flex', justifyContent: 'space-between', color: '#334155' }}>
                     <span>4. Tạm ứng lương:</span>
@@ -508,8 +581,12 @@ export const EmployeePayslip = () => {
                     <span>5. Quỹ Đoàn thể / Công đoàn:</span>
                     <strong style={{ color: '#DC2626' }}>- {formatCurrency(unionFee)}</strong>
                   </div>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', color: '#64748B', fontSize: '0.8125rem' }}>
+                    <span>• Ghi nhận Phạt đi muộn (ko trừ vào lương):</span>
+                    <strong>{formatCurrency(latePenaltyAmount)}</strong>
+                  </div>
                   <div style={{ display: 'flex', justifyContent: 'space-between', paddingTop: '0.75rem', borderTop: '1px dashed #E2E8F0', color: '#0F172A', fontWeight: 700 }}>
-                    <span>TỔNG KHẤU TRỪ:</span>
+                    <span>TỔNG KHẤU TRỪ VÀO LƯƠNG:</span>
                     <span style={{ color: '#DC2626', fontSize: '1rem' }}>- {formatCurrency(totalDeductions)}</span>
                   </div>
                 </div>
@@ -619,7 +696,7 @@ export const EmployeePayslip = () => {
                   Đóng
                 </button>
                 <button type="submit" className="btn btn-primary" style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
-                  <Send size={14} /> Gửi thắc mắc
+                  <Mail size={14} /> Mở Email gửi C&amp;B
                 </button>
               </div>
             </form>
@@ -627,6 +704,39 @@ export const EmployeePayslip = () => {
         </div>,
         document.body
       )}
+
+      <style>{`
+        @media print {
+          @page {
+            size: A4;
+            margin: 12mm;
+          }
+          html, body, #root, #root > div, main, .app-layout, .main-content {
+            height: auto !important;
+            max-height: none !important;
+            overflow: visible !important;
+            transform: none !important;
+            background: #FFFFFF !important;
+          }
+          body * {
+            visibility: hidden;
+          }
+          .payslip-print-area, .payslip-print-area * {
+            visibility: visible;
+          }
+          .payslip-print-area {
+            position: absolute;
+            left: 0;
+            top: 0;
+            width: 100%;
+            border: none !important;
+            box-shadow: none !important;
+          }
+          .no-print, aside, header {
+            display: none !important;
+          }
+        }
+      `}</style>
     </div>
   );
 };

@@ -218,7 +218,7 @@ export const OffboardingChecklist = () => {
                 paginatedInProgress.map(emp => {
                   const tasks = emp.onboardingTasks || [];
                   const doneTasks = tasks.filter(t => t.isCompleted).length;
-                  const totalTasks = tasks.length || 8;
+                  const totalTasks = tasks.length || 13;
                   const percent = Math.round((doneTasks / totalTasks) * 100);
                   const activeAssets = emp.assetAssignments?.filter(a => a.status === 'ACTIVE') || [];
 

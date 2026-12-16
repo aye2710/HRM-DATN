@@ -6,27 +6,31 @@ import { createPortal } from 'react-dom';
 import { TablePagination, usePagination } from '../../../components/common/TablePagination';
 import { PageHeader } from '../../../components/common/PageHeader';
 
+const INITIAL_KPI_TEMPLATE_FORM = {
+  name: '',
+  department: 'Toàn công ty',
+  positionId: '',
+  status: 'Active',
+  items: [
+    { title: '', category: 'TIMELINE', target: 100, unit: '%', weight: 40, direction: 'HIGHER_IS_BETTER', maxScoreCap: 120, description: '' },
+    { title: '', category: 'QUALITY', target: 100, unit: '%', weight: 30, direction: 'HIGHER_IS_BETTER', maxScoreCap: 120, description: '' },
+    { title: '', category: 'COMPLIANCE', target: 100, unit: '%', weight: 20, direction: 'HIGHER_IS_BETTER', maxScoreCap: 120, description: '' },
+    { title: '', category: 'GROWTH', target: 100, unit: '%', weight: 10, direction: 'HIGHER_IS_BETTER', maxScoreCap: 120, description: '' }
+  ]
+};
+
 export const KPITemplates = () => {
   const [searchTerm, setSearchTerm] = useState('');
   const [templates, setTemplates] = useState([]);
   const [positions, setPositions] = useState([]);
   const [departments, setDepartments] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [submitting, setSubmitting] = useState(false);
+  const [deletingId, setDeletingId] = useState(null);
 
   // Modal tạo Mẫu mới
   const [isModalOpen, setIsModalOpen] = useState(false);
-  const [formData, setFormData] = useState({
-    name: '',
-    department: 'Toàn công ty',
-    positionId: '',
-    status: 'Active',
-    items: [
-      { title: '', category: 'TIMELINE', target: 100, unit: '%', weight: 40, direction: 'HIGHER_IS_BETTER', maxScoreCap: 120, description: '' },
-      { title: '', category: 'QUALITY', target: 100, unit: '%', weight: 30, direction: 'HIGHER_IS_BETTER', maxScoreCap: 120, description: '' },
-      { title: '', category: 'COMPLIANCE', target: 100, unit: '%', weight: 20, direction: 'HIGHER_IS_BETTER', maxScoreCap: 120, description: '' },
-      { title: '', category: 'GROWTH', target: 100, unit: '%', weight: 10, direction: 'HIGHER_IS_BETTER', maxScoreCap: 120, description: '' }
-    ]
-  });
+  const [formData, setFormData] = useState(INITIAL_KPI_TEMPLATE_FORM);
 
   // Modal chỉnh sửa Mẫu có sẵn
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
@@ -111,21 +115,25 @@ export const KPITemplates = () => {
   }, [editFormData]);
 
   const handleAddItem = (isEdit = false) => {
+    const newItem = {
+      title: '',
+      category: 'OUTPUT',
+      target: 100,
+      unit: '%',
+      weight: 10,
+      direction: 'HIGHER_IS_BETTER',
+      maxScoreCap: 120,
+      description: ''
+    };
     if (isEdit) {
       setEditFormData({
         ...editFormData,
-        items: [
-          ...editFormData.items,
-          { title: '', category: 'OUTPUT', target: 100, unit: '%', weight: 10, description: '' }
-        ]
+        items: [...editFormData.items, newItem]
       });
     } else {
       setFormData({
         ...formData,
-        items: [
-          ...formData.items,
-          { title: '', category: 'OUTPUT', target: 100, unit: '%', weight: 10, description: '' }
-        ]
+        items: [...formData.items, newItem]
       });
     }
   };
@@ -154,8 +162,14 @@ export const KPITemplates = () => {
     }
   };
 
+  const closeCreateModal = () => {
+    setIsModalOpen(false);
+    setFormData(INITIAL_KPI_TEMPLATE_FORM);
+  };
+
   const handleCreate = async (e) => {
     e.preventDefault();
+    if (submitting) return;
     if (!formData.name.trim()) return toast.error('Vui lòng nhập tên Mẫu KPI');
     if (totalCreateWeight !== 100) return toast.error(`Tổng trọng số các tiêu chí phải bằng đúng 100% (Hiện tại: ${totalCreateWeight}%)`);
 
@@ -165,6 +179,7 @@ export const KPITemplates = () => {
       }
     }
 
+    setSubmitting(true);
     try {
       await axios.post('/api/kpi/templates', {
         name: formData.name,
@@ -176,22 +191,12 @@ export const KPITemplates = () => {
         items: formData.items
       });
       toast.success('Đã tạo Mẫu KPI mới chuẩn hóa thành công!');
-      setIsModalOpen(false);
-      setFormData({
-        name: '',
-        department: 'Tổ Phát triển (Dev)',
-        positionId: '',
-        status: 'Active',
-        items: [
-          { title: '', category: 'TIMELINE', target: 100, unit: '%', weight: 40, direction: 'HIGHER_IS_BETTER', maxScoreCap: 120, description: '' },
-          { title: '', category: 'QUALITY', target: 100, unit: '%', weight: 30, direction: 'HIGHER_IS_BETTER', maxScoreCap: 120, description: '' },
-          { title: '', category: 'COMPLIANCE', target: 100, unit: '%', weight: 20, direction: 'HIGHER_IS_BETTER', maxScoreCap: 120, description: '' },
-          { title: '', category: 'GROWTH', target: 100, unit: '%', weight: 10, direction: 'HIGHER_IS_BETTER', maxScoreCap: 120, description: '' }
-        ]
-      });
+      closeCreateModal();
       fetchTemplates();
     } catch (err) {
-      toast.error('Lỗi khi tạo mẫu KPI');
+      toast.error(err.response?.data?.error || 'Lỗi khi tạo mẫu KPI');
+    } finally {
+      setSubmitting(false);
     }
   };
 
@@ -217,6 +222,7 @@ export const KPITemplates = () => {
 
   const handleUpdate = async (e) => {
     e.preventDefault();
+    if (submitting) return;
     if (!editFormData.name.trim()) return toast.error('Vui lòng nhập tên Mẫu KPI');
     if (totalEditWeight !== 100) return toast.error(`Tổng trọng số các tiêu chí phải bằng đúng 100% (Hiện tại: ${totalEditWeight}%)`);
 
@@ -226,6 +232,7 @@ export const KPITemplates = () => {
       }
     }
 
+    setSubmitting(true);
     try {
       await axios.put(`/api/kpi/templates/${editFormData.id}`, {
         name: editFormData.name,
@@ -241,18 +248,24 @@ export const KPITemplates = () => {
       setEditFormData(null);
       fetchTemplates();
     } catch (err) {
-      toast.error('Lỗi khi cập nhật Mẫu KPI');
+      toast.error(err.response?.data?.error || 'Lỗi khi cập nhật Mẫu KPI');
+    } finally {
+      setSubmitting(false);
     }
   };
 
   const handleDelete = async (id, name) => {
+    if (deletingId) return;
     if (!window.confirm(`Xác nhận xóa Mẫu KPI: "${name}"?`)) return;
+    setDeletingId(id);
     try {
       await axios.delete(`/api/kpi/templates/${id}`);
       toast.success('Đã xóa mẫu KPI');
       fetchTemplates();
     } catch (err) {
-      toast.error('Lỗi khi xóa mẫu KPI');
+      toast.error(err.response?.data?.error || 'Lỗi khi xóa mẫu KPI');
+    } finally {
+      setDeletingId(null);
     }
   };
 
@@ -267,8 +280,8 @@ export const KPITemplates = () => {
   };
 
   const filteredTemplates = templates.filter(t => 
-    t.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    t.department.toLowerCase().includes(searchTerm.toLowerCase())
+    (t.name || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
+    (t.department || '').toLowerCase().includes(searchTerm.toLowerCase())
   );
 
   const {
@@ -429,6 +442,7 @@ export const KPITemplates = () => {
                         <button 
                           className="btn btn-outline" 
                           style={{ width: '32px', height: '32px', padding: 0, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', color: '#EF4444', borderColor: '#FECACA' }} 
+                          disabled={deletingId === tpl.id}
                           onClick={() => handleDelete(tpl.id, tpl.name)}
                           title="Xóa mẫu KPI"
                         >
@@ -525,7 +539,7 @@ export const KPITemplates = () => {
               <h3 style={{ margin: 0, fontSize: '1.15rem', fontWeight: 800, color: '#0F172A', display: 'flex', alignItems: 'center', gap: '8px' }}>
                 <Plus size={20} color="#2563EB" /> Thiết lập Mẫu KPI Chuẩn Hóa Mới
               </h3>
-              <button onClick={() => setIsModalOpen(false)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#64748B' }}><X size={20} /></button>
+              <button onClick={closeCreateModal} style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#64748B' }}><X size={20} /></button>
             </div>
 
             <form onSubmit={handleCreate} style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
@@ -710,11 +724,11 @@ export const KPITemplates = () => {
               </div>
 
               <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px', marginTop: '10px', borderTop: '1px solid #E2E8F0', paddingTop: '10px' }}>
-                <button type="button" onClick={() => setIsModalOpen(false)} className="btn btn-outline" style={{ fontSize: '0.85rem' }}>
+                <button type="button" onClick={closeCreateModal} className="btn btn-outline" style={{ fontSize: '0.85rem' }}>
                   Hủy
                 </button>
-                <button type="submit" className="btn btn-primary" style={{ fontSize: '0.85rem', padding: '6px 20px', fontWeight: 700 }}>
-                  Lưu Mẫu KPI
+                <button type="submit" disabled={submitting} className="btn btn-primary" style={{ fontSize: '0.85rem', padding: '6px 20px', fontWeight: 700, opacity: submitting ? 0.7 : 1 }}>
+                  {submitting ? 'Đang lưu...' : 'Lưu Mẫu KPI'}
                 </button>
               </div>
 
@@ -917,11 +931,11 @@ export const KPITemplates = () => {
               </div>
 
               <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px', marginTop: '10px', borderTop: '1px solid #E2E8F0', paddingTop: '10px' }}>
-                <button type="button" onClick={() => setIsEditModalOpen(false)} className="btn btn-outline" style={{ fontSize: '0.85rem' }}>
+                <button type="button" onClick={() => { setIsEditModalOpen(false); setEditFormData(null); }} className="btn btn-outline" style={{ fontSize: '0.85rem' }}>
                   Hủy
                 </button>
-                <button type="submit" className="btn btn-primary" style={{ fontSize: '0.85rem', padding: '6px 20px', fontWeight: 700, backgroundColor: '#059669', borderColor: '#059669' }}>
-                  Cập nhật Mẫu KPI
+                <button type="submit" disabled={submitting} className="btn btn-primary" style={{ fontSize: '0.85rem', padding: '6px 20px', fontWeight: 700, backgroundColor: '#059669', borderColor: '#059669', opacity: submitting ? 0.7 : 1 }}>
+                  {submitting ? 'Đang cập nhật...' : 'Cập nhật Mẫu KPI'}
                 </button>
               </div>
 

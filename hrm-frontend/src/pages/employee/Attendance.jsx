@@ -4,8 +4,10 @@ import {
   Clock, Cpu, FileText, AlertTriangle, CheckCircle2, Plus, Calendar, List
 } from 'lucide-react';
 import axios from 'axios';
+import toast from 'react-hot-toast';
 import { TablePagination, usePagination } from '../../components/common/TablePagination';
 import { PageHeader } from '../../components/common/PageHeader';
+import { toISODateString, formatDate } from '../../utils/dateUtils';
 import {
   MonthNavigator,
   fmtTime,
@@ -28,7 +30,7 @@ export const EmployeeAttendance = () => {
   const [statusFilter, setStatusFilter] = useState('ALL');
   const [viewMode, setViewMode] = useState('TABLE');
   const [policyConfig, setPolicyConfig] = useState({
-    graceMinutes: 15,
+    graceMinutes: 5,
     maxLateQuota: 3,
     latePenaltyAmount: 50000,
     minHoursFullDay: 7.5,
@@ -66,9 +68,14 @@ export const EmployeeAttendance = () => {
         axios.get('/api/attendance/shifts', { headers }).catch(() => ({ data: [] })),
       ]);
       const map = Object.fromEntries((Array.isArray(settingsRes.data) ? settingsRes.data : []).map(i => [i.key, i.value]));
-      const activeShift = (Array.isArray(shiftsRes.data) ? shiftsRes.data : []).find(s => s.isActive) || shiftsRes.data?.[0];
+      const shiftsList = Array.isArray(shiftsRes.data) ? shiftsRes.data : [];
+      const activeShift =
+        shiftsList.find(s => s.isActive && s.name?.toLowerCase().includes('hành chính')) ||
+        shiftsList.find(s => s.isActive && s.startTime === '08:00') ||
+        shiftsList.find(s => s.isActive) ||
+        shiftsList[0];
       setPolicyConfig({
-        graceMinutes: Number(map.LATE_GRACE_PERIOD_MINUTES ?? 15),
+        graceMinutes: Number(map.LATE_GRACE_PERIOD_MINUTES ?? 5),
         maxLateQuota: Number(map.MAX_LATE_PERMISSION_PER_MONTH ?? 3),
         latePenaltyAmount: Number(map.LATE_PENALTY_AMOUNT ?? 50000),
         minHoursFullDay: Number(map.MIN_HOURS_FULL_DAY ?? 7.5),
@@ -88,17 +95,18 @@ export const EmployeeAttendance = () => {
         ]);
 
         const recordsList = Array.isArray(attRes.data) ? attRes.data : (attRes.data?.records || []);
-        const todayEnd = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 59, 59, 999);
-        const validRecords = recordsList.filter(r => r.date && new Date(r.date) <= todayEnd);
+        const todayStr = toISODateString(new Date());
+        const validRecords = recordsList.filter(r => r.date && toISODateString(r.date) <= todayStr);
 
         setAttendanceRecords(validRecords);
         if (Array.isArray(adjRes.data)) setMyAdjustments(adjRes.data);
       } catch (e) {
         console.error(e);
+        toast.error(e.response?.data?.error || 'Lỗi khi tải lịch sử chấm công cá nhân');
       }
     }
     setLoading(false);
-  }, [employeeId, monthQueryStr, now]);
+  }, [employeeId, monthQueryStr]);
 
   useEffect(() => {
     fetchAttendanceData();
@@ -109,7 +117,7 @@ export const EmployeeAttendance = () => {
     return attendanceRecords.filter((rec) => {
       const inStr = fmtTime(rec.checkIn);
       const outStr = fmtTime(rec.checkOut);
-      const lateMins = getLateMinutes(rec.checkIn);
+      const lateMins = getLateMinutes(rec.checkIn, policyConfig.shiftStart);
       const isLeave = rec.status === 'ON_LEAVE';
       const isHoliday = rec.status === 'HOLIDAY';
       const isAbsent = rec.status === 'ABSENT';
@@ -122,7 +130,7 @@ export const EmployeeAttendance = () => {
       if (statusFilter === 'OK') return !isLateOverGrace && !isEarlyLeave && !isMissingOut && !isAbsent;
       return true;
     });
-  }, [attendanceRecords, statusFilter, policyConfig.graceMinutes]);
+  }, [attendanceRecords, statusFilter, policyConfig.graceMinutes, policyConfig.shiftStart]);
 
   const {
     currentPage: attPage,
@@ -142,20 +150,18 @@ export const EmployeeAttendance = () => {
   const usedLateQuota = useMemo(() => {
     return myAdjustments.filter(a => {
       if (!a.date || a.status === 'REJECTED') return false;
-      const d = new Date(a.date);
-      const isSameMonth = (d.getMonth() + 1) === Number(selectedMonth) && d.getFullYear() === Number(selectedYear);
+      const dStr = toISODateString(a.date);
+      if (!dStr) return false;
+      const [y, m] = dStr.split('-').map(Number);
+      const isSameMonth = m === Number(selectedMonth) && y === Number(selectedYear);
       return isSameMonth && String(a.type || '').toLowerCase().includes('đi muộn');
     }).length;
   }, [myAdjustments, selectedMonth, selectedYear]);
 
   const todayRecord = useMemo(() => {
-    const localTodayStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
-    return attendanceRecords.find(r => {
-      if (!r.date) return false;
-      const dStr = typeof r.date === 'string' ? r.date.split('T')[0] : new Date(r.date).toISOString().split('T')[0];
-      return dStr === localTodayStr;
-    }) || null;
-  }, [attendanceRecords, now]);
+    const localTodayStr = toISODateString(new Date());
+    return attendanceRecords.find(r => toISODateString(r.date) === localTodayStr) || null;
+  }, [attendanceRecords]);
 
   const totalMonthDays = useMemo(() => {
     return attendanceRecords.reduce((sum, r) => sum + Number(r.workingDay || 0), 0);
@@ -381,10 +387,11 @@ export const EmployeeAttendance = () => {
               const firstWeekday = (new Date(selectedYear, selectedMonth - 1, 1).getDay() + 6) % 7; // Mon=0..Sun=6
               const recordByDay = new Map();
               attendanceRecords.forEach((r) => {
-                if (!r.date) return;
-                const d = new Date(r.date);
-                if (d.getMonth() + 1 === Number(selectedMonth) && d.getFullYear() === Number(selectedYear)) {
-                  recordByDay.set(d.getDate(), r);
+                const dStr = toISODateString(r.date);
+                if (!dStr) return;
+                const [y, m, d] = dStr.split('-').map(Number);
+                if (m === Number(selectedMonth) && y === Number(selectedYear)) {
+                  recordByDay.set(d, r);
                 }
               });
               const cells = [];
@@ -409,7 +416,7 @@ export const EmployeeAttendance = () => {
                       const rec = recordByDay.get(day);
                       const inStr = rec ? fmtTime(rec.checkIn) : '';
                       const outStr = rec ? fmtTime(rec.checkOut) : '';
-                      const lateMins = rec ? getLateMinutes(rec.checkIn) : 0;
+                      const lateMins = rec ? getLateMinutes(rec.checkIn, policyConfig.shiftStart) : 0;
                       const isMissingOut = Boolean(rec && inStr && !outStr && rec.status !== 'ON_LEAVE' && rec.status !== 'HOLIDAY' && rec.status !== 'ABSENT');
                       const isLate = Boolean(rec && lateMins > policyConfig.graceMinutes && rec.status !== 'NORMAL' && rec.status !== 'ON_LEAVE' && rec.status !== 'HOLIDAY');
                       let cellBg = '#FFFFFF';
@@ -423,8 +430,12 @@ export const EmployeeAttendance = () => {
                           cellBg = '#FAF5FF'; cellBorder = '#E9D5FF'; badgeText = 'Nghỉ lễ'; badgeColor = '#7E22CE';
                         } else if (rec.status === 'ABSENT') {
                           cellBg = '#FEF2F2'; cellBorder = '#FECACA'; badgeText = 'Vắng'; badgeColor = '#DC2626';
-                        } else if (isMissingOut || isLate || rec.status === 'EARLY_LEAVE') {
-                          cellBg = '#FFFBEB'; cellBorder = '#FDE68A'; badgeText = isMissingOut ? 'Thiếu Out' : `Muộn ${lateMins}p`; badgeColor = '#B45309';
+                        } else if (isMissingOut) {
+                          cellBg = '#FFFBEB'; cellBorder = '#FDE68A'; badgeText = 'Thiếu Out'; badgeColor = '#B45309';
+                        } else if (isLate) {
+                          cellBg = '#FFFBEB'; cellBorder = '#FDE68A'; badgeText = `Muộn ${lateMins}p`; badgeColor = '#B45309';
+                        } else if (rec.status === 'EARLY_LEAVE') {
+                          cellBg = '#FFFBEB'; cellBorder = '#FDE68A'; badgeText = 'Về sớm'; badgeColor = '#B45309';
                         } else {
                           cellBg = '#F0FDF4'; cellBorder = '#BBF7D0'; badgeText = `${Number(rec.workingDay ?? 1)} công`; badgeColor = '#15803D';
                         }
@@ -481,17 +492,17 @@ export const EmployeeAttendance = () => {
                     Đang tải dữ liệu chấm công tháng {selectedMonth}/{selectedYear}...
                   </td>
                 </tr>
-              ) : attendanceRecords.length === 0 ? (
+              ) : filteredAttendanceRecords.length === 0 ? (
                 <tr>
                   <td colSpan="6" style={{ padding: '2rem', textAlign: 'center', color: '#64748B' }}>
-                    Không có dữ liệu chấm công trong tháng {selectedMonth}/{selectedYear}.
+                    Không có dữ liệu chấm công phù hợp trong tháng {selectedMonth}/{selectedYear}.
                   </td>
                 </tr>
               ) : (
                 paginatedAttendance.map((rec, i) => {
                   const inStr = fmtTime(rec.checkIn);
                   const outStr = fmtTime(rec.checkOut);
-                  const lateMins = getLateMinutes(rec.checkIn);
+                  const lateMins = getLateMinutes(rec.checkIn, policyConfig.shiftStart);
                   const workVal = rec.workingDay !== undefined ? Number(rec.workingDay) : 1.0;
                   const isLeave = rec.status === 'ON_LEAVE';
                   const isPaidLeaveFull = isLeave && workVal >= 1.0;
@@ -504,7 +515,7 @@ export const EmployeeAttendance = () => {
                   const isMissingOut = Boolean(inStr && !outStr && !isLeave && !isHoliday && !isAbsent);
                   const isLateOverGrace = Boolean(lateMins > policyConfig.graceMinutes && rec.status !== 'NORMAL' && !isLeave && !isHoliday);
                   const isLateOver30 = Boolean(lateMins > 30 && !isLeave && !isHoliday);
-                  const dateIso = rec.date ? new Date(rec.date).toISOString().split('T')[0] : '';
+                  const dateIso = toISODateString(rec.date);
                   const graceClock = addMinutesToTime(policyConfig.shiftStart, policyConfig.graceMinutes);
 
                   let rowBg = '#FFFFFF';
@@ -574,7 +585,7 @@ export const EmployeeAttendance = () => {
                         )}
                       </td>
                       <td style={{ padding: '0.7rem 0.9rem', textAlign: 'center', fontWeight: 800, color: '#0F172A', whiteSpace: 'nowrap' }}>
-                        {isUnpaidLeave || isAbsent || isLateOver30 ? '0.0 công' : isPaidLeaveHalf ? '0.5 công' : isMissingOut ? '0.5 công' : `${workVal.toFixed(1)} công`}
+                        {`${Number(workVal.toFixed(2))} công`}
                       </td>
                       <td style={{ padding: '0.7rem 1.1rem', textAlign: 'right', whiteSpace: 'nowrap' }}>
                         {isPaidLeaveFull || isPaidLeaveHalf || isUnpaidLeave || isHoliday ? (

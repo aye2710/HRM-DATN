@@ -8,8 +8,11 @@ import { createPortal } from 'react-dom';
 import { PageHeader } from '../../components/common/PageHeader';
 
 export const EmployeeKPI = () => {
-  const [selectedQuarter, setSelectedQuarter] = useState('Q3-2026');
+  const [selectedQuarter, setSelectedQuarter] = useState('ALL');
   const employeeId = localStorage.getItem('employeeId');
+  const [loading, setLoading] = useState(true);
+  const [submittingAchieved, setSubmittingAchieved] = useState(false);
+  const [submittingSelfReview, setSubmittingSelfReview] = useState(false);
   const [updatingKpi, setUpdatingKpi] = useState(null);
   const [newAchieved, setNewAchieved] = useState(0);
   const [newEvidenceUrl, setNewEvidenceUrl] = useState('');
@@ -18,73 +21,31 @@ export const EmployeeKPI = () => {
   const [selfScoreInput, setSelfScoreInput] = useState(80);
   const [selfCommentsInput, setSelfCommentsInput] = useState('');
 
-  const [kpis, setKpis] = useState([
-    {
-      id: 1,
-      title: 'Tối ưu hóa hiệu năng hệ thống core HRM',
-      target: '200 ms',
-      rawTarget: 200,
-      rawAchieved: 185,
-      unit: 'ms',
-      weight: 25,
-      progress: 95,
-      selfScore: 9.5,
-      status: 'EXCELLENT',
-      comment: 'Đã hoàn thành tối ưu caching và index PostgreSQL, vượt kỳ vọng.'
-    },
-    {
-      id: 2,
-      title: 'Tỷ lệ hoàn thành Sprint (Sprint Velocity)',
-      target: '90 %',
-      rawTarget: 90,
-      rawAchieved: 95,
-      unit: '%',
-      weight: 30,
-      progress: 95,
-      selfScore: 9.5,
-      status: 'EXCELLENT',
-      comment: 'Hoàn thành 100% các Story points được giao trong Sprint.'
-    },
-    {
-      id: 3,
-      title: 'Đảm bảo tỷ lệ kiểm thử tự động (Unit Test Coverage)',
-      target: '80 %',
-      rawTarget: 80,
-      rawAchieved: 84,
-      unit: '%',
-      weight: 25,
-      progress: 90,
-      selfScore: 9.0,
-      status: 'EXCELLENT',
-      comment: 'Coverage hiện tại đạt 84% toàn bộ backend controllers.'
-    },
-    {
-      id: 4,
-      title: 'Tuân thủ quy chế làm việc & Kỷ luật bảo mật',
-      target: '98 %',
-      rawTarget: 98,
-      rawAchieved: 100,
-      unit: '%',
-      weight: 20,
-      progress: 100,
-      selfScore: 10,
-      status: 'COMPLETED',
-      comment: 'Chấm công đúng giờ 100%, tuân thủ an toàn thông tin theo Nghị định 13.'
-    }
-  ]);
+  const [kpis, setKpis] = useState([]);
 
   const fetchKpis = useCallback(async () => {
-    if (!employeeId) return;
+    if (!employeeId) {
+      setLoading(false);
+      return;
+    }
+    setLoading(true);
     try {
       const res = await axios.get(`/api/kpi/employee/${employeeId}`);
       if (res.data?.kpis && Array.isArray(res.data.kpis)) {
         setKpis(res.data.kpis);
+      } else {
+        setKpis([]);
       }
       if (res.data?.reviews && Array.isArray(res.data.reviews)) {
         setReviews(res.data.reviews);
+      } else {
+        setReviews([]);
       }
     } catch (err) {
       console.error('Error fetching employee KPIs:', err);
+      toast.error(err.response?.data?.error || 'Lỗi khi tải dữ liệu KPI của bạn');
+    } finally {
+      setLoading(false);
     }
   }, [employeeId]);
 
@@ -92,21 +53,47 @@ export const EmployeeKPI = () => {
     fetchKpis();
   }, [fetchKpis]);
 
+  const quarterOptions = useMemo(() => {
+    const opts = new Set();
+    kpis.forEach(k => {
+      if (k.period) opts.add(k.period);
+    });
+    reviews.forEach(r => {
+      if (r.cycle?.name) opts.add(r.cycle.name);
+    });
+    return Array.from(opts);
+  }, [kpis, reviews]);
+
+  const filteredKpis = useMemo(() => {
+    if (selectedQuarter === 'ALL') return kpis;
+    return kpis.filter(k => k.period === selectedQuarter);
+  }, [kpis, selectedQuarter]);
+
   const currentReview = useMemo(() => {
-    return reviews.find(r => r.status !== 'COMPLETED') || reviews[0] || null;
-  }, [reviews]);
+    if (selectedQuarter !== 'ALL') {
+      return reviews.find(r => r.cycle?.name === selectedQuarter && r.status !== 'COMPLETED') || null;
+    }
+    return reviews.find(r => r.status !== 'COMPLETED') || null;
+  }, [reviews, selectedQuarter]);
+
+  const completedReview = useMemo(() => {
+    if (selectedQuarter !== 'ALL') {
+      return reviews.find(r => r.cycle?.name === selectedQuarter && r.status === 'COMPLETED') || null;
+    }
+    return !currentReview ? (reviews.find(r => r.status === 'COMPLETED') || null) : null;
+  }, [reviews, selectedQuarter, currentReview]);
 
   // Tính điểm trung bình theo trọng số
   const totalScore = useMemo(() => {
-    const totalWeight = kpis.reduce((acc, curr) => acc + (Number(curr.weight) || 0), 0);
-    if (kpis.length === 0 || totalWeight === 0) return '0.0';
-    return kpis.reduce((acc, curr) => acc + (Number(curr.selfScore) * Number(curr.weight) / totalWeight), 0).toFixed(1);
-  }, [kpis]);
+    const totalWeight = filteredKpis.reduce((acc, curr) => acc + (Number(curr.weight) || 0), 0);
+    if (filteredKpis.length === 0 || totalWeight === 0) return '0.0';
+    return filteredKpis.reduce((acc, curr) => acc + (Number(curr.selfScore || 0) * Number(curr.weight || 0) / totalWeight), 0).toFixed(1);
+  }, [filteredKpis]);
 
   const avgProgress = useMemo(() => {
-    if (kpis.length === 0) return '0.0';
-    return (kpis.reduce((acc, curr) => acc + Number(curr.progress || 0), 0) / kpis.length).toFixed(1);
-  }, [kpis]);
+    if (filteredKpis.length === 0) return '0.0';
+    return (filteredKpis.reduce((acc, curr) => acc + Number(curr.progress || 0), 0) / filteredKpis.length).toFixed(1);
+  }, [filteredKpis]);
 
   const gradeInfo = useMemo(() => {
     const s = Number(totalScore);
@@ -118,7 +105,8 @@ export const EmployeeKPI = () => {
 
   const handleSaveAchieved = async (e) => {
     e.preventDefault();
-    if (!updatingKpi) return;
+    if (!updatingKpi || submittingAchieved) return;
+    setSubmittingAchieved(true);
     try {
       await axios.put(`/api/kpi/kpi/${updatingKpi.id}`, {
         achieved: Number(newAchieved),
@@ -129,13 +117,19 @@ export const EmployeeKPI = () => {
       fetchKpis();
     } catch (err) {
       console.error('Error updating KPI:', err);
-      toast.error('Lỗi khi cập nhật tiến độ');
+      toast.error(err.response?.data?.error || 'Lỗi khi cập nhật tiến độ');
+    } finally {
+      setSubmittingAchieved(false);
     }
   };
 
   const handleSaveSelfReview = async (e) => {
     e.preventDefault();
-    if (!currentReview) return toast.error('Không tìm thấy phiếu đánh giá của kỳ này');
+    if (submittingSelfReview) return;
+    if (!currentReview || currentReview.status === 'COMPLETED') {
+      return toast.error('Không có phiếu đánh giá đang mở cho chu kỳ này');
+    }
+    setSubmittingSelfReview(true);
     try {
       await axios.put(`/api/kpi/reviews/${currentReview.id}/self-review`, {
         selfScore: Number(selfScoreInput),
@@ -146,6 +140,8 @@ export const EmployeeKPI = () => {
       fetchKpis();
     } catch (err) {
       toast.error(err.response?.data?.error || 'Lỗi khi gửi tự đánh giá');
+    } finally {
+      setSubmittingSelfReview(false);
     }
   };
 
@@ -159,7 +155,7 @@ export const EmployeeKPI = () => {
         subtitle="Theo dõi tiến độ các chỉ tiêu KPI được giao và cập nhật số liệu thực tế định kỳ."
         actions={
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap' }}>
-            {currentReview && (
+            {currentReview ? (
               <button
                 type="button"
                 onClick={() => {
@@ -172,7 +168,11 @@ export const EmployeeKPI = () => {
               >
                 <Award size={15} /> {currentReview.status === 'SELF_EVALUATED' ? 'Đã Tự Đánh Giá (Xem/Sửa)' : 'Gửi Tự Đánh Giá Quý'}
               </button>
-            )}
+            ) : completedReview ? (
+              <span className="badge" style={{ backgroundColor: '#DCFCE7', color: '#166534', padding: '6px 12px', fontSize: '0.8rem', fontWeight: 700, border: '1px solid #BBF7D0' }}>
+                Đã chốt đánh giá: {completedReview.managerScore ?? 0}đ (Hạng {completedReview.finalGrade || '—'})
+              </span>
+            ) : null}
             <span style={{ fontSize: '0.8125rem', fontWeight: 600, color: '#64748B', whiteSpace: 'nowrap' }}>Chu kỳ:</span>
             <select
               className="form-input"
@@ -180,9 +180,10 @@ export const EmployeeKPI = () => {
               onChange={e => setSelectedQuarter(e.target.value)}
               style={{ width: 'auto', height: '38px', backgroundColor: '#F8FAFC', fontWeight: 600, color: '#0F172A' }}
             >
-              <option value="Q3-2026">Quý 3 / 2026 (Đang diễn ra)</option>
-              <option value="Q2-2026">Quý 2 / 2026 (Đã chốt)</option>
-              <option value="Q1-2026">Quý 1 / 2026 (Đã chốt)</option>
+              <option value="ALL">Tất cả chu kỳ hiện có ({kpis.length})</option>
+              {quarterOptions.map(q => (
+                <option key={q} value={q}>{q}</option>
+              ))}
             </select>
           </div>
         }
@@ -234,7 +235,7 @@ export const EmployeeKPI = () => {
               {avgProgress}%
             </div>
             <span style={{ fontSize: '0.75rem', color: '#059669', fontWeight: 600 }}>
-              {kpis.filter(k => k.progress >= 70).length} / {kpis.length} mục tiêu đang đạt yêu cầu
+              {filteredKpis.filter(k => k.progress >= 70).length} / {filteredKpis.length} mục tiêu đang đạt yêu cầu
             </span>
           </div>
           <div style={{ width: 50, height: 50, borderRadius: '50%', backgroundColor: '#ECFDF5', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#059669' }}>
@@ -247,10 +248,19 @@ export const EmployeeKPI = () => {
       {/* 3. Danh Sách Các Mục Tiêu KPI Chi Tiết */}
       <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
         <h3 style={{ margin: 0, fontSize: '1.1rem', fontWeight: 700, color: '#0F172A' }}>
-          Chi tiết {kpis.length} chỉ tiêu công việc ({selectedQuarter})
+          Chi tiết {filteredKpis.length} chỉ tiêu công việc ({selectedQuarter === 'ALL' ? 'Tất cả chu kỳ' : selectedQuarter})
         </h3>
 
-        {kpis.map((kpi, idx) => (
+        {loading ? (
+          <div style={{ backgroundColor: '#FFFFFF', borderRadius: '1rem', border: '1px solid #E2E8F0', padding: '2.5rem', textAlign: 'center', color: '#64748B' }}>
+            Đang tải dữ liệu KPI của bạn...
+          </div>
+        ) : filteredKpis.length === 0 ? (
+          <div style={{ backgroundColor: '#FFFFFF', borderRadius: '1rem', border: '1px solid #E2E8F0', padding: '2.5rem', textAlign: 'center', color: '#94A3B8' }}>
+            Chưa có chỉ tiêu KPI nào được giao trong chu kỳ này.
+          </div>
+        ) : (
+        filteredKpis.map((kpi, idx) => (
           <div 
             key={kpi.id}
             style={{
@@ -317,7 +327,7 @@ export const EmployeeKPI = () => {
                   type="button"
                   onClick={() => {
                     setUpdatingKpi(kpi);
-                    setNewAchieved(Number(kpi.rawAchieved || 0));
+                    setNewAchieved(Number(kpi.rawAchieved ?? 0));
                     setNewEvidenceUrl(kpi.evidenceUrl || '');
                   }}
                   className="btn btn-outline"
@@ -331,13 +341,13 @@ export const EmployeeKPI = () => {
             {/* Progress Bar */}
             <div>
               <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.75rem', color: '#64748B', marginBottom: '0.35rem' }}>
-                <span>Tiến độ thực hiện: <strong>{kpi.comment || `Đã đạt ${kpi.rawAchieved || 0}/${kpi.rawTarget || 100} ${kpi.unit || '%'}`}</strong></span>
+                <span>Tiến độ thực hiện: <strong>{kpi.comment || `Đã đạt ${kpi.rawAchieved ?? 0}/${kpi.rawTarget ?? 100} ${kpi.unit || '%'}`}</strong></span>
                 <strong style={{ color: kpi.progress >= 90 ? '#16A34A' : (kpi.progress >= 70 ? '#2563EB' : '#EA580C') }}>{kpi.progress}%</strong>
               </div>
               <div style={{ height: '8px', backgroundColor: '#F1F5F9', borderRadius: '9999px', overflow: 'hidden' }}>
                 <div style={{
                   height: '100%',
-                  width: `${kpi.progress}%`,
+                  width: `${Math.min(100, Math.max(0, Number(kpi.progress || 0)))}%`,
                   backgroundColor: kpi.progress >= 90 ? '#16A34A' : (kpi.progress >= 70 ? '#2563EB' : '#EA580C'),
                   borderRadius: '9999px'
                 }} />
@@ -345,7 +355,8 @@ export const EmployeeKPI = () => {
             </div>
 
           </div>
-        ))}
+        ))
+        )}
       </div>
 
       {/* MODAL CẬP NHẬT KẾT QUẢ ĐẠT ĐƯỢC (ACHIEVED) */}
@@ -413,8 +424,8 @@ export const EmployeeKPI = () => {
                 <button type="button" onClick={() => setUpdatingKpi(null)} className="btn btn-outline" style={{ fontSize: '0.85rem' }}>
                   Hủy
                 </button>
-                <button type="submit" className="btn btn-primary" style={{ fontSize: '0.85rem', padding: '6px 20px', fontWeight: 700 }}>
-                  Xác nhận
+                <button type="submit" disabled={submittingAchieved} className="btn btn-primary" style={{ fontSize: '0.85rem', padding: '6px 20px', fontWeight: 700, opacity: submittingAchieved ? 0.7 : 1 }}>
+                  {submittingAchieved ? 'Đang lưu...' : 'Xác nhận'}
                 </button>
               </div>
 
@@ -433,7 +444,7 @@ export const EmployeeKPI = () => {
               <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                 <Award size={20} color="#2563EB" />
                 <h3 style={{ margin: 0, fontSize: '1.15rem', fontWeight: 800, color: '#0F172A' }}>
-                  Tự Đánh Giá Hiệu Suất ({selectedQuarter})
+                  Tự Đánh Giá Hiệu Suất ({currentReview.cycle?.name || 'Hiện hành'})
                 </h3>
               </div>
               <button onClick={() => setIsSelfReviewOpen(false)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#64748B' }}><X size={20} /></button>
@@ -480,8 +491,8 @@ export const EmployeeKPI = () => {
                 <button type="button" onClick={() => setIsSelfReviewOpen(false)} className="btn btn-outline" style={{ fontSize: '0.85rem' }}>
                   Hủy
                 </button>
-                <button type="submit" className="btn btn-primary" style={{ fontSize: '0.85rem', padding: '6px 20px', fontWeight: 700 }}>
-                  Gửi Tự Đánh Giá
+                <button type="submit" disabled={submittingSelfReview} className="btn btn-primary" style={{ fontSize: '0.85rem', padding: '6px 20px', fontWeight: 700, opacity: submittingSelfReview ? 0.7 : 1 }}>
+                  {submittingSelfReview ? 'Đang gửi...' : 'Gửi Tự Đánh Giá'}
                 </button>
               </div>
 

@@ -1,14 +1,120 @@
 import { Router, Request, Response } from 'express';
 import { prisma } from '../../db';
 import { getSettingValue, calculateMonthlyStandardDays } from '../system/setting.routes';
+import { calculateDynamicLeaveQuota } from '../attendance/leave.routes';
 import { authenticateToken, requireRole } from '../../middlewares/auth.middleware';
 import { createAuditLog } from '../../utils/audit';
 import { computeMonthlySplitCompensation } from '../../utils/hrCompensation';
+import { parseCalendarDateToUtc } from '../../utils/date';
 
 const router = Router();
 
 const hrOrAccountant = requireRole('ADMIN', 'SUPER_ADMIN', 'HR_MANAGER', 'ACCOUNTANT');
 const hrManagerOnly = requireRole('ADMIN', 'SUPER_ADMIN', 'HR_MANAGER');
+
+const generatingPeriods = new Set<string>();
+
+const normalizeMonthYear = (rawMonth: any, rawYear: any) => {
+  const numMonth = Number(rawMonth);
+  const numYear = Number(rawYear);
+  if (
+    !Number.isInteger(numMonth) ||
+    !Number.isInteger(numYear) ||
+    numMonth < 1 ||
+    numMonth > 12 ||
+    numYear < 2000 ||
+    numYear > 2100
+  ) {
+    return null;
+  }
+  return { numMonth, numYear, monthYear: `${numMonth}-${numYear}` };
+};
+
+const parseMonthYearValue = (monthYear: string | null | undefined) => {
+  const [m, y] = String(monthYear || '0-0').split('-').map(Number);
+  return { month: m || 0, year: y || 0, sortKey: (y || 0) * 100 + (m || 0) };
+};
+
+const buildLlaDetailItems = (args: {
+  llaMeta: any;
+  standardDays: number;
+  reviewScore?: number;
+  autoKpiBonus?: number;
+  totalOTHours?: number;
+  otAndRewardAmount?: number;
+  leaveSettlementPay?: number;
+  remainingLeaveDays?: number;
+}) => {
+  const {
+    llaMeta,
+    standardDays,
+    reviewScore = 0,
+    autoKpiBonus = 0,
+    totalOTHours = 0,
+    otAndRewardAmount,
+    leaveSettlementPay = 0,
+    remainingLeaveDays = 0
+  } = args;
+  const preserveManual = Boolean(llaMeta.isManualAdjusted);
+  const effectiveOtAndReward = otAndRewardAmount ?? llaMeta.otAndBonus;
+  const segments = Array.isArray(llaMeta.splitSegments) ? llaMeta.splitSegments : [];
+
+  return [
+    {
+      type: 'LLA_META',
+      amount: llaMeta.netSalary,
+      description: JSON.stringify(llaMeta)
+    },
+    ...(llaMeta.isSplitPeriod && !preserveManual && segments.length > 1
+      ? segments.map((seg: any) => ({
+          type: 'EARNING',
+          amount: seg.salaryByDays,
+          description: `Lương theo công (${String(seg.fromDate || '').slice(8, 10)}/${String(seg.fromDate || '').slice(5, 7)}→${String(seg.toDate || '').slice(8, 10)}/${String(seg.toDate || '').slice(5, 7)} • ${seg.stageLabel}): ${seg.workingDays} / ${standardDays} công × ${Number(seg.appliedMonthSalary || 0).toLocaleString('vi-VN')} đ`
+        }))
+      : [
+          {
+            type: 'EARNING',
+            amount: llaMeta.salaryByDays,
+            description: `Tổng lương theo ngày công (${llaMeta.actualWorkingDays} / ${standardDays} công chuẩn × ${Number(llaMeta.appliedMonthSalary || 0).toLocaleString('vi-VN')} đ)`
+          }
+        ]),
+    ...(llaMeta.ctpAndCommission > 0
+      ? [{
+          type: 'EARNING',
+          amount: llaMeta.ctpAndCommission,
+          description: autoKpiBonus > 0 && autoKpiBonus === llaMeta.ctpAndCommission && llaMeta.kpiGrade
+            ? `Thưởng hiệu suất KPI (Xếp loại ${llaMeta.kpiGrade} - ${reviewScore} điểm)`
+            : 'CTP + Hoa hồng + Trách nhiệm + Thưởng'
+        }]
+      : []),
+    ...(llaMeta.fixedAllowance > 0
+      ? [{ type: 'EARNING', amount: llaMeta.fixedAllowance, description: 'Phụ cấp Điện thoại + Xăng xe + Ăn trưa' }]
+      : []),
+    ...(!preserveManual && effectiveOtAndReward > 0
+      ? [{ type: 'EARNING', amount: effectiveOtAndReward, description: `Lương làm thêm giờ + Thưởng (${totalOTHours.toFixed(1)}h OT)` }]
+      : preserveManual && llaMeta.otAndBonus > 0
+        ? [{ type: 'EARNING', amount: llaMeta.otAndBonus, description: 'Lương làm thêm giờ + Thưởng' }]
+        : []),
+    ...(!preserveManual && leaveSettlementPay > 0
+      ? [{ type: 'EARNING', amount: leaveSettlementPay, description: `Quyết toán ${remainingLeaveDays} ngày phép năm còn tồn (Điều 113 BLLĐ 2019)` }]
+      : []),
+    ...(llaMeta.bhxhDeduction > 0
+      ? [{ type: 'DEDUCTION', amount: llaMeta.bhxhDeduction, description: `Trừ BHXH (${llaMeta.bhxhRate ?? 8}% trên mức ${Number(llaMeta.insuranceBaseSalary || 0).toLocaleString('vi-VN')} đ)` }]
+      : []),
+    ...(llaMeta.bhytDeduction > 0
+      ? [{ type: 'DEDUCTION', amount: llaMeta.bhytDeduction, description: `Trừ BHYT (${llaMeta.bhytRate ?? 1.5}% trên mức ${Number(llaMeta.insuranceBaseSalary || 0).toLocaleString('vi-VN')} đ)` }]
+      : []),
+    ...(llaMeta.bhtnDeduction > 0
+      ? [{ type: 'DEDUCTION', amount: llaMeta.bhtnDeduction, description: `Trừ BHTN (${llaMeta.bhtnRate ?? 1}% trên mức ${Number(llaMeta.bhtnBaseSalary || 0).toLocaleString('vi-VN')} đ)` }]
+      : []),
+    ...(llaMeta.advanceAmount > 0
+      ? [{ type: 'DEDUCTION', amount: llaMeta.advanceAmount, description: 'Trừ khoản Ứng lương trong kỳ' }]
+      : []),
+    ...(llaMeta.unionFee > 0
+      ? [{ type: 'DEDUCTION', amount: llaMeta.unionFee, description: 'Đóng Quỹ Công đoàn' }]
+      : [])
+  ];
+};
 
 /**
  * Helper: Trích xuất hoặc tính toán cấu trúc 16 cột Bảng lương chuẩn Công ty TNHH LLA cho từng Phiếu lương
@@ -54,16 +160,21 @@ export const extractLlaPayslipData = (p: any, fallbackStandardDays = 26) => {
   const insuranceBaseSalary = Number(
     parsedMeta?.insuranceBaseSalary ?? (Number(p.insuranceDeduction || 0) > 0 ? baseSalary : 0)
   );
+  const bhtnBaseSalary = Number(parsedMeta?.bhtnBaseSalary ?? insuranceBaseSalary);
   const insuranceDeduction = Number(parsedMeta?.insuranceDeduction ?? p.insuranceDeduction ?? 0);
+  const bhxhDeduction = Number(parsedMeta?.bhxhDeduction ?? (insuranceDeduction > 0 ? Math.round((insuranceDeduction * 8) / 10.5) : 0));
+  const bhytDeduction = Number(parsedMeta?.bhytDeduction ?? (insuranceDeduction > 0 ? Math.round((insuranceDeduction * 1.5) / 10.5) : 0));
+  const bhtnDeduction = Number(parsedMeta?.bhtnDeduction ?? Math.max(0, insuranceDeduction - bhxhDeduction - bhytDeduction));
   const companyPayout = Number(
     parsedMeta?.companyPayout ?? (salaryByDays + ctpAndCommission + fixedAllowance + otAndBonus - insuranceDeduction)
   );
   const advanceAmount = Number(parsedMeta?.advanceAmount ?? 0);
   const latePenaltyAmount = Number(parsedMeta?.latePenaltyAmount ?? 0);
   const unionFee = Number(parsedMeta?.unionFee ?? 0);
-  const taxDeduction = Number(parsedMeta?.taxDeduction ?? p.taxDeduction ?? 0);
+  // Mẫu bảng lương chuẩn Công ty TNHH LLA bỏ cột Thuế TNCN & Cột O (Phạt đi muộn) không trừ vào Thực nhận
+  const taxDeduction = 0;
   const netSalary = Number(
-    parsedMeta?.netSalary ?? Math.max(0, companyPayout - advanceAmount - latePenaltyAmount - unionFee - taxDeduction)
+    parsedMeta?.netSalary ?? Math.max(0, companyPayout - advanceAmount - unionFee)
   );
 
   return {
@@ -86,7 +197,11 @@ export const extractLlaPayslipData = (p: any, fallbackStandardDays = 26) => {
     fixedAllowance,
     otAndBonus,
     insuranceBaseSalary,
+    bhtnBaseSalary,
     insuranceDeduction,
+    bhxhDeduction,
+    bhytDeduction,
+    bhtnDeduction,
     companyPayout,
     advanceAmount,
     latePenaltyAmount,
@@ -94,6 +209,77 @@ export const extractLlaPayslipData = (p: any, fallbackStandardDays = 26) => {
     taxDeduction,
     netSalary,
     isManualAdjusted: Boolean(parsedMeta?.isManualAdjusted)
+  };
+};
+
+/**
+ * Helper dùng chung: Tách tính 3 quỹ BHXH (8%), BHYT (1.5%), BHTN (1%) với trần lương riêng biệt
+ */
+export const computeInsuranceBreakdown = (
+  rawBase: number,
+  params: {
+    bhxhRate: number;
+    bhytRate: number;
+    bhtnRate: number;
+    maxInsuranceSalary: number;
+    maxBhtnSalary: number;
+  }
+) => {
+  const base = Math.max(0, Number(rawBase || 0));
+  if (base <= 0) {
+    return {
+      insuranceBaseSalary: 0,
+      bhtnBaseSalary: 0,
+      bhxhDeduction: 0,
+      bhytDeduction: 0,
+      bhtnDeduction: 0,
+      insuranceDeduction: 0
+    };
+  }
+  const maxIns = params.maxInsuranceSalary !== undefined && params.maxInsuranceSalary !== null ? Number(params.maxInsuranceSalary) : 46800000;
+  const maxBhtn = params.maxBhtnSalary !== undefined && params.maxBhtnSalary !== null ? Number(params.maxBhtnSalary) : 99200000;
+  const rBhxh = params.bhxhRate !== undefined && params.bhxhRate !== null ? Number(params.bhxhRate) : 8;
+  const rBhyt = params.bhytRate !== undefined && params.bhytRate !== null ? Number(params.bhytRate) : 1.5;
+  const rBhtn = params.bhtnRate !== undefined && params.bhtnRate !== null ? Number(params.bhtnRate) : 1;
+
+  const insuranceBaseSalary = Math.min(base, maxIns > 0 ? maxIns : 46800000);
+  const bhtnBaseSalary = Math.min(base, maxBhtn > 0 ? maxBhtn : 99200000);
+  const bhxhDeduction = Math.round(insuranceBaseSalary * (Math.max(0, rBhxh) / 100));
+  const bhytDeduction = Math.round(insuranceBaseSalary * (Math.max(0, rBhyt) / 100));
+  const bhtnDeduction = Math.round(bhtnBaseSalary * (Math.max(0, rBhtn) / 100));
+  return {
+    insuranceBaseSalary,
+    bhtnBaseSalary,
+    bhxhDeduction,
+    bhytDeduction,
+    bhtnDeduction,
+    insuranceDeduction: bhxhDeduction + bhytDeduction + bhtnDeduction
+  };
+};
+
+/**
+ * Helper đọc đồng bộ bộ tham số bảo hiểm 3 quỹ từ SystemSetting
+ */
+const loadInsuranceParams = async () => {
+  const [bhxhRate, bhytRate, bhtnRate, maxInsuranceSalary, maxBhtnSalary, officialInsuranceDelayMonths] =
+    await Promise.all([
+      getSettingValue('BHXH_RATE', 8),
+      getSettingValue('BHYT_RATE', 1.5),
+      getSettingValue('BHTN_RATE', 1),
+      getSettingValue('MAX_INSURANCE_SALARY', 46800000),
+      getSettingValue('MAX_BHTN_SALARY', 99200000),
+      getSettingValue('OFFICIAL_INSURANCE_DELAY_MONTHS', 3)
+    ]);
+  const nMaxIns = Number(maxInsuranceSalary);
+  const nMaxBhtn = Number(maxBhtnSalary);
+  const nDelay = Number(officialInsuranceDelayMonths);
+  return {
+    bhxhRate: Number.isFinite(Number(bhxhRate)) ? Number(bhxhRate) : 8,
+    bhytRate: Number.isFinite(Number(bhytRate)) ? Number(bhytRate) : 1.5,
+    bhtnRate: Number.isFinite(Number(bhtnRate)) ? Number(bhtnRate) : 1,
+    maxInsuranceSalary: Number.isFinite(nMaxIns) && nMaxIns >= 0 ? nMaxIns : 46800000,
+    maxBhtnSalary: Number.isFinite(nMaxBhtn) && nMaxBhtn >= 0 ? nMaxBhtn : 99200000,
+    officialInsuranceDelayMonths: Number.isFinite(nDelay) ? Math.max(0, nDelay) : 3
   };
 };
 
@@ -166,16 +352,19 @@ router.get('/periods', authenticateToken, async (req: Request, res: Response): P
 router.post('/periods', authenticateToken, hrOrAccountant, async (req: any, res: Response): Promise<any> => {
   try {
     const { month, year, standardWorkingDays } = req.body;
-    if (!month || !year) return res.status(400).json({ error: 'Vui lòng chọn Tháng và Năm cho kỳ lương' });
-    const monthYear = `${month}-${year}`;
+    const norm = normalizeMonthYear(month, year);
+    if (!norm) return res.status(400).json({ error: 'Tháng (1-12) hoặc Năm kỳ lương không hợp lệ' });
+    const { numMonth, numYear, monthYear } = norm;
 
     const existing = await prisma.payrollPeriod.findUnique({ where: { monthYear } });
     if (existing) {
-      return res.status(400).json({ error: `Kỳ lương tháng ${month}/${year} đã tồn tại trong hệ thống!` });
+      return res.status(400).json({ error: `Kỳ lương tháng ${numMonth}/${numYear} đã tồn tại trong hệ thống!` });
     }
 
-    const monthSchedule = await calculateMonthlyStandardDays(Number(year), Number(month));
-    const computedStdDays = standardWorkingDays ? parseInt(standardWorkingDays) : Math.round(monthSchedule.standardDays);
+    const monthSchedule = await calculateMonthlyStandardDays(numYear, numMonth);
+    const computedStdDays = standardWorkingDays !== undefined && standardWorkingDays !== null && standardWorkingDays !== ''
+      ? Math.max(1, parseInt(String(standardWorkingDays), 10) || Math.round(monthSchedule.standardDays))
+      : Math.round(monthSchedule.standardDays);
 
     const newPeriod = await prisma.payrollPeriod.create({
       data: {
@@ -243,13 +432,18 @@ router.get('/', authenticateToken, async (req: any, res: Response): Promise<any>
     
     let whereClause: any = {};
     if (month && year) {
+      const norm = normalizeMonthYear(month, year);
+      if (!norm) return res.status(400).json({ error: 'Tháng hoặc năm lọc bảng lương không hợp lệ' });
       whereClause.payrollPeriod = {
-        monthYear: `${month}-${year}`
+        monthYear: norm.monthYear
       };
     }
 
     // Chặn rò rỉ thu nhập PII: Nhân viên chỉ được xem phiếu lương của chính mình
     if (userRole === 'EMPLOYEE') {
+      if (!req.user?.employeeId) {
+        return res.status(403).json({ error: 'Tài khoản chưa được liên kết với hồ sơ nhân viên.' });
+      }
       whereClause.employeeId = req.user.employeeId;
     }
 
@@ -278,10 +472,29 @@ router.get('/', authenticateToken, async (req: any, res: Response): Promise<any>
       ? await calculateMonthlyStandardDays(Number(year), Number(month))
       : null;
 
-    // Bổ sung Logic Chế tài: Khóa chi trả lương do trễ nộp hồ sơ gốc cứng > 7 ngày + đính kèm cấu trúc LLA 16 cột
+    const onboardingDeadlineDays = Number(await getSettingValue('ONBOARDING_CHECKLIST_DEADLINE', 7)) || 7;
+    const empIdsForOverride = records.map(r => r.employeeId).filter(Boolean);
+    const bodOverrides = empIdsForOverride.length > 0
+      ? await prisma.auditLog.findMany({
+          where: {
+            action: 'BOD_OVERRIDE_ONBOARDING_PAYROLL_LOCK',
+            recordId: { in: empIdsForOverride }
+          },
+          orderBy: { createdAt: 'desc' }
+        })
+      : [];
+    const bodOverrideMap = new Map<string, any>();
+    for (const log of bodOverrides) {
+      if (log.recordId && !bodOverrideMap.has(log.recordId)) {
+        bodOverrideMap.set(log.recordId, log);
+      }
+    }
+
+    // Bổ sung Logic Chế tài: Khóa chi trả lương do trễ nộp hồ sơ gốc cứng > ONBOARDING_CHECKLIST_DEADLINE ngày + tôn trọng BOD Override
     const formattedRecords = records.map(p => {
       const holdDetail = p.details.find(d => d.type === 'PAYMENT_HOLD');
       const unlockDetail = p.details.find(d => d.type === 'PAYMENT_UNLOCKED');
+      const bodOverride = bodOverrideMap.get(p.employeeId);
 
       let isPaymentLocked = false;
       let paymentLockReason = '';
@@ -289,6 +502,9 @@ router.get('/', authenticateToken, async (req: any, res: Response): Promise<any>
       if (unlockDetail) {
         isPaymentLocked = false;
         paymentLockReason = unlockDetail.description || 'Đã mở khóa chi trả thủ công';
+      } else if (bodOverride) {
+        isPaymentLocked = false;
+        paymentLockReason = bodOverride.details || 'Đã mở khóa theo phê duyệt ngoại lệ của BGĐ';
       } else if (holdDetail) {
         isPaymentLocked = true;
         paymentLockReason = holdDetail.description || 'Tạm khóa chi trả theo chỉ đạo Kế toán / HR';
@@ -301,9 +517,9 @@ router.get('/', authenticateToken, async (req: any, res: Response): Promise<any>
           );
           const isStillOnboarding = p.employee?.status === 'ONBOARDING';
 
-          if (diffDays > 7 && (hasIncompleteDocTasks || isStillOnboarding)) {
+          if (diffDays > onboardingDeadlineDays && (hasIncompleteDocTasks || isStillOnboarding)) {
             isPaymentLocked = true;
-            paymentLockReason = `Chậm nộp hồ sơ gốc quá ${diffDays} ngày (Vượt hạn định 7 ngày)`;
+            paymentLockReason = `Chậm nộp hồ sơ gốc quá ${diffDays} ngày (Vượt hạn định ${onboardingDeadlineDays} ngày)`;
           }
         }
       }
@@ -416,42 +632,53 @@ router.put('/payslip/:id/lla-adjust', authenticateToken, hrOrAccountant, async (
     const baseSalary = Number(req.body.baseSalary ?? currentLla.baseSalary);
     const appliedMonthSalary = Number(req.body.appliedMonthSalary ?? currentLla.appliedMonthSalary);
     const actualWorkingDays = Number(req.body.actualWorkingDays ?? currentLla.actualWorkingDays);
-    const salaryByDays = stdDays > 0 ? Math.round((appliedMonthSalary / stdDays) * actualWorkingDays) : 0;
-
     const ctpAndCommission = Number(req.body.ctpAndCommission ?? currentLla.ctpAndCommission);
     const fixedAllowance = Number(req.body.fixedAllowance ?? currentLla.fixedAllowance);
     const otAndBonus = Number(req.body.otAndBonus ?? currentLla.otAndBonus);
     const rawInsuranceBaseSalary = Number(req.body.insuranceBaseSalary ?? currentLla.insuranceBaseSalary);
-    const maxInsuranceSalary = Number(await getSettingValue('MAX_INSURANCE_SALARY', 46800000));
-    const officialInsuranceDelayMonths = Math.max(0, Number(await getSettingValue('OFFICIAL_INSURANCE_DELAY_MONTHS', 3)));
-    const insuranceBaseSalary = Math.min(Math.max(0, rawInsuranceBaseSalary), maxInsuranceSalary);
-    const insuranceRatePercent = Number(await getSettingValue('INSURANCE_RATE', 10.5));
-    const insuranceDeduction =
-      req.body.insuranceDeduction !== undefined
-        ? Number(req.body.insuranceDeduction)
-        : insuranceBaseSalary > 0
-          ? Math.round(insuranceBaseSalary * (insuranceRatePercent / 100))
-          : 0;
-
-    const companyPayout = salaryByDays + ctpAndCommission + fixedAllowance + otAndBonus - insuranceDeduction;
     const advanceAmount = Number(req.body.advanceAmount ?? currentLla.advanceAmount);
     const latePenaltyAmount = Number(req.body.latePenaltyAmount ?? currentLla.latePenaltyAmount);
     const unionFee = Number(req.body.unionFee ?? currentLla.unionFee);
-    const grossSalary = salaryByDays + ctpAndCommission + fixedAllowance + otAndBonus;
 
-    let taxDeduction: number;
-    if (req.body.taxDeduction !== undefined) {
-      taxDeduction = Number(req.body.taxDeduction);
-    } else {
-      const personalDeduction = Number(await getSettingValue('PERSONAL_DEDUCTION', 11000000));
-      const dependentDeductionRate = Number(await getSettingValue('DEPENDENT_DEDUCTION', 4400000));
-      const dependentsCount = await prisma.relative.count({ where: { employeeId: payslip.employeeId, isDependent: true } });
-      const totalRelief = personalDeduction + dependentsCount * dependentDeductionRate;
-      const lunchExempt = Math.min(fixedAllowance, 730000);
-      const taxableIncome = Math.max(0, grossSalary - lunchExempt - insuranceDeduction - totalRelief);
-      taxDeduction = Math.round(calculatePIT(taxableIncome));
+    const numericFields = [
+      stdDays,
+      baseSalary,
+      appliedMonthSalary,
+      actualWorkingDays,
+      ctpAndCommission,
+      fixedAllowance,
+      otAndBonus,
+      rawInsuranceBaseSalary,
+      advanceAmount,
+      latePenaltyAmount,
+      unionFee
+    ];
+    if (numericFields.some(v => !Number.isFinite(v) || v < 0) || stdDays <= 0) {
+      return res.status(400).json({ error: 'Các chỉ số lương, ngày công và phụ cấp phải là số hợp lệ không âm (ngày công chuẩn > 0).' });
     }
-    const netSalary = Math.max(0, companyPayout - advanceAmount - latePenaltyAmount - unionFee - taxDeduction);
+
+    const salaryByDays = stdDays > 0 ? Math.round((appliedMonthSalary / stdDays) * actualWorkingDays) : 0;
+
+    const insParams = await loadInsuranceParams();
+    const insCalc = computeInsuranceBreakdown(rawInsuranceBaseSalary, insParams);
+    const insuranceBaseSalary = insCalc.insuranceBaseSalary;
+    const bhtnBaseSalary = insCalc.bhtnBaseSalary;
+    const hasCustomInsDed = req.body.insuranceDeduction !== undefined && req.body.insuranceDeduction !== null && req.body.insuranceDeduction !== '';
+    const customInsVal = hasCustomInsDed ? Number(req.body.insuranceDeduction) : 0;
+    if (hasCustomInsDed && (!Number.isFinite(customInsVal) || customInsVal < 0)) {
+      return res.status(400).json({ error: 'Tiền trích nộp bảo hiểm phải là số không âm.' });
+    }
+    const insuranceDeduction = hasCustomInsDed ? customInsVal : insCalc.insuranceDeduction;
+    const totalRate = Math.max(0.1, insParams.bhxhRate + insParams.bhytRate + insParams.bhtnRate);
+    const bhxhDeduction = hasCustomInsDed ? Math.round((insuranceDeduction * insParams.bhxhRate) / totalRate) : insCalc.bhxhDeduction;
+    const bhytDeduction = hasCustomInsDed ? Math.round((insuranceDeduction * insParams.bhytRate) / totalRate) : insCalc.bhytDeduction;
+    const bhtnDeduction = hasCustomInsDed ? Math.max(0, insuranceDeduction - bhxhDeduction - bhytDeduction) : insCalc.bhtnDeduction;
+
+    const companyPayout = salaryByDays + ctpAndCommission + fixedAllowance + otAndBonus - insuranceDeduction;
+    const grossSalary = salaryByDays + ctpAndCommission + fixedAllowance + otAndBonus;
+    // Bảng lương LLA bỏ cột Thuế TNCN & Cột O (Phạt đi muộn) không trừ vào Thực nhận
+    const taxDeduction = 0;
+    const netSalary = Math.max(0, companyPayout - advanceAmount - unionFee);
 
     const newMeta = {
       ...currentLla,
@@ -467,7 +694,14 @@ router.put('/payslip/:id/lla-adjust', authenticateToken, hrOrAccountant, async (
       fixedAllowance,
       otAndBonus,
       insuranceBaseSalary,
+      bhtnBaseSalary,
       insuranceDeduction,
+      bhxhDeduction,
+      bhytDeduction,
+      bhtnDeduction,
+      bhxhRate: insParams.bhxhRate,
+      bhytRate: insParams.bhytRate,
+      bhtnRate: insParams.bhtnRate,
       companyPayout,
       advanceAmount,
       latePenaltyAmount,
@@ -477,18 +711,26 @@ router.put('/payslip/:id/lla-adjust', authenticateToken, hrOrAccountant, async (
       isManualAdjusted: true
     };
 
+    const detailItems = buildLlaDetailItems({
+      llaMeta: newMeta,
+      standardDays: stdDays
+    });
+
     const updatedPayslip = await prisma.$transaction(async (tx) => {
       await tx.payslipDetail.deleteMany({
-        where: { payslipId: id, type: 'LLA_META' }
+        where: {
+          payslipId: id,
+          type: { notIn: ['PAYMENT_HOLD', 'PAYMENT_UNLOCKED'] }
+        }
       });
 
-      await tx.payslipDetail.create({
-        data: {
+      await tx.payslipDetail.createMany({
+        data: detailItems.map(d => ({
           payslipId: id,
-          type: 'LLA_META',
-          amount: netSalary,
-          description: JSON.stringify(newMeta)
-        }
+          type: d.type,
+          amount: d.amount,
+          description: d.description
+        }))
       });
 
       return tx.payslip.update({
@@ -545,9 +787,9 @@ router.get('/employee/:employeeId', authenticateToken, async (req: any, res: Res
         },
         payrollPeriod: true,
         details: true
-      },
-      orderBy: { payrollPeriod: { monthYear: 'desc' } }
+      }
     });
+    records.sort((a, b) => parseMonthYearValue(b.payrollPeriod?.monthYear).sortKey - parseMonthYearValue(a.payrollPeriod?.monthYear).sortKey);
     return res.json(records.map(r => ({ ...r, lla: extractLlaPayslipData(r, r.payrollPeriod?.standardWorkingDays || 26) })));
   } catch (error) {
     return res.status(500).json({ error: 'Lỗi khi lấy phiếu lương cá nhân' });
@@ -590,13 +832,18 @@ router.get('/payslip/:id', authenticateToken, async (req: any, res: Response): P
 // 6. POST: Động cơ chạy bảng lương chuẩn Công ty TNHH LLA (Enterprise Payroll Engine)
 // Tự động tính Công chuẩn động từng tháng (T2-T6 + Thứ 7 cách tuần x2 công) & 16 cột Bảng lương LLA
 router.post('/generate', authenticateToken, hrOrAccountant, async (req: any, res: Response): Promise<any> => {
+  let lockKey = '';
   try {
     const { month, year } = req.body;
-    if (!month || !year) return res.status(400).json({ error: 'Thiếu thông tin tháng hoặc năm' });
+    const norm = normalizeMonthYear(month, year);
+    if (!norm) return res.status(400).json({ error: 'Tháng (1-12) hoặc năm tính lương không hợp lệ' });
 
-    const numMonth = Number(month);
-    const numYear = Number(year);
-    const monthYearStr = `${numMonth}-${numYear}`;
+    const { numMonth, numYear, monthYear: monthYearStr } = norm;
+    if (generatingPeriods.has(monthYearStr)) {
+      return res.status(409).json({ error: `Kỳ lương ${numMonth}/${numYear} đang được xử lý. Vui lòng đợi hoàn tất.` });
+    }
+    lockKey = monthYearStr;
+    generatingPeriods.add(lockKey);
 
     // Lấy hoặc tạo PayrollPeriod
     let period = await prisma.payrollPeriod.findUnique({
@@ -622,12 +869,15 @@ router.post('/generate', authenticateToken, hrOrAccountant, async (req: any, res
     const internMonth2_3Stipend = Number(await getSettingValue('INTERN_MONTH2_3_STIPEND', 1500000));
     const latePenaltyPerTime = Number(await getSettingValue('LATE_PENALTY_AMOUNT', 50000));
     const maxLateQuota = Number(await getSettingValue('MAX_LATE_PERMISSION_PER_MONTH', 3));
-    const defaultUnionFee = Number(await getSettingValue('UNION_FEE_RATE', 0));
-    const insuranceRatePercent = Number(await getSettingValue('INSURANCE_RATE', 10.5));
-    const personalDeduction = Number(await getSettingValue('PERSONAL_DEDUCTION', 11000000));
-    const dependentDeductionRate = Number(await getSettingValue('DEPENDENT_DEDUCTION', 4400000));
-    const maxInsuranceSalary = Number(await getSettingValue('MAX_INSURANCE_SALARY', 46800000));
-    const officialInsuranceDelayMonths = Math.max(0, Number(await getSettingValue('OFFICIAL_INSURANCE_DELAY_MONTHS', 3)));
+    const defaultUnionFee = Number(await getSettingValue('UNION_FEE_RATE', 100000));
+    const bhxhUnpaidExemptDays = Math.max(1, Number(await getSettingValue('BHXH_UNPAID_ABSENT_EXEMPT_DAYS', 14)) || 14);
+    const insParams = await loadInsuranceParams();
+    const {
+      bhxhRate,
+      bhytRate,
+      bhtnRate,
+      officialInsuranceDelayMonths
+    } = insParams;
     const otRateNormalPct = Number(await getSettingValue('OT_RATE_NORMAL', 150));
     const otRateWeekendPct = Number(await getSettingValue('OT_RATE_WEEKEND', 200));
     const otRateHolidayPct = Number(await getSettingValue('OT_RATE_HOLIDAY', 300));
@@ -658,16 +908,22 @@ router.post('/generate', authenticateToken, hrOrAccountant, async (req: any, res
 
     const standardDays = dynamicStandardDays;
 
-    const startDate = new Date(numYear, numMonth - 1, 1);
-    const endDate = new Date(numYear, numMonth, 0, 23, 59, 59);
+    const startDate = new Date(Date.UTC(numYear, numMonth - 1, 1, 0, 0, 0, 0));
+    const endDate = new Date(Date.UTC(numYear, numMonth, 0, 23, 59, 59, 999));
 
-    // BR-PAY-01-02: Loại trừ nhân sự thôi việc; lấy cả hợp đồng ACTIVE & EXPIRED có hiệu lực giao với kỳ lương (hỗ trợ tách chặng chuyển giai đoạn giữa tháng)
+    // BR-PAY-01-02: Bao gồm nhân sự đang làm việc VÀ nhân sự thôi việc trong đúng kỳ lương tháng cuối
     const employees = await prisma.employee.findMany({
       where: {
-        status: { not: 'RESIGNED' },
+        OR: [
+          { status: { not: 'RESIGNED' } },
+          {
+            status: 'RESIGNED',
+            resignationDate: { gte: startDate, lte: endDate }
+          }
+        ],
         contracts: {
           some: {
-            status: { in: ['ACTIVE', 'EXPIRED'] },
+            status: { in: ['ACTIVE', 'EXPIRED', 'TERMINATED'] },
             startDate: { lte: endDate },
             OR: [{ endDate: null }, { endDate: { gte: startDate } }]
           }
@@ -676,12 +932,18 @@ router.post('/generate', authenticateToken, hrOrAccountant, async (req: any, res
       include: {
         contracts: {
           where: {
-            status: { in: ['ACTIVE', 'EXPIRED'] },
+            status: { in: ['ACTIVE', 'EXPIRED', 'TERMINATED'] },
             startDate: { lte: endDate },
             OR: [{ endDate: null }, { endDate: { gte: startDate } }]
           },
+          include: {
+            appendices: {
+              orderBy: { effectiveDate: 'asc' }
+            }
+          },
           orderBy: { startDate: 'asc' }
         },
+        leaveBalances: { where: { year: numYear } },
         relatives: { where: { isDependent: true } }
       }
     });
@@ -693,12 +955,13 @@ router.post('/generate', authenticateToken, hrOrAccountant, async (req: any, res
     const holidayDates = new Set(holidays.map(h => h.date.toISOString().split('T')[0]));
 
     let generatedCount = 0;
+    const processedEmployeeIds: string[] = [];
 
     for (const emp of employees) {
       if (!emp.contracts || emp.contracts.length === 0) continue;
       const latestOverlapContract = emp.contracts[emp.contracts.length - 1];
 
-      // 1. Chấm công thực tế trong tháng (từ Module Chấm công - đã bao gồm Thứ 7 đi làm cách tuần x2 công)
+      // 1. Chấm công thực tế trong tháng
       const attendances = await prisma.attendance.findMany({
         where: {
           employeeId: emp.id,
@@ -707,7 +970,7 @@ router.post('/generate', authenticateToken, hrOrAccountant, async (req: any, res
         orderBy: { date: 'asc' }
       });
 
-      // 2. Tính lương theo từng chặng hợp đồng/giai đoạn trong tháng (Thực tập -> Thử việc -> Chính thức, bao gồm chuyển giao giữa tháng)
+      // 2. Tính lương theo từng chặng hợp đồng/giai đoạn & phụ lục điều chỉnh lương trong tháng
       const splitComp = computeMonthlySplitCompensation({
         contracts: emp.contracts.map(c => ({
           id: c.id,
@@ -717,7 +980,14 @@ router.post('/generate', authenticateToken, hrOrAccountant, async (req: any, res
           insuranceSalary: Number(c.insuranceSalary || 0),
           startDate: c.startDate,
           endDate: c.endDate,
-          status: c.status
+          status: c.status,
+          appendices: (c.appendices || []).map(a => ({
+            id: a.id,
+            changeType: a.changeType,
+            oldSalary: a.oldSalary !== null && a.oldSalary !== undefined ? Number(a.oldSalary) : null,
+            newSalary: a.newSalary !== null && a.newSalary !== undefined ? Number(a.newSalary) : null,
+            effectiveDate: a.effectiveDate
+          }))
         })),
         employeeStatus: emp.status,
         fallbackSalary: Number((emp as any).salary || 0),
@@ -744,6 +1014,7 @@ router.post('/generate', authenticateToken, hrOrAccountant, async (req: any, res
         isSplitPeriod,
         splitSegments,
         isOfficialContract,
+        hasSignedOfficialContract,
         baseSalary,
         appliedProbationPct,
         appliedMonthSalary,
@@ -769,7 +1040,7 @@ router.post('/generate', authenticateToken, hrOrAccountant, async (req: any, res
       });
       const rewardBonus = approvedRewards.reduce((sum, dec) => sum + Number(dec.rewardAmount || 0), 0);
 
-      // 2c. Tìm đánh giá hiệu suất KPI trong kỳ để tự động tính Thưởng KPI theo Xếp loại A/B/C/D (không lặp lại phiếu kỳ cũ)
+      // 2c. Tìm đánh giá hiệu suất KPI trong kỳ
       const empReview = await prisma.performanceReview.findFirst({
         where: {
           employeeId: emp.id,
@@ -817,19 +1088,20 @@ router.post('/generate', authenticateToken, hrOrAccountant, async (req: any, res
         }
       });
 
-      const hourlyRate = appliedMonthSalary / standardDays / 8;
+      const hourlyRate = standardDays > 0 ? appliedMonthSalary / standardDays / 8 : 0;
       let otPay = 0;
-      let taxExemptOT = 0;
       let totalOTHours = 0;
 
       for (const ot of approvedOT) {
-        const hours = Number(ot.actualHours || ot.requestHours || 0);
+        const actualHrs = Number(ot.actualHours ?? 0);
+        const hours = actualHrs > 0 ? actualHrs : Number(ot.requestHours || 0);
         if (hours <= 0) continue;
         totalOTHours += hours;
 
-        const otDate = new Date(ot.date);
-        const dateStr = otDate.toISOString().split('T')[0];
-        const dayOfWeek = otDate.getDay();
+        const otParsed = parseCalendarDateToUtc(ot.date);
+        const otUtc = otParsed ? otParsed.utcDate : new Date(ot.date);
+        const dateStr = otParsed ? otParsed.dateStr : otUtc.toISOString().split('T')[0];
+        const dayOfWeek = otUtc.getUTCDay();
 
         let multiplier = (otRateNormalPct || 150) / 100;
         if (holidayDates.has(dateStr)) {
@@ -840,12 +1112,43 @@ router.post('/generate', authenticateToken, hrOrAccountant, async (req: any, res
 
         const payForThisOT = hours * hourlyRate * multiplier;
         otPay += payForThisOT;
-        taxExemptOT += hours * hourlyRate * (multiplier - 1.0);
       }
 
-      // 4. Trích đóng BHXH, BHYT, BHTN (chỉ trích với Hợp đồng chính thức, đủ số tháng chính thức theo cấu hình & nghỉ không lương < 14 ngày)
+      // 3b. Quyết toán tiền phép năm còn tồn nếu nhân sự nghỉ việc trong kỳ lương này (Điều 113 BLLĐ 2019)
+      const isResignationMonth = Boolean(
+        emp.resignationDate &&
+        new Date(emp.resignationDate) >= startDate &&
+        new Date(emp.resignationDate) <= endDate
+      );
+      let remainingLeaveDays = 0;
+      let leaveSettlementPay = 0;
+      const empLeaveBalance = (emp as any).leaveBalances?.[0];
+      if (isResignationMonth && (isOfficialContract || (empLeaveBalance && Number(empLeaveBalance.totalDays || 0) > 0))) {
+        const quota = await calculateDynamicLeaveQuota(emp.joinDate, numYear, emp.officialJoinDate);
+        const totalLeaveDays = empLeaveBalance ? Math.max(Number(empLeaveBalance.totalDays || 0), quota.totalDays) : quota.totalDays;
+        const usedLeaveDays = empLeaveBalance ? Number(empLeaveBalance.usedDays || 0) : 0;
+        const carryRemain = empLeaveBalance
+          ? Math.max(0, Number(empLeaveBalance.carryForwardDays || 0) - Number(empLeaveBalance.carryForwardUsed || 0))
+          : 0;
+        remainingLeaveDays = Math.max(0, totalLeaveDays - usedLeaveDays + carryRemain);
+        if (remainingLeaveDays > 0 && standardDays > 0) {
+          leaveSettlementPay = Math.round((appliedMonthSalary / standardDays) * remainingLeaveDays);
+        }
+      }
+
+      if (emp.status === 'RESIGNED' && totalWorkingDays <= 0 && leaveSettlementPay <= 0 && otPay <= 0 && rewardBonus <= 0) {
+        continue;
+      }
+
+      processedEmployeeIds.push(emp.id);
+
+      // 4. Trích đóng BHXH (8%), BHYT (1.5%), BHTN (1%) với trần riêng biệt
       let insuranceDeduction = 0;
       let insuranceBaseSalary = 0;
+      let bhtnBaseSalary = 0;
+      let bhxhDeduction = 0;
+      let bhytDeduction = 0;
+      let bhtnDeduction = 0;
       const unpaidAbsentDays = Math.max(0, standardDays - totalWorkingDays);
       let isEligibleByOfficialTenure = officialInsuranceDelayMonths <= 0;
       if (isOfficialContract && !isEligibleByOfficialTenure) {
@@ -863,31 +1166,45 @@ router.post('/generate', authenticateToken, hrOrAccountant, async (req: any, res
             officialStart = new Date(earliestOfficialContract.startDate);
           }
         }
-        if (officialStart && !Number.isNaN(officialStart.getTime())) {
+        const officialParsed = officialStart ? parseCalendarDateToUtc(officialStart) : null;
+        if (officialParsed) {
           const rawOfficialMonths =
-            (numYear - officialStart.getFullYear()) * 12 +
-            (numMonth - (officialStart.getMonth() + 1)) -
-            (officialStart.getDate() > 15 ? 1 : 0);
+            (numYear - officialParsed.year) * 12 +
+            (numMonth - officialParsed.month) -
+            (officialParsed.day > 15 ? 1 : 0);
           isEligibleByOfficialTenure = rawOfficialMonths >= officialInsuranceDelayMonths;
         }
       }
 
-      if (isOfficialContract && isEligibleByOfficialTenure && contractInsuranceSalary > 0 && unpaidAbsentDays < 14) {
-        insuranceBaseSalary = Math.min(contractInsuranceSalary, maxInsuranceSalary || 46800000);
-        insuranceDeduction = Math.round(insuranceBaseSalary * ((insuranceRatePercent || 10.5) / 100));
+      if (isOfficialContract && isEligibleByOfficialTenure && contractInsuranceSalary > 0 && unpaidAbsentDays < bhxhUnpaidExemptDays) {
+        const insCalc = computeInsuranceBreakdown(contractInsuranceSalary, insParams);
+        insuranceBaseSalary = insCalc.insuranceBaseSalary;
+        bhtnBaseSalary = insCalc.bhtnBaseSalary;
+        bhxhDeduction = insCalc.bhxhDeduction;
+        bhytDeduction = insCalc.bhytDeduction;
+        bhtnDeduction = insCalc.bhtnDeduction;
+        insuranceDeduction = insCalc.insuranceDeduction;
       }
 
-      // 5. Lưu bản ghi Payslip và PayslipDetails (Kèm LLA_META 16 cột chuẩn Công ty TNHH LLA)
+      // 5. Lưu bản ghi Payslip và PayslipDetails (Kèm LLA_META chuẩn Công ty TNHH LLA)
       await prisma.$transaction(async (tx) => {
-        const existing = await tx.payslip.findFirst({
+        const existingList = await tx.payslip.findMany({
           where: { employeeId: emp.id, payrollPeriodId: period.id },
-          include: { details: true }
+          include: { details: true },
+          orderBy: { id: 'asc' }
         });
+        const existing = existingList[0] || null;
+        if (existingList.length > 1) {
+          const dupIds = existingList.slice(1).map(x => x.id);
+          await tx.payslipDetail.deleteMany({ where: { payslipId: { in: dupIds } } });
+          await tx.payslip.deleteMany({ where: { id: { in: dupIds } } });
+        }
 
         // Nếu Kế toán / HR đã từng chỉnh tay dòng này (isManualAdjusted), giữ lại các ô phụ cấp/ứng lương/phạt đã nhập
         const prevLla = existing ? extractLlaPayslipData(existing, standardDays) : null;
         const preserveManual = Boolean(prevLla?.isManualAdjusted);
 
+        const finalBaseSalary = preserveManual ? prevLla!.baseSalary : baseSalary;
         const finalWorkingDays = preserveManual ? prevLla!.actualWorkingDays : totalWorkingDays;
         const finalAppliedSalary = preserveManual ? prevLla!.appliedMonthSalary : appliedMonthSalary;
         const salaryByDays = preserveManual
@@ -896,27 +1213,55 @@ router.post('/generate', authenticateToken, hrOrAccountant, async (req: any, res
 
         const ctpAndCommission = preserveManual ? prevLla!.ctpAndCommission : autoKpiBonus;
         const fixedAllowance = preserveManual ? prevLla!.fixedAllowance : (totalWorkingDays > 0 ? fixedAllowanceDefault : 0);
-        const otAndBonus = preserveManual ? prevLla!.otAndBonus : Math.round(otPay + rewardBonus);
+        const otAndRewardAmount = Math.round(otPay + rewardBonus);
+        const otAndBonus = preserveManual ? prevLla!.otAndBonus : (otAndRewardAmount + leaveSettlementPay);
         const finalInsBase = preserveManual ? prevLla!.insuranceBaseSalary : insuranceBaseSalary;
+        const finalBhtnBase = preserveManual ? prevLla!.bhtnBaseSalary : bhtnBaseSalary;
         const finalInsDed = preserveManual ? prevLla!.insuranceDeduction : insuranceDeduction;
+        const finalBhxhDed = preserveManual ? prevLla!.bhxhDeduction : bhxhDeduction;
+        const finalBhytDed = preserveManual ? prevLla!.bhytDeduction : bhytDeduction;
+        const finalBhtnDed = preserveManual ? prevLla!.bhtnDeduction : bhtnDeduction;
 
-        // Cột M: Công ty thanh toán = Tổng lương theo công (F) + CTP/Hoa hồng (G) + Điện thoại/Xăng/Ăn trưa (H-I) + OT/Thưởng (J) - Trừ BH (L)
         const companyPayout = salaryByDays + ctpAndCommission + fixedAllowance + otAndBonus - finalInsDed;
 
         const advanceAmount = preserveManual ? prevLla!.advanceAmount : 0;
         const latePenaltyAmount = preserveManual ? prevLla!.latePenaltyAmount : autoLatePenalty;
-        const unionFee = preserveManual ? prevLla!.unionFee : defaultUnionFee;
+        const autoUnionFee = hasSignedOfficialContract && totalWorkingDays > 0 ? defaultUnionFee : 0;
+        const unionFee = preserveManual ? prevLla!.unionFee : autoUnionFee;
 
-        // Thuế TNCN (nếu thu nhập vượt mức giảm trừ gia cảnh 11tr + NPT, miễn thuế ăn trưa tối đa 730k)
         const grossSalary = salaryByDays + ctpAndCommission + fixedAllowance + otAndBonus;
-        const numDependents = emp.relatives.length;
-        const totalRelief = personalDeduction + numDependents * dependentDeductionRate;
-        const lunchExempt = Math.min(fixedAllowance, 730000);
-        const taxableIncome = Math.max(0, (grossSalary - taxExemptOT - lunchExempt) - finalInsDed - totalRelief);
-        const taxDeduction = Math.round(calculatePIT(taxableIncome));
+        const taxDeduction = 0;
+        const netSalary = Math.max(0, companyPayout - advanceAmount - unionFee);
 
-        // Cột Q: Thực nhận = Công ty thanh toán (M) - Ứng lương (N) - Phạt đi muộn (O) - Quỹ Công đoàn (P) - Thuế TNCN
-        const netSalary = Math.max(0, companyPayout - advanceAmount - latePenaltyAmount - unionFee - taxDeduction);
+        const enrichedSegments = preserveManual && prevLla?.splitSegments?.length
+          ? prevLla.splitSegments
+          : splitSegments.map((seg, segIdx) => {
+              const isFirst = segIdx === 0;
+              const isLast = segIdx === splitSegments.length - 1;
+              const segAllowance = isFirst ? fixedAllowance : 0;
+              const segCtp = isLast ? ctpAndCommission : 0;
+              const segOt = isLast ? otAndBonus : 0;
+              const segInsBase = isLast ? finalInsBase : 0;
+              const segInsDed = isLast ? finalInsDed : 0;
+              const segCompanyPayout = seg.salaryByDays + segCtp + segAllowance + segOt - segInsDed;
+              const segAdvance = isFirst ? advanceAmount : 0;
+              const segLate = isFirst ? latePenaltyAmount : 0;
+              const segUnion = isFirst ? unionFee : 0;
+              const segNet = Math.max(0, segCompanyPayout - segAdvance - segUnion);
+              return {
+                ...seg,
+                fixedAllowance: segAllowance,
+                ctpAndCommission: segCtp,
+                otAndBonus: segOt,
+                insuranceBaseSalary: segInsBase,
+                insuranceDeduction: segInsDed,
+                companyPayout: segCompanyPayout,
+                advanceAmount: segAdvance,
+                latePenaltyAmount: segLate,
+                unionFee: segUnion,
+                segmentNetSalary: segNet
+              };
+            });
 
         const llaMeta = {
           contractType: effectiveContractType || latestOverlapContract.contractType,
@@ -924,9 +1269,9 @@ router.post('/generate', authenticateToken, hrOrAccountant, async (req: any, res
           stageLabel,
           internMonthIndex,
           isSplitPeriod,
-          splitSegments,
+          splitSegments: enrichedSegments,
           probationPercent: appliedProbationPct,
-          baseSalary,
+          baseSalary: finalBaseSalary,
           appliedMonthSalary: finalAppliedSalary,
           standardWorkingDays: standardDays,
           actualWorkingDays: finalWorkingDays,
@@ -935,10 +1280,20 @@ router.post('/generate', authenticateToken, hrOrAccountant, async (req: any, res
           kpiScore: reviewScore > 0 ? reviewScore : null,
           kpiGrade: empReview && (reviewScore > 0 || empReview.status === 'COMPLETED') ? kpiGrade : null,
           kpiBonus: autoKpiBonus,
+          remainingLeaveDays,
+          leaveSettlementPay,
+          isResignationMonth,
           fixedAllowance,
           otAndBonus,
           insuranceBaseSalary: finalInsBase,
+          bhtnBaseSalary: finalBhtnBase,
           insuranceDeduction: finalInsDed,
+          bhxhDeduction: finalBhxhDed,
+          bhytDeduction: finalBhytDed,
+          bhtnDeduction: finalBhtnDed,
+          bhxhRate,
+          bhytRate,
+          bhtnRate,
           companyPayout,
           advanceAmount,
           latePenaltyAmount,
@@ -959,7 +1314,7 @@ router.post('/generate', authenticateToken, hrOrAccountant, async (req: any, res
           payslipRecord = await tx.payslip.update({
             where: { id: existing.id },
             data: {
-              baseSalary,
+              baseSalary: finalBaseSalary,
               actualWorkingDays: finalWorkingDays,
               grossSalary,
               insuranceDeduction: finalInsDed,
@@ -972,7 +1327,7 @@ router.post('/generate', authenticateToken, hrOrAccountant, async (req: any, res
             data: {
               employeeId: emp.id,
               payrollPeriodId: period.id,
-              baseSalary,
+              baseSalary: finalBaseSalary,
               actualWorkingDays: finalWorkingDays,
               grossSalary,
               insuranceDeduction: finalInsDed,
@@ -982,72 +1337,45 @@ router.post('/generate', authenticateToken, hrOrAccountant, async (req: any, res
           });
         }
 
-        // Tạo các dòng PayslipDetail để nhân viên xem minh bạch từng khoản + LLA_META
-        const detailsToCreate = [
-          {
-            type: 'LLA_META',
-            amount: netSalary,
-            description: JSON.stringify(llaMeta)
-          },
-          ...(isSplitPeriod && !preserveManual
-            ? splitSegments.map(seg => ({
-                type: 'EARNING',
-                amount: seg.salaryByDays,
-                description: `Lương theo công (${seg.fromDate.slice(8, 10)}/${seg.fromDate.slice(5, 7)}→${seg.toDate.slice(8, 10)}/${seg.toDate.slice(5, 7)} • ${seg.stageLabel}): ${seg.workingDays} / ${standardDays} công × ${seg.appliedMonthSalary.toLocaleString('vi-VN')} đ`
-              }))
-            : [
-                {
-                  type: 'EARNING',
-                  amount: salaryByDays,
-                  description: `Tổng lương theo ngày công (${finalWorkingDays} / ${standardDays} công chuẩn × ${finalAppliedSalary.toLocaleString('vi-VN')} đ)`
-                }
-              ]),
-          ...(ctpAndCommission > 0
-            ? [{
-                type: 'EARNING',
-                amount: ctpAndCommission,
-                description: autoKpiBonus > 0 && autoKpiBonus === ctpAndCommission && kpiGrade
-                  ? `Thưởng hiệu suất KPI (Xếp loại ${kpiGrade} - ${reviewScore} điểm)`
-                  : 'CTP + Hoa hồng + Trách nhiệm + Thưởng'
-              }]
-            : []),
-          ...(fixedAllowance > 0
-            ? [{ type: 'EARNING', amount: fixedAllowance, description: 'Phụ cấp Điện thoại + Xăng xe + Ăn trưa' }]
-            : []),
-          ...(otAndBonus > 0
-            ? [{ type: 'EARNING', amount: otAndBonus, description: `Lương làm thêm giờ + Thưởng (${totalOTHours.toFixed(1)}h OT)` }]
-            : []),
-          ...(finalInsDed > 0
-            ? [{ type: 'DEDUCTION', amount: finalInsDed, description: `Trừ tiền BHXH (${insuranceRatePercent}% trên mức ${finalInsBase.toLocaleString('vi-VN')} đ)` }]
-            : []),
-          ...(advanceAmount > 0
-            ? [{ type: 'DEDUCTION', amount: advanceAmount, description: 'Trừ khoản Ứng lương trong kỳ' }]
-            : []),
-          ...(latePenaltyAmount > 0
-            ? [{ type: 'DEDUCTION', amount: latePenaltyAmount, description: 'Phạt đi muộn + Phạt khác' }]
-            : []),
-          ...(unionFee > 0
-            ? [{ type: 'DEDUCTION', amount: unionFee, description: 'Đóng Quỹ Công đoàn' }]
-            : []),
-          ...(taxDeduction > 0
-            ? [{ type: 'DEDUCTION', amount: taxDeduction, description: 'Thuế thu nhập cá nhân (TNCN)' }]
-            : [])
-        ];
+        const detailsToCreate = buildLlaDetailItems({
+          llaMeta,
+          standardDays,
+          reviewScore,
+          autoKpiBonus,
+          totalOTHours,
+          otAndRewardAmount,
+          leaveSettlementPay,
+          remainingLeaveDays
+        });
 
-        for (const d of detailsToCreate) {
-          await tx.payslipDetail.create({
-            data: {
-              payslipId: payslipRecord.id,
-              type: d.type,
-              amount: d.amount,
-              description: d.description
-            }
-          });
-        }
+        await tx.payslipDetail.createMany({
+          data: detailsToCreate.map(d => ({
+            payslipId: payslipRecord.id,
+            type: d.type,
+            amount: d.amount,
+            description: d.description
+          }))
+        });
       });
 
       generatedCount++;
     }
+
+    // Dọn dẹp phiếu lương cũ của nhân sự không còn thuộc kỳ lương này (khi chạy lại kỳ DRAFT)
+    await prisma.$transaction(async (tx) => {
+      const stalePayslips = await tx.payslip.findMany({
+        where: {
+          payrollPeriodId: period.id,
+          ...(processedEmployeeIds.length > 0 ? { employeeId: { notIn: processedEmployeeIds } } : {})
+        },
+        select: { id: true }
+      });
+      if (stalePayslips.length > 0) {
+        const staleIds = stalePayslips.map(p => p.id);
+        await tx.payslipDetail.deleteMany({ where: { payslipId: { in: staleIds } } });
+        await tx.payslip.deleteMany({ where: { id: { in: staleIds } } });
+      }
+    });
 
     await createAuditLog({
       action: 'GENERATE_PAYROLL',
@@ -1066,6 +1394,8 @@ router.post('/generate', authenticateToken, hrOrAccountant, async (req: any, res
   } catch (error: any) {
     console.error('Error generating payroll:', error);
     return res.status(500).json({ error: error.message || 'Lỗi server khi tính lương' });
+  } finally {
+    if (lockKey) generatingPeriods.delete(lockKey);
   }
 });
 
@@ -1073,23 +1403,15 @@ router.post('/generate', authenticateToken, hrOrAccountant, async (req: any, res
 router.get('/period/info', authenticateToken, async (req: Request, res: Response): Promise<any> => {
   try {
     const { month, year } = req.query;
-    if (!month || !year) return res.status(400).json({ error: 'Thiếu tháng hoặc năm' });
-    const numMonth = Number(month);
-    const numYear = Number(year);
-    const monthYearStr = `${numMonth}-${numYear}`;
+    const norm = normalizeMonthYear(month, year);
+    if (!norm) return res.status(400).json({ error: 'Tháng (1-12) hoặc năm không hợp lệ' });
+    const { numMonth, numYear, monthYear: monthYearStr } = norm;
 
     const monthSchedule = await calculateMonthlyStandardDays(numYear, numMonth);
 
-    let period = await prisma.payrollPeriod.findUnique({
+    const period = await prisma.payrollPeriod.findUnique({
       where: { monthYear: monthYearStr }
     });
-
-    if (period && period.status === 'DRAFT' && period.standardWorkingDays !== Math.round(monthSchedule.standardDays)) {
-      period = await prisma.payrollPeriod.update({
-        where: { id: period.id },
-        data: { standardWorkingDays: Math.round(monthSchedule.standardDays) }
-      });
-    }
 
     return res.json({
       ...(period || { monthYear: monthYearStr, status: 'DRAFT' }),
@@ -1111,11 +1433,14 @@ router.get('/period/info', authenticateToken, async (req: Request, res: Response
 router.post('/period/toggle-lock', authenticateToken, hrManagerOnly, async (req: any, res: Response): Promise<any> => {
   try {
     const { month, year, status } = req.body;
-    if (!month || !year) return res.status(400).json({ error: 'Thiếu tháng hoặc năm' });
-    const numMonth = Number(month);
-    const numYear = Number(year);
-    const monthYearStr = `${numMonth}-${numYear}`;
-    const targetStatus = status || 'LOCKED';
+    const norm = normalizeMonthYear(month, year);
+    if (!norm) return res.status(400).json({ error: 'Tháng (1-12) hoặc năm không hợp lệ' });
+    const { numMonth, numYear, monthYear: monthYearStr } = norm;
+    const rawStatus = String(status || 'LOCKED').toUpperCase().trim();
+    if (rawStatus !== 'DRAFT' && rawStatus !== 'LOCKED') {
+      return res.status(400).json({ error: 'Trạng thái khóa sổ chỉ chấp nhận DRAFT hoặc LOCKED.' });
+    }
+    const targetStatus: 'DRAFT' | 'LOCKED' = rawStatus;
 
     const monthSchedule = await calculateMonthlyStandardDays(numYear, numMonth);
 

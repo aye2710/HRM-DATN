@@ -1,13 +1,15 @@
 import React, { useState, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
 import { 
   ArrowLeft, Printer, Eye, EyeOff, Edit3, ShieldAlert, 
   CheckCircle, Banknote, Calendar, User, Briefcase, FileText, 
-  Award, Building2, Phone, Mail, Clock, Download, RefreshCw
+  Award, Building2, Phone, Mail, Clock, Download, RefreshCw, X
 } from 'lucide-react';
 import axios from 'axios';
 import toast from 'react-hot-toast';
 import { PageHeader } from '../../../components/common/PageHeader';
+import { formatDate } from '../../../utils/dateUtils';
 
 // Helper: Chuyển đổi số tiền thành chữ bằng tiếng Việt chuẩn kế toán
 function numberToVietnameseWords(num) {
@@ -86,6 +88,7 @@ export const PayslipDetail = () => {
   const [isEditing, setIsEditing] = useState(false);
   const [editForm, setEditForm] = useState({});
   const [savingEdit, setSavingEdit] = useState(false);
+  const [insCaps, setInsCaps] = useState({ maxInsuranceSalary: 46800000, maxBhtnSalary: 99200000 });
 
   const fetchPayslip = async () => {
     setLoading(true);
@@ -103,6 +106,20 @@ export const PayslipDetail = () => {
   useEffect(() => {
     if (id) fetchPayslip();
   }, [id]);
+
+  useEffect(() => {
+    axios.get('/api/parameters')
+      .then(res => {
+        const list = Array.isArray(res.data) ? res.data : (res.data?.parameters || []);
+        const maxIns = list.find(p => p.key === 'MAX_INSURANCE_SALARY')?.value;
+        const maxBhtn = list.find(p => p.key === 'MAX_BHTN_SALARY')?.value;
+        setInsCaps({
+          maxInsuranceSalary: maxIns !== undefined ? Number(maxIns) : 46800000,
+          maxBhtnSalary: maxBhtn !== undefined ? Number(maxBhtn) : 99200000
+        });
+      })
+      .catch(() => {});
+  }, []);
 
   const lla = payslip?.lla || {};
   const period = payslip?.payrollPeriod || {};
@@ -127,30 +144,36 @@ export const PayslipDetail = () => {
       return toast.error('Kỳ lương đã KHÓA SỔ, không thể chỉnh sửa!');
     }
     setEditForm({
-      baseSalary: lla.baseSalary || 0,
-      appliedMonthSalary: lla.appliedMonthSalary || 0,
-      actualWorkingDays: lla.actualWorkingDays || 0,
-      ctpAndCommission: lla.ctpAndCommission || 0,
-      fixedAllowance: lla.fixedAllowance || 0,
-      otAndBonus: lla.otAndBonus || 0,
-      insuranceBaseSalary: lla.insuranceBaseSalary || 0,
-      insuranceDeduction: lla.insuranceDeduction || 0,
-      advanceAmount: lla.advanceAmount || 0,
-      latePenaltyAmount: lla.latePenaltyAmount || 0,
-      unionFee: lla.unionFee || 0,
-      taxDeduction: lla.taxDeduction || payslip.taxDeduction || 0
+      baseSalary: lla.baseSalary ?? 0,
+      appliedMonthSalary: lla.appliedMonthSalary ?? 0,
+      actualWorkingDays: lla.actualWorkingDays ?? 0,
+      ctpAndCommission: lla.ctpAndCommission ?? 0,
+      fixedAllowance: lla.fixedAllowance ?? 0,
+      otAndBonus: lla.otAndBonus ?? 0,
+      insuranceBaseSalary: lla.insuranceBaseSalary ?? 0,
+      insuranceDeduction: lla.insuranceDeduction ?? 0,
+      advanceAmount: lla.advanceAmount ?? 0,
+      latePenaltyAmount: lla.latePenaltyAmount ?? 0,
+      unionFee: lla.unionFee ?? 0,
+      _insDirty: false
     });
     setIsEditing(true);
   };
 
   const handleSaveEdit = async (e) => {
     e.preventDefault();
+    if (savingEdit) return;
     setSavingEdit(true);
     try {
-      await axios.put(`/api/payroll/payslip/${id}/lla-adjust`, {
-        ...editForm,
+      const { _insDirty, insuranceDeduction, ...restForm } = editForm;
+      const payload = {
+        ...restForm,
         standardWorkingDays: lla.standardWorkingDays || 26
-      });
+      };
+      if (_insDirty) {
+        payload.insuranceDeduction = insuranceDeduction;
+      }
+      await axios.put(`/api/payroll/payslip/${id}/lla-adjust`, payload);
       toast.success('Đã cập nhật phiếu lương thành công!');
       setIsEditing(false);
       fetchPayslip();
@@ -306,7 +329,7 @@ export const PayslipDetail = () => {
               PL-{displayYear}{String(displayMonth).padStart(2, '0')}-{payslip.id.slice(0, 8).toUpperCase()}
             </div>
             <div style={{ fontSize: '0.82rem', color: '#64748B', fontFamily: 'Inter, sans-serif', marginTop: '2px' }}>
-              Ngày lập: {new Date(payslip.createdAt || Date.now()).toLocaleDateString('vi-VN')}
+              Ngày lập: {formatDate(payslip.createdAt || new Date())}
             </div>
           </div>
         </div>
@@ -448,7 +471,7 @@ export const PayslipDetail = () => {
                       <span style={{ fontWeight: 600, color: '#6D28D9' }}>Tính tách chặng hợp đồng giữa tháng:</span>
                       {lla.splitSegments.map((s, idx) => (
                         <div key={idx} style={{ fontSize: '0.82rem' }}>
-                          • {s.fromDate.slice(8, 10)}/{s.fromDate.slice(5, 7)} → {s.toDate.slice(8, 10)}/{s.toDate.slice(5, 7)} ({s.stageLabel}): {s.workingDays} công = {formatCurrency(s.salaryByDays)}
+                          • {s.fromDate ? `${s.fromDate.slice(8, 10)}/${s.fromDate.slice(5, 7)}` : '—'} → {s.toDate ? `${s.toDate.slice(8, 10)}/${s.toDate.slice(5, 7)}` : '—'} ({s.stageLabel}): {s.workingDays} công = {formatCurrency(s.salaryByDays)}
                         </div>
                       ))}
                     </div>
@@ -507,14 +530,21 @@ export const PayslipDetail = () => {
                 </td>
               </tr>
 
-              {/* Cột L: Trừ BHXH */}
+              {/* Cột L: Trừ tiền BH (tách 3 quỹ BHXH, BHYT, BHTN) */}
               <tr style={{ borderBottom: '1px solid #E2E8F0' }}>
                 <td style={{ padding: '10px 12px', borderRight: '1px solid #CBD5E1', fontWeight: 700, color: '#DC2626' }}>
-                  5. Trích nộp BHXH, BHYT, BHTN 10.5% (Cột L)
+                  5. Trích nộp BHXH, BHYT, BHTN (Cột L)
                 </td>
                 <td style={{ padding: '10px 12px', borderRight: '1px solid #CBD5E1', color: '#475569', fontSize: '0.88rem' }}>
                   {Number(lla.insuranceDeduction) > 0 ? (
-                    `10.5% (8% BHXH + 1.5% BHYT + 1% BHTN) tính trên lương đóng BHXH: ${formatCurrency(lla.insuranceBaseSalary)}`
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
+                      <span>Lương đóng BHXH/BHYT: <strong>{formatCurrency(lla.insuranceBaseSalary)}</strong>{Number(lla.bhtnBaseSalary) > 0 && Number(lla.bhtnBaseSalary) !== Number(lla.insuranceBaseSalary) ? ` | Lương đóng BHTN: ${formatCurrency(lla.bhtnBaseSalary)}` : ''}</span>
+                      <span style={{ fontSize: '0.82rem', color: '#64748B' }}>
+                        • BHXH ({lla.bhxhRate ?? 8}%): {formatCurrency(lla.bhxhDeduction ?? Math.round((lla.insuranceBaseSalary || 0) * ((lla.bhxhRate ?? 8) / 100)))}
+                        {' '}• BHYT ({lla.bhytRate ?? 1.5}%): {formatCurrency(lla.bhytDeduction ?? Math.round((lla.insuranceBaseSalary || 0) * ((lla.bhytRate ?? 1.5) / 100)))}
+                        {' '}• BHTN ({lla.bhtnRate ?? 1}%): {formatCurrency(lla.bhtnDeduction ?? Math.round((lla.bhtnBaseSalary ?? lla.insuranceBaseSalary ?? 0) * ((lla.bhtnRate ?? 1) / 100)))}
+                      </span>
+                    </div>
                   ) : (
                     'Hợp đồng Thử việc / Thực tập không trích đóng BHXH bắt buộc theo luật'
                   )}
@@ -572,16 +602,16 @@ export const PayslipDetail = () => {
                 </td>
               </tr>
 
-              {/* Cột O: Phạt đi muộn */}
+              {/* Cột O: Phạt đi muộn (ko trừ vào lương) */}
               <tr style={{ borderBottom: '1px solid #E2E8F0' }}>
                 <td style={{ padding: '10px 12px', borderRight: '1px solid #CBD5E1', fontWeight: 700 }}>
-                  2. Phạt đi muộn + chế tài khác (Cột O)
+                  2. Phạt đi muộn + phạt khác (Cột O — ko trừ vào lương)
                 </td>
                 <td style={{ padding: '10px 12px', borderRight: '1px solid #CBD5E1', color: '#475569', fontSize: '0.88rem' }}>
-                  Phạt đi muộn vượt quota cho phép (quy định 50.000 đ / lần sau 3 lần miễn trừ)
+                  Ghi nhận theo dõi vi phạm chuyên cần theo quy định công ty (<strong>không khấu trừ vào lương thực nhận</strong>)
                 </td>
-                <td style={{ padding: '10px 12px', textAlign: 'right', fontWeight: 700, color: Number(lla.latePenaltyAmount) > 0 ? '#DC2626' : 'inherit' }}>
-                  {Number(lla.latePenaltyAmount) > 0 ? `-${formatCurrency(lla.latePenaltyAmount)}` : '0 ₫'}
+                <td style={{ padding: '10px 12px', textAlign: 'right', fontWeight: 700, color: '#64748B' }}>
+                  {formatCurrency(lla.latePenaltyAmount || 0)}
                 </td>
               </tr>
 
@@ -598,26 +628,13 @@ export const PayslipDetail = () => {
                 </td>
               </tr>
 
-              {/* Cột Thuế TNCN */}
-              <tr style={{ borderBottom: '1px solid #E2E8F0' }}>
-                <td style={{ padding: '10px 12px', borderRight: '1px solid #CBD5E1', fontWeight: 700 }}>
-                  4. Thuế thu nhập cá nhân (TNCN)
-                </td>
-                <td style={{ padding: '10px 12px', borderRight: '1px solid #CBD5E1', color: '#475569', fontSize: '0.88rem' }}>
-                  Thuế TNCN tính theo biểu lũy tiến từng phần (sau giảm trừ bản thân 11tr & NPT)
-                </td>
-                <td style={{ padding: '10px 12px', textAlign: 'right', fontWeight: 700, color: Number(lla.taxDeduction || payslip.taxDeduction) > 0 ? '#DC2626' : 'inherit' }}>
-                  {Number(lla.taxDeduction || payslip.taxDeduction) > 0 ? `-${formatCurrency(lla.taxDeduction || payslip.taxDeduction)}` : '0 ₫'}
-                </td>
-              </tr>
-
               {/* DÒNG TỔNG CÁC KHOẢN GIẢM TRỪ */}
               <tr style={{ backgroundColor: '#FEF2F2', borderTop: '2px solid #DC2626' }}>
                 <td colSpan={2} style={{ padding: '12px 14px', borderRight: '1px solid #CBD5E1', fontWeight: 800, fontSize: '1rem', color: '#991B1B' }}>
-                  TỔNG CÁC KHOẢN GIẢM TRỪ ([1] + [2] + [3] + [4])
+                  TỔNG CÁC KHOẢN GIẢM TRỪ VÀO LƯƠNG ([1] + [3])
                 </td>
                 <td style={{ padding: '12px 14px', textAlign: 'right', fontWeight: 900, fontSize: '1.15rem', color: '#DC2626' }}>
-                  -{formatCurrency(Number(lla.advanceAmount || 0) + Number(lla.latePenaltyAmount || 0) + Number(lla.unionFee || 0) + Number(lla.taxDeduction || payslip.taxDeduction || 0))}
+                  -{formatCurrency(Number(lla.advanceAmount || 0) + Number(lla.unionFee || 0))}
                 </td>
               </tr>
             </tbody>
@@ -639,7 +656,7 @@ export const PayslipDetail = () => {
                 III. TỔNG SỐ TIỀN THỰC LĨNH CHUYỂN KHOẢN (CỘT Q)
               </div>
               <div style={{ fontSize: '0.88rem', color: '#047857', marginTop: '2px', fontFamily: 'Inter, sans-serif' }}>
-                (Thực nhận = Công ty thanh toán [Cột M] - Tổng giảm trừ [N, O, P])
+                (Thực nhận = Công ty thanh toán [Cột M] - Ứng lương [N] - Quỹ Công đoàn [P])
               </div>
               <div style={{ fontSize: '0.98rem', fontWeight: 700, color: '#064E3B', marginTop: '0.5rem', fontStyle: 'italic' }}>
                 Bằng chữ: <span style={{ color: '#047857' }}>{maskSalary ? '••••••••••••••••••••••••••' : numberToVietnameseWords(lla.netSalary)}</span>
@@ -695,11 +712,11 @@ export const PayslipDetail = () => {
       </div>
 
       {/* 3. MODAL ĐIỀU CHỈNH LƯƠNG TRỰC TIẾP TRÊN TRANG */}
-      {isEditing && (
+      {isEditing && createPortal(
         <div style={{
           position: 'fixed',
           inset: 0,
-          backgroundColor: 'rgba(0, 0, 0, 0.75)',
+          backgroundColor: 'rgba(15, 23, 42, 0.65)',
           backdropFilter: 'blur(4px)',
           display: 'flex',
           alignItems: 'center',
@@ -708,28 +725,36 @@ export const PayslipDetail = () => {
           padding: '1rem'
         }}>
           <div style={{
-            backgroundColor: '#1E293B',
-            border: '1px solid #334155',
+            backgroundColor: '#FFFFFF',
+            border: '1px solid #E2E8F0',
             borderRadius: '16px',
-            padding: '2rem',
+            padding: '1.75rem',
             width: '100%',
-            maxWidth: '650px',
-            color: '#fff',
+            maxWidth: '680px',
+            color: '#0F172A',
             maxHeight: '90vh',
-            overflowY: 'auto'
+            overflowY: 'auto',
+            boxShadow: '0 25px 50px -12px rgba(15, 23, 42, 0.25)'
           }}>
-            <h3 className="font-bold text-lg mb-2 text-primary flex items-center gap-2">
-              <Edit3 size={18} />
-              Điều chỉnh Phiếu lương: {employee.fullName}
-            </h3>
-            <p className="text-muted text-xs mb-4">
-              Cập nhật ngày công, phụ cấp, tiền thưởng KPI, hoặc các khoản tạm ứng/phạt cho phiếu lương này.
-            </p>
+            <div className="flex items-center justify-between pb-3 mb-4" style={{ borderBottom: '1px solid #E2E8F0' }}>
+              <div>
+                <h3 className="font-bold text-lg m-0 flex items-center gap-2" style={{ color: '#0F172A' }}>
+                  <Edit3 size={18} color="#2563EB" />
+                  Điều chỉnh Phiếu lương: {employee.fullName}
+                </h3>
+                <p className="text-xs mt-1 mb-0" style={{ color: '#64748B' }}>
+                  Cập nhật ngày công, phụ cấp, tiền thưởng KPI, bảo hiểm hoặc các khoản tạm ứng/phạt cho phiếu lương này.
+                </p>
+              </div>
+              <button type="button" onClick={() => setIsEditing(false)} className="btn btn-outline" style={{ padding: '0.35rem', borderRadius: '50%' }}>
+                <X size={18} />
+              </button>
+            </div>
 
             <form onSubmit={handleSaveEdit}>
               <div className="grid grid-cols-2 gap-3 mb-3">
                 <div>
-                  <label className="form-label text-xs font-bold">Lương cơ bản (Cột C)</label>
+                  <label className="form-label text-xs font-bold" style={{ color: '#334155' }}>Lương cơ bản (Cột C)</label>
                   <input
                     type="number"
                     className="form-input"
@@ -738,7 +763,7 @@ export const PayslipDetail = () => {
                   />
                 </div>
                 <div>
-                  <label className="form-label text-xs font-bold">Lương áp dụng T{displayMonth} (Cột D)</label>
+                  <label className="form-label text-xs font-bold" style={{ color: '#334155' }}>Lương áp dụng T{displayMonth} (Cột D)</label>
                   <input
                     type="number"
                     className="form-input"
@@ -750,7 +775,7 @@ export const PayslipDetail = () => {
 
               <div className="grid grid-cols-2 gap-3 mb-3">
                 <div>
-                  <label className="form-label text-xs font-bold">Ngày công thực tế (Cột E)</label>
+                  <label className="form-label text-xs font-bold" style={{ color: '#334155' }}>Ngày công thực tế (Cột E)</label>
                   <input
                     type="number"
                     step="0.5"
@@ -760,10 +785,10 @@ export const PayslipDetail = () => {
                   />
                 </div>
                 <div>
-                  <label className="form-label text-xs font-bold flex items-center justify-between">
+                  <label className="form-label text-xs font-bold flex items-center justify-between" style={{ color: '#334155' }}>
                     <span>CTP + Thưởng KPI (Cột G)</span>
                     {lla.kpiGrade && (
-                      <span className="text-xs" style={{ color: '#8B5CF6' }}>
+                      <span className="text-xs" style={{ color: '#7C3AED' }}>
                         (KPI: {lla.kpiGrade} - {lla.kpiScore || 0}đ)
                       </span>
                     )}
@@ -779,7 +804,7 @@ export const PayslipDetail = () => {
 
               <div className="grid grid-cols-2 gap-3 mb-3">
                 <div>
-                  <label className="form-label text-xs font-bold">Điện thoại + Xăng xe + Ăn trưa (Cột H-I)</label>
+                  <label className="form-label text-xs font-bold" style={{ color: '#334155' }}>Điện thoại + Xăng xe + Ăn trưa (Cột H-I)</label>
                   <input
                     type="number"
                     className="form-input"
@@ -788,7 +813,7 @@ export const PayslipDetail = () => {
                   />
                 </div>
                 <div>
-                  <label className="form-label text-xs font-bold">Lương làm thêm giờ + Thưởng (Cột J)</label>
+                  <label className="form-label text-xs font-bold" style={{ color: '#334155' }}>Lương làm thêm giờ + Thưởng (Cột J)</label>
                   <input
                     type="number"
                     className="form-input"
@@ -798,9 +823,44 @@ export const PayslipDetail = () => {
                 </div>
               </div>
 
-              <div className="grid grid-cols-4 gap-3 mb-5">
+              <div className="grid grid-cols-2 gap-3 mb-3">
                 <div>
-                  <label className="form-label text-xs font-bold">Tạm ứng (Cột N)</label>
+                  <label className="form-label text-xs font-bold" style={{ color: '#334155' }}>Lương đóng BHXH (Cột K)</label>
+                  <input
+                    type="number"
+                    className="form-input"
+                    value={editForm.insuranceBaseSalary}
+                    onChange={e => {
+                      const insBase = Math.max(0, Number(e.target.value));
+                      const bhxhR = Number(lla.bhxhRate ?? 8) / 100;
+                      const bhytR = Number(lla.bhytRate ?? 1.5) / 100;
+                      const bhtnR = Number(lla.bhtnRate ?? 1) / 100;
+                      const baseBhxhBhyt = Math.min(insBase, insCaps.maxInsuranceSalary);
+                      const baseBhtn = Math.min(insBase, insCaps.maxBhtnSalary);
+                      const autoDed = Math.round(baseBhxhBhyt * bhxhR) + Math.round(baseBhxhBhyt * bhytR) + Math.round(baseBhtn * bhtnR);
+                      setEditForm({
+                        ...editForm,
+                        insuranceBaseSalary: insBase,
+                        insuranceDeduction: autoDed,
+                        _insDirty: true
+                      });
+                    }}
+                  />
+                </div>
+                <div>
+                  <label className="form-label text-xs font-bold" style={{ color: '#334155' }}>Trừ tiền BH (BHXH + BHYT + BHTN - Cột L)</label>
+                  <input
+                    type="number"
+                    className="form-input"
+                    value={editForm.insuranceDeduction}
+                    onChange={e => setEditForm({ ...editForm, insuranceDeduction: Number(e.target.value), _insDirty: true })}
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-3 gap-3 mb-5">
+                <div>
+                  <label className="form-label text-xs font-bold" style={{ color: '#334155' }}>Tạm ứng (Cột N)</label>
                   <input
                     type="number"
                     className="form-input"
@@ -809,7 +869,7 @@ export const PayslipDetail = () => {
                   />
                 </div>
                 <div>
-                  <label className="form-label text-xs font-bold">Phạt muộn (Cột O)</label>
+                  <label className="form-label text-xs font-bold" style={{ color: '#334155' }}>Phạt muộn (ko trừ lương - Cột O)</label>
                   <input
                     type="number"
                     className="form-input"
@@ -818,7 +878,7 @@ export const PayslipDetail = () => {
                   />
                 </div>
                 <div>
-                  <label className="form-label text-xs font-bold">Công đoàn (Cột P)</label>
+                  <label className="form-label text-xs font-bold" style={{ color: '#334155' }}>Công đoàn (Cột P)</label>
                   <input
                     type="number"
                     className="form-input"
@@ -826,18 +886,9 @@ export const PayslipDetail = () => {
                     onChange={e => setEditForm({ ...editForm, unionFee: Number(e.target.value) })}
                   />
                 </div>
-                <div>
-                  <label className="form-label text-xs font-bold">Thuế TNCN</label>
-                  <input
-                    type="number"
-                    className="form-input"
-                    value={editForm.taxDeduction}
-                    onChange={e => setEditForm({ ...editForm, taxDeduction: Number(e.target.value) })}
-                  />
-                </div>
               </div>
 
-              <div className="flex justify-end gap-2 pt-3 border-t border-slate-700">
+              <div className="flex justify-end gap-2 pt-3" style={{ borderTop: '1px solid #E2E8F0' }}>
                 <button
                   type="button"
                   onClick={() => setIsEditing(false)}
@@ -855,12 +906,24 @@ export const PayslipDetail = () => {
               </div>
             </form>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
 
       {/* 4. CSS Dành Riêng Cho Bản In A4 (Khi bấm In Phiếu Lương) */}
       <style>{`
         @media print {
+          @page {
+            size: A4;
+            margin: 12mm;
+          }
+          html, body, #root, #root > div, main, .app-layout, .main-content {
+            height: auto !important;
+            max-height: none !important;
+            overflow: visible !important;
+            transform: none !important;
+            background: #FFFFFF !important;
+          }
           body * {
             visibility: hidden;
           }
@@ -872,12 +935,12 @@ export const PayslipDetail = () => {
             left: 0;
             top: 0;
             width: 100%;
-            margin: 0;
-            padding: 20mm !important;
+            margin: 0 !important;
+            padding: 12mm !important;
             border: none !important;
             box-shadow: none !important;
           }
-          .no-print {
+          .no-print, aside, header {
             display: none !important;
           }
         }
