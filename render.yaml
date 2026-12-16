@@ -27,6 +27,12 @@ services:
         sync: false
       - key: SMTP_PASS
         sync: false
+      - key: GAS_MAILER_URL
+        sync: false
+      - key: BREVO_API_KEY
+        sync: false
+      - key: BREVO_SENDER_EMAIL
+        sync: false
       - key: EMAIL_FROM
         value: "Công ty TNHH LLA - Phòng Nhân Sự <no-reply@lla.vn>"
       - key: PORTAL_URL

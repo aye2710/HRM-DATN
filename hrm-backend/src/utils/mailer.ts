@@ -10,6 +10,14 @@ interface WelcomeEmailParams {
   departmentName?: string;
 }
 
+const parseSender = (rawFrom: string): { name: string; email: string } => {
+  const match = rawFrom.match(/^\s*"?([^"<]+?)"?\s*<([^>]+)>\s*$/);
+  if (match) {
+    return { name: match[1].trim(), email: match[2].trim() };
+  }
+  return { name: 'LLA HRM', email: rawFrom.trim() };
+};
+
 const getTransporter = () => {
   const user = process.env.SMTP_USER;
   const pass = process.env.SMTP_PASS ? process.env.SMTP_PASS.replace(/\s+/g, '') : null;
@@ -18,15 +26,148 @@ const getTransporter = () => {
     return null;
   }
 
+  const port = Number(process.env.SMTP_PORT) || 465;
+  const secure = process.env.SMTP_SECURE ? process.env.SMTP_SECURE === 'true' : port === 465;
+
   return nodemailer.createTransport({
     host: process.env.SMTP_HOST || 'smtp.gmail.com',
-    port: Number(process.env.SMTP_PORT) || 465,
-    secure: process.env.SMTP_SECURE === 'true' || true,
+    port,
+    secure,
+    connectionTimeout: 10000,
+    greetingTimeout: 10000,
+    socketTimeout: 15000,
+    family: 4,
     auth: {
       user,
       pass
     }
-  });
+  } as any);
+};
+
+interface DeliverEmailOptions {
+  from: string;
+  to: string;
+  subject: string;
+  text: string;
+  html: string;
+  logLabel: string;
+  onSimulate: () => void;
+}
+
+/**
+ * Gửi email qua Google Apps Script Web App (HTTPS 443, không cần SMTP/OTP SĐT),
+ * hoặc Brevo HTTP API, fallback sang Nodemailer SMTP, hoặc log mô phỏng nếu chưa cấu hình.
+ */
+const deliverEmail = async ({
+  from,
+  to,
+  subject,
+  text,
+  html,
+  logLabel,
+  onSimulate
+}: DeliverEmailOptions): Promise<{ success: boolean; simulated?: boolean; error?: string }> => {
+  const gasMailerUrl = process.env.GAS_MAILER_URL?.trim();
+
+  if (gasMailerUrl) {
+    try {
+      const parsedFrom = parseSender(from);
+      const response = await fetch(gasMailerUrl, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({
+          secret: process.env.GAS_MAILER_SECRET?.trim() || '',
+          to,
+          subject,
+          text,
+          html,
+          senderName: process.env.EMAIL_FROM_NAME?.trim() || parsedFrom.name
+        }),
+        signal: AbortSignal.timeout(15000)
+      });
+
+      const rawText = await response.text().catch(() => '');
+      if (!response.ok) {
+        throw new Error(`GAS HTTP ${response.status}: ${rawText || response.statusText}`);
+      }
+
+      let data: any = null;
+      try {
+        data = JSON.parse(rawText);
+      } catch {
+        // Trường hợp Apps Script trả về text/html không phải JSON
+      }
+      if (data && data.ok === false) {
+        throw new Error(data.error || 'Google Apps Script trả về lỗi.');
+      }
+
+      console.log(`✅ [GAS SENT] Đã gửi ${logLabel} tới ${to}`);
+      return { success: true, simulated: false };
+    } catch (error: any) {
+      console.error(`❌ [GAS ERROR] Lỗi khi gửi ${logLabel}:`, error.message);
+      return { success: false, error: error.message };
+    }
+  }
+
+  const brevoApiKey = process.env.BREVO_API_KEY?.trim();
+
+  if (brevoApiKey) {
+    try {
+      const parsedFrom = parseSender(from);
+      const senderEmail = process.env.BREVO_SENDER_EMAIL?.trim() || process.env.SMTP_USER?.trim() || parsedFrom.email;
+      const senderName = process.env.BREVO_SENDER_NAME?.trim() || parsedFrom.name;
+
+      const response = await fetch('https://api.brevo.com/v3/smtp/email', {
+        method: 'POST',
+        headers: {
+          'accept': 'application/json',
+          'content-type': 'application/json',
+          'api-key': brevoApiKey
+        },
+        body: JSON.stringify({
+          sender: { name: senderName, email: senderEmail },
+          to: [{ email: to }],
+          subject,
+          textContent: text,
+          htmlContent: html
+        }),
+        signal: AbortSignal.timeout(10000)
+      });
+
+      if (!response.ok) {
+        const errBody = await response.text().catch(() => '');
+        throw new Error(`Brevo API ${response.status}: ${errBody || response.statusText}`);
+      }
+
+      const data: any = await response.json().catch(() => ({}));
+      console.log(`✅ [BREVO SENT] Đã gửi ${logLabel} tới ${to} (MessageId: ${data?.messageId || 'ok'})`);
+      return { success: true, simulated: false };
+    } catch (error: any) {
+      console.error(`❌ [BREVO ERROR] Lỗi khi gửi ${logLabel}:`, error.message);
+      return { success: false, error: error.message };
+    }
+  }
+
+  const transporter = getTransporter();
+  if (!transporter) {
+    onSimulate();
+    return { success: true, simulated: true };
+  }
+
+  try {
+    const info = await transporter.sendMail({
+      from,
+      to,
+      subject,
+      text,
+      html
+    });
+    console.log(`✅ [GMAIL SENT] Đã gửi ${logLabel} tới ${to} (MessageId: ${info.messageId})`);
+    return { success: true, simulated: false };
+  } catch (error: any) {
+    console.error(`❌ [GMAIL ERROR] Lỗi khi gửi ${logLabel}:`, error.message);
+    return { success: false, error: error.message };
+  }
 };
 
 export const sendWelcomeAccountEmail = async ({
@@ -117,35 +258,25 @@ export const sendWelcomeAccountEmail = async ({
     </html>
   `;
 
-  const transporter = getTransporter();
+  const plainText = `Kính gửi Anh/Chị ${fullName},\n\nChào mừng Anh/Chị đã chính thức gia nhập Công ty TNHH LLA (${positionTitle} - ${departmentName})!\n\nThông tin tài khoản Cổng Nhân sự (Employee Self-Service):\n- Mã nhân viên: ${employeeCode}\n- Tên đăng nhập: ${username}\n- Mật khẩu khởi tạo: ${temporaryPassword}\n- Link đăng nhập: ${portalUrl}\n\nVui lòng đăng nhập và đổi mật khẩu trong vòng 24 giờ.\n\nTrân trọng,\nPhòng Nhân sự - Công ty TNHH LLA`;
 
-  if (!transporter) {
-    console.log('\n================================================================');
-    console.log('📧 [GMAIL SIMULATION] THÔNG BÁO TÀI KHOẢN NHÂN SỰ MỚI');
-    console.log(`Gửi tới: ${to} (Họ tên: ${fullName})`);
-    console.log(`Mã NV: ${employeeCode} | Username: ${username} | Mật khẩu: ${temporaryPassword}`);
-    console.log('Link portal:', portalUrl);
-    console.log('ℹ️ Ghi chú: Điền 16 ký tự Google App Password vào SMTP_PASS trong hrm-backend/.env để bắn mail thật.');
-    console.log('================================================================\n');
-    return { success: true, simulated: true };
-  }
-
-  try {
-    const plainText = `Kính gửi Anh/Chị ${fullName},\n\nChào mừng Anh/Chị đã chính thức gia nhập Công ty TNHH LLA (${positionTitle} - ${departmentName})!\n\nThông tin tài khoản Cổng Nhân sự (Employee Self-Service):\n- Mã nhân viên: ${employeeCode}\n- Tên đăng nhập: ${username}\n- Mật khẩu khởi tạo: ${temporaryPassword}\n- Link đăng nhập: ${portalUrl}\n\nVui lòng đăng nhập và đổi mật khẩu trong vòng 24 giờ.\n\nTrân trọng,\nPhòng Nhân sự - Công ty TNHH LLA`;
-
-    const info = await transporter.sendMail({
-      from,
-      to,
-      subject: `Thông tin Tài khoản Cổng Nhân sự LLA - ${fullName} (${employeeCode})`,
-      text: plainText,
-      html: htmlContent
-    });
-    console.log(`✅ [GMAIL SENT] Đã gửi email tài khoản tới ${to} (MessageId: ${info.messageId})`);
-    return { success: true, simulated: false };
-  } catch (error: any) {
-    console.error('❌ [GMAIL ERROR] Lỗi khi gửi email chào mừng:', error.message);
-    return { success: false, error: error.message };
-  }
+  return deliverEmail({
+    from,
+    to,
+    subject: `Thông tin Tài khoản Cổng Nhân sự LLA - ${fullName} (${employeeCode})`,
+    text: plainText,
+    html: htmlContent,
+    logLabel: 'email chào mừng',
+    onSimulate: () => {
+      console.log('\n================================================================');
+      console.log('📧 [GMAIL SIMULATION] THÔNG BÁO TÀI KHOẢN NHÂN SỰ MỚI');
+      console.log(`Gửi tới: ${to} (Họ tên: ${fullName})`);
+      console.log(`Mã NV: ${employeeCode} | Username: ${username} | Mật khẩu: ${temporaryPassword}`);
+      console.log('Link portal:', portalUrl);
+      console.log('ℹ️ Ghi chú: Điền 16 ký tự Google App Password vào SMTP_PASS hoặc BREVO_API_KEY trong hrm-backend/.env để bắn mail thật.');
+      console.log('================================================================\n');
+    }
+  });
 };
 
 interface VerificationOtpParams {
@@ -219,31 +350,21 @@ export const sendCandidateVerificationOtpEmail = async ({
     </html>
   `;
 
-  const transporter = getTransporter();
-
-  if (!transporter) {
-    console.log('\n================================================================');
-    console.log('📧 [GMAIL SIMULATION] MÃ XÁC THỰC OTP ỨNG VIÊN');
-    console.log(`Gửi tới: ${to} (Họ tên: ${name})`);
-    console.log(`MÃ OTP: ${otpCode} (Hiệu lực 5 phút)`);
-    console.log('================================================================\n');
-    return { success: true, simulated: true };
-  }
-
-  try {
-    const info = await transporter.sendMail({
-      from,
-      to,
-      subject: `Mã xác thực OTP tài khoản Tuyển dụng LLA: ${otpCode}`,
-      text: plainText,
-      html: htmlContent
-    });
-    console.log(`✅ [GMAIL SENT] Đã gửi mã OTP (${otpCode}) tới ${to} (MessageId: ${info.messageId})`);
-    return { success: true, simulated: false };
-  } catch (error: any) {
-    console.error('❌ [GMAIL ERROR] Lỗi khi gửi OTP xác thực:', error.message);
-    return { success: false, error: error.message };
-  }
+  return deliverEmail({
+    from,
+    to,
+    subject: `Mã xác thực OTP tài khoản Tuyển dụng LLA: ${otpCode}`,
+    text: plainText,
+    html: htmlContent,
+    logLabel: `mã OTP (${otpCode})`,
+    onSimulate: () => {
+      console.log('\n================================================================');
+      console.log('📧 [GMAIL SIMULATION] MÃ XÁC THỰC OTP ỨNG VIÊN');
+      console.log(`Gửi tới: ${to} (Họ tên: ${name})`);
+      console.log(`MÃ OTP: ${otpCode} (Hiệu lực 5 phút)`);
+      console.log('================================================================\n');
+    }
+  });
 };
 
 interface InterviewInvitationEmailParams {
@@ -368,33 +489,23 @@ export const sendInterviewInvitationEmail = async ({
     </html>
   `;
 
-  const transporter = getTransporter();
-
-  if (!transporter) {
-    console.log('\n================================================================');
-    console.log('📧 [GMAIL SIMULATION] THƯ MỜI PHỎNG VẤN (MAGIC LINK)');
-    console.log(`Gửi tới: ${to} (Họ tên: ${name})`);
-    console.log(`Vị trí: ${jobTitle} | Vòng: ${roundName}`);
-    console.log(`Thời gian: ${timeFormatted} | Địa điểm: ${location}`);
-    console.log(`Magic Link (24h): ${magicLink}`);
-    console.log('================================================================\n');
-    return { success: true, simulated: true };
-  }
-
-  try {
-    const info = await transporter.sendMail({
-      from,
-      to,
-      subject: `[Thư mời phỏng vấn] Vị trí ${jobTitle} - Công ty TNHH LLA`,
-      text: plainText,
-      html: htmlContent
-    });
-    console.log(`✅ [GMAIL SENT] Đã gửi thư mời phỏng vấn tới ${to} (MessageId: ${info.messageId})`);
-    return { success: true, simulated: false };
-  } catch (error: any) {
-    console.error('❌ [GMAIL ERROR] Lỗi khi gửi thư mời phỏng vấn:', error.message);
-    return { success: false, error: error.message };
-  }
+  return deliverEmail({
+    from,
+    to,
+    subject: `[Thư mời phỏng vấn] Vị trí ${jobTitle} - Công ty TNHH LLA`,
+    text: plainText,
+    html: htmlContent,
+    logLabel: 'thư mời phỏng vấn',
+    onSimulate: () => {
+      console.log('\n================================================================');
+      console.log('📧 [GMAIL SIMULATION] THƯ MỜI PHỎNG VẤN (MAGIC LINK)');
+      console.log(`Gửi tới: ${to} (Họ tên: ${name})`);
+      console.log(`Vị trí: ${jobTitle} | Vòng: ${roundName}`);
+      console.log(`Thời gian: ${timeFormatted} | Địa điểm: ${location}`);
+      console.log(`Magic Link (24h): ${magicLink}`);
+      console.log('================================================================\n');
+    }
+  });
 };
 
 interface JobOfferEmailParams {
@@ -544,32 +655,22 @@ export const sendJobOfferEmail = async ({
     </html>
   `;
 
-  const transporter = getTransporter();
-
-  if (!transporter) {
-    console.log('\n================================================================');
-    console.log('📧 [GMAIL SIMULATION] THƯ MỜI NHẬN VIỆC - JOB OFFER (MAGIC LINK)');
-    console.log(`Gửi tới: ${to} (Họ tên: ${name})`);
-    console.log(`Vị trí: ${jobTitle} | Lương: ${salaryFormatted} (Thử việc: ${probationRate}%)`);
-    console.log(`Ngày nhận việc: ${startDateFormatted} | Hạn chót: ${expiryFormatted}`);
-    console.log(`Magic Link: ${magicLink}`);
-    console.log('================================================================\n');
-    return { success: true, simulated: true };
-  }
-
-  try {
-    const info = await transporter.sendMail({
-      from,
-      to,
-      subject: `[Thư mời nhận việc - Job Offer] Vị trí ${jobTitle} - Công ty TNHH LLA`,
-      text: plainText,
-      html: htmlContent
-    });
-    console.log(`✅ [GMAIL SENT] Đã gửi Offer tới ${to} (MessageId: ${info.messageId})`);
-    return { success: true, simulated: false };
-  } catch (error: any) {
-    console.error('❌ [GMAIL ERROR] Lỗi khi gửi Job Offer:', error.message);
-    return { success: false, error: error.message };
-  }
+  return deliverEmail({
+    from,
+    to,
+    subject: `[Thư mời nhận việc - Job Offer] Vị trí ${jobTitle} - Công ty TNHH LLA`,
+    text: plainText,
+    html: htmlContent,
+    logLabel: 'Job Offer',
+    onSimulate: () => {
+      console.log('\n================================================================');
+      console.log('📧 [GMAIL SIMULATION] THƯ MỜI NHẬN VIỆC - JOB OFFER (MAGIC LINK)');
+      console.log(`Gửi tới: ${to} (Họ tên: ${name})`);
+      console.log(`Vị trí: ${jobTitle} | Lương: ${salaryFormatted} (Thử việc: ${probationRate}%)`);
+      console.log(`Ngày nhận việc: ${startDateFormatted} | Hạn chót: ${expiryFormatted}`);
+      console.log(`Magic Link: ${magicLink}`);
+      console.log('================================================================\n');
+    }
+  });
 };
 

@@ -44,7 +44,8 @@ function attachInterceptors(instance) {
 }
 
 export const api = axios.create({
-  baseURL: API_BASE_URL
+  baseURL: API_BASE_URL,
+  timeout: 30000
 });
 
 attachInterceptors(api);
@@ -54,6 +55,7 @@ export function setupAxiosDefaults() {
   if (initialized) return;
   initialized = true;
   axios.defaults.baseURL = API_BASE_URL;
+  axios.defaults.timeout = 30000;
   attachInterceptors(axios);
 }
 
