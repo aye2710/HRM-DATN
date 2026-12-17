@@ -4,7 +4,7 @@ import {
   ArrowLeft, CheckCircle2, XCircle, RotateCcw, Trash2, 
   Paperclip, ExternalLink, Download, AlertCircle, Calendar, User, 
   Building2, Briefcase, DollarSign, Award, ShieldAlert, ArrowRight, 
-  FileSignature, ChevronRight, FileText, Check, ShieldCheck, Eye, UploadCloud
+  FileSignature, ChevronRight, FileText, Check, ShieldCheck, Eye, UploadCloud, Edit2
 } from 'lucide-react';
 import axios from 'axios';
 import toast from 'react-hot-toast';
@@ -101,17 +101,17 @@ export const DecisionDetail = () => {
     }
   };
 
-  // Thu hồi / Rollback
+  // Thu hồi quyết định đang chờ phê duyệt (PENDING -> CANCELLED)
   const handleRevoke = async () => {
     const { value: reason } = await Swal.fire({
-      title: 'Thu hồi / Hủy ban hành?',
-      html: `Bạn đang thực hiện thu hồi quyết định <b>${decision.decisionNumber}</b>.<br/><br/>
+      title: 'Thu hồi quyết định?',
+      html: `Bạn đang thu hồi quyết định <b>${decision.decisionNumber}</b> đang chờ phê duyệt.<br/><br/>
              <span style="font-size: 0.85rem; color: #dc2626; font-weight: 600;">
-             Hệ thống sẽ TỰ ĐỘNG HOÀN TÁC (Rollback) mức lương, chức vụ, đơn vị công tác hoặc trạng thái làm việc của nhân sự về trạng thái trước khi ban hành.
+             Sau khi thu hồi, quyết định sẽ chuyển sang trạng thái Đã thu hồi và không thể chỉnh sửa hoặc phê duyệt nữa.
              </span>`,
       input: 'textarea',
-      inputLabel: 'Lý do thu hồi / hủy bỏ quyết định (bắt buộc):',
-      inputPlaceholder: 'Ví dụ: Đính chính mức lương, ban hành nhầm văn bản thay thế...',
+      inputLabel: 'Lý do thu hồi quyết định (bắt buộc):',
+      inputPlaceholder: 'Ví dụ: Đính chính nội dung, thay thế bằng quyết định khác...',
       inputValidator: (value) => {
         if (!value || !value.trim()) {
           return 'Vui lòng cung cấp lý do thu hồi văn bản!';
@@ -322,14 +322,6 @@ export const DecisionDetail = () => {
           badge={renderStatusBadge(decision.status)}
           actions={
             <>
-              <button
-                onClick={() => window.print()}
-                className="btn btn-outline"
-                style={{ padding: '0.55rem 0.95rem', height: '38px', display: 'flex', alignItems: 'center', gap: '6px', fontWeight: 600 }}
-              >
-                <Printer size={16} /> In Quyết định (A4)
-              </button>
-
               {decision.fileUrl && (
                 <button 
                   onClick={() => setPreviewScan(true)}
@@ -342,6 +334,14 @@ export const DecisionDetail = () => {
 
               {decision.status === 'PENDING' && (
                 <>
+                  <button
+                    onClick={handleRevoke}
+                    className="btn btn-outline"
+                    style={{ padding: '0.55rem 1rem', height: '38px', display: 'flex', alignItems: 'center', gap: '6px', fontWeight: 600, color: '#d97706', borderColor: '#fcd34d', backgroundColor: '#fffbeb' }}
+                  >
+                    <RotateCcw size={16} /> Thu hồi
+                  </button>
+
                   <button 
                     onClick={handleReject}
                     className="btn btn-outline"
@@ -360,18 +360,17 @@ export const DecisionDetail = () => {
                 </>
               )}
 
-              {decision.status === 'APPROVED' && (
-                <button 
-                  onClick={handleRevoke}
-                  className="btn btn-outline"
-                  style={{ padding: '0.55rem 1rem', height: '38px', display: 'flex', alignItems: 'center', gap: '6px', fontWeight: 700, color: '#dc2626', borderColor: '#fca5a5', backgroundColor: '#fff1f2' }}
-                  title="Thu hồi quyết định và hoàn tác dữ liệu nhân sự"
+              {decision.status === 'DRAFT' && (
+                <button
+                  onClick={() => navigate(`/internal/decisions/${decision.id}/edit`)}
+                  className="btn btn-primary"
+                  style={{ padding: '0.55rem 1.1rem', height: '38px', display: 'flex', alignItems: 'center', gap: '6px', fontWeight: 700 }}
                 >
-                  <RotateCcw size={16} /> Thu hồi quyết định (Rollback)
+                  <Edit2 size={16} /> Sửa bản nháp
                 </button>
               )}
 
-              {(decision.status === 'DRAFT' || decision.status === 'REJECTED') && (
+              {(decision.status === 'DRAFT' || decision.status === 'CANCELLED') && (
                 <button 
                   onClick={handleDelete}
                   className="btn btn-outline"
@@ -401,7 +400,7 @@ export const DecisionDetail = () => {
               Lý do thu hồi: <em>"{decision.revokeReason || 'Không có lý do cụ thể'}"</em>
             </div>
             <div style={{ fontSize: '0.78rem', color: '#be123c', marginTop: '4px', fontWeight: 600 }}>
-              ✓ Hệ thống đã hoàn tác tự động (Rollback) toàn bộ chế độ, mức lương, chức vụ hoặc trạng thái của nhân sự về trước khi ban hành.
+              ✓ Quyết định đã được thu hồi trước khi ban hành. Chỉ có thể xem chi tiết hoặc xóa bản ghi này.
             </div>
           </div>
         </div>

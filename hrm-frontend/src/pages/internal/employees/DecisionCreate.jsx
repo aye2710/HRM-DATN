@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useNavigate, useSearchParams, useParams } from 'react-router-dom';
 import { 
   ArrowLeft, Save, CheckCircle2, FileSignature, DollarSign, TrendingUp, 
   ArrowRight, Award, ShieldAlert, UploadCloud, Trash2, Calendar, User, 
@@ -115,6 +115,8 @@ const DECISION_CONFIG = {
 
 export const DecisionCreate = () => {
   const navigate = useNavigate();
+  const { id: editId } = useParams();
+  const isEditMode = Boolean(editId);
   const [searchParams] = useSearchParams();
   const paramType = searchParams.get('type');
   const paramEmpId = searchParams.get('employeeId');
@@ -170,32 +172,62 @@ export const DecisionCreate = () => {
         setDepartments(deptRes.data);
         setPositions(posRes.data);
 
-        // Auto generate decision number
-        const year = new Date().getFullYear();
-        const nextNum = (decRes.data?.length || 0) + 1;
-
-        let initOldSalary = 0;
-        let initOldDept = '';
-        let initOldPos = '';
-
-        if (paramEmpId) {
-          const matchedEmp = activeEmps.find(e => e.id === paramEmpId);
-          if (matchedEmp) {
-            const activeContract = matchedEmp.contracts?.find(c => c.status === 'ACTIVE') || matchedEmp.contracts?.[0];
-            initOldSalary = activeContract?.baseSalary ? Number(activeContract.baseSalary) : 0;
-            initOldDept = matchedEmp.departmentId || '';
-            initOldPos = matchedEmp.positionId || '';
+        // Auto generate decision number (or load existing draft in edit mode)
+        if (isEditMode && editId) {
+          const existingRes = await axios.get(`/api/decisions/${editId}`);
+          const d = existingRes.data;
+          if (d.status !== 'DRAFT') {
+            toast.error('Chỉ có thể chỉnh sửa quyết định đang ở trạng thái Bản nháp!');
+            navigate(`/internal/decisions/${editId}`, { replace: true });
+            return;
           }
-        }
+          setFormData({
+            decisionNumber: d.decisionNumber || '',
+            title: d.title || '',
+            type: d.type || 'SALARY_ADJUSTMENT',
+            employeeId: d.employeeId || '',
+            oldSalary: d.oldSalary ? Number(d.oldSalary) : 0,
+            newSalary: d.newSalary ? String(Number(d.newSalary)) : '',
+            oldDepartmentId: d.oldDepartmentId || '',
+            newDepartmentId: d.newDepartmentId || '',
+            oldPositionId: d.oldPositionId || '',
+            newPositionId: d.newPositionId || '',
+            reason: d.reason || '',
+            effectiveDate: d.effectiveDate ? new Date(d.effectiveDate).toLocaleDateString('en-CA') : new Date().toLocaleDateString('en-CA'),
+            signBy: d.signBy || 'Ban Giám Đốc',
+            fileUrl: d.fileUrl || '',
+            rewardAmount: d.rewardAmount ? String(Number(d.rewardAmount)) : '',
+            disciplineForm: d.disciplineForm || 'Khiển trách',
+            disciplineDuration: d.disciplineDuration || '03 tháng',
+            status: d.status || 'DRAFT'
+          });
+        } else {
+          const year = new Date().getFullYear();
+          const nextNum = (decRes.data?.length || 0) + 1;
 
-        setFormData(prev => ({
-          ...prev,
-          decisionNumber: `QĐ-${year}/${String(nextNum).padStart(3, '0')}/LLA`,
-          employeeId: paramEmpId || prev.employeeId,
-          oldSalary: initOldSalary || prev.oldSalary,
-          oldDepartmentId: initOldDept || prev.oldDepartmentId,
-          oldPositionId: initOldPos || prev.oldPositionId
-        }));
+          let initOldSalary = 0;
+          let initOldDept = '';
+          let initOldPos = '';
+
+          if (paramEmpId) {
+            const matchedEmp = activeEmps.find(e => e.id === paramEmpId);
+            if (matchedEmp) {
+              const activeContract = matchedEmp.contracts?.find(c => c.status === 'ACTIVE') || matchedEmp.contracts?.[0];
+              initOldSalary = activeContract?.baseSalary ? Number(activeContract.baseSalary) : 0;
+              initOldDept = matchedEmp.departmentId || '';
+              initOldPos = matchedEmp.positionId || '';
+            }
+          }
+
+          setFormData(prev => ({
+            ...prev,
+            decisionNumber: `QĐ-${year}/${String(nextNum).padStart(3, '0')}/LLA`,
+            employeeId: paramEmpId || prev.employeeId,
+            oldSalary: initOldSalary || prev.oldSalary,
+            oldDepartmentId: initOldDept || prev.oldDepartmentId,
+            oldPositionId: initOldPos || prev.oldPositionId
+          }));
+        }
       } catch (err) {
         console.error(err);
         toast.error('Lỗi khi tải dữ liệu khởi tạo');
@@ -293,16 +325,24 @@ export const DecisionCreate = () => {
 
     setSubmitting(true);
     try {
-      const res = await axios.post('/api/decisions', {
-        ...formData,
-        status: statusTarget
-      });
-      toast.success(statusTarget === 'DRAFT' ? 'Đã lưu bản nháp quyết định thành công!' : 'Đã tạo và gửi quyết định chờ phê duyệt!');
-      
+      if (isEditMode && editId) {
+        await axios.put(`/api/decisions/${editId}`, {
+          ...formData,
+          status: statusTarget
+        });
+        toast.success(statusTarget === 'DRAFT' ? 'Đã cập nhật bản nháp quyết định thành công!' : 'Đã cập nhật và gửi quyết định chờ phê duyệt!');
+      } else {
+        await axios.post('/api/decisions', {
+          ...formData,
+          status: statusTarget
+        });
+        toast.success(statusTarget === 'DRAFT' ? 'Đã lưu bản nháp quyết định thành công!' : 'Đã tạo và gửi quyết định chờ phê duyệt!');
+      }
+
       const targetUrl = currentConfig?.backUrl || '/internal/decisions/all';
       navigate(targetUrl);
     } catch (error) {
-      toast.error(error.response?.data?.error || 'Lỗi khi tạo quyết định');
+      toast.error(error.response?.data?.error || (isEditMode ? 'Lỗi khi cập nhật quyết định' : 'Lỗi khi tạo quyết định'));
     } finally {
       setSubmitting(false);
     }

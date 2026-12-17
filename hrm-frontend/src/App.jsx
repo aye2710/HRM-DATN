@@ -275,6 +275,7 @@ function App() {
               <Route path="decisions/discipline" element={<Decisions fixedType="DISCIPLINE" />} />
               <Route path="decisions/termination" element={<Decisions fixedType="TERMINATION" />} />
               <Route path="decisions/create" element={<DecisionCreate />} />
+              <Route path="decisions/:id/edit" element={<DecisionCreate />} />
               <Route path="decisions/:id" element={<DecisionDetail />} />
 
               <Route path="employees" element={<EmployeeList />} />
@@ -285,6 +286,7 @@ function App() {
               <Route path="employees/profiles/:id" element={<EmployeeDetail />} />
               <Route path="employees/decisions" element={<Decisions />} />
               <Route path="employees/decisions/create" element={<DecisionCreate />} />
+              <Route path="employees/decisions/:id/edit" element={<DecisionCreate />} />
               <Route path="employees/decisions/:id" element={<DecisionDetail />} />
               <Route path="employees/jobs" element={<Navigate to="/internal/employees/decisions" replace />} />
               <Route path="employees/contracts" element={<Navigate to="/internal/contracts" replace />} />

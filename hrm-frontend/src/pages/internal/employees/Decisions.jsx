@@ -4,7 +4,7 @@ import { createPortal } from 'react-dom';
 import { 
   FileSignature, Search, Plus, CheckCircle2, XCircle, ArrowRight, 
   AlertCircle, Eye, Calendar, DollarSign, Award, TrendingUp, RotateCcw, 
-  ShieldAlert, FileText, Paperclip, Trash2, X
+  ShieldAlert, FileText, Paperclip, Trash2, X, Edit2
 } from 'lucide-react';
 import axios from 'axios';
 import toast from 'react-hot-toast';
@@ -162,17 +162,17 @@ export const Decisions = ({ fixedType = 'ALL' }) => {
 
   const handleRevoke = async (dec) => {
     const { value: revokeReason } = await Swal.fire({
-      title: 'Thu hồi / Hủy ban hành?',
+      title: 'Thu hồi quyết định?',
       html: `<div style="text-align: left; font-size: 0.875rem; color: #475569; line-height: 1.5;">
-              Bạn đang yêu cầu thu hồi Quyết định <strong>${dec.decisionNumber}</strong>.<br/>
-              Hệ thống sẽ <strong>Hoàn tác (Rollback)</strong> toàn bộ các biến động chức vụ, lương hoặc trạng thái làm việc của nhân sự <strong>${dec.employee?.fullName}</strong> về mốc trước khi ban hành.
+              Bạn đang thu hồi Quyết định <strong>${dec.decisionNumber}</strong> đang chờ phê duyệt của nhân sự <strong>${dec.employee?.fullName}</strong>.<br/>
+              Sau khi thu hồi, văn bản sẽ chuyển sang trạng thái <strong>Đã thu hồi</strong> (chỉ xem chi tiết hoặc xóa).
              </div>`,
       input: 'text',
-      inputLabel: 'Lý do thu hồi / hủy hiệu lực văn bản:',
-      inputPlaceholder: 'VD: Quyết định có sự sai sót về thông tin mức lương / ban hành nhầm...',
+      inputLabel: 'Lý do thu hồi văn bản:',
+      inputPlaceholder: 'VD: Quyết định có sự sai sót thông tin, thay thế bằng văn bản mới...',
       icon: 'warning',
       showCancelButton: true,
-      confirmButtonText: 'Đồng ý thu hồi & Hoàn tác',
+      confirmButtonText: 'Đồng ý thu hồi',
       cancelButtonText: 'Hủy',
       confirmButtonColor: '#f59e0b',
       inputValidator: (value) => {
@@ -864,17 +864,25 @@ export const Decisions = ({ fixedType = 'ALL' }) => {
                             >
                               <XCircle size={15} />
                             </button>
+                            <button
+                              onClick={() => handleRevoke(dec)}
+                              className="btn btn-outline"
+                              style={{ padding: '0.35rem', height: '30px', width: '30px', borderColor: '#f59e0b', color: '#f59e0b' }}
+                              title="Thu hồi quyết định"
+                            >
+                              <RotateCcw size={15} />
+                            </button>
                           </>
                         )}
 
-                        {dec.status === 'APPROVED' && (
+                        {dec.status === 'DRAFT' && (
                           <button
-                            onClick={() => handleRevoke(dec)}
+                            onClick={() => navigate(`/internal/decisions/${dec.id}/edit`)}
                             className="btn btn-outline"
-                            style={{ padding: '0.35rem', height: '30px', width: '30px', borderColor: '#f59e0b', color: '#f59e0b' }}
-                            title="Thu hồi / Hoàn tác quyết định (Rollback)"
+                            style={{ padding: '0.35rem', height: '30px', width: '30px', borderColor: '#2563eb', color: '#2563eb' }}
+                            title="Sửa bản nháp"
                           >
-                            <RotateCcw size={15} />
+                            <Edit2 size={15} />
                           </button>
                         )}
 
@@ -887,7 +895,7 @@ export const Decisions = ({ fixedType = 'ALL' }) => {
                           <Eye size={15} />
                         </button>
 
-                        {(dec.status === 'DRAFT' || dec.status === 'REJECTED') && (
+                        {(dec.status === 'DRAFT' || dec.status === 'CANCELLED') && (
                           <button
                             onClick={() => handleDelete(dec)}
                             className="btn btn-outline"
