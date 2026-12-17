@@ -282,14 +282,12 @@ router.get('/overview', managementOnly, async (req: any, res: Response): Promise
       : new Date(Date.UTC(bounds.year, bounds.month, 0, 23, 59, 59, 999));
 
     const [
-      cutoffSetting,
       warnDaysSetting,
       carryExpirySetting,
       maxCarrySetting,
       internDurationSetting,
       onboardingDeadlineSetting
     ] = await Promise.all([
-      getSettingValue('PAYROLL_CUTOFF_DAY', 25),
       getSettingValue('CONTRACT_EXPIRY_WARN_DAYS', 30),
       getSettingValue('CARRY_FORWARD_EXPIRY_DATE', '03-31'),
       getSettingValue('MAX_CARRY_FORWARD_DAYS', 5),
@@ -297,7 +295,7 @@ router.get('/overview', managementOnly, async (req: any, res: Response): Promise
       getSettingValue('ONBOARDING_CHECKLIST_DEADLINE', 7)
     ]);
 
-    const cutoffDay = numSetting(cutoffSetting, 25);
+    const cutoffDay = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
     const warnDays = numSetting(warnDaysSetting, 30);
     const maxCarryForward = numSetting(maxCarrySetting, 5);
     const internDurationMonths = Math.max(1, numSetting(internDurationSetting, 3));

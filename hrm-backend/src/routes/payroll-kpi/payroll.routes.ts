@@ -857,9 +857,12 @@ router.post('/generate', authenticateToken, hrOrAccountant, async (req: any, res
       });
     }
 
-    // Tự động tính số ngày công chuẩn động của tháng theo lịch thực tế (T2-T6 + Thứ 7 làm cách tuần x2 công)
+    // Tự động tính số ngày làm việc thực tế của tháng theo lịch (phục vụ đếm ngày nghỉ không lương miễn BHXH),
+    // còn mẫu số công chuẩn tính lương lấy theo tham số động STANDARD_WORKING_DAYS (mặc định 26 công)
     const monthSchedule = await calculateMonthlyStandardDays(numYear, numMonth);
-    const dynamicStandardDays = monthSchedule.standardDays || Number(await getSettingValue('STANDARD_WORKING_DAYS', 26));
+    const configuredStandardDays = Math.max(1, Number(await getSettingValue('STANDARD_WORKING_DAYS', 26)) || 26);
+    const calendarWorkingDays = monthSchedule.standardDays || configuredStandardDays;
+    const dynamicStandardDays = configuredStandardDays;
 
     // Lấy toàn bộ tham số nghiệp vụ động từ Database (SystemSetting)
     const probationSalaryPercent = Number(await getSettingValue('PROBATION_SALARY_PERCENT', 85));
@@ -1149,7 +1152,7 @@ router.post('/generate', authenticateToken, hrOrAccountant, async (req: any, res
       let bhxhDeduction = 0;
       let bhytDeduction = 0;
       let bhtnDeduction = 0;
-      const unpaidAbsentDays = Math.max(0, standardDays - totalWorkingDays);
+      const unpaidAbsentDays = Math.max(0, calendarWorkingDays - totalWorkingDays);
       let isEligibleByOfficialTenure = officialInsuranceDelayMonths <= 0;
       if (isOfficialContract && !isEligibleByOfficialTenure) {
         let officialStart: Date | null = emp.officialJoinDate ? new Date(emp.officialJoinDate) : null;
@@ -1408,6 +1411,7 @@ router.get('/period/info', authenticateToken, async (req: Request, res: Response
     const { numMonth, numYear, monthYear: monthYearStr } = norm;
 
     const monthSchedule = await calculateMonthlyStandardDays(numYear, numMonth);
+    const configuredStandardDays = Math.max(1, Number(await getSettingValue('STANDARD_WORKING_DAYS', 26)) || 26);
 
     const period = await prisma.payrollPeriod.findUnique({
       where: { monthYear: monthYearStr }
@@ -1415,7 +1419,8 @@ router.get('/period/info', authenticateToken, async (req: Request, res: Response
 
     return res.json({
       ...(period || { monthYear: monthYearStr, status: 'DRAFT' }),
-      standardWorkingDays: monthSchedule.standardDays,
+      standardWorkingDays: configuredStandardDays,
+      calendarWorkingDays: monthSchedule.standardDays,
       weekdayCount: monthSchedule.weekdayCount,
       workingSaturdays: monthSchedule.workingSaturdays,
       offSaturdays: monthSchedule.offSaturdays,
@@ -1442,7 +1447,7 @@ router.post('/period/toggle-lock', authenticateToken, hrManagerOnly, async (req:
     }
     const targetStatus: 'DRAFT' | 'LOCKED' = rawStatus;
 
-    const monthSchedule = await calculateMonthlyStandardDays(numYear, numMonth);
+    const configuredStandardDays = Math.max(1, Number(await getSettingValue('STANDARD_WORKING_DAYS', 26)) || 26);
 
     let period = await prisma.payrollPeriod.findUnique({
       where: { monthYear: monthYearStr }
@@ -1452,7 +1457,7 @@ router.post('/period/toggle-lock', authenticateToken, hrManagerOnly, async (req:
       period = await prisma.payrollPeriod.create({
         data: {
           monthYear: monthYearStr,
-          standardWorkingDays: Math.round(monthSchedule.standardDays),
+          standardWorkingDays: configuredStandardDays,
           status: targetStatus
         }
       });

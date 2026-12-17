@@ -90,15 +90,6 @@ const DEFAULT_SETTINGS = [
   },
   {
     category: 'PAYROLL',
-    key: 'PAYROLL_CUTOFF_DAY',
-    name: 'Ngày chốt bảng chấm công hàng tháng',
-    value: '25',
-    dataType: 'NUMBER',
-    unit: 'Hàng tháng',
-    description: 'Chu kỳ tính lương chốt từ ngày 26 tháng trước đến ngày 25 tháng này.'
-  },
-  {
-    category: 'PAYROLL',
     key: 'DEFAULT_FIXED_ALLOWANCE',
     name: 'Phụ cấp Điện thoại + Xăng xe + Phụ cấp ăn trưa mặc định',
     value: '500000',
@@ -573,9 +564,9 @@ export const seedDefaultSettings = async (force = false) => {
   if (seedInFlight) return seedInFlight;
 
   seedInFlight = (async () => {
-    // Gỡ bỏ các tham số cũ không còn sử dụng (gộp bảo hiểm & giảm trừ Thuế TNCN)
+    // Gỡ bỏ các tham số cũ không còn sử dụng (gộp bảo hiểm, giảm trừ Thuế TNCN & ngày chốt 25)
     await prisma.systemSetting.deleteMany({
-      where: { key: { in: ['INSURANCE_RATE', 'PERSONAL_DEDUCTION', 'DEPENDENT_DEDUCTION'] } }
+      where: { key: { in: ['INSURANCE_RATE', 'PERSONAL_DEDUCTION', 'DEPENDENT_DEDUCTION', 'PAYROLL_CUTOFF_DAY'] } }
     });
     for (const s of DEFAULT_SETTINGS) {
       await prisma.systemSetting.upsert({

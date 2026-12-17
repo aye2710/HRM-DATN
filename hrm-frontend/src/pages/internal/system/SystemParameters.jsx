@@ -29,8 +29,100 @@ const SELECT_OPTIONS_BY_KEY = {
   ]
 };
 
-const TIME_INPUT_KEYS = new Set(['MORNING_LATE_CUTOFF_TIME', 'STANDARD_SHIFT_END_TIME']);
+const TIME_INPUT_KEYS = new Set(['MORNING_LATE_CUTOFF_TIME', 'STANDARD_SHIFT_END_TIME', 'WORK_START_TIME', 'WORK_END_TIME', 'LUNCH_START_TIME', 'LUNCH_END_TIME']);
 const CATEGORY_ORDER = ['PAYROLL', 'ATTENDANCE', 'HR', 'RECRUITMENT', 'PERFORMANCE'];
+
+const SUBGROUP_DEFINITIONS = {
+  PAYROLL: [
+    {
+      id: 'PAYROLL_INSURANCE',
+      title: 'Bảo hiểm bắt buộc & Quỹ công đoàn',
+      keys: ['BHXH_RATE', 'BHYT_RATE', 'BHTN_RATE', 'MAX_INSURANCE_SALARY', 'MAX_BHTN_SALARY', 'OFFICIAL_INSURANCE_DELAY_MONTHS', 'BHXH_UNPAID_ABSENT_EXEMPT_DAYS', 'UNION_FEE_RATE']
+    },
+    {
+      id: 'PAYROLL_COMP',
+      title: 'Ngày công chuẩn, Phụ cấp & Khấu trừ',
+      keys: ['STANDARD_WORKING_DAYS', 'DEFAULT_FIXED_ALLOWANCE', 'INTERN_MONTH1_STIPEND', 'INTERN_MONTH2_3_STIPEND', 'LATE_PENALTY_AMOUNT']
+    }
+  ],
+  ATTENDANCE: [
+    {
+      id: 'ATT_SHIFT',
+      title: 'Khung giờ ca làm việc & Nghỉ trưa',
+      keys: ['WORK_START_TIME', 'LUNCH_START_TIME', 'LUNCH_END_TIME', 'WORK_END_TIME', 'STANDARD_SHIFT_END_TIME', 'STANDARD_WORK_HOURS_PER_DAY']
+    },
+    {
+      id: 'ATT_LATE_CALC',
+      title: 'Quy tắc đi muộn, về sớm & Tính công',
+      keys: ['LATE_GRACE_PERIOD_MINUTES', 'GRACE_PERIOD_MINUTES', 'MORNING_LATE_CUTOFF_TIME', 'MAX_LATE_PERMISSION_PER_MONTH', 'ATTENDANCE_WORK_CALCULATION_MODE', 'MIN_HOURS_FULL_DAY', 'MIN_HOURS_HALF_DAY']
+    },
+    {
+      id: 'ATT_SATURDAY',
+      title: 'Lịch làm việc ngày Thứ 7',
+      keys: ['SATURDAY_WORK_MODE', 'SATURDAY_ANCHOR_DATE', 'SATURDAY_WORK_MULTIPLIER']
+    },
+    {
+      id: 'ATT_OT_WFH',
+      title: 'Làm thêm giờ (OT) & Cảnh báo WFH',
+      keys: ['OT_RATE_NORMAL', 'OT_RATE_WEEKEND', 'OT_RATE_HOLIDAY', 'OVERTIME_RATE_NORMAL', 'OVERTIME_RATE_WEEKEND', 'OVERTIME_RATE_HOLIDAY', 'MAX_OT_HOURS_DAY', 'MAX_OT_HOURS_MONTH', 'MAX_OT_HOURS_YEAR', 'WFH_ALERT_THRESHOLD']
+    }
+  ],
+  HR: [
+    {
+      id: 'HR_CONTRACT',
+      title: 'Hợp đồng lao động, Thử việc & Bảo mật',
+      keys: ['CONTRACT_EXPIRY_WARN_DAYS', 'PROBATION_PERIOD_DAYS', 'PROBATION_PERIOD_COLLEGE', 'MAX_INTERNSHIP_DAYS', 'MAX_DEFINITE_CONTRACTS', 'MAX_PROBATION_DAYS', 'AUTO_LOCK_RESIGNED_ACCOUNTS']
+    },
+    {
+      id: 'HR_LEAVE',
+      title: 'Chính sách Nghỉ phép năm & Cộng phép',
+      keys: ['ANNUAL_LEAVE_BASE', 'SENIORITY_LEAVE_STEP', 'LEAVE_APPROVAL_THRESHOLD', 'LEAVE_CALC_BASE_DATE', 'LEAVE_MONTH_CUTOFF_DAY', 'MAX_CARRY_FORWARD_DAYS', 'CARRY_FORWARD_EXPIRY_DATE', 'MIN_OFFICIAL_MONTHS_FOR_LEAVE', 'LEAVE_ACCRUAL_MODE']
+    }
+  ],
+  PERFORMANCE: [
+    {
+      id: 'PERF_GRADE',
+      title: 'Ngưỡng điểm xếp hạng KPI (A / B / C)',
+      keys: ['KPI_RATING_A_MIN', 'KPI_RATING_B_MIN', 'KPI_RATING_C_MIN']
+    },
+    {
+      id: 'PERF_BONUS',
+      title: 'Mức thưởng hiệu suất theo xếp hạng',
+      keys: ['KPI_BONUS_GRADE_A', 'KPI_BONUS_GRADE_B', 'KPI_BONUS_GRADE_C', 'KPI_BONUS_GRADE_D']
+    }
+  ]
+};
+
+const groupItemsBySubgroup = (catKey, items) => {
+  const defs = SUBGROUP_DEFINITIONS[catKey];
+  if (!defs || defs.length === 0) {
+    return [{ id: `${catKey}_ALL`, title: null, items }];
+  }
+
+  const itemByKey = new Map(items.map(it => [it.key, it]));
+  const assigned = new Set();
+  const result = [];
+
+  defs.forEach(def => {
+    const matched = [];
+    def.keys.forEach(k => {
+      if (itemByKey.has(k)) {
+        matched.push(itemByKey.get(k));
+        assigned.add(k);
+      }
+    });
+    if (matched.length > 0) {
+      result.push({ id: def.id, title: def.title, items: matched });
+    }
+  });
+
+  const remaining = items.filter(it => !assigned.has(it.key));
+  if (remaining.length > 0) {
+    result.push({ id: `${catKey}_OTHER`, title: 'Tham số bổ sung khác', items: remaining });
+  }
+
+  return result;
+};
 
 const isVndItem = (item) =>
   item.dataType === 'CURRENCY' || Boolean(item.unit && item.unit.toUpperCase().includes('VNĐ'));
@@ -894,100 +986,123 @@ export const SystemParameters = () => {
 
                       {/* Items Content */}
                       {!isCollapsed && viewMode === 'GRID' && (
-                        <div style={{
-                          padding: '1rem',
-                          display: 'grid',
-                          gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))',
-                          gap: '0.85rem'
-                        }}>
-                          {items.map(item => {
-                            const val = formValues[item.key] !== undefined ? formValues[item.key] : item.value;
-                            const isDirty = dirtyKeys.has(item.key);
-                            const isCustom = customDefaultKeys.has(item.key);
-
-                            return (
-                              <div
-                                key={item.key}
-                                style={{
-                                  padding: '0.9rem 1rem',
-                                  borderRadius: '10px',
-                                  border: isDirty ? '1.5px solid #f59e0b' : '1px solid #e2e8f0',
-                                  backgroundColor: isDirty ? '#fffbeb' : '#ffffff',
+                        <div style={{ padding: '1rem', display: 'flex', flexDirection: 'column', gap: '1.15rem' }}>
+                          {groupItemsBySubgroup(catKey, items).map(sub => (
+                            <div key={sub.id} style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem' }}>
+                              {sub.title && (
+                                <div style={{
                                   display: 'flex',
-                                  flexDirection: 'column',
+                                  alignItems: 'center',
                                   justifyContent: 'space-between',
-                                  gap: '0.65rem',
-                                  transition: 'border-color 0.15s ease, background-color 0.15s ease'
-                                }}
-                              >
-                                <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
-                                  {/* Dòng 1: Tên + Badge tùy chọn */}
-                                  <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '0.5rem' }}>
-                                    <label
-                                      title={item.key}
-                                      style={{ fontSize: '0.84rem', fontWeight: 700, color: '#0f172a', margin: 0, lineHeight: 1.35 }}
-                                    >
-                                      {item.name}
-                                    </label>
-                                    <div style={{ display: 'flex', alignItems: 'center', gap: '4px', flexShrink: 0 }}>
-                                      {showSystemKeys && (
-                                        <code style={{ fontSize: '0.66rem', color: '#64748b', backgroundColor: '#f1f5f9', padding: '1px 5px', borderRadius: '4px' }}>
-                                          {item.key}
-                                        </code>
-                                      )}
-                                      {isDirty && (
-                                        <span className="badge badge-warning" style={{ fontSize: '0.68rem', fontWeight: 700 }}>
-                                          Đã sửa
-                                        </span>
-                                      )}
-                                      {!isDirty && isCustom && (
-                                        <span className="badge badge-info" style={{ fontSize: '0.66rem', fontWeight: 600 }} title={`Mặc định: ${item.defaultValue}`}>
-                                          Tùy chỉnh
-                                        </span>
-                                      )}
-                                    </div>
-                                  </div>
+                                  padding: '0.35rem 0.65rem',
+                                  backgroundColor: '#f8fafc',
+                                  borderLeft: `3px solid ${catColor}`,
+                                  borderRadius: '6px'
+                                }}>
+                                  <span style={{ fontSize: '0.8rem', fontWeight: 700, color: '#334155' }}>
+                                    {sub.title}
+                                  </span>
+                                  <span style={{ fontSize: '0.72rem', fontWeight: 600, color: '#64748b' }}>
+                                    {sub.items.length} mục
+                                  </span>
+                                </div>
+                              )}
+                              <div style={{
+                                display: 'grid',
+                                gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))',
+                                gap: '0.85rem'
+                              }}>
+                                {sub.items.map(item => {
+                                  const val = formValues[item.key] !== undefined ? formValues[item.key] : item.value;
+                                  const isDirty = dirtyKeys.has(item.key);
+                                  const isCustom = customDefaultKeys.has(item.key);
 
-                                  {/* Dòng 2: Mô tả gọn */}
-                                  {item.description && (
-                                    <p
-                                      title={item.description}
+                                  return (
+                                    <div
+                                      key={item.key}
                                       style={{
-                                        margin: 0,
-                                        fontSize: '0.74rem',
-                                        color: '#64748b',
-                                        lineHeight: 1.4,
-                                        display: '-webkit-box',
-                                        WebkitLineClamp: 2,
-                                        WebkitBoxOrient: 'vertical',
-                                        overflow: 'hidden'
+                                        padding: '0.9rem 1rem',
+                                        borderRadius: '10px',
+                                        border: isDirty ? '1.5px solid #f59e0b' : '1px solid #e2e8f0',
+                                        backgroundColor: isDirty ? '#fffbeb' : '#ffffff',
+                                        display: 'flex',
+                                        flexDirection: 'column',
+                                        justifyContent: 'space-between',
+                                        gap: '0.65rem',
+                                        transition: 'border-color 0.15s ease, background-color 0.15s ease'
                                       }}
                                     >
-                                      {item.description}
-                                    </p>
-                                  )}
-                                </div>
+                                      <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                                        {/* Dòng 1: Tên + Badge tùy chọn */}
+                                        <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '0.5rem' }}>
+                                          <label
+                                            title={item.key}
+                                            style={{ fontSize: '0.84rem', fontWeight: 700, color: '#0f172a', margin: 0, lineHeight: 1.35 }}
+                                          >
+                                            {item.name}
+                                          </label>
+                                          <div style={{ display: 'flex', alignItems: 'center', gap: '4px', flexShrink: 0 }}>
+                                            {showSystemKeys && (
+                                              <code style={{ fontSize: '0.66rem', color: '#64748b', backgroundColor: '#f1f5f9', padding: '1px 5px', borderRadius: '4px' }}>
+                                                {item.key}
+                                              </code>
+                                            )}
+                                            {isDirty && (
+                                              <span className="badge badge-warning" style={{ fontSize: '0.68rem', fontWeight: 700 }}>
+                                                Đã sửa
+                                              </span>
+                                            )}
+                                            {!isDirty && isCustom && (
+                                              <span className="badge badge-info" style={{ fontSize: '0.66rem', fontWeight: 600 }} title={`Mặc định: ${item.defaultValue}`}>
+                                                Tùy chỉnh
+                                              </span>
+                                            )}
+                                          </div>
+                                        </div>
 
-                                {/* Dòng 3: Ô nhập có đơn vị bên trong + nút Hoàn tác */}
-                                <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
-                                  <div style={{ flex: 1, minWidth: 0 }}>
-                                    {renderControl(item, val, isDirty)}
-                                  </div>
-                                  {isDirty && (
-                                    <button
-                                      type="button"
-                                      className="btn btn-outline"
-                                      style={{ height: 36, padding: '0 0.55rem', flexShrink: 0, borderColor: '#f59e0b', color: '#b45309' }}
-                                      onClick={() => handleChange(item.key, item.value)}
-                                      title={`Hoàn tác về: ${formatDisplayValue(item, item.value)}`}
-                                    >
-                                      <Undo2 size={14} />
-                                    </button>
-                                  )}
-                                </div>
+                                        {/* Dòng 2: Mô tả gọn */}
+                                        {item.description && (
+                                          <p
+                                            title={item.description}
+                                            style={{
+                                              margin: 0,
+                                              fontSize: '0.74rem',
+                                              color: '#64748b',
+                                              lineHeight: 1.4,
+                                              display: '-webkit-box',
+                                              WebkitLineClamp: 2,
+                                              WebkitBoxOrient: 'vertical',
+                                              overflow: 'hidden'
+                                            }}
+                                          >
+                                            {item.description}
+                                          </p>
+                                        )}
+                                      </div>
+
+                                      {/* Dòng 3: Ô nhập có đơn vị bên trong + nút Hoàn tác */}
+                                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
+                                        <div style={{ flex: 1, minWidth: 0 }}>
+                                          {renderControl(item, val, isDirty)}
+                                        </div>
+                                        {isDirty && (
+                                          <button
+                                            type="button"
+                                            className="btn btn-outline"
+                                            style={{ height: 36, padding: '0 0.55rem', flexShrink: 0, borderColor: '#f59e0b', color: '#b45309' }}
+                                            onClick={() => handleChange(item.key, item.value)}
+                                            title={`Hoàn tác về: ${formatDisplayValue(item, item.value)}`}
+                                          >
+                                            <Undo2 size={14} />
+                                          </button>
+                                        )}
+                                      </div>
+                                    </div>
+                                  );
+                                })}
                               </div>
-                            );
-                          })}
+                            </div>
+                          ))}
                         </div>
                       )}
 
@@ -1003,56 +1118,67 @@ export const SystemParameters = () => {
                               </tr>
                             </thead>
                             <tbody>
-                              {items.map(item => {
-                                const val = formValues[item.key] !== undefined ? formValues[item.key] : item.value;
-                                const isDirty = dirtyKeys.has(item.key);
-                                const isCustom = customDefaultKeys.has(item.key);
-                                return (
-                                  <tr key={item.key} style={{ backgroundColor: isDirty ? '#fffbeb' : undefined }}>
-                                    <td>
-                                      <div style={{ fontWeight: 700, fontSize: '0.84rem', color: '#0f172a' }}>
-                                        {item.name}{' '}
-                                        {showSystemKeys && (
-                                          <code style={{ fontSize: '0.68rem', color: '#64748b', backgroundColor: '#f1f5f9', padding: '1px 5px', borderRadius: '4px', marginLeft: 4 }}>
-                                            {item.key}
-                                          </code>
-                                        )}
-                                      </div>
-                                      {item.description && (
-                                        <div style={{ fontSize: '0.73rem', color: '#64748b', marginTop: 2 }}>{item.description}</div>
-                                      )}
-                                    </td>
-                                    <td>
-                                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
-                                        <div style={{ flex: 1 }}>{renderControl(item, val, isDirty)}</div>
-                                        {isDirty && (
-                                          <button
-                                            type="button"
-                                            className="btn btn-outline"
-                                            style={{ height: 36, padding: '0 0.5rem' }}
-                                            onClick={() => handleChange(item.key, item.value)}
-                                            title="Hoàn tác"
-                                          >
-                                            <Undo2 size={14} />
-                                          </button>
-                                        )}
-                                      </div>
-                                    </td>
-                                    <td className="text-center text-xs text-muted font-semibold">
-                                      {formatDisplayValue(item, item.defaultValue ?? item.value)}
-                                    </td>
-                                    <td className="text-center">
-                                      {isDirty ? (
-                                        <span className="badge badge-warning font-bold">Đã sửa</span>
-                                      ) : isCustom ? (
-                                        <span className="badge badge-info font-semibold">Tùy chỉnh</span>
-                                      ) : (
-                                        <span className="badge badge-outline">Chuẩn</span>
-                                      )}
-                                    </td>
-                                  </tr>
-                                );
-                              })}
+                              {groupItemsBySubgroup(catKey, items).map(sub => (
+                                <React.Fragment key={sub.id}>
+                                  {sub.title && (
+                                    <tr style={{ backgroundColor: '#f8fafc' }}>
+                                      <td colSpan={4} style={{ padding: '0.45rem 0.85rem', fontSize: '0.78rem', fontWeight: 700, color: '#334155', borderLeft: `3px solid ${catColor}` }}>
+                                        {sub.title} ({sub.items.length})
+                                      </td>
+                                    </tr>
+                                  )}
+                                  {sub.items.map(item => {
+                                    const val = formValues[item.key] !== undefined ? formValues[item.key] : item.value;
+                                    const isDirty = dirtyKeys.has(item.key);
+                                    const isCustom = customDefaultKeys.has(item.key);
+                                    return (
+                                      <tr key={item.key} style={{ backgroundColor: isDirty ? '#fffbeb' : undefined }}>
+                                        <td>
+                                          <div style={{ fontWeight: 700, fontSize: '0.84rem', color: '#0f172a' }}>
+                                            {item.name}{' '}
+                                            {showSystemKeys && (
+                                              <code style={{ fontSize: '0.68rem', color: '#64748b', backgroundColor: '#f1f5f9', padding: '1px 5px', borderRadius: '4px', marginLeft: 4 }}>
+                                                {item.key}
+                                              </code>
+                                            )}
+                                          </div>
+                                          {item.description && (
+                                            <div style={{ fontSize: '0.73rem', color: '#64748b', marginTop: 2 }}>{item.description}</div>
+                                          )}
+                                        </td>
+                                        <td>
+                                          <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+                                            <div style={{ flex: 1 }}>{renderControl(item, val, isDirty)}</div>
+                                            {isDirty && (
+                                              <button
+                                                type="button"
+                                                className="btn btn-outline"
+                                                style={{ height: 36, padding: '0 0.5rem' }}
+                                                onClick={() => handleChange(item.key, item.value)}
+                                                title="Hoàn tác"
+                                              >
+                                                <Undo2 size={14} />
+                                              </button>
+                                            )}
+                                          </div>
+                                        </td>
+                                        <td className="text-center text-xs text-muted font-semibold">
+                                          {formatDisplayValue(item, item.defaultValue ?? item.value)}
+                                        </td>
+                                        <td className="text-center">
+                                          {isDirty ? (
+                                            <span className="badge badge-warning font-bold">Đã sửa</span>
+                                          ) : isCustom ? (
+                                            <span className="badge badge-info font-semibold">Tùy chỉnh</span>
+                                          ) : (
+                                            <span className="badge badge-outline">Chuẩn</span>
+                                          )}
+                                        </td>
+                                      </tr>
+                                    );
+                                  })}
+                                </React.Fragment>
+                              ))}
                             </tbody>
                           </table>
                         </div>
