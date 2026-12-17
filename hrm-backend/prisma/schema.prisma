@@ -263,6 +263,7 @@ model Decision {
   fileUrl         String?        @db.Text
   signBy          String?
   signDate        DateTime?
+  appliedAt       DateTime?
   
   // Thông tin khen thưởng & kỷ luật có cấu trúc
   rewardAmount        Decimal?

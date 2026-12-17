@@ -216,13 +216,17 @@ export const EmployeeExplanations = () => {
     if (!requestForm.date || !requestForm.reason.trim()) {
       return toast.error('Vui lòng chọn ngày và nhập lý do!');
     }
+    if ((requestForm.formCategory === 'LATE_PERMISSION' || requestForm.formCategory === 'EARLY_LEAVE_PERMISSION') && !String(requestForm.duration || '').trim()) {
+      return toast.error('Vui lòng nhập thời lượng!');
+    }
     setSubmitting(true);
     try {
       let finalType = requestForm.subType;
+      const cleanDuration = String(requestForm.duration || '').trim();
       if (requestForm.formCategory === 'LATE_PERMISSION') {
-        finalType = `Đơn xin phép đi muộn (muộn ${requestForm.duration || '1 tiếng'})`;
+        finalType = `Đơn xin phép đi muộn (muộn ${cleanDuration || '1 tiếng'})`;
       } else if (requestForm.formCategory === 'EARLY_LEAVE_PERMISSION') {
-        finalType = `Đơn xin phép về sớm (sớm ${requestForm.duration || '1 tiếng'})`;
+        finalType = `Đơn xin phép về sớm (sớm ${cleanDuration || '1 tiếng'})`;
       }
 
       const res = await axios.post(
@@ -366,25 +370,16 @@ export const EmployeeExplanations = () => {
                     <label className="form-label">
                       {requestForm.formCategory === 'EARLY_LEAVE_PERMISSION' ? 'Thời lượng về sớm *' : 'Thời lượng đi muộn (5p – 1h) *'}
                     </label>
-                    <select
+                    <input
+                      type="text"
                       className="form-input"
                       style={{ width: '100%' }}
                       value={requestForm.duration}
                       disabled={requestForm.readOnly || Boolean(requestForm.id)}
                       onChange={e => setRequestForm({ ...requestForm, duration: e.target.value })}
-                    >
-                      {requestForm.duration &&
-                        !['15 phút', '30 phút', '45 phút', '1 tiếng', '2 tiếng'].includes(requestForm.duration) && (
-                          <option value={requestForm.duration}>{requestForm.duration}</option>
-                        )}
-                      <option value="15 phút">15 phút</option>
-                      <option value="30 phút">30 phút</option>
-                      <option value="45 phút">45 phút</option>
-                      <option value="1 tiếng">1 tiếng (60 phút)</option>
-                      {requestForm.formCategory === 'EARLY_LEAVE_PERMISSION' && (
-                        <option value="2 tiếng">2 tiếng</option>
-                      )}
-                    </select>
+                      placeholder={requestForm.formCategory === 'EARLY_LEAVE_PERMISSION' ? 'VD: 30 phút, 1 tiếng...' : 'VD: 15 phút, 30 phút, 1 tiếng...'}
+                      required
+                    />
                   </div>
                 )}
               </div>

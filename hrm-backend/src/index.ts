@@ -5,6 +5,7 @@ import fs from 'fs';
 import apiRouter from './routes';
 import { setupSwagger } from './swagger';
 import { runDailySecurityCutoff } from './routes/hr/offboarding.routes';
+import { applyDueDecisions } from './routes/administrative/decision.routes';
 
 const app = express();
 const PORT = process.env.PORT || 5000;
@@ -55,9 +56,20 @@ app.listen(PORT, () => {
   console.log(`[SERVER] LLA Enterprise HRM Backend is listening on port ${PORT}`);
   console.log(`[SWAGGER] Interactive API Documentation is available at http://localhost:${PORT}/api-docs`);
 
-  // Lịch quét an ninh tự động lúc 18:00 (UTC+7) mỗi ngày để khóa tài khoản nhân sự đến hạn thôi việc
+  // Lịch quét tự động mỗi 15 phút:
+  // 1) Áp dụng các quyết định đã phê duyệt đến ngày có hiệu lực
+  // 2) Quét an ninh lúc 18:00 (UTC+7) để khóa tài khoản nhân sự đến hạn thôi việc
   let lastCutoffRunDate = '';
-  const checkAndRunCutoff = async () => {
+  const runScheduledJobs = async () => {
+    try {
+      const { appliedCount } = await applyDueDecisions();
+      if (appliedCount > 0) {
+        console.log(`[DECISION-APPLY] Auto-applied ${appliedCount} due decision(s)`);
+      }
+    } catch (err) {
+      console.error('[DECISION-APPLY] Error applying due decisions:', err);
+    }
+
     try {
       const vnNow = new Date(Date.now() + 7 * 60 * 60 * 1000);
       const vnDateStr = vnNow.toISOString().split('T')[0];
@@ -73,7 +85,8 @@ app.listen(PORT, () => {
       console.error('[SECURITY-CUTOFF] Error in scheduled 18:00 check:', err);
     }
   };
-  setInterval(checkAndRunCutoff, 15 * 60 * 1000);
+  runScheduledJobs();
+  setInterval(runScheduledJobs, 15 * 60 * 1000);
 });
 
 export default app;

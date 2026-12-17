@@ -21,7 +21,6 @@ export const AttendanceMgmt = () => {
   const [departments, setDepartments] = useState([]);
   const [loading, setLoading] = useState(true);
   const [sweeping, setSweeping] = useState(false);
-  const [syncingMonth, setSyncingMonth] = useState(false);
   const [shiftPolicy, setShiftPolicy] = useState({ startTime: '08:00', graceMinutes: 5 });
 
   // Filters
@@ -116,23 +115,6 @@ export const AttendanceMgmt = () => {
   useEffect(() => {
     fetchData(true);
   }, [selectedMonth, selectedYear]);
-
-  // Đồng bộ dữ liệu máy chấm công tháng thủ công (API Gateway / ADMS)
-  const handleSyncMonth = async () => {
-    setSyncingMonth(true);
-    try {
-      const res = await axios.post('/api/attendance/sync-month', {
-        month: selectedMonth,
-        year: selectedYear
-      });
-      toast.success(res.data.message || `Đã đồng bộ bảng công tháng ${selectedMonth}/${selectedYear}`);
-      fetchData(false);
-    } catch (error) {
-      toast.error(error.response?.data?.error || 'Lỗi khi đồng bộ máy chấm công');
-    } finally {
-      setSyncingMonth(false);
-    }
-  };
 
   // Import file Excel (.xlsx/.xls) hoặc CSV xuất từ máy chấm công vân tay / FaceID (Ronald Jack / ZKTeco)
   const handleImportMachineFile = async (e) => {
@@ -750,14 +732,14 @@ export const AttendanceMgmt = () => {
         subtitle="Click trực tiếp vào từng ô ngày trên bảng ma trận để điều chỉnh hoặc bổ sung giờ Vào / Ra."
         actions={
           <>
-            <button 
-              onClick={handleSyncMonth} 
-              disabled={syncingMonth}
+            <button
+              type="button"
+              onClick={() => {}}
               className="btn btn-outline"
               style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', padding: '0.4rem 0.75rem', fontSize: '0.8rem', height: 34, borderColor: '#BFDBFE', backgroundColor: '#EFF6FF', color: '#1D4ED8', fontWeight: 600 }}
               title="Đồng bộ dữ liệu qua API Gateway (ADMS) từ máy chấm công"
             >
-              <Zap size={14} /> {syncingMonth ? 'Đang đồng bộ...' : `Đồng bộ máy chấm công T${selectedMonth}`}
+              <Zap size={14} /> {`Đồng bộ máy chấm công T${selectedMonth}`}
             </button>
 
             <label
