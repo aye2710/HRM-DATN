@@ -8,6 +8,7 @@ import { generateUniqueUsername } from '../../utils/recruitment.helper';
 
 const router = Router();
 router.use(authenticateToken);
+const hrOnlyOnboarding = requireRole('ADMIN', 'SUPER_ADMIN', 'HR_MANAGER', 'HR_STAFF');
 router.use(requireRole('ADMIN', 'SUPER_ADMIN', 'HR_MANAGER', 'HR_STAFF', 'IT_SUPPORT'));
 
 // 1. Lấy danh sách nhân viên đang Onboarding (Kèm hạn nộp hồ sơ cứng theo ONBOARDING_CHECKLIST_DEADLINE)
@@ -77,7 +78,7 @@ router.get('/pre-onboarding', async (req: Request, res: Response) => {
 });
 
 // 1b2. POST /api/onboarding/pre-onboarding/:candidateId/request-revision: Yêu cầu ứng viên bổ sung / chỉnh sửa hồ sơ Pre-Onboarding
-router.post('/pre-onboarding/:candidateId/request-revision', async (req: any, res: Response): Promise<any> => {
+router.post('/pre-onboarding/:candidateId/request-revision', hrOnlyOnboarding, async (req: any, res: Response): Promise<any> => {
   try {
     const candidateId = req.params.candidateId as string;
     const { reason } = req.body;
@@ -198,7 +199,7 @@ router.post('/task/toggle', authenticateToken, async (req: Request, res: Respons
 });
 
 // 3. Hoàn tất Hội nhập -> Chuyển sang PROBATION / INTERNSHIP / ACTIVE theo Hợp đồng & Tự động kích hoạt tài khoản
-router.post('/complete', authenticateToken, async (req: any, res: Response): Promise<any> => {
+router.post('/complete', authenticateToken, hrOnlyOnboarding, async (req: any, res: Response): Promise<any> => {
   try {
     const { employeeId } = req.body;
     if (!employeeId) {
@@ -312,10 +313,16 @@ router.post('/bod-override', authenticateToken, requireRole('ADMIN', 'SUPER_ADMI
     });
 
     const empPayslips = await prisma.payslip.findMany({
-      where: { employeeId },
+      where: {
+        employeeId,
+        payrollPeriod: { status: { not: 'LOCKED' } }
+      },
       include: { details: true }
     });
     for (const ps of empPayslips) {
+      await prisma.payslipDetail.deleteMany({
+        where: { payslipId: ps.id, type: 'PAYMENT_HOLD' }
+      });
       const alreadyUnlocked = ps.details.some((d: any) => d.type === 'PAYMENT_UNLOCKED');
       if (!alreadyUnlocked) {
         await prisma.payslipDetail.create({

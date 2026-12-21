@@ -2,7 +2,7 @@ import { Router, Request, Response } from 'express';
 import { prisma } from '../../db';
 import { authenticateToken, requireRole } from '../../middlewares/auth.middleware';
 import { createAuditLog } from '../../utils/audit';
-import { getSettingValue, getDayWorkMultiplier } from '../system/setting.routes';
+import { getSettingValue, parseSettingNumber, getDayWorkMultiplier } from '../system/setting.routes';
 import { ensureDefaultLeaveTypes } from './leave-config.routes';
 import { getVnNowParts, parseCalendarDateToUtc, toVnMiddayDate } from '../../utils/date';
 
@@ -17,16 +17,17 @@ const managerOrHr = requireRole('ADMIN', 'SUPER_ADMIN', 'HR_MANAGER', 'DEPARTMEN
 export const calculateDynamicLeaveQuota = async (
   joinDate: Date | null | undefined, 
   targetYear: number,
-  officialJoinDate?: Date | null
+  officialJoinDate?: Date | null,
+  asOfDate?: Date | null
 ) => {
-  const baseDays = Number(await getSettingValue('ANNUAL_LEAVE_BASE', 12)) || 12;
-  const seniorityStep = Number(await getSettingValue('SENIORITY_LEAVE_STEP', 5)) || 5;
-  const approvalThreshold = Number(await getSettingValue('LEAVE_APPROVAL_THRESHOLD', 2)) || 2;
+  const baseDays = parseSettingNumber(await getSettingValue('ANNUAL_LEAVE_BASE', 12), 12, { min: 0 });
+  const seniorityStep = parseSettingNumber(await getSettingValue('SENIORITY_LEAVE_STEP', 5), 5, { min: 1 });
+  const approvalThreshold = parseSettingNumber(await getSettingValue('LEAVE_APPROVAL_THRESHOLD', 2), 2, { min: 0 });
   const baseDateSetting = String(await getSettingValue('LEAVE_CALC_BASE_DATE', 'JOIN_DATE')) || 'JOIN_DATE';
-  const cutoffDay = Number(await getSettingValue('LEAVE_MONTH_CUTOFF_DAY', 15)) || 15;
-  const maxCarryDays = Number(await getSettingValue('MAX_CARRY_FORWARD_DAYS', 5)) || 5;
+  const cutoffDay = parseSettingNumber(await getSettingValue('LEAVE_MONTH_CUTOFF_DAY', 15), 15, { min: 1, max: 31 });
+  const maxCarryDays = parseSettingNumber(await getSettingValue('MAX_CARRY_FORWARD_DAYS', 5), 5, { min: 0 });
   const carryExpirySetting = String(await getSettingValue('CARRY_FORWARD_EXPIRY_DATE', '03-31')) || '03-31';
-  const minOfficialMonths = Number(await getSettingValue('MIN_OFFICIAL_MONTHS_FOR_LEAVE', 0)) || 0;
+  const minOfficialMonths = parseSettingNumber(await getSettingValue('MIN_OFFICIAL_MONTHS_FOR_LEAVE', 0), 0, { min: 0 });
   const accrualMode = String(await getSettingValue('LEAVE_ACCRUAL_MODE', 'FULL_ACCUMULATED')) || 'FULL_ACCUMULATED';
 
   // Xác định mốc ngày tính: JOIN_DATE (ngày vào làm) hoặc OFFICIAL_DATE (ngày chính thức)
@@ -68,33 +69,61 @@ export const calculateDynamicLeaveQuota = async (
   }
 
   let totalDays = 0;
-  let workedMonthsInYear = 12;
+  let workedMonthsInYear = 0;
 
-  if (!isEligible) {
+  // Cách 1 (Cộng dồn từng tháng - Điều 113 BLLĐ 2019): Hết tháng 1 = 1 ngày, tháng 2 = 2 ngày...
+  const vnNow = getVnNowParts();
+  let endMonth = 12;
+  if (asOfDate) {
+    const refParsed = parseCalendarDateToUtc(asOfDate);
+    if (refParsed) {
+      if (refParsed.year < targetYear) {
+        endMonth = 0;
+      } else if (refParsed.year === targetYear) {
+        // Nếu nghỉ từ ngày cutoffDay (15) trở đi tính trọn tháng đó; trước ngày 15 chỉ tính tới tháng liền trước
+        endMonth = refParsed.day >= cutoffDay ? refParsed.month : Math.max(0, refParsed.month - 1);
+      }
+    }
+  } else if (targetYear === vnNow.year) {
+    endMonth = vnNow.month;
+  } else if (targetYear > vnNow.year) {
+    endMonth = 0;
+  }
+
+  if (!isEligible || endMonth <= 0) {
     totalDays = 0;
-  } else if (yearsOfService >= 1 || !effectiveBaseDate) {
-    // Làm từ các năm trước: hưởng trọn vẹn phép tiêu chuẩn + thâm niên
-    totalDays = baseDays + seniorityBonusDays;
+    workedMonthsInYear = 0;
+  } else if (!effectiveBaseDate) {
+    workedMonthsInYear = endMonth;
+    totalDays = Math.max(0, Math.round((baseDays / 12) * workedMonthsInYear)) + seniorityBonusDays;
   } else {
-    // Năm đầu tiên vào làm: áp dụng quy tắc mốc ngày 15 theo SOP LLA
     const joinObj = new Date(effectiveBaseDate);
-    if (joinObj.getUTCFullYear() === targetYear) {
+    const joinYear = joinObj.getUTCFullYear();
+    if (joinYear > targetYear) {
+      workedMonthsInYear = 0;
+      totalDays = 0;
+    } else if (joinYear === targetYear) {
+      // Năm đầu tiên vào làm: áp dụng quy tắc mốc ngày 15 (tính cả thời gian thử việc theo Điều 65 NĐ 145/2020)
       const joinDay = joinObj.getUTCDate();
-      const joinMonthIdx = joinObj.getUTCMonth();
-      const startMonthIndex = joinDay <= cutoffDay ? joinMonthIdx : joinMonthIdx + 1;
-      workedMonthsInYear = Math.max(0, 12 - startMonthIndex);
+      const joinMonthNum = joinObj.getUTCMonth() + 1;
+      const startMonth = joinDay <= cutoffDay ? joinMonthNum : joinMonthNum + 1;
+      workedMonthsInYear = Math.max(0, endMonth - startMonth + 1);
 
       if (accrualMode === 'PRORATED_REMAINING' && minOfficialMonths > 0) {
-        const eligibleMonth = joinMonthIdx + minOfficialMonths;
-        const remainingMonths = Math.max(0, 12 - eligibleMonth);
+        const eligibleStartMonth = joinMonthNum + minOfficialMonths;
+        const remainingMonths = Math.max(0, endMonth - eligibleStartMonth + 1);
         totalDays = remainingMonths > 0
           ? Math.max(0, Math.round((baseDays / 12) * remainingMonths)) + seniorityBonusDays
-          : seniorityBonusDays;
+          : 0;
       } else {
-        totalDays = Math.max(0, Math.round((baseDays / 12) * workedMonthsInYear)) + seniorityBonusDays;
+        totalDays = workedMonthsInYear > 0
+          ? Math.max(0, Math.round((baseDays / 12) * workedMonthsInYear)) + seniorityBonusDays
+          : 0;
       }
     } else {
-      totalDays = baseDays + seniorityBonusDays;
+      // Đã vào làm từ các năm trước: cộng dồn theo từng tháng đã làm trong targetYear (1..endMonth)
+      workedMonthsInYear = endMonth;
+      totalDays = Math.max(0, Math.round((baseDays / 12) * workedMonthsInYear)) + seniorityBonusDays;
     }
   }
 
@@ -115,6 +144,92 @@ export const calculateDynamicLeaveQuota = async (
     isEligible,
     monthsWorked,
     eligibilityMessage
+  };
+};
+
+/**
+ * Helper dùng chung tính quyết toán phép năm còn dư khi nghỉ việc (Payroll + Offboarding đồng nhất 100%).
+ * - Chỉ tính khi nhân sự thực sự nghỉ việc (RESIGNED hoặc có quyết định TERMINATION đã APPROVED).
+ * - Tính phép tích lũy theo đúng số tháng làm việc thực tế tới ngày nghỉ việc (Cách 1).
+ * - Chỉ cộng phép tồn năm cũ (carryForward) nếu ngày nghỉ việc <= CARRY_FORWARD_EXPIRY_DATE (VD: 03-31).
+ */
+export const calculateResignationLeaveSettlement = async (params: {
+  employee: {
+    status: string;
+    joinDate: Date | null | undefined;
+    officialJoinDate?: Date | null;
+    resignationDate?: Date | null;
+  };
+  leaveBalance?: {
+    totalDays?: any;
+    usedDays?: any;
+    carryForwardDays?: any;
+    carryForwardUsed?: any;
+  } | null;
+  hasApprovedTerminationDecision?: boolean;
+  refDate?: Date;
+  monthlySalary: number;
+  standardWorkingDays: number;
+}) => {
+  const { employee, leaveBalance, hasApprovedTerminationDecision = false, monthlySalary, standardWorkingDays } = params;
+  const isResignedConfirmed = employee.status === 'RESIGNED' || hasApprovedTerminationDecision;
+  const resignDate = params.refDate || (employee.resignationDate ? new Date(employee.resignationDate) : null);
+
+  if (!isResignedConfirmed || !resignDate || isNaN(resignDate.getTime())) {
+    return {
+      totalLeaveDays: 0,
+      usedLeaveDays: 0,
+      carryRemainDays: 0,
+      seniorityBonusDays: 0,
+      remainingLeaveDays: 0,
+      settlementPay: 0
+    };
+  }
+
+  const resignParsed = parseCalendarDateToUtc(resignDate);
+  const resignYear = resignParsed ? resignParsed.year : resignDate.getUTCFullYear();
+  const quota = await calculateDynamicLeaveQuota(
+    employee.joinDate,
+    resignYear,
+    employee.officialJoinDate,
+    resignDate
+  );
+
+  // Số ngày phép tích lũy thực tế tới ngày nghỉ việc (không trả dư 12 ngày cả năm)
+  const totalLeaveDays = quota.totalDays;
+  const usedLeaveDays = leaveBalance ? Number(leaveBalance.usedDays || 0) : 0;
+
+  // Chỉ cộng phép tồn năm cũ nếu ngày nghỉ việc chưa quá hạn CARRY_FORWARD_EXPIRY_DATE (MM-DD)
+  let carryRemainDays = 0;
+  if (leaveBalance) {
+    const rawCarryRemain = Math.max(
+      0,
+      Number(leaveBalance.carryForwardDays || 0) - Number(leaveBalance.carryForwardUsed || 0)
+    );
+    if (rawCarryRemain > 0) {
+      const expiryMmDd = /^\d{2}-\d{2}$/.test(quota.carryExpirySetting) ? quota.carryExpirySetting : '03-31';
+      const resignMmDd = resignParsed
+        ? `${String(resignParsed.month).padStart(2, '0')}-${String(resignParsed.day).padStart(2, '0')}`
+        : '12-31';
+      if (resignMmDd <= expiryMmDd) {
+        carryRemainDays = rawCarryRemain;
+      }
+    }
+  }
+
+  const remainingLeaveDays = Math.max(0, Number((totalLeaveDays - usedLeaveDays + carryRemainDays).toFixed(2)));
+  const settlementPay =
+    remainingLeaveDays > 0 && standardWorkingDays > 0 && monthlySalary > 0
+      ? Math.round((monthlySalary / standardWorkingDays) * remainingLeaveDays)
+      : 0;
+
+  return {
+    totalLeaveDays,
+    usedLeaveDays,
+    carryRemainDays,
+    seniorityBonusDays: quota.seniorityBonusDays,
+    remainingLeaveDays,
+    settlementPay
   };
 };
 
@@ -567,8 +682,14 @@ router.post('/', authenticateToken, async (req: any, res: Response): Promise<any
     }
 
     const result = await prisma.$transaction(async (tx) => {
-      // Chỉ kiểm tra và Soft-lock Quỹ phép năm NẾU loại phép có cờ deductAnnualLeave = true (chia tách theo từng năm nếu đơn vắt qua giao thừa)
+      // Chỉ kiểm tra và Soft-lock Quỹ phép năm NẾU loại phép có cờ deductAnnualLeave = true (ưu tiên trừ carryForward trước hạn 03-31)
+      let totalDeductedFromAnnual = 0;
+      let totalDeductedFromCarry = 0;
+
       if (deductAnnual) {
+        const expiryMmDd = /^\d{2}-\d{2}$/.test(quota.carryExpirySetting) ? quota.carryExpirySetting : '03-31';
+        const reqStartMmDd = `${String(startParsed.month).padStart(2, '0')}-${String(startParsed.day).padStart(2, '0')}`;
+
         for (const [yr, yrDays] of perYearDays.entries()) {
           const yrQuota = yr === startParsed.year
             ? quota
@@ -589,22 +710,35 @@ router.post('/', authenticateToken, async (req: any, res: Response): Promise<any
             });
           }
 
-          const availableDays = Number(balance.totalDays) - Number(balance.usedDays);
-          if (yrDays > availableDays) {
+          const carryAvailable = reqStartMmDd <= expiryMmDd
+            ? Math.max(0, Number(balance.carryForwardDays || 0) - Number(balance.carryForwardUsed || 0))
+            : 0;
+          const annualAvailable = Math.max(0, Number(balance.totalDays) - Number(balance.usedDays));
+          const totalAvailable = Number((annualAvailable + carryAvailable).toFixed(2));
+
+          if (yrDays > totalAvailable) {
             throw new Error(
-              `Không đủ số dư ngày phép năm! Quỹ phép năm ${yr} còn ${availableDays} ngày làm việc, nhưng đơn của bạn yêu cầu ${yrDays} ngày trong năm ${yr}. Vui lòng chọn loại nghỉ Không lương (UNPAID) hoặc điều chỉnh số ngày.`
+              `Không đủ số dư ngày phép năm! Quỹ phép năm ${yr} còn ${totalAvailable} ngày (phép năm: ${annualAvailable}, phép tồn: ${carryAvailable}), nhưng đơn yêu cầu ${yrDays} ngày. Vui lòng chọn nghỉ Không lương (UNPAID) hoặc điều chỉnh số ngày.`
             );
           }
 
-          // Soft-lock số ngày phép
+          const deductCarry = Math.min(yrDays, carryAvailable);
+          const deductCurrent = Number((yrDays - deductCarry).toFixed(2));
+          totalDeductedFromCarry += deductCarry;
+          totalDeductedFromAnnual += deductCurrent;
+
+          // Soft-lock số ngày phép (trừ phép tồn trước rồi tới phép năm hiện tại)
           await tx.leaveBalance.update({
             where: { id: balance.id },
-            data: { usedDays: Number(balance.usedDays) + yrDays }
+            data: {
+              carryForwardUsed: Number((Number(balance.carryForwardUsed || 0) + deductCarry).toFixed(2)),
+              usedDays: Number((Number(balance.usedDays) + deductCurrent).toFixed(2))
+            }
           });
         }
       }
 
-      // Tạo đơn xin nghỉ
+      // Tạo đơn xin nghỉ kèm snapshot cấu hình tại thời điểm nộp (chống rò rỉ phép khi sửa Holiday/LeaveTypeConfig)
       const newRequest = await tx.leaveRequest.create({
         data: {
           employeeId: empId,
@@ -615,6 +749,10 @@ router.post('/', authenticateToken, async (req: any, res: Response): Promise<any
           endSession,
           startDate: start,
           endDate: end,
+          deductedDays: deductAnnual ? totalDeductedFromAnnual : 0,
+          deductedCarryDays: deductAnnual ? totalDeductedFromCarry : 0,
+          snapshotDeductAnnual: deductAnnual,
+          snapshotPaidBy: config?.paidBy || (config?.paid ? 'COMPANY' : 'NONE'),
           reason: formattedReason || null,
           status: 'PENDING'
         },
@@ -676,6 +814,18 @@ router.put('/:id/status', authenticateToken, managerOrHr, async (req: any, res: 
       return res.status(400).json({ error: 'Đơn nghỉ phép này đã được xử lý trước đó.' });
     }
 
+    // Đơn nghỉ dài ngày (> LEAVE_APPROVAL_THRESHOLD) yêu cầu cấp BGĐ / Admin duyệt (chặn MANAGER tự duyệt vượt cấp)
+    const approverRole = String(req.user?.role || '').toUpperCase();
+    if (
+      status === 'APPROVED' &&
+      String(leaveReqCheck.reason || '').includes('[Cấp duyệt: BGĐ') &&
+      !['ADMIN', 'SUPER_ADMIN'].includes(approverRole)
+    ) {
+      return res.status(403).json({
+        error: 'Đơn nghỉ phép dài ngày vượt ngưỡng cho phép yêu cầu cấp Ban Giám đốc / Quản trị viên (ADMIN) phê duyệt.'
+      });
+    }
+
     // Chống tự phê duyệt
     if (req.user?.employeeId && leaveReqCheck.employeeId === req.user.employeeId) {
       return res.status(403).json({ error: 'Người nộp đơn không thể tự phê duyệt hoặc thu hồi đơn nghỉ phép của chính mình.' });
@@ -704,20 +854,41 @@ router.put('/:id/status', authenticateToken, managerOrHr, async (req: any, res: 
         leaveReq.endSession || 'AFTERNOON'
       );
 
-      const deductAnnual = leaveReq.leaveTypeConfig ? leaveReq.leaveTypeConfig.deductAnnualLeave : (leaveReq.leaveType === 'PAID');
-      const paidBy = leaveReq.leaveTypeConfig?.paidBy || (leaveReq.leaveType === 'PAID' ? 'COMPANY' : 'NONE');
+      const deductAnnual = leaveReq.snapshotDeductAnnual !== null && leaveReq.snapshotDeductAnnual !== undefined
+        ? Boolean(leaveReq.snapshotDeductAnnual)
+        : (leaveReq.leaveTypeConfig ? leaveReq.leaveTypeConfig.deductAnnualLeave : (leaveReq.leaveType === 'PAID'));
+      const paidBy = leaveReq.snapshotPaidBy || leaveReq.leaveTypeConfig?.paidBy || (leaveReq.leaveType === 'PAID' ? 'COMPANY' : 'NONE');
 
-      // Nếu TỪ CHỐI hoặc THU HỒI đơn có trừ phép năm -> HOÀN LẠI số ngày phép đã trừ theo từng năm
+      // Nếu TỪ CHỐI hoặc THU HỒI đơn có trừ phép năm -> HOÀN LẠI đúng số ngày đã trừ theo snapshot (không bị lệch khi sửa Holiday/LeaveType)
       if (status === 'REJECTED' && deductAnnual) {
-        for (const [yr, yrDays] of breakdown.perYearDays.entries()) {
+        const hasSnapshot = leaveReq.deductedDays !== null && leaveReq.deductedDays !== undefined;
+        if (hasSnapshot && breakdown.perYearDays.size <= 1) {
+          const targetYr = Array.from(breakdown.perYearDays.keys())[0] || new Date(leaveReq.startDate).getUTCFullYear();
           const balance = await tx.leaveBalance.findFirst({
-            where: { employeeId: leaveReq.employeeId, year: yr }
+            where: { employeeId: leaveReq.employeeId, year: targetYr }
           });
           if (balance) {
+            const refundAnnual = Number(leaveReq.deductedDays || 0);
+            const refundCarry = Number(leaveReq.deductedCarryDays || 0);
             await tx.leaveBalance.update({
               where: { id: balance.id },
-              data: { usedDays: Math.max(0, Number(balance.usedDays) - yrDays) }
+              data: {
+                usedDays: Math.max(0, Number((Number(balance.usedDays) - refundAnnual).toFixed(2))),
+                carryForwardUsed: Math.max(0, Number((Number(balance.carryForwardUsed || 0) - refundCarry).toFixed(2)))
+              }
             });
+          }
+        } else {
+          for (const [yr, yrDays] of breakdown.perYearDays.entries()) {
+            const balance = await tx.leaveBalance.findFirst({
+              where: { employeeId: leaveReq.employeeId, year: yr }
+            });
+            if (balance) {
+              await tx.leaveBalance.update({
+                where: { id: balance.id },
+                data: { usedDays: Math.max(0, Number(balance.usedDays) - yrDays) }
+              });
+            }
           }
         }
       }
@@ -738,14 +909,38 @@ router.put('/:id/status', authenticateToken, managerOrHr, async (req: any, res: 
 
           if (existingAtt && existingAtt.status === 'ON_LEAVE') {
             const leaveCredit = paidBy === 'COMPANY' ? Number((entry.fraction * entry.dayMult).toFixed(2)) : 0.0;
+            // Kiểm tra xem cùng ngày còn đơn nghỉ phép APPROVED nào khác (ví dụ nửa ngày còn lại) không
+            const dayEndUtc = new Date(entry.utcDate.getTime() + 86399999);
+            const otherApprovedLeaves = await tx.leaveRequest.findMany({
+              where: {
+                employeeId: leaveReq.employeeId,
+                id: { not: leaveReq.id },
+                status: 'APPROVED',
+                startDate: { lte: dayEndUtc },
+                endDate: { gte: entry.utcDate }
+              },
+              include: { leaveTypeConfig: { select: { paidBy: true } } }
+            });
+            const hasOtherLeave = otherApprovedLeaves.length > 0;
             if (existingAtt.checkIn || existingAtt.checkOut) {
               const remainingWork = Math.max(0, Number((Number(existingAtt.workingDay) - leaveCredit).toFixed(2)));
               await tx.attendance.update({
                 where: { id: existingAtt.id },
                 data: {
-                  status: remainingWork > 0 && remainingWork < 1.0 * entry.dayMult ? 'EARLY_LEAVE' : 'NORMAL',
+                  status: hasOtherLeave
+                    ? 'ON_LEAVE'
+                    : (remainingWork > 0 && remainingWork < 1.0 * entry.dayMult ? 'EARLY_LEAVE' : 'NORMAL'),
                   workingDay: remainingWork
                 }
+              });
+            } else if (hasOtherLeave) {
+              const otherCredit = otherApprovedLeaves.reduce((sum, ol) => {
+                const olPaid = ol.leaveTypeConfig ? ol.leaveTypeConfig.paidBy === 'COMPANY' : ol.leaveType === 'PAID';
+                return sum + (olPaid ? Number((0.5 * entry.dayMult).toFixed(2)) : 0);
+              }, 0);
+              await tx.attendance.update({
+                where: { id: existingAtt.id },
+                data: { status: 'ON_LEAVE', workingDay: otherCredit }
               });
             } else {
               await tx.attendance.delete({ where: { id: existingAtt.id } });
@@ -868,7 +1063,9 @@ router.delete('/:id', authenticateToken, async (req: any, res: Response): Promis
         throw new Error('Chỉ có thể hủy đơn nghỉ phép đang ở trạng thái chờ duyệt (PENDING).');
       }
 
-      const deductAnnual = leaveReq.leaveTypeConfig ? leaveReq.leaveTypeConfig.deductAnnualLeave : (leaveReq.leaveType === 'PAID');
+      const deductAnnual = leaveReq.snapshotDeductAnnual !== null && leaveReq.snapshotDeductAnnual !== undefined
+        ? Boolean(leaveReq.snapshotDeductAnnual)
+        : (leaveReq.leaveTypeConfig ? leaveReq.leaveTypeConfig.deductAnnualLeave : (leaveReq.leaveType === 'PAID'));
       if (deductAnnual) {
         const { perYearDays } = await calculateWorkingDaysBreakdown(
           leaveReq.startDate,
@@ -876,16 +1073,35 @@ router.delete('/:id', authenticateToken, async (req: any, res: Response): Promis
           leaveReq.startSession || 'MORNING',
           leaveReq.endSession || 'AFTERNOON'
         );
-        for (const [yr, yrDays] of perYearDays.entries()) {
+        const hasSnapshot = leaveReq.deductedDays !== null && leaveReq.deductedDays !== undefined;
+        if (hasSnapshot && perYearDays.size <= 1) {
+          const targetYr = Array.from(perYearDays.keys())[0] || new Date(leaveReq.startDate).getUTCFullYear();
           const balance = await tx.leaveBalance.findFirst({
-            where: { employeeId: leaveReq.employeeId, year: yr }
+            where: { employeeId: leaveReq.employeeId, year: targetYr }
           });
-
           if (balance) {
+            const refundAnnual = Number(leaveReq.deductedDays || 0);
+            const refundCarry = Number(leaveReq.deductedCarryDays || 0);
             await tx.leaveBalance.update({
               where: { id: balance.id },
-              data: { usedDays: Math.max(0, Number(balance.usedDays) - yrDays) }
+              data: {
+                usedDays: Math.max(0, Number((Number(balance.usedDays) - refundAnnual).toFixed(2))),
+                carryForwardUsed: Math.max(0, Number((Number(balance.carryForwardUsed || 0) - refundCarry).toFixed(2)))
+              }
             });
+          }
+        } else {
+          for (const [yr, yrDays] of perYearDays.entries()) {
+            const balance = await tx.leaveBalance.findFirst({
+              where: { employeeId: leaveReq.employeeId, year: yr }
+            });
+
+            if (balance) {
+              await tx.leaveBalance.update({
+                where: { id: balance.id },
+                data: { usedDays: Math.max(0, Number(balance.usedDays) - yrDays) }
+              });
+            }
           }
         }
       }

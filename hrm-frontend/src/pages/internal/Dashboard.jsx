@@ -14,7 +14,8 @@ import {
   PieChart,
   BarChart3,
   UserMinus,
-  FileCheck2
+  FileCheck2,
+  ShieldAlert
 } from 'lucide-react';
 import axios from 'axios';
 
@@ -115,6 +116,7 @@ export const InternalDashboard = () => {
   const [selectedMonth, setSelectedMonth] = useState(now.getMonth() + 1);
   const [selectedYear, setSelectedYear] = useState(now.getFullYear());
   const [overview, setOverview] = useState(null);
+  const [complianceRadar, setComplianceRadar] = useState(null);
 
   const adminName = localStorage.getItem('fullName') || 'HR Admin';
 
@@ -137,11 +139,15 @@ export const InternalDashboard = () => {
       const token = localStorage.getItem('token');
       const headers = token ? { Authorization: `Bearer ${token}` } : {};
 
-      const res = await axios.get(
-        `/api/dashboard/overview?period=${periodToLoad}&year=${yearToLoad}&month=${monthToLoad}`,
-        { headers, signal: controller.signal }
-      );
+      const [res, radarRes] = await Promise.all([
+        axios.get(
+          `/api/dashboard/overview?period=${periodToLoad}&year=${yearToLoad}&month=${monthToLoad}`,
+          { headers, signal: controller.signal }
+        ),
+        axios.get('/api/dashboard/compliance-radar', { headers, signal: controller.signal }).catch(() => ({ data: null }))
+      ]);
       setOverview(res.data || null);
+      setComplianceRadar(radarRes?.data || null);
       setLastUpdated(new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }));
     } catch (error) {
       if (axios.isCancel(error) || error.name === 'CanceledError' || error.code === 'ERR_CANCELED') {
@@ -1589,6 +1595,88 @@ export const InternalDashboard = () => {
           </div>
         </div>
       </div>
+
+      {/* Compliance Radar 2026: Quét tự động rủi ro pháp luật lao động & hồ sơ */}
+      {complianceRadar && (
+        <div
+          style={{
+            marginTop: '1.25rem',
+            backgroundColor: '#FFFFFF',
+            borderRadius: '14px',
+            border: '1px solid #E2E8F0',
+            padding: '1.15rem 1.25rem',
+            boxShadow: '0 1px 3px rgba(15, 23, 42, 0.04)'
+          }}
+        >
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem', marginBottom: '0.9rem' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
+              <ShieldAlert size={20} color={complianceRadar.criticalCount > 0 ? '#DC2626' : '#059669'} />
+              <div>
+                <h3 style={{ margin: 0, fontSize: '0.95rem', fontWeight: 700, color: '#0F172A' }}>
+                  Radar Tuân Thủ Pháp Luật Lao Động 2026
+                </h3>
+                <div style={{ fontSize: '0.75rem', color: '#64748B' }}>
+                  Tự động rà soát lương tối thiểu vùng I (5,31M), trần OT, hợp đồng, hồ sơ gốc, dữ liệu cá nhân & tài sản BM-02
+                </div>
+              </div>
+            </div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
+              <span style={{ padding: '4px 10px', borderRadius: '999px', fontSize: '0.75rem', fontWeight: 700, backgroundColor: '#FEF2F2', color: '#B91C1C' }}>
+                {complianceRadar.criticalCount} Nghiêm trọng
+              </span>
+              <span style={{ padding: '4px 10px', borderRadius: '999px', fontSize: '0.75rem', fontWeight: 700, backgroundColor: '#FFFBEB', color: '#B45309' }}>
+                {complianceRadar.warningCount} Cảnh báo
+              </span>
+              <span
+                style={{
+                  padding: '4px 12px',
+                  borderRadius: '999px',
+                  fontSize: '0.8rem',
+                  fontWeight: 800,
+                  backgroundColor: complianceRadar.complianceScore >= 85 ? '#DCFCE7' : complianceRadar.complianceScore >= 65 ? '#FEF3C7' : '#FEE2E2',
+                  color: complianceRadar.complianceScore >= 85 ? '#15803D' : complianceRadar.complianceScore >= 65 ? '#B45309' : '#B91C1C'
+                }}
+              >
+                Điểm tuân thủ: {complianceRadar.complianceScore}/100
+              </span>
+            </div>
+          </div>
+
+          {complianceRadar.issues?.length === 0 ? (
+            <div style={{ padding: '0.9rem', borderRadius: '10px', backgroundColor: '#F0FDF4', color: '#166534', fontSize: '0.82rem', fontWeight: 600 }}>
+              ✓ Toàn bộ {complianceRadar.totalActiveEmployees} hồ sơ đang hoạt động đều đạt chuẩn tuân thủ pháp luật 2026.
+            </div>
+          ) : (
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(320px, 1fr))', gap: '0.65rem', maxHeight: 280, overflowY: 'auto' }}>
+              {complianceRadar.issues.map((issue, idx) => (
+                <div
+                  key={`${issue.code}_${issue.employeeId || idx}`}
+                  onClick={() => navigate(issue.link || '/internal/employees')}
+                  style={{
+                    padding: '0.65rem 0.85rem',
+                    borderRadius: '10px',
+                    border: `1px solid ${issue.severity === 'CRITICAL' ? '#FECACA' : '#FDE68A'}`,
+                    backgroundColor: issue.severity === 'CRITICAL' ? '#FEF2F2' : '#FFFBEB',
+                    cursor: 'pointer',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: '0.2rem'
+                  }}
+                >
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem' }}>
+                    <span style={{ fontSize: '0.72rem', fontWeight: 700, color: issue.severity === 'CRITICAL' ? '#B91C1C' : '#B45309' }}>
+                      {issue.category}
+                    </span>
+                    <ChevronRight size={13} color="#64748B" />
+                  </div>
+                  <div style={{ fontSize: '0.8rem', fontWeight: 700, color: '#0F172A' }}>{issue.title}</div>
+                  <div style={{ fontSize: '0.73rem', color: '#475569', lineHeight: 1.35 }}>{issue.description}</div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
     </div>
   );
 };

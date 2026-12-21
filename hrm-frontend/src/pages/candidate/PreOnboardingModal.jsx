@@ -34,7 +34,8 @@ export const PreOnboardingModal = ({ isOpen, onClose, candidate, offer, onSucces
     healthInsurance: '',
     emergencyContactName: '',
     emergencyContactPhone: '',
-    emergencyContactRelation: 'Bố/Mẹ'
+    emergencyContactRelation: 'Bố/Mẹ',
+    dataConsent: true
   });
 
   useEffect(() => {
@@ -56,7 +57,8 @@ export const PreOnboardingModal = ({ isOpen, onClose, candidate, offer, onSucces
           healthInsurance: po.healthInsurance || '',
           emergencyContactName: po.emergencyContactName || '',
           emergencyContactPhone: po.emergencyContactPhone || '',
-          emergencyContactRelation: po.emergencyContactRelation || 'Bố/Mẹ'
+          emergencyContactRelation: po.emergencyContactRelation || 'Bố/Mẹ',
+          dataConsent: po.dataConsent !== false
         });
       }
     }
@@ -495,6 +497,21 @@ export const PreOnboardingModal = ({ isOpen, onClose, candidate, offer, onSucces
                     />
                   </div>
                 </div>
+              </div>
+
+              <div style={{ marginTop: '1rem', padding: '0.75rem 0.9rem', backgroundColor: '#F0FDF4', border: '1px solid #BBF7D0', borderRadius: '0.6rem' }}>
+                <label style={{ display: 'flex', alignItems: 'flex-start', gap: '0.6rem', fontSize: '0.8rem', color: '#166534', cursor: 'pointer', lineHeight: 1.45 }}>
+                  <input
+                    type="checkbox"
+                    checked={Boolean(formData.dataConsent)}
+                    onChange={(e) => setFormData({ ...formData, dataConsent: e.target.checked })}
+                    required
+                    style={{ marginTop: 3, accentColor: '#16A34A' }}
+                  />
+                  <span>
+                    <strong>Đồng ý xử lý dữ liệu cá nhân (Luật 91/2025/QH15):</strong> Tôi đồng ý cho Công ty TNHH LLA thu thập và lưu trữ thông tin cá nhân (CCCD, tài khoản ngân hàng, mã số thuế, BHXH) phục vụ ký hợp đồng lao động và chi trả lương.
+                  </span>
+                </label>
               </div>
             </form>
           )}

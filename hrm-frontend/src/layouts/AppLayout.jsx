@@ -62,6 +62,9 @@ const TopHeader = ({ portalName, onToggleSidebar }) => {
         },
         { headers: { Authorization: `Bearer ${token}` } }
       );
+      if (res.data?.token) {
+        localStorage.setItem('token', res.data.token);
+      }
       toast.success(res.data?.message || 'Đổi mật khẩu thành công!');
       setChangePasswordModalOpen(false);
       setChangePwdForm({ currentPassword: '', newPassword: '', confirmPassword: '' });

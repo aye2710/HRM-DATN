@@ -2,6 +2,7 @@ import { Router, Request, Response } from 'express';
 import { prisma } from '../../db';
 import { authenticateToken, requireRole } from '../../middlewares/auth.middleware';
 import { createAuditLog } from '../../utils/audit';
+import { isPayrollPeriodLocked } from '../attendance/leave.routes';
 import { ensureOffboardingChecklist } from '../hr/offboarding.routes';
 
 const cleanupOrphanedOffboarding = async (employeeId: string, excludeDecisionId?: string) => {
@@ -46,6 +47,18 @@ const isDecisionEffectiveDue = (effectiveDate: Date | string): boolean => {
  */
 const applyDecisionProfileEffects = async (tx: any, decision: any) => {
   const empId = decision.employeeId;
+  const empRecord = await tx.employee.findUnique({ where: { id: empId }, select: { id: true, status: true } });
+  // Tuyệt đối không hồi sinh hoặc sửa hồ sơ nhân sự đã hoàn tất thôi việc (RESIGNED)
+  if (!empRecord || empRecord.status === 'RESIGNED') {
+    await tx.decision.update({
+      where: { id: decision.id },
+      data: {
+        status: 'CANCELLED',
+        revokeReason: 'Tự động hủy khi đến hạn do nhân sự đã nghỉ việc (RESIGNED).'
+      }
+    });
+    return;
+  }
 
   if (decision.type === 'SALARY_ADJUSTMENT' && decision.newSalary) {
     const activeContract = await tx.contract.findFirst({
@@ -141,12 +154,13 @@ export const applyDueDecisions = async (): Promise<{ appliedCount: number }> => 
   let appliedCount = 0;
   for (const dec of dueDecisions) {
     try {
-      await prisma.$transaction(async (tx) => {
+      const didApply = await prisma.$transaction(async (tx) => {
         const fresh = await tx.decision.findUnique({ where: { id: dec.id } });
-        if (!fresh || fresh.status !== 'APPROVED' || fresh.appliedAt) return;
+        if (!fresh || fresh.status !== 'APPROVED' || fresh.appliedAt) return false;
         await applyDecisionProfileEffects(tx, fresh);
+        return true;
       });
-      appliedCount++;
+      if (didApply) appliedCount++;
     } catch (err) {
       console.error(`[DECISION-APPLY] Failed to apply decision ${dec.decisionNumber}:`, err);
     }
@@ -531,10 +545,16 @@ router.put('/:id/approve', hrManagerOnly, async (req: any, res: Response): Promi
 
       const empId = decision.employeeId;
       const effDate = decision.effectiveDate || new Date();
+      if (['REWARD', 'SALARY_ADJUSTMENT', 'TERMINATION'].includes(decision.type)) {
+        if (await isPayrollPeriodLocked(effDate, effDate)) {
+          throw new Error('Ngày hiệu lực của quyết định rơi vào kỳ lương đã KHÓA SỔ (LOCKED), không thể phê duyệt!');
+        }
+      }
       const isDue = isDecisionEffectiveDue(effDate);
 
-      const updatedDecision = await tx.decision.update({
-        where: { id },
+      // Atomic claim chống bấm đúp phê duyệt sinh 2 Phụ lục / 2 EmploymentHistory
+      const claimed = await tx.decision.updateMany({
+        where: { id, status: { in: ['DRAFT', 'PENDING'] } },
         data: {
           status: 'APPROVED',
           signDate: new Date(),
@@ -542,6 +562,10 @@ router.put('/:id/approve', hrManagerOnly, async (req: any, res: Response): Promi
           appliedAt: isDue ? new Date() : null
         }
       });
+      if (claimed.count === 0) {
+        throw new Error('Quyết định này đã được phê duyệt hoặc thay đổi trạng thái trước đó!');
+      }
+      const updatedDecision = await tx.decision.findUniqueOrThrow({ where: { id } });
 
       // Áp dụng biến động nghiệp vụ theo loại quyết định:
       // A. ĐIỀU CHỈNH LƯƠNG
@@ -613,7 +637,7 @@ router.put('/:id/approve', hrManagerOnly, async (req: any, res: Response): Promi
               title: isDemotion ? `Phụ lục miễn nhiệm chức vụ theo ${decision.decisionNumber}` : `Phụ lục bổ nhiệm chức vụ theo ${decision.decisionNumber}`,
               changeType: decision.newSalary ? 'SALARY_ADJUSTMENT' : 'POSITION_CHANGE',
               oldSalary: decision.oldSalary || activeContract.baseSalary,
-              newSalary: decision.newSalary || activeContract.baseSalary,
+              newSalary: decision.newSalary || null,
               effectiveDate: effDate,
               content: `Căn cứ Quyết định ${actionText} số ${decision.decisionNumber}, hai bên thống nhất áp dụng ${changes.join(', ')} kể từ ngày ${effDate.toLocaleDateString('vi-VN')}.`
             }
@@ -670,7 +694,7 @@ router.put('/:id/approve', hrManagerOnly, async (req: any, res: Response): Promi
               title: `Phụ lục điều chuyển vị trí & công tác theo ${decision.decisionNumber}`,
               changeType: decision.newSalary ? 'SALARY_ADJUSTMENT' : 'POSITION_CHANGE',
               oldSalary: decision.oldSalary || activeContract.baseSalary,
-              newSalary: decision.newSalary || activeContract.baseSalary,
+              newSalary: decision.newSalary || null,
               effectiveDate: effDate,
               content: `Căn cứ Quyết định điều chuyển số ${decision.decisionNumber}, hai bên thống nhất điều chuyển và áp dụng ${changes.join(', ')} kể từ ngày ${effDate.toLocaleDateString('vi-VN')}.`
             }
@@ -915,13 +939,23 @@ router.put('/:id/revoke', hrManagerOnly, async (req: any, res: Response): Promis
       }
 
       if (decision.type === 'TERMINATION' && decision.employee?.status !== 'RESIGNED') {
-        await tx.employee.update({
-          where: { id: decision.employeeId },
-          data: {
-            resignationDate: null,
-            resignationReason: null
+        const otherActiveTerm = await tx.decision.count({
+          where: {
+            employeeId: decision.employeeId,
+            id: { not: id },
+            type: 'TERMINATION',
+            status: { in: ['PENDING', 'APPROVED'] }
           }
         });
+        if (otherActiveTerm === 0) {
+          await tx.employee.update({
+            where: { id: decision.employeeId },
+            data: {
+              resignationDate: null,
+              resignationReason: null
+            }
+          });
+        }
       }
 
       const updatedDecision = await tx.decision.update({

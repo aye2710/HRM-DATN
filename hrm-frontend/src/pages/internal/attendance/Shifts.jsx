@@ -186,6 +186,19 @@ export const Shifts = () => {
         }
       />
 
+      {/* Lưu ý mô hình 1 ca hành chính chung */}
+      <div style={{
+        backgroundColor: '#EFF6FF',
+        border: '1px solid #BFDBFE',
+        borderRadius: '0.65rem',
+        padding: '0.65rem 1rem',
+        fontSize: '0.8rem',
+        color: '#1E40AF',
+        lineHeight: 1.45
+      }}>
+        <strong>Lưu ý áp dụng:</strong> Hệ thống đang vận hành theo mô hình <strong>1 ca hành chính chung</strong> (ưu tiên ca đang hoạt động có tên chứa <em>"hành chính"</em> — hiện tại: <strong>{primaryShift?.name || 'Chưa có'}</strong>). Khi sửa ca chính này, hệ thống tự đồng bộ <code>STANDARD_SHIFT_END_TIME</code> và <code>STANDARD_WORK_HOURS_PER_DAY</code>; các ca phụ khác chỉ lưu tham khảo và chưa tự áp dụng riêng cho nhân viên.
+      </div>
+
       {/* 2. Thanh Quy tắc Đối soát Log Máy chấm công tự động (Đồng bộ động từ Tham số hệ thống) */}
       <div style={{
         display: 'grid',

@@ -37,6 +37,7 @@ import decisionRoutes from './administrative/decision.routes';
 import settingRoutes from './system/setting.routes';
 import reportRoutes from './system/report.routes';
 import dashboardRoutes from './system/dashboard.routes';
+import filesRoutes from './system/files.routes';
 
 const apiRouter = Router();
 
@@ -77,5 +78,6 @@ apiRouter.use('/decisions', decisionRoutes);
 apiRouter.use('/settings', settingRoutes);
 apiRouter.use('/reports', reportRoutes);
 apiRouter.use('/dashboard', dashboardRoutes);
+apiRouter.use('/files', filesRoutes);
 
 export default apiRouter;

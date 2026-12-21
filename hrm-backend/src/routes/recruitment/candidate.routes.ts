@@ -4,6 +4,7 @@ import path from 'path';
 import bcrypt from 'bcryptjs';
 import { prisma } from '../../db';
 import { authenticateToken, requireRole } from '../../middlewares/auth.middleware';
+import { createRateLimiter } from '../../middlewares/rate-limit.middleware';
 import {
   assertJobHasOpenSlots,
   autoCloseJobIfFilled,
@@ -14,6 +15,7 @@ import {
 } from '../../utils/recruitment.helper';
 import { sendWelcomeAccountEmail } from '../../utils/mailer';
 import { createAuditLog } from '../../utils/audit';
+import { getSettingValue, parseSettingNumber } from '../system/setting.routes';
 
 const router = Router();
 
@@ -21,8 +23,32 @@ const router = Router();
 // 1. PUBLIC ENDPOINTS (Cổng Tuyển Dụng Ứng Viên)
 // ==========================================
 
-// POST: Upload file CV thật (PDF/DOC/DOCX <= 5MB) lưu vào /uploads/cvs
-router.post('/upload-cv', async (req: Request, res: Response): Promise<any> => {
+const cvUploadLimiter = createRateLimiter({
+  windowMs: 5 * 60 * 1000,
+  max: 10,
+  keyPrefix: 'upload-cv',
+  message: 'Bạn đã tải lên quá nhiều CV trong 5 phút. Vui lòng thử lại sau.'
+});
+
+const hasValidCvMagicBytes = (buf: Buffer, ext: string): boolean => {
+  if (buf.length < 4) return false;
+  // %PDF-
+  if (ext === '.pdf') {
+    return buf[0] === 0x25 && buf[1] === 0x50 && buf[2] === 0x44 && buf[3] === 0x46;
+  }
+  // OLE Compound Document (.doc): D0 CF 11 E0
+  if (ext === '.doc') {
+    return buf[0] === 0xd0 && buf[1] === 0xcf && buf[2] === 0x11 && buf[3] === 0xe0;
+  }
+  // ZIP / OOXML (.docx): 50 4B 03 04
+  if (ext === '.docx') {
+    return buf[0] === 0x50 && buf[1] === 0x4b && buf[2] === 0x03 && buf[3] === 0x04;
+  }
+  return false;
+};
+
+// POST: Upload file CV thật (PDF/DOC/DOCX <= 5MB, kiểm tra magic bytes & rate-limit) lưu vào /uploads/cvs
+router.post('/upload-cv', cvUploadLimiter, async (req: Request, res: Response): Promise<any> => {
   try {
     const { fileName, contentBase64 } = req.body;
     if (!fileName || !contentBase64) {
@@ -39,6 +65,9 @@ router.post('/upload-cv', async (req: Request, res: Response): Promise<any> => {
     const buffer = Buffer.from(rawBase64, 'base64');
     if (buffer.length === 0 || buffer.length > 5 * 1024 * 1024) {
       return res.status(400).json({ error: 'Kích thước tệp CV không hợp lệ hoặc vượt quá 5MB.' });
+    }
+    if (!hasValidCvMagicBytes(buffer, ext)) {
+      return res.status(400).json({ error: `Nội dung tệp không khớp định dạng ${ext.toUpperCase()} hợp lệ (phát hiện tệp giả mạo phần mở rộng).` });
     }
 
     const cvDir = path.join(__dirname, '../../../uploads/cvs');
@@ -296,7 +325,14 @@ router.put('/:id', async (req: Request, res: Response): Promise<any> => {
     }
 
     // 2. Xử lý trường hợp chuyển sang HIRED (Auto-provisioning Employee & Contract & Account)
-    if (status === 'HIRED') {
+    // Tuyệt đối không chạy lại khi ứng viên đã là HIRED
+    if (status === 'HIRED' && candidate.status !== 'HIRED') {
+      if (!candidate.offer || candidate.offer.status !== 'ACCEPTED') {
+        return res.status(400).json({ error: 'Chỉ có thể tiếp nhận (HIRED) ứng viên đã chấp thuận Offer (ACCEPTED).' });
+      }
+      if (!candidate.preOnboarding?.cccd || !/^\d{12}$/.test(String(candidate.preOnboarding.cccd).trim())) {
+        return res.status(400).json({ error: 'Ứng viên chưa hoàn tất số CCCD 12 chữ số trong hồ sơ Pre-Onboarding.' });
+      }
       const result = await prisma.$transaction(async (tx) => {
         // Kiểm tra chiến dịch tuyển dụng còn chỉ tiêu hay đã tuyển đủ
         if (candidate.jobPostingId) {
@@ -333,7 +369,9 @@ router.put('/:id', async (req: Request, res: Response): Promise<any> => {
         const baseSalary = offer ? Number(offer.baseSalary) : 10000000;
         const contractStartDate = offer?.startDate ? new Date(offer.startDate) : new Date();
         const contractType = (offer?.contractType as any) || 'PROBATION';
-        const contractEndDate = buildInitialContractEndDate(contractType, contractStartDate);
+        const probationDays = parseSettingNumber(await getSettingValue('PROBATION_PERIOD_DAYS', 60), 60, { min: 1 });
+        const internDays = parseSettingNumber(await getSettingValue('MAX_INTERNSHIP_DAYS', 93), 93, { min: 1 });
+        const contractEndDate = buildInitialContractEndDate(contractType, contractStartDate, probationDays, internDays);
 
         // Kế thừa toàn bộ dữ liệu Pre-Onboarding do ứng viên tự khai
         const newEmployee = await tx.employee.create({

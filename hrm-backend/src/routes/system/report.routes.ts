@@ -135,8 +135,19 @@ router.get('/overview', managementOnly, async (req: Request, res: Response): Pro
           employee: { status: { not: 'RESIGNED' } }
         }
       }),
-      prisma.onboardingTask.count(),
-      prisma.onboardingTask.count({ where: { isCompleted: true } })
+      prisma.onboardingTask.count({
+        where: {
+          category: { not: { startsWith: 'OFFBOARDING_' } },
+          employee: { status: { not: 'RESIGNED' } }
+        }
+      }),
+      prisma.onboardingTask.count({
+        where: {
+          isCompleted: true,
+          category: { not: { startsWith: 'OFFBOARDING_' } },
+          employee: { status: { not: 'RESIGNED' } }
+        }
+      })
     ]);
 
     const contractStats = contractTypes.map(c => ({
@@ -525,7 +536,10 @@ router.get('/overview', managementOnly, async (req: Request, res: Response): Pro
     ]);
     const totalOtHours = Number(
       approvedOtRows
-        .reduce((sum, ot) => sum + Math.max(0, Number(ot.actualHours ?? ot.requestHours ?? 0)), 0)
+        .reduce((sum, ot) => {
+          const actual = Number(ot.actualHours ?? 0);
+          return sum + Math.max(0, actual > 0 ? actual : Number(ot.requestHours ?? 0));
+        }, 0)
         .toFixed(1)
     );
     const totalWorkingDaysRecorded = Number(Number(workingDaysAgg._sum.workingDay || 0).toFixed(1));

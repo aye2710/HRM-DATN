@@ -259,29 +259,33 @@ export const Interviews = () => {
     });
   };
 
+  const [scheduleSubmitting, setScheduleSubmitting] = useState(false);
+  const scheduleSubmitLockRef = useRef(false);
+
   const handleScheduleSubmit = (e) => {
     e.preventDefault();
+    if (scheduleSubmitLockRef.current || scheduleSubmitting) return;
     if (!scheduleForm.candidateId || !scheduleForm.interviewerId || !scheduleForm.scheduledAt) {
       return toast.error("Vui lòng điền đầy đủ các thông tin bắt buộc");
     }
 
-    if (modalMode === 'add') {
-      axios.post('/api/interviews', scheduleForm)
-        .then(() => {
-          toast.success("Đã lên lịch phỏng vấn thành công!");
-          fetchData();
-          setShowScheduleModal(false);
-        })
-        .catch((err) => toast.error(err.response?.data?.error || "Lỗi khi xếp lịch phỏng vấn"));
-    } else {
-      axios.put(`/api/interviews/${selectedInterviewId}`, scheduleForm)
-        .then(() => {
-          toast.success("Đã cập nhật thông tin lịch phỏng vấn!");
-          fetchData();
-          setShowScheduleModal(false);
-        })
-        .catch((err) => toast.error(err.response?.data?.error || "Lỗi khi cập nhật lịch phỏng vấn"));
-    }
+    scheduleSubmitLockRef.current = true;
+    setScheduleSubmitting(true);
+    const req = modalMode === 'add'
+      ? axios.post('/api/interviews', scheduleForm)
+      : axios.put(`/api/interviews/${selectedInterviewId}`, scheduleForm);
+
+    req
+      .then(() => {
+        toast.success(modalMode === 'add' ? "Đã lên lịch phỏng vấn thành công!" : "Đã cập nhật thông tin lịch phỏng vấn!");
+        fetchData();
+        setShowScheduleModal(false);
+      })
+      .catch((err) => toast.error(err.response?.data?.error || (modalMode === 'add' ? "Lỗi khi xếp lịch phỏng vấn" : "Lỗi khi cập nhật lịch phỏng vấn")))
+      .finally(() => {
+        scheduleSubmitLockRef.current = false;
+        setScheduleSubmitting(false);
+      });
   };
 
   const handleFeedbackSubmit = (e) => {
@@ -1354,9 +1358,9 @@ export const Interviews = () => {
                   <button 
                     type="submit" 
                     className="btn btn-primary"
-                    disabled={(interviewingCandidates.length === 0 && modalMode === 'add') || selectedInterviewers.length === 0}
+                    disabled={scheduleSubmitting || (interviewingCandidates.length === 0 && modalMode === 'add') || selectedInterviewers.length === 0}
                   >
-                    {modalMode === 'add' ? 'Lên lịch ngay' : 'Lưu cập nhật'}
+                    {scheduleSubmitting ? 'Đang lưu...' : (modalMode === 'add' ? 'Lên lịch ngay' : 'Lưu cập nhật')}
                   </button>
                 </div>
               </div>

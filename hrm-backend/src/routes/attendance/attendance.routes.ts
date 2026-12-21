@@ -2,8 +2,8 @@ import { Router, Request, Response } from 'express';
 import { prisma } from '../../db';
 import { authenticateToken, requireRole } from '../../middlewares/auth.middleware';
 import { createAuditLog } from '../../utils/audit';
-import { getSettingValue, getDayWorkMultiplier, calculateMonthlyStandardDays } from '../system/setting.routes';
-import { getVnNowParts, parseCalendarDateToUtc, toVnMiddayDate } from '../../utils/date';
+import { getSettingValue, parseSettingNumber, getDayWorkMultiplier, calculateMonthlyStandardDays } from '../system/setting.routes';
+import { getVnNowParts, parseCalendarDateToUtc, toVnMiddayDate, parseVnDateTime } from '../../utils/date';
 import { isPayrollPeriodLocked } from './leave.routes';
 
 const router = Router();
@@ -739,25 +739,53 @@ router.put('/shifts/:id', authenticateToken, hrOnly, async (req: any, res: Respo
     if (!name?.trim() || !startTime || !endTime) {
       return res.status(400).json({ error: 'Tên ca, giờ bắt đầu và giờ kết thúc không được để trống.' });
     }
+    const cleanStart = String(startTime).trim();
+    const cleanEnd = String(endTime).trim();
+    if (!/^\d{2}:\d{2}$/.test(cleanStart) || !/^\d{2}:\d{2}$/.test(cleanEnd)) {
+      return res.status(400).json({ error: 'Giờ bắt đầu và giờ kết thúc phải đúng định dạng HH:mm.' });
+    }
+    const parsedWorkHours = workHours !== undefined ? Number(workHours) : 8;
+    if (!Number.isFinite(parsedWorkHours) || parsedWorkHours <= 0) {
+      return res.status(400).json({ error: 'Số giờ công chuẩn của ca phải lớn hơn 0.' });
+    }
+    const existingShift = await prisma.shift.findUnique({ where: { id } });
+    if (!existingShift) {
+      return res.status(404).json({ error: 'Không tìm thấy ca làm việc.' });
+    }
 
     const shift = await prisma.shift.update({
       where: { id },
       data: {
         name: String(name).trim(),
-        startTime: String(startTime).trim(),
-        endTime: String(endTime).trim(),
+        startTime: cleanStart,
+        endTime: cleanEnd,
         breakTime: breakTime || null,
-        workHours: workHours !== undefined ? Number(workHours) : 8,
+        workHours: parsedWorkHours,
         isActive: isActive !== undefined ? Boolean(isActive) : true
       }
     });
+
+    // Mô hình 1 ca hành chính chung: tự đồng bộ giờ tan ca & số giờ công chuẩn sang SystemSetting
+    const activeDefault = await getDefaultActiveShift();
+    if (activeDefault && activeDefault.id === shift.id) {
+      await Promise.all([
+        prisma.systemSetting.updateMany({
+          where: { key: 'STANDARD_SHIFT_END_TIME' },
+          data: { value: cleanEnd }
+        }),
+        prisma.systemSetting.updateMany({
+          where: { key: 'STANDARD_WORK_HOURS_PER_DAY' },
+          data: { value: String(parsedWorkHours) }
+        })
+      ]);
+    }
 
     await createAuditLog({
       action: 'UPDATE_SHIFT',
       tableName: 'Shift',
       recordId: shift.id,
       accountId: req.user?.accountId,
-      details: `Cập nhật ca làm việc "${shift.name}" (${shift.startTime} - ${shift.endTime})`
+      details: `Cập nhật ca làm việc "${shift.name}" (${shift.startTime} - ${shift.endTime}, ${parsedWorkHours}h)${activeDefault?.id === shift.id ? ' [Đã đồng bộ STANDARD_SHIFT_END_TIME & STANDARD_WORK_HOURS_PER_DAY]' : ''}`
     });
 
     return res.json(shift);
@@ -865,7 +893,7 @@ router.post('/adjustments', authenticateToken, async (req: any, res: Response): 
         where: {
           employeeId: empId,
           date: { gte: mStart, lte: mEnd },
-          type: { contains: 'đi muộn' },
+          type: { contains: 'đi muộn', mode: 'insensitive' },
           status: { not: 'REJECTED' }
         }
       });
@@ -939,7 +967,7 @@ router.put('/adjustments/:id/status', authenticateToken, managerOrHr, async (req
     }
 
     const activeShift = await getDefaultActiveShift();
-    const maxLateQuota = Number(await getSettingValue('MAX_LATE_PERMISSION_PER_MONTH', 3)) || 3;
+    const maxLateQuota = parseSettingNumber(await getSettingValue('MAX_LATE_PERMISSION_PER_MONTH', 3), 3, { min: 0 });
 
     const result = await prisma.$transaction(async (tx) => {
       const claim = await tx.attendanceAdjustment.updateMany({
@@ -960,7 +988,7 @@ router.put('/adjustments/:id/status', authenticateToken, managerOrHr, async (req
       const [year, month, day] = rawDateStr.split('-').map(Number);
 
       const rawDayMult = await getDayWorkMultiplier(toVnMiddayDate(year, month, day));
-      const adjDayMult = rawDayMult > 0 ? rawDayMult : 1.0;
+      const adjDayMult = rawDayMult;
 
       // Nếu APPROVED -> Đồng bộ và cập nhật thực tế vào bảng Attendance theo quy chế LLA
       if (status === 'APPROVED') {
@@ -977,8 +1005,10 @@ router.put('/adjustments/:id/status', authenticateToken, managerOrHr, async (req
           }
         });
 
-        const defaultCheckIn = new Date(`${rawDateStr}T07:55:00+07:00`);
-        const defaultCheckOut = new Date(`${rawDateStr}T17:35:00+07:00`);
+        const shiftStartStr = activeShift?.startTime || '08:00';
+        const shiftEndStr = activeShift?.endTime || '17:30';
+        const defaultCheckIn = new Date(`${rawDateStr}T${shiftStartStr}:00+07:00`);
+        const defaultCheckOut = new Date(`${rawDateStr}T${shiftEndStr}:00+07:00`);
 
         const isLateType = String(adjustment.type).toLowerCase().includes('đi muộn');
 
@@ -990,7 +1020,7 @@ router.put('/adjustments/:id/status', authenticateToken, managerOrHr, async (req
             where: {
               employeeId: adjustment.employeeId,
               date: { gte: mStart, lte: mEnd },
-              type: { contains: 'đi muộn' },
+              type: { contains: 'đi muộn', mode: 'insensitive' },
               status: 'APPROVED'
             }
           });
@@ -1012,7 +1042,7 @@ router.put('/adjustments/:id/status', authenticateToken, managerOrHr, async (req
             isEarlyLeave: shiftCalc.isEarlyLeave,
             morningForfeited: shiftCalc.morningForfeited,
             dayMult: adjDayMult,
-            hasApprovedAdjustment: true,
+            hasApprovedAdjustment: !isOverQuota,
             priorLeaveCredit: priorLeave
           });
 
@@ -1093,6 +1123,10 @@ router.post('/manual', authenticateToken, hrOnly, async (req: any, res: Response
     if (!employeeId || !date) {
       return res.status(400).json({ error: 'Nhân viên và Ngày chấm công không được để trống.' });
     }
+    const actorRole = String(req.user?.role || '').toUpperCase();
+    if (req.user?.employeeId && req.user.employeeId === employeeId && actorRole !== 'ADMIN' && actorRole !== 'SUPER_ADMIN') {
+      return res.status(403).json({ error: 'Bạn không được phép tự điều chỉnh bảng chấm công thủ công của chính mình.' });
+    }
 
     const parsedDate = parseCalendarDateToUtc(date);
     if (!parsedDate) {
@@ -1114,10 +1148,13 @@ router.post('/manual', authenticateToken, hrOnly, async (req: any, res: Response
 
     const empInfo = await prisma.employee.findUnique({
       where: { id: employeeId },
-      select: { id: true, code: true, fullName: true }
+      select: { id: true, code: true, fullName: true, status: true }
     });
     if (!empInfo) {
       return res.status(404).json({ error: 'Không tìm thấy nhân viên cần điều chỉnh công.' });
+    }
+    if (empInfo.status === 'RESIGNED') {
+      return res.status(400).json({ error: 'Không thể điều chỉnh công thủ công cho nhân viên đã nghỉ việc (RESIGNED).' });
     }
 
     const existing = await prisma.attendance.findFirst({
@@ -1131,17 +1168,20 @@ router.post('/manual', authenticateToken, hrOnly, async (req: any, res: Response
     });
 
     const rawStatus = String(status || 'NORMAL').toUpperCase().trim();
-    let parsedWorkingDay = workingDay !== undefined && workingDay !== null && workingDay !== '' ? Number(workingDay) : 1.0;
+    const defaultWorkDay = rawStatus === 'ABSENT' || rawStatus === 'UNPAID_LEAVE'
+      ? 0.0
+      : rawStatus === 'ON_LEAVE_HALF'
+        ? 0.5
+        : 1.0;
+    let parsedWorkingDay = workingDay !== undefined && workingDay !== null && workingDay !== '' ? Number(workingDay) : defaultWorkDay;
     let parsedStatus: any = rawStatus;
 
     if (rawStatus === 'WFH') {
       parsedStatus = 'NORMAL';
     } else if (rawStatus === 'ON_LEAVE_HALF') {
       parsedStatus = 'ON_LEAVE';
-      if (workingDay === undefined || workingDay === null || workingDay === '') parsedWorkingDay = 0.5;
     } else if (rawStatus === 'UNPAID_LEAVE') {
       parsedStatus = 'ON_LEAVE';
-      if (workingDay === undefined || workingDay === null || workingDay === '') parsedWorkingDay = 0.0;
     } else if (rawStatus === 'LATE_AND_EARLY') {
       parsedStatus = 'LATE';
     }
@@ -1158,12 +1198,23 @@ router.post('/manual', authenticateToken, hrOnly, async (req: any, res: Response
     let parsedCheckIn: Date | null = null;
     let parsedCheckOut: Date | null = null;
 
-    if (['ON_LEAVE', 'HOLIDAY', 'ABSENT'].includes(parsedStatus)) {
+    if (rawStatus === 'ON_LEAVE_HALF') {
+      // Giữ nguyên giờ quẹt thẻ thực tế (hoặc cập nhật nếu truyền mới) cho ngày nghỉ nửa ngày
+      parsedCheckIn = checkIn ? parseVnDateTime(checkIn) : (existing?.checkIn ?? null);
+      parsedCheckOut = checkOut ? parseVnDateTime(checkOut) : (existing?.checkOut ?? null);
+    } else if (['ON_LEAVE', 'HOLIDAY', 'ABSENT'].includes(parsedStatus)) {
       parsedCheckIn = null;
       parsedCheckOut = null;
     } else {
-      if (checkIn) parsedCheckIn = new Date(checkIn);
-      if (checkOut) parsedCheckOut = new Date(checkOut);
+      if (checkIn) parsedCheckIn = parseVnDateTime(checkIn);
+      if (checkOut) parsedCheckOut = parseVnDateTime(checkOut);
+    }
+
+    if ((parsedCheckIn && isNaN(parsedCheckIn.getTime())) || (parsedCheckOut && isNaN(parsedCheckOut.getTime()))) {
+      return res.status(400).json({ error: 'Định dạng giờ vào/ra không hợp lệ.' });
+    }
+    if (parsedCheckIn && parsedCheckOut && parsedCheckOut.getTime() <= parsedCheckIn.getTime()) {
+      return res.status(400).json({ error: 'Giờ ra (Check-out) phải sau giờ vào (Check-in).' });
     }
 
     let result;
@@ -1580,6 +1631,10 @@ router.post('/import-logs', authenticateToken, managerOrHr, async (req: any, res
         importErrors.push(`Dòng ${rowNum}: Ngày "${item.date || ''}" của nhân viên ${code} không hợp lệ.`);
         return;
       }
+      if (dateParts.dateStr > getVnNowParts().dateStr) {
+        importErrors.push(`Dòng ${rowNum}: Không thể import chấm công cho ngày tương lai ${dateParts.dateStr}.`);
+        return;
+      }
 
       const inParts = parseImportTimeParts(item.checkIn);
       const outParts = parseImportTimeParts(item.checkOut);
@@ -1614,12 +1669,35 @@ router.post('/import-logs', authenticateToken, managerOrHr, async (req: any, res
       });
     }
 
-    const existingRecords = await prisma.attendance.findMany({
-      where: {
-        date: { gte: minDateUtc, lte: maxDateUtc }
-      },
-      select: { id: true, employeeId: true, date: true, checkIn: true, checkOut: true, status: true, workingDay: true }
-    });
+    const [existingRecords, approvedAdjustments, holidaysInRange, approvedLeavesInRange] = await Promise.all([
+      prisma.attendance.findMany({
+        where: { date: { gte: minDateUtc, lte: maxDateUtc } },
+        select: { id: true, employeeId: true, date: true, checkIn: true, checkOut: true, status: true, workingDay: true }
+      }),
+      prisma.attendanceAdjustment.findMany({
+        where: { date: { gte: minDateUtc, lte: maxDateUtc }, status: 'APPROVED' },
+        select: { employeeId: true, date: true }
+      }),
+      prisma.holiday.findMany({
+        where: { date: { gte: minDateUtc, lte: maxDateUtc } },
+        select: { date: true }
+      }),
+      prisma.leaveRequest.findMany({
+        where: {
+          status: 'APPROVED',
+          startDate: { lte: maxDateUtc },
+          endDate: { gte: minDateUtc }
+        },
+        include: { leaveTypeConfig: { select: { paidBy: true } } }
+      })
+    ]);
+
+    const approvedAdjKeySet = new Set(
+      approvedAdjustments.map(a => `${a.employeeId}_${a.date.toISOString().split('T')[0]}`)
+    );
+    const holidayDateSet = new Set(
+      holidaysInRange.map(h => h.date.toISOString().split('T')[0])
+    );
 
     const existingMap = new Map<string, { id: string; checkIn: Date | null; checkOut: Date | null; status: string; workingDay: any }>();
     for (const rec of existingRecords) {
@@ -1662,16 +1740,51 @@ router.post('/import-logs', authenticateToken, managerOrHr, async (req: any, res
       const { year, month, day, dateStr } = dateParts;
 
       const existing = existingMap.get(`${empId}_${dateStr}`);
-      if (existing && (existing.status === 'HOLIDAY' || (existing.status === 'ON_LEAVE' && Number(existing.workingDay || 0) >= 1))) {
-        importErrors.push(`NV ${empCode} ngày ${dateStr}: Đã có trạng thái ${existing.status} cả ngày, giữ nguyên không ghi đè.`);
+      if (holidayDateSet.has(dateStr) || existing?.status === 'HOLIDAY') {
+        importErrors.push(`NV ${empCode} ngày ${dateStr}: Là ngày nghỉ lễ (HOLIDAY), giữ nguyên không ghi đè.`);
         continue;
       }
+      if (approvedAdjKeySet.has(`${empId}_${dateStr}`)) {
+        importErrors.push(`NV ${empCode} ngày ${dateStr}: Đã có đơn giải trình APPROVED, giữ nguyên không ghi đè.`);
+        continue;
+      }
+
+      const dayLeaves = approvedLeavesInRange.filter(lr => {
+        if (lr.employeeId !== empId) return false;
+        const sStr = lr.startDate.toISOString().split('T')[0];
+        const eStr = lr.endDate.toISOString().split('T')[0];
+        return dateStr >= sStr && dateStr <= eStr;
+      });
+      const isFullDayLeave = dayLeaves.some(lr => {
+        const sStr = lr.startDate.toISOString().split('T')[0];
+        const eStr = lr.endDate.toISOString().split('T')[0];
+        if (sStr === eStr) return !lr.session || lr.session === 'ALL_DAY';
+        if (dateStr > sStr && dateStr < eStr) return true;
+        if (dateStr === sStr) return !lr.startSession || lr.startSession === 'MORNING';
+        return !lr.endSession || lr.endSession === 'AFTERNOON';
+      });
+      if (isFullDayLeave) {
+        importErrors.push(`NV ${empCode} ngày ${dateStr}: Đã có đơn nghỉ phép cả ngày APPROVED, giữ nguyên không ghi đè.`);
+        continue;
+      }
+
+      const hasMorningHalfLeave = dayLeaves.some(lr => {
+        const sStr = lr.startDate.toISOString().split('T')[0];
+        const eStr = lr.endDate.toISOString().split('T')[0];
+        return sStr === eStr && lr.session === 'MORNING';
+      });
 
       const attDateUtc = new Date(Date.UTC(year, month - 1, day, 0, 0, 0, 0));
       const checkInUtc7 = inParts ? new Date(`${dateStr}T${inParts.timeStr}:00+07:00`) : null;
       let checkOutUtc7 = outParts ? new Date(`${dateStr}T${outParts.timeStr}:00+07:00`) : null;
+      const isOvernightShift = Boolean(
+        activeShift?.startTime && activeShift?.endTime && activeShift.endTime <= activeShift.startTime
+      );
       if (checkInUtc7 && checkOutUtc7 && checkOutUtc7 <= checkInUtc7) {
-        // Hỗ trợ ca qua đêm: nếu giờ ra <= giờ vào, cộng thêm 1 ngày cho giờ ra
+        if (!isOvernightShift) {
+          importErrors.push(`NV ${empCode} ngày ${dateStr}: Giờ ra (${outParts!.timeStr}) không sau giờ vào (${inParts!.timeStr}), bỏ qua.`);
+          continue;
+        }
         checkOutUtc7 = new Date(checkOutUtc7.getTime() + 86400000);
       }
 
@@ -1681,13 +1794,23 @@ router.post('/import-logs', authenticateToken, managerOrHr, async (req: any, res
         dayMultCache.set(dateStr, dayMult);
       }
 
-      let status: any = 'EARLY_LEAVE';
-      let workingDay = 0.0;
+      const mergedCheckIn = checkInUtc7 ?? existing?.checkIn ?? null;
+      const mergedCheckOut = checkOutUtc7 ?? existing?.checkOut ?? null;
 
-      if (inParts && outParts && checkInUtc7 && checkOutUtc7) {
-        const shiftCalc = calculateShiftWorkTime(checkInUtc7, checkOutUtc7, activeShift, {
+      // Tính đúng phần công nghỉ phép từ đơn APPROVED (không dùng existing.workingDay cũ tránh cộng dồn khi re-import)
+      const paidHalfLeaveCredit = dayLeaves.reduce((sum, lr) => {
+        const isCompanyPaid = lr.leaveTypeConfig ? lr.leaveTypeConfig.paidBy === 'COMPANY' : lr.leaveType === 'PAID';
+        return sum + (isCompanyPaid ? 0.5 * dayMult! : 0);
+      }, 0);
+
+      let status: any = 'EARLY_LEAVE';
+      let workingDay = paidHalfLeaveCredit;
+
+      if (mergedCheckIn && mergedCheckOut && mergedCheckOut > mergedCheckIn) {
+        const shiftCalc = calculateShiftWorkTime(mergedCheckIn, mergedCheckOut, activeShift, {
           morningCutoff,
-          graceMinutes: graceMin
+          graceMinutes: graceMin,
+          skipMorningCutoff: hasMorningHalfLeave
         });
 
         const earned = await calculateEarnedWorkingDay({
@@ -1695,12 +1818,12 @@ router.post('/import-logs', authenticateToken, managerOrHr, async (req: any, res
           isEarlyLeave: shiftCalc.isEarlyLeave,
           morningForfeited: shiftCalc.morningForfeited,
           dayMult,
-          priorLeaveCredit: existing?.status === 'ON_LEAVE' ? Number(existing.workingDay || 0) : 0,
+          priorLeaveCredit: paidHalfLeaveCredit,
           cachedSettings: cachedWorkSettings
         });
         workingDay = earned.workingDay;
 
-        if (existing?.status === 'ON_LEAVE') {
+        if (dayLeaves.length > 0 || existing?.status === 'ON_LEAVE') {
           status = 'ON_LEAVE';
         } else if (shiftCalc.morningForfeited || shiftCalc.isLate) {
           status = 'LATE';
@@ -1709,18 +1832,18 @@ router.post('/import-logs', authenticateToken, managerOrHr, async (req: any, res
         } else {
           status = 'NORMAL';
         }
-      } else if ((inParts && !outParts) || (!inParts && outParts)) {
-        // Quên chấm công vào hoặc ra -> Chờ giải trình (0 công)
-        status = existing?.status === 'ON_LEAVE' ? 'ON_LEAVE' : 'EARLY_LEAVE';
-        workingDay = existing?.status === 'ON_LEAVE' ? Number(existing.workingDay || 0) : 0.0;
+      } else if (mergedCheckIn || mergedCheckOut) {
+        // Quên chấm công vào hoặc ra -> Chờ giải trình (chỉ giữ phần công nghỉ phép nếu có)
+        status = dayLeaves.length > 0 || existing?.status === 'ON_LEAVE' ? 'ON_LEAVE' : 'EARLY_LEAVE';
+        workingDay = paidHalfLeaveCredit;
       }
 
       if (existing) {
         toUpdate.push({
           id: existing.id,
           date: attDateUtc,
-          checkIn: checkInUtc7 ?? existing.checkIn,
-          checkOut: checkOutUtc7 ?? existing.checkOut,
+          checkIn: mergedCheckIn,
+          checkOut: mergedCheckOut,
           status,
           workingDay
         });
@@ -1728,8 +1851,8 @@ router.post('/import-logs', authenticateToken, managerOrHr, async (req: any, res
         toCreate.push({
           employeeId: empId,
           date: attDateUtc,
-          checkIn: checkInUtc7,
-          checkOut: checkOutUtc7,
+          checkIn: mergedCheckIn,
+          checkOut: mergedCheckOut,
           status,
           workingDay
         });

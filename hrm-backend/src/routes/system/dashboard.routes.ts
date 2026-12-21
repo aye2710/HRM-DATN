@@ -246,15 +246,21 @@ router.get('/stats', managementOnly, async (req: Request, res: Response) => {
           employee: { status: { not: 'RESIGNED' } },
           OR: [{ endDate: null }, { endDate: { gte: vnNow.utcDate } }]
         },
-        select: { baseSalary: true, allowance: true }
+        select: { employeeId: true, startDate: true, baseSalary: true, allowance: true },
+        orderBy: { startDate: 'desc' }
       })
     ]);
 
-    const totalPayroll = contracts.reduce((sum, c) => sum + Number(c.baseSalary || 0) + Number(c.allowance || 0), 0);
+    const seenContractEmps = new Set<string>();
+    const totalPayroll = contracts.reduce((sum, c) => {
+      if (seenContractEmps.has(c.employeeId)) return sum;
+      seenContractEmps.add(c.employeeId);
+      return sum + Number(c.baseSalary || 0) + Number(c.allowance || 0);
+    }, 0);
     const estimatedPayroll = `${(totalPayroll / 1000000).toFixed(1)}M`;
 
     res.status(200).json({
-      totalEmployees: activeEmployees || totalEmployees,
+      totalEmployees: activeEmployees,
       pendingLeaves,
       pendingOT,
       openJobPostings,
@@ -446,6 +452,7 @@ router.get('/overview', managementOnly, async (req: any, res: Response): Promise
       prisma.assetAssignment.findMany({
         where: {
           status: 'ACTIVE',
+          OR: [{ assetId: null }, { asset: { isDeleted: false } }],
           employee: {
             OR: [{ status: 'RESIGNED' }, { resignationDate: { not: null } }]
           }
@@ -456,8 +463,11 @@ router.get('/overview', managementOnly, async (req: any, res: Response): Promise
         }
       }),
       prisma.leaveBalance.findMany({
-        where: { year: { in: [now.getFullYear() - 1, now.getFullYear()] } },
-        select: { year: true, totalDays: true, usedDays: true }
+        where: {
+          year: { in: [now.getFullYear() - 1, now.getFullYear()] },
+          employee: { status: { not: 'RESIGNED' } }
+        },
+        select: { year: true, totalDays: true, usedDays: true, carryForwardDays: true, carryForwardUsed: true }
       }),
       prisma.payrollPeriod.findMany({
         include: {
@@ -929,6 +939,255 @@ router.get('/overview', managementOnly, async (req: any, res: Response): Promise
   } catch (error) {
     console.error('Error fetching dashboard overview:', error);
     return res.status(500).json({ error: 'Lỗi khi tải dữ liệu tổng quan hệ thống' });
+  }
+});
+
+// ==========================================
+// 3. COMPLIANCE RADAR 2026 (Bảng quét rủi ro tuân thủ pháp luật tự động)
+// ==========================================
+router.get('/compliance-radar', authenticateToken, managementOnly, async (req: Request, res: Response): Promise<any> => {
+  try {
+    const vnNow = getVnNowParts();
+    const now = new Date();
+    const monthStart = new Date(Date.UTC(vnNow.year, vnNow.month - 1, 1, 0, 0, 0, 0));
+    const monthEnd = new Date(Date.UTC(vnNow.year, vnNow.month, 0, 23, 59, 59, 999));
+    const yearStart = new Date(Date.UTC(vnNow.year, 0, 1, 0, 0, 0, 0));
+    const yearEnd = new Date(Date.UTC(vnNow.year, 11, 31, 23, 59, 59, 999));
+
+    const MIN_WAGE_REGION_1_2026 = 5310000; // Nghị định 293/2025/NĐ-CP (áp dụng từ 01/01/2026)
+    const maxOtMonth = Number(await getSettingValue('MAX_OT_HOURS_MONTH', 40)) || 40;
+    const maxOtYear = Number(await getSettingValue('MAX_OT_HOURS_YEAR', 200)) || 200;
+    const maxDefiniteContracts = Number(await getSettingValue('MAX_DEFINITE_CONTRACTS', 2)) || 2;
+
+    const [activeEmployees, allContracts, approvedOtsYear, activeResigningAssets] = await Promise.all([
+      prisma.employee.findMany({
+        where: { status: { not: 'RESIGNED' } },
+        select: {
+          id: true,
+          code: true,
+          fullName: true,
+          status: true,
+          cccd: true,
+          bankAccount: true,
+          socialInsurance: true,
+          taxCode: true,
+          dataConsent: true,
+          resignationDate: true,
+          department: { select: { name: true } }
+        }
+      }),
+      prisma.contract.findMany({
+        select: {
+          id: true,
+          employeeId: true,
+          contractType: true,
+          baseSalary: true,
+          startDate: true,
+          endDate: true,
+          status: true
+        },
+        orderBy: { startDate: 'desc' }
+      }),
+      prisma.oTRequest.findMany({
+        where: { status: 'APPROVED', date: { gte: yearStart, lte: yearEnd } },
+        select: { employeeId: true, date: true, actualHours: true, requestHours: true }
+      }),
+      prisma.assetAssignment.findMany({
+        where: {
+          status: 'ACTIVE',
+          OR: [{ assetId: null }, { asset: { isDeleted: false } }],
+          employee: { OR: [{ status: 'RESIGNED' }, { resignationDate: { not: null } }] }
+        },
+        include: {
+          employee: { select: { id: true, code: true, fullName: true } },
+          asset: { select: { name: true } }
+        }
+      })
+    ]);
+
+    const contractsByEmp = new Map<string, typeof allContracts>();
+    for (const c of allContracts) {
+      const arr = contractsByEmp.get(c.employeeId) || [];
+      arr.push(c);
+      contractsByEmp.set(c.employeeId, arr);
+    }
+
+    const otMonthByEmp = new Map<string, number>();
+    const otYearByEmp = new Map<string, number>();
+    for (const ot of approvedOtsYear) {
+      const hrs = Number(ot.actualHours || 0) > 0 ? Number(ot.actualHours) : Number(ot.requestHours || 0);
+      otYearByEmp.set(ot.employeeId, (otYearByEmp.get(ot.employeeId) || 0) + hrs);
+      const d = new Date(ot.date);
+      if (d >= monthStart && d <= monthEnd) {
+        otMonthByEmp.set(ot.employeeId, (otMonthByEmp.get(ot.employeeId) || 0) + hrs);
+      }
+    }
+
+    type ComplianceIssue = {
+      code: string;
+      severity: 'CRITICAL' | 'WARNING';
+      category: string;
+      title: string;
+      description: string;
+      employeeId?: string;
+      employeeCode?: string;
+      employeeName?: string;
+      link: string;
+    };
+
+    const issues: ComplianceIssue[] = [];
+
+    for (const emp of activeEmployees) {
+      const empContracts = contractsByEmp.get(emp.id) || [];
+      const activeContract = empContracts.find(c => c.status === 'ACTIVE');
+
+      // 1. Lương dưới mức tối thiểu vùng I năm 2026 (5.310.000 đ — áp dụng cho HĐ Thử việc/Chính thức)
+      if (activeContract && activeContract.contractType !== 'INTERNSHIP') {
+        const baseSal = Number(activeContract.baseSalary || 0);
+        if (baseSal > 0 && baseSal < MIN_WAGE_REGION_1_2026) {
+          issues.push({
+            code: 'MIN_WAGE_2026',
+            severity: 'CRITICAL',
+            category: 'Lương tối thiểu 2026',
+            title: `Lương cơ bản thấp hơn tối thiểu vùng I (${MIN_WAGE_REGION_1_2026.toLocaleString('vi-VN')} đ)`,
+            description: `${emp.fullName} (${emp.code}) đang có lương HĐ ${baseSal.toLocaleString('vi-VN')} đ (NĐ 293/2025/NĐ-CP).`,
+            employeeId: emp.id,
+            employeeCode: emp.code,
+            employeeName: emp.fullName,
+            link: `/internal/employees/${emp.id}`
+          });
+        }
+      }
+
+      // 2. Hợp đồng hết hạn chưa gia hạn hoặc đã chạm ngưỡng 2 lần HĐ xác định thời hạn (Điều 20 BLLĐ 2019)
+      if (!activeContract && emp.status !== 'ONBOARDING') {
+        issues.push({
+          code: 'NO_ACTIVE_CONTRACT',
+          severity: 'CRITICAL',
+          category: 'Hợp đồng lao động',
+          title: 'Đang làm việc nhưng chưa có HĐLĐ hiệu lực',
+          description: `${emp.fullName} (${emp.code}) chưa có hợp đồng ACTIVE nào trên hệ thống.`,
+          employeeId: emp.id,
+          employeeCode: emp.code,
+          employeeName: emp.fullName,
+          link: `/internal/employees/${emp.id}`
+        });
+      } else if (activeContract?.endDate && new Date(activeContract.endDate) < now) {
+        issues.push({
+          code: 'EXPIRED_CONTRACT',
+          severity: 'CRITICAL',
+          category: 'Hợp đồng lao động',
+          title: 'Hợp đồng lao động đã quá hạn chưa tái ký',
+          description: `${emp.fullName} (${emp.code}) có HĐ hết hạn ngày ${new Date(activeContract.endDate).toLocaleDateString('vi-VN')}.`,
+          employeeId: emp.id,
+          employeeCode: emp.code,
+          employeeName: emp.fullName,
+          link: `/internal/contracts/${activeContract.id}`
+        });
+      }
+
+      const definiteCount = empContracts.filter(c => c.contractType === 'OFFICIAL_1Y').length;
+      if (activeContract?.contractType === 'OFFICIAL_1Y' && definiteCount >= maxDefiniteContracts) {
+        issues.push({
+          code: 'MAX_DEFINITE_LIMIT',
+          severity: 'WARNING',
+          category: 'Hợp đồng lao động',
+          title: `Đã ký đủ ${definiteCount}/${maxDefiniteContracts} lần HĐ xác định thời hạn`,
+          description: `${emp.fullName} (${emp.code}): Lần tái ký tiếp theo bắt buộc chuyển sang Không xác định thời hạn (Điều 20 BLLĐ 2019).`,
+          employeeId: emp.id,
+          employeeCode: emp.code,
+          employeeName: emp.fullName,
+          link: `/internal/employees/${emp.id}`
+        });
+      }
+
+      // 3. Chạm ngưỡng > 80% trần OT tháng / năm (Điều 107 BLLĐ 2019)
+      const mOt = otMonthByEmp.get(emp.id) || 0;
+      const yOt = otYearByEmp.get(emp.id) || 0;
+      if (mOt >= maxOtMonth * 0.8 || yOt >= maxOtYear * 0.8) {
+        issues.push({
+          code: 'OT_CAP_WARNING',
+          severity: mOt >= maxOtMonth || yOt >= maxOtYear ? 'CRITICAL' : 'WARNING',
+          category: 'Trần làm thêm giờ (OT)',
+          title: `OT sắp chạm trần luật định (${mOt.toFixed(1)}h/tháng, ${yOt.toFixed(1)}h/năm)`,
+          description: `${emp.fullName} (${emp.code}) cần kiểm soát giờ OT để không vượt ${maxOtMonth}h/tháng hoặc ${maxOtYear}h/năm.`,
+          employeeId: emp.id,
+          employeeCode: emp.code,
+          employeeName: emp.fullName,
+          link: `/internal/attendance/ot`
+        });
+      }
+
+      // 4. Thiếu giấy tờ định danh / STK / BHXH
+      const missingFields: string[] = [];
+      if (!emp.cccd || !/^\d{12}$/.test(String(emp.cccd).trim())) missingFields.push('CCCD 12 số');
+      if (!emp.bankAccount) missingFields.push('STK ngân hàng');
+      if (emp.status === 'ACTIVE' && !emp.socialInsurance) missingFields.push('Số sổ BHXH');
+      if (missingFields.length > 0) {
+        issues.push({
+          code: 'MISSING_LEGAL_PROFILE',
+          severity: 'WARNING',
+          category: 'Hồ sơ pháp lý',
+          title: `Thiếu ${missingFields.join(', ')}`,
+          description: `${emp.fullName} (${emp.code}) cần bổ sung hồ sơ gốc phục vụ chi lương và báo tăng BHXH.`,
+          employeeId: emp.id,
+          employeeCode: emp.code,
+          employeeName: emp.fullName,
+          link: `/internal/employees/${emp.id}`
+        });
+      }
+
+      // 5. Thiếu xác nhận đồng ý xử lý dữ liệu cá nhân (Luật 91/2025/QH15)
+      if (emp.dataConsent === false) {
+        issues.push({
+          code: 'MISSING_DATA_CONSENT',
+          severity: 'WARNING',
+          category: 'Dữ liệu cá nhân 2026',
+          title: 'Chưa xác nhận đồng ý xử lý dữ liệu cá nhân',
+          description: `${emp.fullName} (${emp.code}) chưa có xác nhận dataConsent theo Luật 91/2025/QH15.`,
+          employeeId: emp.id,
+          employeeCode: emp.code,
+          employeeName: emp.fullName,
+          link: `/internal/employees/${emp.id}`
+        });
+      }
+    }
+
+    // 6. Nhân sự nghỉ việc nhưng còn tài sản ACTIVE chưa thu hồi (BM-02)
+    const seenAssetEmp = new Set<string>();
+    for (const a of activeResigningAssets) {
+      if (!a.employee || seenAssetEmp.has(a.employee.id)) continue;
+      seenAssetEmp.add(a.employee.id);
+      issues.push({
+        code: 'UNRETURNED_RESIGNING_ASSET',
+        severity: 'CRITICAL',
+        category: 'Thu hồi tài sản BM-02',
+        title: 'Nhân sự nghỉ việc còn thiết bị chưa thu hồi',
+        description: `${a.employee.fullName} (${a.employee.code}) đang giữ "${a.asset?.name || 'Combo thiết bị'}" chưa ký thu hồi BM-02.`,
+        employeeId: a.employee.id,
+        employeeCode: a.employee.code,
+        employeeName: a.employee.fullName,
+        link: `/internal/offboarding/checklist`
+      });
+    }
+
+    const criticalCount = issues.filter(i => i.severity === 'CRITICAL').length;
+    const warningCount = issues.filter(i => i.severity === 'WARNING').length;
+    const totalActive = Math.max(1, activeEmployees.length);
+    const penalty = Math.min(100, Math.round((criticalCount * 12 + warningCount * 4) / Math.max(1, totalActive / 5)));
+    const complianceScore = Math.max(0, 100 - penalty);
+
+    return res.json({
+      complianceScore,
+      totalActiveEmployees: activeEmployees.length,
+      criticalCount,
+      warningCount,
+      totalIssues: issues.length,
+      issues: issues.sort((a, b) => (a.severity === 'CRITICAL' ? -1 : 1) - (b.severity === 'CRITICAL' ? -1 : 1)).slice(0, 25)
+    });
+  } catch (error) {
+    console.error('Error building compliance radar:', error);
+    return res.status(500).json({ error: 'Lỗi khi quét radar tuân thủ pháp luật' });
   }
 });
 

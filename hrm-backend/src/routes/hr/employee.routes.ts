@@ -829,6 +829,16 @@ router.put('/:id', async (req: any, res: Response): Promise<any> => {
     }
 
     // NẾU LÀ ADMIN / HR QUẢN TRỊ: Cập nhật trực tiếp toàn quyền
+    const existingEmp = await prisma.employee.findUnique({ where: { id }, select: { id: true, status: true } });
+    if (!existingEmp) {
+      return res.status(404).json({ error: 'Không tìm thấy nhân viên' });
+    }
+    if (status && status !== existingEmp.status && (status === 'RESIGNED' || existingEmp.status === 'RESIGNED')) {
+      return res.status(400).json({
+        error: 'Không thể đổi trực tiếp trạng thái RESIGNED qua chỉnh sửa hồ sơ. Vui lòng dùng quy trình Thôi việc & Bàn giao (BM-02).'
+      });
+    }
+
     const orConditions: any[] = [];
     if (cleanCode) orConditions.push({ code: cleanCode });
     if (cleanCccd) orConditions.push({ cccd: cleanCccd });
@@ -915,7 +925,7 @@ router.put('/:id', async (req: any, res: Response): Promise<any> => {
         }),
         
         ...(isHR && {
-          ...(status && { status }),
+          ...(status && status !== existingEmp.status && { status }),
           ...(managementRole !== undefined && { managementRole: managementRole || null }),
           ...(managerId !== undefined && { managerId: managerId || null }),
           ...(workLocation !== undefined && { workLocation: workLocation || null }),
@@ -1210,7 +1220,7 @@ router.post('/:id/transfer', hrOnly, async (req: Request, res: Response): Promis
             title: `Phụ lục điều chuyển vị trí công tác`,
             changeType: newSalary ? 'SALARY_ADJUSTMENT' : 'POSITION_CHANGE',
             oldSalary: activeContract.baseSalary,
-            newSalary: newSalary ? Number(newSalary) : activeContract.baseSalary,
+            newSalary: newSalary ? Number(newSalary) : null,
             effectiveDate: new Date(),
             content: `Hai bên thống nhất điều chuyển và áp dụng ${changes.join(', ')} kể từ ngày ${new Date().toLocaleDateString('vi-VN')}.`
           }
@@ -1602,7 +1612,8 @@ router.post('/:id/account/reset-password', hrOnly, async (req: any, res: Respons
       where: { id: account.id },
       data: {
         password: hashedPassword,
-        mustChangePassword: true
+        mustChangePassword: true,
+        tokenVersion: { increment: 1 }
       }
     });
 

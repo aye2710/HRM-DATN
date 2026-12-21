@@ -4,6 +4,7 @@ import { prisma } from '../../db';
 import { authenticateToken, requireRole } from '../../middlewares/auth.middleware';
 import { sendInterviewInvitationEmail } from '../../utils/mailer';
 import { createAuditLog } from '../../utils/audit';
+import { getJwtSecret } from '../../utils/jwt';
 import { parseVnDateTime } from '../../utils/date';
 
 const router = Router();
@@ -105,13 +106,36 @@ router.post('/', async (req: Request, res: Response): Promise<any> => {
 
     const now = new Date();
     const expiresAt = new Date(now.getTime() + 24 * 60 * 60 * 1000); // 24 giờ kể từ thời điểm tạo
+    const cleanRoundName = (roundName as string)?.trim() || 'Phỏng vấn';
+
+    // Chống tạo trùng lịch phỏng vấn khi bấm đúp chuột nhanh hoặc trùng khung giờ
+    const windowBefore = new Date(parsedScheduledAt.getTime() - 5 * 60 * 1000);
+    const windowAfter = new Date(parsedScheduledAt.getTime() + 5 * 60 * 1000);
+    const recentWindow = new Date(now.getTime() - 15 * 1000);
 
     const newInterview = await prisma.$transaction(async (tx) => {
+      const duplicateInterview = await tx.interviewRound.findFirst({
+        where: {
+          candidateId: candidateId as string,
+          status: { in: ['PENDING_CONFIRMATION', 'CONFIRMED'] },
+          OR: [
+            { scheduledAt: { gte: windowBefore, lte: windowAfter } },
+            { roundName: cleanRoundName, createdAt: { gte: recentWindow } }
+          ]
+        }
+      });
+      if (duplicateInterview) {
+        throw Object.assign(
+          new Error('Ứng viên này đã có lịch phỏng vấn trùng giờ hoặc bạn vừa bấm tạo lịch này trước đó!'),
+          { statusCode: 409 }
+        );
+      }
+
       const created = await tx.interviewRound.create({
         data: { 
           candidateId: candidateId as string,
           interviewerId: interviewerId as string,
-          roundName: (roundName as string) || 'Phỏng vấn',
+          roundName: cleanRoundName,
           scheduledAt: parsedScheduledAt,
           location: location || 'Trực tuyến (Google Meet / Zoom)',
           status: 'PENDING_CONFIRMATION',
@@ -141,7 +165,7 @@ router.post('/', async (req: Request, res: Response): Promise<any> => {
     // Tự động tạo Magic Link (24h) và gửi email mời phỏng vấn tới Ứng viên
     if (candidate.email) {
       try {
-        const JWT_SECRET = process.env.JWT_SECRET || 'fallback_secret_key_hrm_2026';
+        const JWT_SECRET = getJwtSecret();
         const magicToken = jwt.sign(
           {
             purpose: 'MAGIC_RESPONSE',
@@ -181,7 +205,10 @@ router.post('/', async (req: Request, res: Response): Promise<any> => {
     });
 
     return res.status(201).json(newInterview);
-  } catch (error) {
+  } catch (error: any) {
+    if (error?.statusCode === 409) {
+      return res.status(409).json({ error: error.message });
+    }
     console.error('Create interview error:', error);
     return res.status(500).json({ error: 'Lỗi khi tạo lịch phỏng vấn' });
   }
@@ -347,7 +374,7 @@ router.put('/:id', async (req: Request, res: Response): Promise<any> => {
 
     if (updated.candidate?.email) {
       try {
-        const JWT_SECRET = process.env.JWT_SECRET || 'fallback_secret_key_hrm_2026';
+        const JWT_SECRET = getJwtSecret();
         const magicToken = jwt.sign(
           {
             purpose: 'MAGIC_RESPONSE',

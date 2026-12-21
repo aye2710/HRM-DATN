@@ -4,22 +4,54 @@ import path from 'path';
 import fs from 'fs';
 import apiRouter from './routes';
 import { setupSwagger } from './swagger';
+import { authenticateUploadAccess } from './routes/system/files.routes';
 import { runDailySecurityCutoff } from './routes/hr/offboarding.routes';
 import { applyDueDecisions } from './routes/administrative/decision.routes';
+import { checkAndExpireOffers } from './routes/recruitment/offer.routes';
+import { checkAndExpireInterviews } from './routes/recruitment/interview.routes';
 
 const app = express();
 const PORT = process.env.PORT || 5000;
 
-app.use(cors());
+const allowedOrigins = new Set<string>([
+  'http://localhost:5173',
+  'http://localhost:3000',
+  'http://127.0.0.1:5173',
+  'http://127.0.0.1:3000'
+]);
+const portalEnv = (process.env.PORTAL_URL || process.env.FRONTEND_URL || '').trim();
+if (portalEnv) {
+  const normalizedPortal = portalEnv.startsWith('http') ? portalEnv : `https://${portalEnv}`;
+  allowedOrigins.add(normalizedPortal.replace(/\/$/, ''));
+}
+
+app.use(
+  cors({
+    origin: (origin, callback) => {
+      // Cho phép same-origin / server-to-server / Postman / Render preview hoặc origin đã whitelist
+      if (!origin) return callback(null, true);
+      const cleanOrigin = origin.replace(/\/$/, '');
+      if (
+        allowedOrigins.has(cleanOrigin) ||
+        /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(cleanOrigin) ||
+        cleanOrigin.endsWith('.onrender.com')
+      ) {
+        return callback(null, true);
+      }
+      return callback(new Error('Origin không nằm trong danh sách được phép (CORS).'));
+    },
+    credentials: true
+  })
+);
 app.use(express.json({ limit: '25mb' }));
 app.use(express.urlencoded({ extended: true, limit: '25mb' }));
 
-// Phục vụ tệp tĩnh (ảnh tải lên, hợp đồng, quyết định)
+// Phục vụ tệp tĩnh CÓ XÁC THỰC JWT (chống lộ PII CV/CCCD/Hợp đồng công khai theo Luật 91/2025/QH15)
 const uploadsDir = path.join(__dirname, '../uploads');
 if (!fs.existsSync(uploadsDir)) {
   fs.mkdirSync(uploadsDir, { recursive: true });
 }
-app.use('/uploads', express.static(uploadsDir));
+app.use('/uploads', authenticateUploadAccess, express.static(uploadsDir));
 
 // Cấu hình Swagger UI Test & Documentation
 setupSwagger(app);
@@ -60,29 +92,43 @@ app.listen(PORT, () => {
   // 1) Áp dụng các quyết định đã phê duyệt đến ngày có hiệu lực
   // 2) Quét an ninh lúc 18:00 (UTC+7) để khóa tài khoản nhân sự đến hạn thôi việc
   let lastCutoffRunDate = '';
+  let isJobsRunning = false;
   const runScheduledJobs = async () => {
+    if (isJobsRunning) return;
+    isJobsRunning = true;
     try {
-      const { appliedCount } = await applyDueDecisions();
-      if (appliedCount > 0) {
-        console.log(`[DECISION-APPLY] Auto-applied ${appliedCount} due decision(s)`);
-      }
-    } catch (err) {
-      console.error('[DECISION-APPLY] Error applying due decisions:', err);
-    }
-
-    try {
-      const vnNow = new Date(Date.now() + 7 * 60 * 60 * 1000);
-      const vnDateStr = vnNow.toISOString().split('T')[0];
-      const vnHour = vnNow.getUTCHours();
-      if (vnHour >= 18 && lastCutoffRunDate !== vnDateStr) {
-        lastCutoffRunDate = vnDateStr;
-        const { lockedCount } = await runDailySecurityCutoff('SYSTEM_18H_CRON');
-        if (lockedCount > 0) {
-          console.log(`[SECURITY-CUTOFF] 18:00 auto-locked ${lockedCount} resigned account(s) on ${vnDateStr}`);
+      try {
+        const { appliedCount } = await applyDueDecisions();
+        if (appliedCount > 0) {
+          console.log(`[DECISION-APPLY] Auto-applied ${appliedCount} due decision(s)`);
         }
+      } catch (err) {
+        console.error('[DECISION-APPLY] Error applying due decisions:', err);
       }
-    } catch (err) {
-      console.error('[SECURITY-CUTOFF] Error in scheduled 18:00 check:', err);
+
+      try {
+        await checkAndExpireOffers();
+        await checkAndExpireInterviews();
+      } catch (err) {
+        console.error('[RECRUITMENT-EXPIRE] Error expiring offers/interviews:', err);
+      }
+
+      try {
+        const vnNow = new Date(Date.now() + 7 * 60 * 60 * 1000);
+        const vnDateStr = vnNow.toISOString().split('T')[0];
+        const vnHour = vnNow.getUTCHours();
+        if (vnHour >= 18) {
+          const { lockedCount } = await runDailySecurityCutoff('SYSTEM_18H_CRON');
+          lastCutoffRunDate = vnDateStr;
+          if (lockedCount > 0) {
+            console.log(`[SECURITY-CUTOFF] 18:00 auto-locked ${lockedCount} resigned account(s) on ${vnDateStr}`);
+          }
+        }
+      } catch (err) {
+        console.error('[SECURITY-CUTOFF] Error in scheduled 18:00 check:', err);
+      }
+    } finally {
+      isJobsRunning = false;
     }
   };
   runScheduledJobs();

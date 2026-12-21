@@ -84,7 +84,19 @@ router.delete('/:id', hrOnly, async (req: any, res: Response): Promise<any> => {
       });
     }
 
-    await prisma.holiday.delete({ where: { id } });
+    await prisma.$transaction(async (tx) => {
+      await tx.holiday.delete({ where: { id } });
+      // Thu hồi các bản ghi Attendance HOLIDAY tự động (chưa có check-in/check-out thực tế) trong ngày lễ vừa xóa
+      const nextUtc = new Date(holiday.date.getTime() + 86400000);
+      await tx.attendance.deleteMany({
+        where: {
+          status: 'HOLIDAY',
+          checkIn: null,
+          checkOut: null,
+          date: { gte: holiday.date, lt: nextUtc }
+        }
+      });
+    });
 
     await createAuditLog({
       action: 'DELETE_HOLIDAY',

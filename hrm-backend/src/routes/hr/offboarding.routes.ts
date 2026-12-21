@@ -3,13 +3,14 @@ import { prisma } from '../../db';
 import { authenticateToken, requireRole } from '../../middlewares/auth.middleware';
 import { createAuditLog } from '../../utils/audit';
 import { getSettingValue, calculateMonthlyStandardDays } from '../system/setting.routes';
-import { calculateDynamicLeaveQuota } from '../attendance/leave.routes';
+import { calculateDynamicLeaveQuota, calculateResignationLeaveSettlement } from '../attendance/leave.routes';
 
 const router = Router();
 router.use(authenticateToken);
 
-// Phân quyền cho cán bộ nhân sự và quản trị
-const hrOnly = requireRole('ADMIN', 'SUPER_ADMIN', 'HR_MANAGER', 'HR_STAFF', 'IT_SUPPORT');
+// Phân quyền cho cán bộ nhân sự và quản trị (không cho phép IT_SUPPORT khởi tạo/chốt thôi việc)
+const hrOnly = requireRole('ADMIN', 'SUPER_ADMIN', 'HR_MANAGER', 'HR_STAFF');
+const hrOrIt = requireRole('ADMIN', 'SUPER_ADMIN', 'HR_MANAGER', 'HR_STAFF', 'IT_SUPPORT');
 
 // Danh mục các đầu việc bàn giao chuẩn 4 khối (Offboarding Checklist Standards)
 export const DEFAULT_OFFBOARDING_TASKS = [
@@ -222,21 +223,32 @@ router.get('/:employeeId/detail', hrOnly, async (req: Request, res: Response): P
       return res.status(404).json({ error: 'Không tìm thấy hồ sơ nhân viên' });
     }
 
-    // Tính toán số ngày phép năm còn tồn (gồm phép chuẩn + phép thâm niên) và giá trị quy đổi
-    const currentYear = new Date().getFullYear();
-    const quota = await calculateDynamicLeaveQuota(employee.officialJoinDate || employee.joinDate, currentYear);
-    const currentLeaveBalance = (employee as any).leaveBalances?.find((b: any) => b.year === currentYear) || (employee as any).leaveBalances?.[0];
-    const totalDays = currentLeaveBalance ? Math.max(Number(currentLeaveBalance.totalDays || 0), quota.totalDays) : quota.totalDays;
-    const usedDays = currentLeaveBalance ? Number(currentLeaveBalance.usedDays || 0) : 0;
-    const remainingLeaveDays = Math.max(0, totalDays - usedDays);
-    
-    // Mức lương cơ sở hợp đồng để tính 1 ngày công theo lịch công chuẩn của tháng nghỉ việc
-    const activeContract = (employee as any).contracts?.find((c: any) => c.status === 'ACTIVE') || (employee as any).contracts?.[0];
-    const baseSalary = activeContract?.baseSalary ? Number(activeContract.baseSalary) : Number((employee as any).salary || 0);
+    // Tính toán số ngày phép năm còn tồn & tiền quyết toán bằng helper dùng chung (Cách 1 cộng dồn từng tháng, khớp 100% với Bảng lương)
     const refResignDate = employee.resignationDate ? new Date(employee.resignationDate) : new Date();
-    const dynamicSchedule = await calculateMonthlyStandardDays(refResignDate.getFullYear(), refResignDate.getMonth() + 1);
-    const standardWorkDays = Number(dynamicSchedule?.standardDays || (await getSettingValue('STANDARD_WORKING_DAYS', 22))) || 22;
-    const estimatedLeavePay = remainingLeaveDays > 0 ? Math.round((baseSalary / standardWorkDays) * remainingLeaveDays) : 0;
+    const currentYear = refResignDate.getFullYear();
+    const currentLeaveBalance = (employee as any).leaveBalances?.find((b: any) => b.year === currentYear);
+    const activeContract = (employee as any).contracts?.find((c: any) => c.status === 'ACTIVE') || (employee as any).contracts?.[0];
+    const baseSalary = activeContract?.baseSalary ? Number(activeContract.baseSalary) : 0;
+    const standardWorkDays = Math.max(1, Number(await getSettingValue('STANDARD_WORKING_DAYS', 26)) || 26);
+
+    const hasApprovedTerm = ((employee as any).decisions || []).some((d: any) => d.type === 'TERMINATION' && d.status === 'APPROVED');
+    const settlementCalc = await calculateResignationLeaveSettlement({
+      employee: {
+        status: employee.status === 'RESIGNED' ? 'RESIGNED' : (hasApprovedTerm ? 'RESIGNED' : 'RESIGNED'), // màn hình offboarding luôn ước tính cho ngày nghỉ việc dự kiến
+        joinDate: employee.joinDate,
+        officialJoinDate: employee.officialJoinDate,
+        resignationDate: refResignDate
+      },
+      leaveBalance: currentLeaveBalance,
+      hasApprovedTerminationDecision: true,
+      refDate: refResignDate,
+      monthlySalary: baseSalary,
+      standardWorkingDays: standardWorkDays
+    });
+    const totalDays = settlementCalc.totalLeaveDays;
+    const usedDays = settlementCalc.usedLeaveDays;
+    const remainingLeaveDays = settlementCalc.remainingLeaveDays;
+    const estimatedLeavePay = settlementCalc.settlementPay;
 
     // Kiểm tra thời hạn báo trước theo Điều 35 Bộ luật Lao động 2019
     const contractType = activeContract?.contractType || 'OFFICIAL_1Y';
@@ -253,7 +265,7 @@ router.get('/:employeeId/detail', hrOnly, async (req: Request, res: Response): P
       settlement: {
         totalLeaveDays: totalDays,
         usedLeaveDays: usedDays,
-        seniorityBonusDays: quota.seniorityBonusDays,
+        seniorityBonusDays: settlementCalc.seniorityBonusDays,
         remainingLeaveDays,
         baseSalary,
         estimatedLeavePay,
@@ -316,9 +328,25 @@ router.post('/initiate', hrOnly, async (req: any, res: Response): Promise<any> =
 });
 
 // 4. POST /api/offboarding/task/toggle: Check / Uncheck một đầu việc trong checklist
-router.post('/task/toggle', hrOnly, async (req: Request, res: Response): Promise<any> => {
+router.post('/task/toggle', hrOrIt, async (req: any, res: Response): Promise<any> => {
   try {
     const { employeeId, taskName, category, isCompleted } = req.body;
+    const roleUpper = String(req.user?.role || '').toUpperCase();
+    if (!employeeId || !taskName || !category) {
+      return res.status(400).json({ error: 'Thiếu thông tin employeeId, taskName hoặc category.' });
+    }
+    if (!String(category).startsWith('OFFBOARDING_')) {
+      return res.status(400).json({ error: 'Category không hợp lệ cho checklist thôi việc (phải bắt đầu bằng OFFBOARDING_).' });
+    }
+    if (roleUpper === 'IT_SUPPORT' && category !== 'OFFBOARDING_IT') {
+      return res.status(403).json({ error: 'IT Support chỉ được phép cập nhật các đầu việc thuộc khối OFFBOARDING_IT.' });
+    }
+
+    const emp = await prisma.employee.findUnique({ where: { id: employeeId }, select: { status: true } });
+    if (!emp) return res.status(404).json({ error: 'Không tìm thấy nhân viên.' });
+    if (emp.status === 'RESIGNED') {
+      return res.status(400).json({ error: 'Không thể sửa checklist của nhân sự đã hoàn tất thôi việc (RESIGNED).' });
+    }
 
     let task = await prisma.onboardingTask.findFirst({
       where: { employeeId, taskName, category }
@@ -348,9 +376,12 @@ router.post('/task/toggle', hrOnly, async (req: Request, res: Response): Promise
 });
 
 // 5. POST /api/offboarding/asset/quick-return: Xác nhận thu hồi tài sản trực tiếp trong màn hình bàn giao
-router.post('/asset/quick-return', hrOnly, async (req: any, res: Response): Promise<any> => {
+router.post('/asset/quick-return', hrOrIt, async (req: any, res: Response): Promise<any> => {
   try {
     const { assignmentId, conditionOnReturn, notes } = req.body;
+    if (!assignmentId) {
+      return res.status(400).json({ error: 'Thiếu mã phiếu bàn giao tài sản (assignmentId).' });
+    }
 
     const assignment = await prisma.assetAssignment.findUnique({
       where: { id: assignmentId },
@@ -361,7 +392,7 @@ router.post('/asset/quick-return', hrOnly, async (req: any, res: Response): Prom
       return res.status(404).json({ error: 'Không tìm thấy phiếu bàn giao tài sản' });
     }
 
-    if (assignment.status === 'RETURNED') {
+    if (assignment.status === 'RETURNED' || assignment.status === 'DAMAGED' || assignment.status === 'LOST') {
       return res.status(400).json({ error: 'Tài sản này đã được thu hồi trước đó' });
     }
 
@@ -418,53 +449,59 @@ router.post('/finalize', hrOnly, async (req: any, res: Response): Promise<any> =
       return res.status(400).json({ error: 'Thiếu mã nhân viên cần thôi việc' });
     }
 
-    // 1. Kiểm tra ràng buộc tài sản (Bắt buộc phải thu hồi 100%)
-    const activeAssets = await prisma.assetAssignment.count({
-      where: { employeeId, status: 'ACTIVE' }
-    });
-    if (activeAssets > 0) {
-      return res.status(400).json({
-        error: `Không thể hoàn tất thủ tục thôi việc! Nhân viên đang nắm giữ ${activeAssets} tài sản/thiết bị chưa hoàn trả. Vui lòng xác nhận thu hồi đủ theo biên bản BM-02 trước.`
-      });
-    }
-
-    // 2. Kiểm tra checklist bàn giao 4 khối (loại trừ đầu việc khóa an ninh 18:00 vì sẽ tự chốt khi finalize)
-    const securityTaskName = 'Khóa an ninh tài khoản hệ thống lúc 18:00 ngày làm việc cuối';
-    const incompleteTasks = await prisma.onboardingTask.count({
-      where: {
-        employeeId,
-        category: { startsWith: 'OFFBOARDING_' },
-        taskName: { not: securityTaskName },
-        isCompleted: false
-      }
-    });
-    if (incompleteTasks > 0 && !allowIncomplete) {
-      return res.status(400).json({
-        code: 'CHECKLIST_INCOMPLETE',
-        incompleteCount: incompleteTasks,
-        error: `Nhân sự vẫn còn ${incompleteTasks} đầu việc bàn giao chưa đánh dấu hoàn thành. Vui lòng hoàn tất checklist hoặc xác nhận chốt ngoại lệ.`
-      });
-    }
-
     const effDate = effectiveDate ? new Date(effectiveDate) : new Date();
+    if (isNaN(effDate.getTime())) {
+      return res.status(400).json({ error: 'Ngày hiệu lực thôi việc không hợp lệ.' });
+    }
     const autoLock = await getSettingValue('AUTO_LOCK_RESIGNED_ACCOUNTS', true);
+    const securityTaskName = 'Khóa an ninh tài khoản hệ thống lúc 18:00 ngày làm việc cuối';
 
     const result = await prisma.$transaction(async (tx) => {
-      const currentEmp = await tx.employee.findUnique({ where: { id: employeeId } });
-      if (!currentEmp) throw new Error('Không tìm thấy nhân viên');
-      if (currentEmp.status === 'RESIGNED') {
-        throw new Error('Nhân viên này đã hoàn tất thủ tục nghỉ việc (RESIGNED) trước đó.');
+      // 1. Kiểm tra lại tài sản & checklist bên trong transaction chống race condition
+      const activeAssets = await tx.assetAssignment.count({
+        where: { employeeId, status: 'ACTIVE' }
+      });
+      if (activeAssets > 0) {
+        throw Object.assign(
+          new Error(`Không thể hoàn tất thủ tục thôi việc! Nhân viên đang nắm giữ ${activeAssets} tài sản/thiết bị chưa hoàn trả. Vui lòng xác nhận thu hồi đủ theo biên bản BM-02 trước.`),
+          { statusCode: 400 }
+        );
       }
 
-      // Đổi status sang RESIGNED (giữ nguyên departmentId/positionId để không mất lịch sử báo cáo)
-      const updatedEmp = await tx.employee.update({
-        where: { id: employeeId },
+      const incompleteTasks = await tx.onboardingTask.count({
+        where: {
+          employeeId,
+          category: { startsWith: 'OFFBOARDING_' },
+          taskName: { not: securityTaskName },
+          isCompleted: false
+        }
+      });
+      if (incompleteTasks > 0 && !allowIncomplete) {
+        throw Object.assign(
+          new Error(`Nhân sự vẫn còn ${incompleteTasks} đầu việc bàn giao chưa đánh dấu hoàn thành. Vui lòng hoàn tất checklist hoặc xác nhận chốt ngoại lệ.`),
+          { statusCode: 400, code: 'CHECKLIST_INCOMPLETE', incompleteCount: incompleteTasks }
+        );
+      }
+
+      const currentEmp = await tx.employee.findUnique({ where: { id: employeeId } });
+      if (!currentEmp) throw Object.assign(new Error('Không tìm thấy nhân viên'), { statusCode: 404 });
+      if (currentEmp.status === 'RESIGNED') {
+        throw Object.assign(new Error('Nhân viên này đã hoàn tất thủ tục nghỉ việc (RESIGNED) trước đó.'), { statusCode: 400 });
+      }
+
+      // Đổi status sang RESIGNED có điều kiện nguyên tử chống double-finalize
+      const claimed = await tx.employee.updateMany({
+        where: { id: employeeId, status: { not: 'RESIGNED' } },
         data: {
           status: 'RESIGNED',
           resignationDate: effDate,
           resignationReason: terminationReason || currentEmp.resignationReason || 'Nghỉ việc theo quy trình thôi việc & bàn giao'
         }
       });
+      if (claimed.count === 0) {
+        throw Object.assign(new Error('Nhân viên này đã hoàn tất thủ tục nghỉ việc (RESIGNED) trước đó.'), { statusCode: 400 });
+      }
+      const updatedEmp = await tx.employee.findUniqueOrThrow({ where: { id: employeeId } });
 
       // Tự động đánh dấu hoàn thành đầu việc khóa an ninh tài khoản
       await tx.onboardingTask.updateMany({
@@ -472,12 +509,27 @@ router.post('/finalize', hrOnly, async (req: any, res: Response): Promise<any> =
         data: { isCompleted: true }
       });
 
-      // Đóng các hợp đồng ACTIVE sang TERMINATED
-      await tx.contract.updateMany({
-        where: { employeeId, status: 'ACTIVE' },
+      // Đóng các hợp đồng ACTIVE sang TERMINATED (không đặt endDate < startDate cho HĐ tương lai)
+      const activeContracts = await tx.contract.findMany({ where: { employeeId, status: 'ACTIVE' } });
+      for (const c of activeContracts) {
+        const nextEndDate = c.startDate && effDate < c.startDate ? c.startDate : effDate;
+        await tx.contract.update({
+          where: { id: c.id },
+          data: { status: 'TERMINATED', endDate: nextEndDate }
+        });
+      }
+
+      // Hủy các Quyết định PENDING/APPROVED chưa áp dụng để cron applyDueDecisions không hồi sinh/sửa nhân sự RESIGNED
+      await tx.decision.updateMany({
+        where: {
+          employeeId,
+          status: { in: ['DRAFT', 'PENDING', 'APPROVED'] },
+          appliedAt: null,
+          type: { not: 'TERMINATION' }
+        },
         data: {
-          status: 'TERMINATED',
-          endDate: effDate
+          status: 'CANCELLED',
+          revokeReason: 'Tự động hủy do nhân sự đã hoàn tất thủ tục thôi việc.'
         }
       });
 

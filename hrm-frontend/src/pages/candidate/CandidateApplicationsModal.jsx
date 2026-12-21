@@ -19,6 +19,7 @@ import {
   RotateCcw,
   Send
 } from 'lucide-react';
+import { authFileUrl } from '../../services/api';
 import axios from 'axios';
 import toast from 'react-hot-toast';
 import { PreOnboardingModal } from './PreOnboardingModal';
@@ -471,7 +472,7 @@ export const CandidateApplicationsModal = ({ isOpen, onClose, candidateUser }) =
                               <>
                                 <span style={{ color: '#CBD5E1' }}>•</span>
                                 <a
-                                  href={app.cvUrl}
+                                  href={authFileUrl(app.cvUrl)}
                                   target="_blank"
                                   rel="noreferrer"
                                   style={{ color: '#2563EB', textDecoration: 'none', display: 'flex', alignItems: 'center', gap: '0.25rem', fontWeight: 600 }}

@@ -246,15 +246,19 @@ router.put('/:id', authenticateToken, requireRole('ADMIN', 'SUPER_ADMIN', 'HR_MA
           error: 'Chiến dịch đang Phát hành công khai! Không được sửa thông tin cốt lõi (Vị trí, Tiêu đề, Mức lương, Ngày phát hành, JD...). Chỉ được gia hạn Ngày kết thúc, điều chỉnh Số lượng hoặc Ngừng phát hành.'
         });
       }
-
-      if (status === 'DRAFT' && candidateCount > 0) {
-        return res.status(400).json({
-          error: `Chiến dịch đã có ${candidateCount} ứng viên ứng tuyển, vui lòng chuyển sang "Ngừng phát hành" thay vì đưa về Bản nháp.`
-        });
-      }
     }
 
-    // 3. Kiểm tra Số lượng cần tuyển (>= số đã HIRED và không vượt trần định biên)
+    const normalizedIncomingStatus = status !== undefined ? String(status).toUpperCase() : existingJob.status;
+    if (!['DRAFT', 'PUBLISHED', 'CLOSED'].includes(normalizedIncomingStatus)) {
+      return res.status(400).json({ error: 'Trạng thái chiến dịch không hợp lệ.' });
+    }
+    if (isPublished && normalizedIncomingStatus === 'DRAFT' && candidateCount > 0) {
+      return res.status(400).json({
+        error: `Chiến dịch đã có ${candidateCount} ứng viên ứng tuyển, vui lòng chuyển sang "Ngừng phát hành" thay vì đưa về Bản nháp.`
+      });
+    }
+
+    // 3. Kiểm tra Số lượng cần tuyển (>= số đã HIRED và không vượt trần định biên khi mở/giữ PUBLISHED)
     const parsedAmount = amount !== undefined ? parseInt(String(amount), 10) : existingJob.amount;
     if (isNaN(parsedAmount) || parsedAmount < 1) {
       return res.status(400).json({ error: 'Số lượng cần tuyển phải lớn hơn hoặc bằng 1.' });
@@ -264,16 +268,15 @@ router.put('/:id', authenticateToken, requireRole('ADMIN', 'SUPER_ADMIN', 'HR_MA
         error: `Số lượng cần tuyển (${parsedAmount}) không được nhỏ hơn số nhân sự đã tiếp nhận (${hiredCount}).`
       });
     }
-    const targetUpdateStatus = status !== undefined ? String(status).toUpperCase() : existingJob.status;
-    if (!['DRAFT', 'PUBLISHED', 'CLOSED'].includes(targetUpdateStatus)) {
-      return res.status(400).json({ error: 'Trạng thái chiến dịch không hợp lệ.' });
-    }
+    const targetUpdateStatus = normalizedIncomingStatus;
     if (existingJob.status === 'CLOSED' && targetUpdateStatus === 'PUBLISHED' && hiredCount >= parsedAmount) {
       return res.status(400).json({ error: `Chiến dịch đã tuyển đủ ${hiredCount}/${parsedAmount} chỉ tiêu, cần tăng số lượng tuyển trước khi mở lại.` });
     }
+    const effectiveFinalStatus = targetUpdateStatus === 'PUBLISHED' && hiredCount >= parsedAmount ? 'CLOSED' : targetUpdateStatus;
 
     const effectiveDeptId = departmentId === '' ? null : (departmentId ? String(departmentId) : existingJob.departmentId);
-    if (effectiveDeptId) {
+    // Chỉ kiểm tra định biên khi tin ở trạng thái mở/nháp (không chặn khi HR đóng chiến dịch CLOSED!)
+    if (effectiveDeptId && effectiveFinalStatus !== 'CLOSED') {
       const dept = await prisma.department.findUnique({
         where: { id: effectiveDeptId },
         include: {
@@ -310,14 +313,14 @@ router.put('/:id', authenticateToken, requireRole('ADMIN', 'SUPER_ADMIN', 'HR_MA
     // Nếu đang PUBLISHED, chỉ cập nhật đúng các trường vận hành được phép (status, deadline, amount)
     const updateData = isPublished
       ? {
-          status: status !== undefined ? (status as string) : undefined,
+          status: effectiveFinalStatus,
           amount: parsedAmount,
           deadline: deadline !== undefined ? (deadline ? new Date(deadline as string) : null) : undefined
         }
       : {
           title: title as string,
           description: description as string,
-          status: status as string,
+          status: effectiveFinalStatus,
           amount: parsedAmount,
           publishDate: publishDate !== undefined ? (publishDate ? new Date(publishDate as string) : null) : undefined,
           deadline: deadline !== undefined ? (deadline ? new Date(deadline as string) : null) : undefined,

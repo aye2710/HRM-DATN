@@ -3,13 +3,22 @@ import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import { prisma } from '../../db';
 import { authenticateToken } from '../../middlewares/auth.middleware';
+import { createRateLimiter } from '../../middlewares/rate-limit.middleware';
 import { createAuditLog } from '../../utils/audit';
+import { getJwtSecret } from '../../utils/jwt';
 
 const router = Router();
-const JWT_SECRET = process.env.JWT_SECRET || 'fallback_secret_key_hrm_2026';
+const JWT_SECRET = getJwtSecret();
+
+const loginRateLimiter = createRateLimiter({
+  windowMs: 5 * 60 * 1000,
+  max: 20,
+  keyPrefix: 'internal-login',
+  message: 'Bạn đã thử đăng nhập quá nhiều lần. Vui lòng thử lại sau vài phút.'
+});
 
 // 1. POST: Đăng nhập cấp Token (Tách biệt chặt Cổng Quản trị & Cổng Nhân viên)
-router.post('/login', async (req: Request, res: Response): Promise<any> => {
+router.post('/login', loginRateLimiter, async (req: Request, res: Response): Promise<any> => {
   try {
     const { username, password, portal } = req.body;
     const cleanUsername = String(username || '').trim();
@@ -31,7 +40,7 @@ router.post('/login', async (req: Request, res: Response): Promise<any> => {
           include: { permissions: { include: { permission: true } } }
         },
         employee: {
-          select: { id: true, fullName: true, code: true, departmentId: true, positionId: true }
+          select: { id: true, fullName: true, code: true, status: true, departmentId: true, positionId: true }
         }
       }
     });
@@ -47,25 +56,21 @@ router.post('/login', async (req: Request, res: Response): Promise<any> => {
       return res.status(401).json({ error: 'Tài khoản hoặc mật khẩu không chính xác' });
     }
 
-    if (!account.isActive) {
+    if (!account.isActive || account.employee?.status === 'RESIGNED') {
       await createAuditLog({
         action: 'LOGIN_BLOCKED',
         tableName: 'Account',
         recordId: account.id,
         accountId: account.id,
-        details: `Từ chối đăng nhập do tài khoản "${account.username}" đã bị khóa/vô hiệu hóa.`
+        details: `Từ chối đăng nhập do tài khoản "${account.username}" đã bị khóa hoặc nhân sự đã nghỉ việc.`
       });
-      return res.status(403).json({ error: 'Tài khoản đã bị vô hiệu hóa hoặc bị khóa' });
+      return res.status(403).json({ error: 'Tài khoản đã bị vô hiệu hóa hoặc nhân sự đã hoàn tất thôi việc.' });
     }
 
-    // 2. So sánh mật khẩu an toàn
-    let isMatch = false;
-    if (account.password.startsWith('$2b$') || account.password.startsWith('$2a$')) {
-      isMatch = await bcrypt.compare(password, account.password);
-    } else {
-      // Legacy plaintext check (nếu seed ban đầu chưa kịp hash)
-      isMatch = password === account.password;
-    }
+    // 2. So sánh mật khẩu bằng bcrypt (đã gỡ nhánh plaintext kém an toàn)
+    const isMatch = (account.password.startsWith('$2b$') || account.password.startsWith('$2a$'))
+      ? await bcrypt.compare(password, account.password)
+      : false;
     
     if (!isMatch) {
       await createAuditLog({
@@ -116,6 +121,7 @@ router.post('/login', async (req: Request, res: Response): Promise<any> => {
       employeeId: account.employeeId,
       username: account.username,
       role: account.role.name,
+      tokenVersion: account.tokenVersion,
       mustChangePassword: Boolean(account.mustChangePassword),
       permissions: account.role.permissions.map((p: any) => p.permission.action)
     };
@@ -198,35 +204,37 @@ router.post('/change-password', authenticateToken, async (req: any, res: Respons
       return res.status(400).json({ error: 'Vui lòng cung cấp mật khẩu hiện tại và mật khẩu mới' });
     }
 
-    if (newPassword.length < 6) {
+    const cleanNewPassword = String(newPassword).trim();
+    if (cleanNewPassword.length < 6) {
       return res.status(400).json({ error: 'Mật khẩu mới phải có tối thiểu 6 ký tự' });
     }
 
     const account = await prisma.account.findUnique({
-      where: { id: req.user?.accountId }
+      where: { id: req.user?.accountId },
+      include: {
+        role: { include: { permissions: { include: { permission: true } } } }
+      }
     });
 
     if (!account || !account.isActive) {
       return res.status(403).json({ error: 'Tài khoản không tồn tại hoặc đã bị vô hiệu hóa' });
     }
 
-    let isMatch = false;
-    if (account.password.startsWith('$2b$') || account.password.startsWith('$2a$')) {
-      isMatch = await bcrypt.compare(currentPassword, account.password);
-    } else {
-      isMatch = currentPassword === account.password;
-    }
+    const isMatch = (account.password.startsWith('$2b$') || account.password.startsWith('$2a$'))
+      ? await bcrypt.compare(currentPassword, account.password)
+      : false;
 
     if (!isMatch) {
       return res.status(400).json({ error: 'Mật khẩu hiện tại không chính xác' });
     }
 
-    const hashedPassword = await bcrypt.hash(newPassword, 10);
-    await prisma.account.update({
+    const hashedPassword = await bcrypt.hash(cleanNewPassword, 10);
+    const updatedAcc = await prisma.account.update({
       where: { id: account.id },
       data: {
         password: hashedPassword,
-        mustChangePassword: false
+        mustChangePassword: false,
+        tokenVersion: { increment: 1 }
       }
     });
 
@@ -235,10 +243,25 @@ router.post('/change-password', authenticateToken, async (req: any, res: Respons
       tableName: 'Account',
       recordId: account.id,
       accountId: account.id,
-      details: 'Người dùng đã thay đổi mật khẩu tài khoản thành công'
+      details: 'Người dùng đã thay đổi mật khẩu tài khoản thành công (đã thu hồi toàn bộ phiên cũ)'
     });
 
-    return res.json({ message: 'Đổi mật khẩu thành công' });
+    const refreshedToken = jwt.sign(
+      {
+        tokenType: 'INTERNAL',
+        accountId: account.id,
+        employeeId: account.employeeId,
+        username: account.username,
+        role: account.role.name,
+        tokenVersion: updatedAcc.tokenVersion,
+        mustChangePassword: false,
+        permissions: account.role.permissions.map((p: any) => p.permission.action)
+      },
+      JWT_SECRET,
+      { expiresIn: '24h', algorithm: 'HS256' }
+    );
+
+    return res.json({ message: 'Đổi mật khẩu thành công', token: refreshedToken });
   } catch (error) {
     return res.status(500).json({ error: 'Lỗi khi đổi mật khẩu' });
   }
@@ -272,11 +295,12 @@ router.post('/first-time-change-password', authenticateToken, async (req: any, r
     }
 
     const hashedPassword = await bcrypt.hash(String(newPassword).trim(), 10);
-    await prisma.account.update({
+    const updatedAcc = await prisma.account.update({
       where: { id: account.id },
       data: {
         password: hashedPassword,
-        mustChangePassword: false
+        mustChangePassword: false,
+        tokenVersion: { increment: 1 }
       }
     });
 
@@ -294,6 +318,7 @@ router.post('/first-time-change-password', authenticateToken, async (req: any, r
       employeeId: account.employeeId,
       username: account.username,
       role: account.role.name,
+      tokenVersion: updatedAcc.tokenVersion,
       mustChangePassword: false,
       permissions: account.role.permissions.map((p: any) => p.permission.action)
     };

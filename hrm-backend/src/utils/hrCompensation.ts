@@ -130,7 +130,10 @@ const resolveSalaryFromAppendices = (contract: ContractWindowInput, dateKey: str
   const currentBase = Number(contract.baseSalary ?? fallbackSalary ?? 0);
   const rawApps = contract.appendices || [];
   const salaryApps = rawApps
-    .filter(a => a.newSalary !== null && a.newSalary !== undefined)
+    .filter(a => {
+      const cType = String((a as any).changeType || 'SALARY_ADJUSTMENT').toUpperCase();
+      return cType === 'SALARY_ADJUSTMENT' && a.newSalary !== null && a.newSalary !== undefined;
+    })
     .map(a => ({
       effKey: toDateKey(a.effectiveDate),
       oldSalary: a.oldSalary !== null && a.oldSalary !== undefined ? Number(a.oldSalary) : null,
@@ -160,6 +163,12 @@ const resolveSalaryFromAppendices = (contract: ContractWindowInput, dateKey: str
  * - PROBATION (2 months): 85% contract baseSalary + 500k allowance, no BHXH.
  * - OFFICIAL (after probation): 100% contract baseSalary + allowance + BHXH.
  */
+const safeNum = (val: any, fallback: number): number => {
+  if (val === undefined || val === null || val === '') return fallback;
+  const n = Number(val);
+  return Number.isFinite(n) ? n : fallback;
+};
+
 export const computeStageCompensation = (input: StageCompensationInput): StageCompensationResult => {
   const {
     contractType,
@@ -206,7 +215,7 @@ export const computeStageCompensation = (input: StageCompensationInput): StageCo
     }
 
     if (internMonthIndex === 1) {
-      const stipend = Number(config.internMonth1Stipend || 800000);
+      const stipend = safeNum(config.internMonth1Stipend, 800000);
       return {
         stageCode: 'INTERN_M1',
         stageLabel: 'Thực tập T1',
@@ -222,8 +231,8 @@ export const computeStageCompensation = (input: StageCompensationInput): StageCo
       };
     }
 
-    const stipend = Number(config.internMonth2_3Stipend || 1500000);
-    const allowance = contractAllowance > 0 ? contractAllowance : Number(config.defaultFixedAllowance || 500000);
+    const stipend = safeNum(config.internMonth2_3Stipend, 1500000);
+    const allowance = contractAllowance > 0 ? contractAllowance : safeNum(config.defaultFixedAllowance, 500000);
     const overdue = internMonthIndex > duration;
     return {
       stageCode: overdue ? 'INTERN_OVERDUE' : 'INTERN_M2_3',
@@ -241,9 +250,9 @@ export const computeStageCompensation = (input: StageCompensationInput): StageCo
   }
 
   if (isProbation) {
-    const pct = Number(config.probationSalaryPercent || 85);
+    const pct = safeNum(config.probationSalaryPercent, 85);
     const baseSalary = Number(contractBaseSalary || 0);
-    const allowance = contractAllowance > 0 ? contractAllowance : Number(config.defaultFixedAllowance || 500000);
+    const allowance = contractAllowance > 0 ? contractAllowance : safeNum(config.defaultFixedAllowance, 500000);
     return {
       stageCode: 'PROBATION',
       stageLabel: `Thử việc ${pct}%`,
@@ -261,7 +270,7 @@ export const computeStageCompensation = (input: StageCompensationInput): StageCo
 
   const baseSalary = Number(contractBaseSalary || 0);
   const isOfficialContract = contractType === 'OFFICIAL_1Y' || contractType === 'INDEFINITE';
-  const allowance = contractAllowance > 0 ? contractAllowance : Number(config.defaultFixedAllowance || 500000);
+  const allowance = contractAllowance > 0 ? contractAllowance : safeNum(config.defaultFixedAllowance, 500000);
   return {
     stageCode: 'OFFICIAL',
     stageLabel: 'Chính thức 100%',
@@ -344,6 +353,12 @@ export const computeMonthlySplitCompensation = (params: {
     return startDay <= 15;
   };
 
+  const firstOfficialInContracts = sortedContracts.find(
+    c => c.contractType === 'OFFICIAL_1Y' || c.contractType === 'INDEFINITE'
+  );
+  const officialQualifiesDay15 = (fallbackStart: Date | string): boolean =>
+    doesOfficialContractQualifyDay15(firstOfficialInContracts ? firstOfficialInContracts.startDate : fallbackStart);
+
   // If no attendance records exist or explicit single-number override applies (e.g. legacy LLA fixture), use single stage
   if (attendances.length === 0 || (overrideTotalWorkingDays !== undefined && overrideTotalWorkingDays !== null)) {
     const workingDays =
@@ -366,7 +381,7 @@ export const computeMonthlySplitCompensation = (params: {
       config
     });
     const salaryByDays = standardDays > 0 ? Math.round((single.appliedMonthSalary / standardDays) * workingDays) : 0;
-    const isOfficialWithDay15 = single.isOfficialContract && doesOfficialContractQualifyDay15(latestContract.startDate);
+    const isOfficialWithDay15 = single.isOfficialContract && officialQualifiesDay15(latestContract.startDate);
     return {
       stageCode: single.stageCode,
       stageLabel: single.stageLabel,
@@ -487,7 +502,7 @@ export const computeMonthlySplitCompensation = (params: {
 
   if (!isSplitPeriod) {
     const only = activeBuckets[0];
-    const isOfficialWithDay15 = only.comp.isOfficialContract && doesOfficialContractQualifyDay15(only.contract.startDate);
+    const isOfficialWithDay15 = only.comp.isOfficialContract && officialQualifiesDay15(only.contract.startDate);
     const signedOfficialExists = bucketOrder.some(b => b.comp.isOfficialContract) ||
       sortedContracts.some(c => c.contractType === 'OFFICIAL_1Y' || c.contractType === 'INDEFINITE');
     return {
@@ -521,13 +536,15 @@ export const computeMonthlySplitCompensation = (params: {
           )
         : activeBuckets[activeBuckets.length - 1].comp.fixedAllowanceDefault;
 
-  // Under VN BHXH practice, apply BHXH in transition month only if official phase started on or before day 15 of the month
+  // Under VN BHXH practice, apply BHXH in transition month if the FIRST official contract started on or before day 15
+  // (renewing an existing official contract after day 15 must NOT drop BHXH coverage)
   const officialBuckets = bucketOrder.filter(b => b.comp.isOfficialContract);
   let isOfficialContract = false;
   let contractInsuranceSalary = 0;
   if (officialBuckets.length > 0) {
+    const firstOfficial = officialBuckets[0];
     const lastOfficial = officialBuckets[officialBuckets.length - 1];
-    if (doesOfficialContractQualifyDay15(lastOfficial.contract.startDate)) {
+    if (officialQualifiesDay15(firstOfficial.contract.startDate)) {
       isOfficialContract = true;
       contractInsuranceSalary = lastOfficial.comp.contractInsuranceSalary;
     }

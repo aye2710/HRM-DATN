@@ -133,7 +133,20 @@ router.post('/register', async (req: Request, res: Response): Promise<any> => {
     }
 
     if (otpRecord.otp !== cleanOtp) {
-      return res.status(400).json({ error: 'Mã xác thực OTP không chính xác. Vui lòng kiểm tra kỹ email và nhập lại.' });
+      const nextAttempts = (otpRecord.failedAttempts || 0) + 1;
+      if (nextAttempts >= 5) {
+        await prisma.candidateVerificationOtp.delete({ where: { email: cleanEmail } }).catch(() => {});
+        return res.status(429).json({
+          error: 'Bạn đã nhập sai mã OTP quá 5 lần. Mã OTP cũ đã bị hủy để bảo mật, vui lòng bấm Gửi mã xác thực mới.'
+        });
+      }
+      await prisma.candidateVerificationOtp.update({
+        where: { email: cleanEmail },
+        data: { failedAttempts: nextAttempts }
+      });
+      return res.status(400).json({
+        error: `Mã xác thực OTP không chính xác (còn ${5 - nextAttempts} lần thử). Vui lòng kiểm tra kỹ email và nhập lại.`
+      });
     }
 
     // 3. Xóa bản ghi OTP sau khi xác thực thành công
@@ -381,6 +394,8 @@ router.post('/offers/:candidateId/accept', authenticateCandidateToken, async (re
           emergencyContactName: emergencyContactName || null,
           emergencyContactPhone: emergencyContactPhone || null,
           emergencyContactRelation: emergencyContactRelation || null,
+          dataConsent: req.body?.dataConsent !== false,
+          dataConsentAt: new Date(),
           submittedAt: new Date()
         },
         update: {
@@ -398,6 +413,8 @@ router.post('/offers/:candidateId/accept', authenticateCandidateToken, async (re
           emergencyContactName: emergencyContactName || null,
           emergencyContactPhone: emergencyContactPhone || null,
           emergencyContactRelation: emergencyContactRelation || null,
+          dataConsent: req.body?.dataConsent !== false,
+          dataConsentAt: new Date(),
           submittedAt: new Date()
         }
       });
@@ -433,6 +450,10 @@ router.post('/offers/:candidateId/reject', authenticateCandidateToken, async (re
 
     if (!candidate.offer) {
       return res.status(400).json({ error: 'Hồ sơ này chưa có Offer.' });
+    }
+
+    if (candidate.status === 'HIRED' || candidate.offer.status === 'ACCEPTED') {
+      return res.status(400).json({ error: 'Bạn đã chấp thuận Offer hoặc đã được tiếp nhận, không thể từ chối qua cổng này.' });
     }
 
     if (candidate.offer.status === 'REJECTED' || (candidate.offer.expiresAt && new Date() > new Date(candidate.offer.expiresAt))) {

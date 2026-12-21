@@ -111,8 +111,10 @@ export async function enrichOTRequestsWithAttendance(requests: any[]) {
 
     const reqHours = Number(req.requestHours || 0);
 
+    const safeEndH = Number.isFinite(endH) ? endH : 17;
+    const safeEndM = Number.isFinite(endM) ? endM : 30;
     const shiftEnd = new Date(
-      `${dStr}T${String(endH || 17).padStart(2, '0')}:${String(endM || 30).padStart(2, '0')}:00+07:00`
+      `${dStr}T${String(safeEndH).padStart(2, '0')}:${String(safeEndM).padStart(2, '0')}:00+07:00`
     );
     const isToday = dStr === vnToday.dateStr;
     const isFuture = dStr > vnToday.dateStr;
@@ -636,6 +638,9 @@ router.get('/', authenticateToken, async (req: any, res: Response): Promise<any>
     const userRole = req.user?.role?.toUpperCase();
     // Chặn IDOR: Nhân viên thông thường chỉ được xem danh sách của chính mình
     if (userRole === 'EMPLOYEE') {
+      if (!req.user?.employeeId) {
+        return res.status(403).json({ error: 'Tài khoản chưa được liên kết với hồ sơ nhân viên.' });
+      }
       employeeId = req.user.employeeId;
     }
 
@@ -1031,6 +1036,38 @@ router.put('/:id/status', authenticateToken, managerOrHr, async (req: any, res: 
       ? `Check-out: ${crossCheck.checkOutFormatted} (${crossCheck.stayHours}h sau ca)`
       : 'Không có log check-out';
 
+    if (status === 'APPROVED') {
+      if (confirmedActualHours > Number(request.requestHours)) {
+        return res.status(400).json({
+          error: `Giờ nghiệm thu thực tế (${confirmedActualHours}h) không được vượt quá số giờ đã đăng ký (${Number(request.requestHours)}h).`
+        });
+      }
+      if (crossCheck?.complianceStatus === 'PENDING_TIME') {
+        return res.status(400).json({ error: 'Không thể phê duyệt nghiệm thu đơn OT cho ngày chưa diễn ra.' });
+      }
+      if (crossCheck?.complianceStatus === 'NO_CHECKOUT') {
+        return res.status(400).json({ error: 'Nhân viên chưa có log check-out thực tế ngày này, không thể phê duyệt OT.' });
+      }
+      if (crossCheck?.complianceStatus === 'ZERO_OT') {
+        return res.status(400).json({ error: 'Log chấm công cho thấy nhân viên không làm thêm giờ (0h sau ca), không thể phê duyệt OT.' });
+      }
+      const reqDateParsed = parseCalendarDateToUtc(request.date);
+      if (reqDateParsed) {
+        const overlappingLeave = await prisma.leaveRequest.findFirst({
+          where: {
+            employeeId: request.employeeId,
+            status: 'APPROVED',
+            session: 'ALL_DAY',
+            startDate: { lte: new Date(reqDateParsed.utcDate.getTime() + 86399999) },
+            endDate: { gte: reqDateParsed.utcDate }
+          }
+        });
+        if (overlappingLeave) {
+          return res.status(400).json({ error: 'Nhân viên đã có đơn nghỉ phép cả ngày được duyệt trong ngày này, không thể duyệt OT trùng ngày.' });
+        }
+      }
+    }
+
     const updateData: any = {
       status,
       actualHours: confirmedActualHours as any
@@ -1108,7 +1145,12 @@ router.delete('/:id', authenticateToken, async (req: any, res: Response): Promis
       return res.status(403).json({ error: 'Bạn không có quyền hủy đơn làm thêm giờ của người khác.' });
     }
 
-    await prisma.oTRequest.delete({ where: { id } });
+    const deleted = await prisma.oTRequest.deleteMany({
+      where: { id, status: 'PENDING' }
+    });
+    if (deleted.count === 0) {
+      return res.status(400).json({ error: 'Đơn làm thêm giờ đã được xử lý trước đó, không thể hủy.' });
+    }
 
     await createAuditLog({
       action: 'CANCEL_OT_REQUEST',

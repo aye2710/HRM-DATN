@@ -233,13 +233,67 @@ export const PayrollMgmt = () => {
     if (togglingLock) return;
     const isLocked = periodInfo.status === 'LOCKED';
     const actionText = isLocked ? 'MỞ KHÓA' : 'KHÓA SỔ';
-    const confirmText = isLocked
-      ? `Bạn có chắc muốn MỞ KHÓA kỳ lương tháng ${month}/${year}? (Cho phép điều chỉnh công và tính lại lương)`
-      : `Bạn có chắc muốn KHÓA SỔ kỳ lương tháng ${month}/${year}? (Sau khi khóa, dữ liệu sẽ chuyển sang Read-Only để chi trả ngân hàng)`;
+
+    let preLockHtml = '';
+    if (!isLocked) {
+      try {
+        const checkRes = await axios.get(`/api/payroll/period/pre-lock-check?month=${month}&year=${year}`);
+        const c = checkRes.data;
+        const rows = [
+          {
+            label: 'Đơn Phép / OT / Giải trình còn chờ duyệt (PENDING)',
+            val: `${c.pendingRequests?.total || 0} đơn (${c.pendingRequests?.leaves || 0} phép, ${c.pendingRequests?.ot || 0} OT, ${c.pendingRequests?.adjustments || 0} giải trình)`,
+            warn: (c.pendingRequests?.total || 0) > 0
+          },
+          {
+            label: 'Nhân sự đang bị Tạm khóa chi trả (chậm hồ sơ gốc)',
+            val: `${c.paymentLockedCount || 0} nhân sự`,
+            warn: (c.paymentLockedCount || 0) > 0
+          },
+          {
+            label: 'Nhân sự có thực lĩnh > 0 nhưng thiếu STK ngân hàng',
+            val: `${c.missingBankCount || 0} nhân sự`,
+            warn: (c.missingBankCount || 0) > 0
+          },
+          {
+            label: 'Nhân sự biến động Thực lĩnh > 20% so với tháng trước',
+            val: `${c.netSpikeCount || 0} nhân sự`,
+            warn: (c.netSpikeCount || 0) > 0
+          },
+          {
+            label: 'Phiếu lương đã chỉnh sửa thủ công',
+            val: `${c.manualAdjustedCount || 0} phiếu`,
+            warn: false
+          }
+        ];
+        preLockHtml = `
+          <div style="text-align:left;font-size:0.84rem;margin-top:8px;">
+            <p style="margin-bottom:8px;color:#475569;">Hệ thống đã tự động rà soát kỳ lương <strong>${month}/${year}</strong> trước khi chốt cứng:</p>
+            <div style="border:1px solid #E2E8F0;border-radius:8px;overflow:hidden;">
+              ${rows.map(r => `
+                <div style="display:flex;justify-content:space-between;gap:8px;padding:7px 10px;border-bottom:1px solid #F1F5F9;background:${r.warn ? '#FFFBEB' : '#F8FAFC'};">
+                  <span style="color:#334155;">${r.warn ? '⚠️' : '✅'} ${r.label}</span>
+                  <strong style="color:${r.warn ? '#B45309' : '#0F766E'};white-space:nowrap;">${r.val}</strong>
+                </div>
+              `).join('')}
+            </div>
+            <p style="margin-top:8px;font-size:0.78rem;color:#64748B;">Sau khi khóa sổ, dữ liệu bảng lương và công tháng ${month}/${year} sẽ chuyển sang chế độ chỉ đọc.</p>
+          </div>
+        `;
+      } catch {
+        preLockHtml = '';
+      }
+    }
 
     const result = await Swal.fire({
       title: `${actionText} Kỳ Lương Tháng ${month}/${year}?`,
-      text: confirmText,
+      ...(preLockHtml
+        ? { html: preLockHtml, width: 580 }
+        : {
+            text: isLocked
+              ? `Bạn có chắc muốn MỞ KHÓA kỳ lương tháng ${month}/${year}? (Cho phép điều chỉnh công và tính lại lương)`
+              : `Bạn có chắc muốn KHÓA SỔ kỳ lương tháng ${month}/${year}? (Sau khi khóa, dữ liệu sẽ chuyển sang Read-Only để chi trả ngân hàng)`
+          }),
       icon: isLocked ? 'info' : 'warning',
       showCancelButton: true,
       confirmButtonText: `${actionText} ngay`,
@@ -339,6 +393,86 @@ export const PayrollMgmt = () => {
       toast.error(error.response?.data?.error || 'Lỗi khi lưu điều chỉnh lương');
     } finally {
       setSavingEdit(false);
+    }
+  };
+
+  const handleExportBankTransfer = async () => {
+    try {
+      const res = await axios.get(`/api/payroll/period/export-extras?month=${month}&year=${year}`);
+      const { bankTransferRows = [], excludedLockedRows = [], totalTransferAmount = 0 } = res.data || {};
+      if (bankTransferRows.length === 0) {
+        return toast.error('Không có nhân sự đủ điều kiện chi trả ngân hàng trong tháng này.');
+      }
+      const monthStr = String(month).padStart(2, '0');
+      const rows = [
+        [`ỦY NHIỆM CHI CHUYỂN LƯƠNG NGÂN HÀNG — THÁNG ${monthStr}/${year} (CÔNG TY TNHH LLA)`],
+        [`Tổng lệnh chi hợp lệ: ${bankTransferRows.length} NV | Tổng tiền: ${Number(totalTransferAmount).toLocaleString('vi-VN')} VNĐ | Đã loại trừ (tạm khóa chi trả): ${excludedLockedRows.length} NV`],
+        ['STT', 'Mã NV', 'Họ và tên', 'Phòng ban', 'Tên chủ tài khoản', 'Số tài khoản', 'Ngân hàng', 'Chi nhánh', 'Số tiền chuyển (VNĐ)', 'Nội dung chuyển khoản'],
+        ...bankTransferRows.map((r, i) => [
+          i + 1,
+          r.employeeCode,
+          r.fullName,
+          r.department,
+          r.bankAccountHolder,
+          r.bankAccount || '(CHƯA CÓ STK)',
+          r.bankName,
+          r.bankBranch,
+          r.netSalary,
+          r.transferNote
+        ])
+      ];
+      const ws = XLSX.utils.aoa_to_sheet(rows);
+      ws['!cols'] = [{ wch: 5 }, { wch: 10 }, { wch: 24 }, { wch: 20 }, { wch: 24 }, { wch: 20 }, { wch: 18 }, { wch: 18 }, { wch: 18 }, { wch: 42 }];
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, 'ChuyenKhoanLuong');
+      if (excludedLockedRows.length > 0) {
+        const wsEx = XLSX.utils.aoa_to_sheet([
+          ['DANH SÁCH NHÂN SỰ BỊ LOẠI TRỪ DO TẠM KHÓA CHI TRẢ'],
+          ['STT', 'Mã NV', 'Họ và tên', 'Số tiền tạm giữ (VNĐ)', 'Lý do khóa'],
+          ...excludedLockedRows.map((r, i) => [i + 1, r.employeeCode, r.fullName, r.netSalary, r.reason])
+        ]);
+        wsEx['!cols'] = [{ wch: 5 }, { wch: 12 }, { wch: 24 }, { wch: 20 }, { wch: 45 }];
+        XLSX.utils.book_append_sheet(wb, wsEx, 'TamKhoaChiTra');
+      }
+      XLSX.writeFile(wb, `Chuyen_Khoan_Luong_LLA_T${monthStr}_${year}.xlsx`);
+      toast.success(`Đã xuất lệnh chuyển khoản (${bankTransferRows.length} NV hợp lệ, loại ${excludedLockedRows.length} NV đang khóa)!`);
+    } catch (err) {
+      toast.error(err.response?.data?.error || 'Lỗi khi xuất file chuyển khoản ngân hàng');
+    }
+  };
+
+  const handleExportBhxhD02 = async () => {
+    try {
+      const res = await axios.get(`/api/payroll/period/export-extras?month=${month}&year=${year}`);
+      const { bhxhChangesRows = [] } = res.data || {};
+      const monthStr = String(month).padStart(2, '0');
+      if (bhxhChangesRows.length === 0) {
+        return toast('Tháng này không phát sinh biến động Báo tăng / Báo giảm BHXH.', { icon: 'ℹ️' });
+      }
+      const rows = [
+        [`DANH SÁCH BÁO TĂNG / BÁO GIẢM BHXH THÁNG ${monthStr}/${year} (THAM CHIẾU MẪU D02-LT)`],
+        ['STT', 'Loại biến động', 'Mã NV', 'Họ và tên', 'Số sổ BHXH', 'CCCD', 'Phòng ban', 'Chức vụ', 'Mức lương đóng BHXH (VNĐ)', 'Ghi chú'],
+        ...bhxhChangesRows.map((r, i) => [
+          i + 1,
+          r.changeType,
+          r.employeeCode,
+          r.fullName,
+          r.socialInsurance || '(Chưa cập nhật)',
+          r.cccd,
+          r.department,
+          r.position,
+          r.insuranceBaseSalary,
+          r.note
+        ])
+      ];
+      const ws = XLSX.utils.aoa_to_sheet(rows);
+      ws['!cols'] = [{ wch: 5 }, { wch: 26 }, { wch: 10 }, { wch: 24 }, { wch: 18 }, { wch: 16 }, { wch: 20 }, { wch: 20 }, { wch: 22 }, { wch: 36 }];
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, 'BaoTangGiam_D02LT');
+      XLSX.writeFile(wb, `Bao_Tang_Giam_BHXH_D02LT_T${monthStr}_${year}.xlsx`);
+      toast.success(`Đã xuất danh sách D02-LT (${bhxhChangesRows.length} biến động BHXH)!`);
+    } catch (err) {
+      toast.error(err.response?.data?.error || 'Lỗi khi xuất danh sách BHXH D02-LT');
     }
   };
 
@@ -623,9 +757,30 @@ export const PayrollMgmt = () => {
               onClick={handleExportExcel} 
               className="btn btn-outline flex items-center gap-1.5" 
               style={{ borderColor: 'var(--success)', color: 'var(--success)', height: 36 }}
+              title="Xuất bảng lương tổng hợp LLA"
             >
               <FileSpreadsheet size={15} />
               <span>Xuất Excel LLA</span>
+            </button>
+
+            <button
+              onClick={handleExportBankTransfer}
+              className="btn btn-outline flex items-center gap-1.5"
+              style={{ borderColor: '#0284C7', color: '#0369A1', height: 36 }}
+              title="Xuất Ủy nhiệm chi Ngân hàng (tự loại nhân sự đang bị tạm khóa chi trả)"
+            >
+              <Banknote size={15} />
+              <span>Excel Ngân Hàng</span>
+            </button>
+
+            <button
+              onClick={handleExportBhxhD02}
+              className="btn btn-outline flex items-center gap-1.5"
+              style={{ borderColor: '#7C3AED', color: '#6D28D9', height: 36 }}
+              title="Xuất danh sách Báo tăng / Báo giảm BHXH tháng (D02-LT)"
+            >
+              <Download size={15} />
+              <span>Báo Tăng/Giảm BHXH</span>
             </button>
           </>
         }

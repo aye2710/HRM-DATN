@@ -4,7 +4,7 @@ import jwt from 'jsonwebtoken';
 import { prisma } from '../../db';
 import { authenticateToken, requireRole } from '../../middlewares/auth.middleware';
 import { sendWelcomeAccountEmail, sendJobOfferEmail } from '../../utils/mailer';
-import { getSettingValue } from '../system/setting.routes';
+import { getSettingValue, parseSettingNumber } from '../system/setting.routes';
 import {
   assertJobHasOpenSlots,
   autoCloseJobIfFilled,
@@ -278,6 +278,15 @@ router.post('/accept', async (req: Request, res: Response): Promise<any> => {
       if (candidate.status === 'REJECTED' || candidate.offer?.status === 'REJECTED') {
         throw new RecruitmentLimitError("Ứng viên hoặc thư mời Offer này đã bị từ chối/hủy trước đó.");
       }
+      if (candidate.status !== 'OFFERING') {
+        throw new RecruitmentLimitError(`Ứng viên đang ở vòng [${candidate.status}], chỉ có thể tiếp nhận từ vòng OFFERING.`);
+      }
+      if (!candidate.offer || candidate.offer.status !== 'ACCEPTED') {
+        throw new RecruitmentLimitError("Ứng viên chưa có Thư mời nhận việc (Offer) ở trạng thái ACCEPTED.");
+      }
+      if (candidate.offer.expiresAt && new Date() > new Date(candidate.offer.expiresAt) && candidate.offer.status !== 'ACCEPTED') {
+        throw new RecruitmentLimitError("Thư mời nhận việc (Offer) đã hết hạn phản hồi.");
+      }
 
       // Kiểm tra chiến dịch tuyển dụng còn chỉ tiêu hay đã tuyển đủ
       if (candidate.jobPostingId) {
@@ -317,10 +326,27 @@ router.post('/accept', async (req: Request, res: Response): Promise<any> => {
         finalCode = await generateUniqueEmployeeCode(tx);
       }
 
-      const finalSalary = baseSalary ? Number(baseSalary) : (offer ? Number(offer.baseSalary) : 10000000);
+      const finalSalary = baseSalary !== undefined && baseSalary !== null && baseSalary !== ''
+        ? Number(baseSalary)
+        : (offer ? Number(offer.baseSalary) : 10000000);
+      if (!Number.isFinite(finalSalary) || finalSalary <= 0) {
+        throw new Error("Mức lương hợp đồng phải lớn hơn 0.");
+      }
+      const targetDeptId = departmentId || candidate.jobPosting?.departmentId || null;
+      if (targetDeptId) {
+        const dept = await tx.department.findUnique({ where: { id: targetDeptId }, select: { name: true, quota: true } });
+        if (dept && dept.quota > 0) {
+          const activeCount = await tx.employee.count({ where: { departmentId: targetDeptId, status: { not: 'RESIGNED' } } });
+          if (activeCount >= dept.quota) {
+            throw new RecruitmentLimitError(`Phòng ban "${dept.name}" đã đủ định biên (${activeCount}/${dept.quota}).`);
+          }
+        }
+      }
       const finalContractType = contractType || (offer?.contractType as any) || 'PROBATION';
       const contractStartDate = parsedJoinDate;
-      const contractEndDate = buildInitialContractEndDate(finalContractType, contractStartDate);
+      const probationDays = parseSettingNumber(await getSettingValue('PROBATION_PERIOD_DAYS', 60), 60, { min: 1 });
+      const internDays = parseSettingNumber(await getSettingValue('MAX_INTERNSHIP_DAYS', 93), 93, { min: 1 });
+      const contractEndDate = buildInitialContractEndDate(finalContractType, contractStartDate, probationDays, internDays);
 
       // 2. Tạo bản ghi Nhân viên (Employee) với đầy đủ dữ liệu từ Pre-Onboarding
       const newEmployee = await tx.employee.create({

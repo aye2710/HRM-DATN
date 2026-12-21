@@ -14,6 +14,21 @@ export function apiUrl(path) {
   return `${API_BASE_URL}${normalized}`;
 }
 
+/**
+ * Tạo URL an toàn cho tệp đính kèm /uploads/... có đính kèm JWT hiện tại
+ * để mở xem trực tiếp ở thẻ <img> hoặc tab PDF mới mà vẫn qua xác thực bảo mật.
+ */
+export function authFileUrl(rawUrl) {
+  if (!rawUrl) return '';
+  const urlStr = String(rawUrl).trim();
+  if (!urlStr.startsWith('/uploads/')) return urlStr;
+  const token = localStorage.getItem('token') || localStorage.getItem('candidateToken') || '';
+  const full = apiUrl(urlStr);
+  if (!token) return full;
+  const sep = full.includes('?') ? '&' : '?';
+  return `${full}${sep}token=${encodeURIComponent(token)}`;
+}
+
 function attachInterceptors(instance) {
   instance.interceptors.request.use((config) => {
     const token = localStorage.getItem('token');

@@ -897,7 +897,10 @@ router.delete('/:id', itOrHrOnly, async (req: any, res: Response): Promise<any> 
       return res.status(404).json({ error: 'Không tìm thấy tài sản' });
     }
 
-    if (asset.assignments && asset.assignments.length > 0) {
+    if (asset.isDeleted) {
+      return res.status(400).json({ error: 'Tài sản đã được thanh lý/xóa trước đó.' });
+    }
+    if (asset.status === AssetStatus.ASSIGNED || (asset.assignments && asset.assignments.length > 0)) {
       return res.status(400).json({ error: 'Tài sản đang được nhân viên sử dụng. Hãy làm thủ tục thu hồi trước khi xóa!' });
     }
 
@@ -1149,24 +1152,29 @@ router.post('/assignments/batch-return', itOrHrOnly, async (req: any, res: Respo
         }
       });
 
-      // 2. Cập nhật các Assignment cũ về RETURNED (kèm tiền bồi thường nếu có)
-      await tx.assetAssignment.updateMany({
-        where: {
-          assetId: { in: targetAssetIds },
-          employeeId,
-          status: AssignmentStatus.ACTIVE
-        },
-        data: {
-          status: AssignmentStatus.RETURNED,
-          returnedDate: retDate,
-          conditionOnReturn: cond,
-          compensationAmount: parsedComp,
-          compensationReason: compensationReason ? String(compensationReason).trim() : null,
-          notes: notes ? `Thu hồi trọn bộ: ${notes}` : 'Thu hồi trọn bộ'
-        }
-      });
+      // 2. Cập nhật các Assignment cũ về RETURNED (chỉ ghi compensationAmount lên 1 dòng đầu tiên, không nhân bội)
+      let compApplied = false;
+      for (const aid of targetAssetIds) {
+        const applyComp = !compApplied && parsedComp > 0 ? parsedComp : 0;
+        const upd = await tx.assetAssignment.updateMany({
+          where: {
+            assetId: aid,
+            employeeId,
+            status: AssignmentStatus.ACTIVE
+          },
+          data: {
+            status: AssignmentStatus.RETURNED,
+            returnedDate: retDate,
+            conditionOnReturn: cond,
+            compensationAmount: applyComp,
+            compensationReason: applyComp > 0 && compensationReason ? String(compensationReason).trim() : null,
+            notes: notes ? `Thu hồi trọn bộ: ${notes}` : 'Thu hồi trọn bộ'
+          }
+        });
+        if (upd.count > 0 && applyComp > 0) compApplied = true;
+      }
 
-      // 3. Đóng các biên bản Combo cha (assetId: null) đang ACTIVE thuộc nhân sự này nếu toàn bộ item nằm trong lượt thu hồi
+      // 3. Đóng các biên bản Combo cha (assetId: null) đang ACTIVE thuộc nhân sự này CHỈ KHI toàn bộ item đã được thu hồi
       const comboParentAssignments = await tx.assetAssignment.findMany({
         where: { employeeId, status: AssignmentStatus.ACTIVE, assetId: null, itemsJson: { not: null } }
       });
@@ -1180,15 +1188,25 @@ router.post('/assignments/batch-return', itOrHrOnly, async (req: any, res: Respo
               if (Array.isArray(it.assetIds)) cbIds.push(...it.assetIds);
             }
           }
-          if (cbIds.length === 0 || cbIds.some(cid => targetAssetIdSet.has(cid))) {
+          const uniqueCbIds = Array.from(new Set(cbIds));
+          let allReturned = uniqueCbIds.length === 0 || uniqueCbIds.every(cid => targetAssetIdSet.has(cid));
+          if (!allReturned && uniqueCbIds.length > 0) {
+            const remainingActiveCount = await tx.assetAssignment.count({
+              where: { employeeId, assetId: { in: uniqueCbIds }, status: AssignmentStatus.ACTIVE }
+            });
+            allReturned = remainingActiveCount === 0;
+          }
+          if (allReturned) {
+            const applyComp = !compApplied && parsedComp > 0 ? parsedComp : 0;
+            if (applyComp > 0) compApplied = true;
             await tx.assetAssignment.update({
               where: { id: cb.id },
               data: {
                 status: AssignmentStatus.RETURNED,
                 returnedDate: retDate,
                 conditionOnReturn: cond,
-                compensationAmount: parsedComp,
-                compensationReason: compensationReason ? String(compensationReason).trim() : null,
+                compensationAmount: applyComp,
+                compensationReason: applyComp > 0 && compensationReason ? String(compensationReason).trim() : null,
                 notes: notes ? `Thu hồi trọn bộ: ${notes}` : 'Thu hồi trọn bộ'
               }
             });
@@ -1274,8 +1292,8 @@ router.post('/assignments/:id/return', itOrHrOnly, async (req: any, res: Respons
         throw new Error('Không tìm thấy phiếu bàn giao');
       }
 
-      if (assignment.status === AssignmentStatus.RETURNED || (assignment.status as string) === 'LOST') {
-        throw new Error('Tài sản này đã được thu hồi hoặc báo mất trước đó');
+      if (assignment.status === AssignmentStatus.RETURNED || assignment.status === AssignmentStatus.DAMAGED || (assignment.status as string) === 'LOST') {
+        throw new Error('Tài sản này đã được thu hồi, báo hỏng hoặc báo mất trước đó');
       }
 
       const targetAssignmentStatus = targetStatus === ('LOST' as any)
@@ -1306,7 +1324,7 @@ router.post('/assignments/:id/return', itOrHrOnly, async (req: any, res: Respons
         });
       }
 
-      // Trả lại toàn bộ các thiết bị con đã bàn giao theo combo về lại kho
+      // Trả lại các thiết bị con trong combo CHỈ KHI vẫn còn đang ACTIVE thuộc đúng nhân viên này (không cướp đồ người khác)
       if (assignment.itemsJson) {
         let parsedItems: any = null;
         try {
@@ -1315,48 +1333,78 @@ router.post('/assignments/:id/return', itOrHrOnly, async (req: any, res: Respons
           parsedItems = null;
         }
         if (Array.isArray(parsedItems)) {
+          const subIdsToReturn: string[] = [];
+          const subConditionMap = new Map<string, string | undefined>();
           for (const it of parsedItems) {
             if (it.assetId && it.assetId !== assignment.assetId) {
-              await tx.asset.updateMany({
-                where: { id: it.assetId, isDeleted: false },
-                data: {
-                  status: targetStatus,
-                  condition: conditionOnReturn || it.condition
-                }
-              });
-
-              await tx.assetAssignment.updateMany({
-                where: { assetId: it.assetId, employeeId: assignment.employeeId, status: AssignmentStatus.ACTIVE },
-                data: {
-                  returnedDate: retDate,
-                  status: targetAssignmentStatus,
-                  conditionOnReturn: conditionOnReturn || 'Thu hồi theo combo BBBG-LLA'
-                }
-              });
+              subIdsToReturn.push(it.assetId);
+              subConditionMap.set(it.assetId, it.condition);
             }
             if (Array.isArray(it.assetIds)) {
               for (const subId of it.assetIds) {
                 if (subId && subId !== assignment.assetId) {
-                  await tx.asset.updateMany({
-                    where: { id: subId, isDeleted: false },
-                    data: {
-                      status: targetStatus,
-                      condition: conditionOnReturn || it.condition
-                    }
-                  });
-
-                  await tx.assetAssignment.updateMany({
-                    where: { assetId: subId, employeeId: assignment.employeeId, status: AssignmentStatus.ACTIVE },
-                    data: {
-                      returnedDate: retDate,
-                      status: targetAssignmentStatus,
-                      conditionOnReturn: conditionOnReturn || 'Thu hồi theo combo BBBG-LLA'
-                    }
-                  });
+                  subIdsToReturn.push(subId);
+                  subConditionMap.set(subId, it.condition);
                 }
               }
             }
           }
+          for (const subId of Array.from(new Set(subIdsToReturn))) {
+            const activeSub = await tx.assetAssignment.findFirst({
+              where: { assetId: subId, employeeId: assignment.employeeId, status: AssignmentStatus.ACTIVE }
+            });
+            if (!activeSub) continue;
+
+            await tx.asset.updateMany({
+              where: { id: subId, isDeleted: false, status: AssetStatus.ASSIGNED },
+              data: {
+                status: targetStatus,
+                condition: conditionOnReturn || subConditionMap.get(subId)
+              }
+            });
+
+            await tx.assetAssignment.update({
+              where: { id: activeSub.id },
+              data: {
+                returnedDate: retDate,
+                status: targetAssignmentStatus,
+                conditionOnReturn: conditionOnReturn || 'Thu hồi theo combo BBBG-LLA'
+              }
+            });
+          }
+        }
+      }
+
+      // Nếu đây là thiết bị con được trả lẻ -> kiểm tra & tự đóng phiếu Combo cha (assetId: null) nếu 100% con đã trả/hủy
+      if (assignment.assetId) {
+        const openParents = await tx.assetAssignment.findMany({
+          where: { employeeId: assignment.employeeId, status: AssignmentStatus.ACTIVE, assetId: null, itemsJson: { not: null } }
+        });
+        for (const cb of openParents) {
+          try {
+            const parsed = JSON.parse(cb.itemsJson || '[]');
+            const cbIds: string[] = [];
+            if (Array.isArray(parsed)) {
+              for (const it of parsed) {
+                if (it.assetId) cbIds.push(it.assetId);
+                if (Array.isArray(it.assetIds)) cbIds.push(...it.assetIds);
+              }
+            }
+            if (!cbIds.includes(assignment.assetId)) continue;
+            const remainingActive = await tx.assetAssignment.count({
+              where: { employeeId: assignment.employeeId, assetId: { in: Array.from(new Set(cbIds)) }, status: AssignmentStatus.ACTIVE }
+            });
+            if (remainingActive === 0) {
+              await tx.assetAssignment.update({
+                where: { id: cb.id },
+                data: {
+                  status: AssignmentStatus.RETURNED,
+                  returnedDate: retDate,
+                  conditionOnReturn: 'Đã thu hồi đủ toàn bộ thiết bị con trong combo'
+                }
+              });
+            }
+          } catch (e) {}
         }
       }
 

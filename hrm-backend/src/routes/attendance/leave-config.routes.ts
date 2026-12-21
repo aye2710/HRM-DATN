@@ -235,6 +235,10 @@ router.put('/types/:id', hrOnly, async (req: any, res: Response): Promise<any> =
     }
 
     const cleanCode = String(data.code).trim().toUpperCase();
+    const isSystemCode = DEFAULT_LEAVE_TYPES.some(t => t.code === existing.code);
+    if (isSystemCode && cleanCode !== existing.code) {
+      return res.status(400).json({ error: `Không được phép đổi mã code của loại phép hệ thống "${existing.code}".` });
+    }
     if (cleanCode !== existing.code) {
       const duplicate = await prisma.leaveTypeConfig.findFirst({
         where: { code: cleanCode, id: { not: id } }

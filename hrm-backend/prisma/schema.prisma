@@ -20,6 +20,7 @@ model Account {
   role               Role      @relation(fields: [roleId], references: [id])
   isActive           Boolean   @default(true)
   mustChangePassword Boolean   @default(false)
+  tokenVersion       Int       @default(0)
 }
 
 model Role {
@@ -54,6 +55,9 @@ model AuditLog {
   accountId String
   details   String?  @db.Text
   createdAt DateTime @default(now())
+
+  @@index([createdAt, tableName])
+  @@index([action, recordId])
 }
 
 // ==========================================
@@ -323,6 +327,8 @@ model OnboardingTask {
   taskName    String
   category    String   // 'EQUIPMENT', 'ACCOUNT', 'CONTRACT', 'TRAINING'
   isCompleted Boolean  @default(false)
+
+  @@unique([employeeId, taskName, category])
 }
 
 model EmploymentHistory {
@@ -375,6 +381,8 @@ model Contract {
   fileUrl         String?        @db.Text
   appendices      ContractAppendix[]
   createdAt       DateTime       @default(now())
+
+  @@index([employeeId, status])
 }
 
 model ContractAppendix {
@@ -410,7 +418,7 @@ model Shift {
 
 model Holiday {
   id   String   @id @default(uuid())
-  date DateTime @db.Date
+  date DateTime @unique @db.Date
   name String
 }
 
@@ -432,6 +440,9 @@ model Attendance {
   checkOut      DateTime?
   workingDay    Decimal          @default(0) 
   status        AttendanceStatus @default(NORMAL)
+
+  @@unique([employeeId, date])
+  @@index([date])
 }
 
 model AttendanceAdjustment {
@@ -460,6 +471,8 @@ model LeaveBalance {
   usedDays         Decimal  @default(0)
   carryForwardDays Decimal  @default(0)
   carryForwardUsed Decimal  @default(0)
+
+  @@unique([employeeId, year])
 }
 
 enum LeaveType {
@@ -474,22 +487,28 @@ enum RequestStatus {
 }
 
 model LeaveRequest {
-  id              String           @id @default(uuid())
-  employeeId      String
-  employee        Employee         @relation(fields: [employeeId], references: [id])
-  leaveType       LeaveType        @default(PAID)
-  leaveTypeId     String?
-  leaveTypeConfig LeaveTypeConfig? @relation(fields: [leaveTypeId], references: [id])
-  session         String?          @default("ALL_DAY") // ALL_DAY, MORNING, AFTERNOON
-  startSession    String?          @default("MORNING") // MORNING, AFTERNOON
-  endSession      String?          @default("AFTERNOON") // MORNING, AFTERNOON
-  startDate       DateTime
-  endDate         DateTime
-  status          RequestStatus    @default(PENDING)
-  reason          String?
-  approverId      String?
-  createdAt       DateTime         @default(now())
-  updatedAt       DateTime         @default(now()) @updatedAt
+  id                   String           @id @default(uuid())
+  employeeId           String
+  employee             Employee         @relation(fields: [employeeId], references: [id])
+  leaveType            LeaveType        @default(PAID)
+  leaveTypeId          String?
+  leaveTypeConfig      LeaveTypeConfig? @relation(fields: [leaveTypeId], references: [id])
+  session              String?          @default("ALL_DAY") // ALL_DAY, MORNING, AFTERNOON
+  startSession         String?          @default("MORNING") // MORNING, AFTERNOON
+  endSession           String?          @default("AFTERNOON") // MORNING, AFTERNOON
+  startDate            DateTime
+  endDate              DateTime
+  deductedDays         Decimal?
+  deductedCarryDays    Decimal?
+  snapshotDeductAnnual Boolean?
+  snapshotPaidBy       String?
+  status               RequestStatus    @default(PENDING)
+  reason               String?
+  approverId           String?
+  createdAt            DateTime         @default(now())
+  updatedAt            DateTime         @default(now()) @updatedAt
+
+  @@index([employeeId, status, startDate])
 }
 
 model LeaveTypeConfig {
@@ -530,6 +549,8 @@ model OTRequest {
   actualHours   Decimal       @default(0) 
   status        RequestStatus @default(PENDING)
   reason        String?
+
+  @@index([employeeId, date, status])
 }
 
 // ==========================================
@@ -565,6 +586,8 @@ model Payslip {
   netSalary           Decimal
 
   details             PayslipDetail[]
+
+  @@unique([employeeId, payrollPeriodId])
 }
 
 model PayslipDetail {
@@ -574,6 +597,8 @@ model PayslipDetail {
   type        String   // EARNING or DEDUCTION
   amount      Decimal
   description String
+
+  @@index([payslipId])
 }
 
 model Allowance {
@@ -664,11 +689,12 @@ model CandidateUser {
 }
 
 model CandidateVerificationOtp {
-  id        String   @id @default(uuid())
-  email     String   @unique
-  otp       String
-  expiresAt DateTime
-  createdAt DateTime @default(now())
+  id             String   @id @default(uuid())
+  email          String   @unique
+  otp            String
+  failedAttempts Int      @default(0)
+  expiresAt      DateTime
+  createdAt      DateTime @default(now())
 }
 
 model PreOnboardingProfile {
@@ -689,6 +715,8 @@ model PreOnboardingProfile {
   emergencyContactName     String?
   emergencyContactPhone    String?
   emergencyContactRelation String?
+  dataConsent              Boolean   @default(true)
+  dataConsentAt            DateTime?
   submittedAt              DateTime  @default(now())
 }
 

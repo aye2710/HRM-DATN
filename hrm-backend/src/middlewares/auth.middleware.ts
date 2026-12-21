@@ -1,8 +1,9 @@
 import { Response, NextFunction } from 'express';
 import jwt from 'jsonwebtoken';
 import { prisma } from '../db';
+import { getJwtSecret } from '../utils/jwt';
 
-const JWT_SECRET = process.env.JWT_SECRET || 'fallback_secret_key_hrm_2026';
+const JWT_SECRET = getJwtSecret();
 
 export interface AuthenticatedRequest extends Express.Request {
   user?: {
@@ -42,7 +43,10 @@ export const authenticateToken = async (req: any, res: Response, next: NextFunct
         id: true,
         username: true,
         isActive: true,
+        mustChangePassword: true,
+        tokenVersion: true,
         employeeId: true,
+        employee: { select: { status: true } },
         role: {
           select: {
             name: true,
@@ -54,6 +58,25 @@ export const authenticateToken = async (req: any, res: Response, next: NextFunct
 
     if (!account || !account.isActive) {
       return res.status(401).json({ error: 'Tài khoản không tồn tại hoặc đã bị vô hiệu hóa.' });
+    }
+    if (decoded.tokenVersion !== undefined && decoded.tokenVersion !== account.tokenVersion) {
+      return res.status(401).json({ error: 'Phiên đăng nhập đã hết hiệu lực do mật khẩu vừa được thay đổi. Vui lòng đăng nhập lại.' });
+    }
+    if (account.employee?.status === 'RESIGNED') {
+      return res.status(403).json({ error: 'Nhân sự đã hoàn tất thôi việc (RESIGNED), tài khoản không còn quyền truy cập.' });
+    }
+    if (account.mustChangePassword) {
+      const fullPath = `${req.baseUrl || ''}${req.path || ''}`.toLowerCase();
+      const allowedWhileMustChange =
+        fullPath.includes('/auth/first-time-change-password') ||
+        fullPath.includes('/auth/change-password') ||
+        fullPath.includes('/auth/me');
+      if (!allowedWhileMustChange) {
+        return res.status(403).json({
+          code: 'MUST_CHANGE_PASSWORD',
+          error: 'Tài khoản đang ở trạng thái bắt buộc đổi mật khẩu lần đầu trước khi sử dụng hệ thống.'
+        });
+      }
     }
 
     req.user = {

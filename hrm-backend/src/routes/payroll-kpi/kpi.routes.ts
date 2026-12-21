@@ -320,7 +320,7 @@ router.put('/reviews/:id', authenticateToken, managerOrHr, async (req: any, res:
       }
     });
 
-    let autoKpiScore = 80;
+    let autoKpiScore = 0;
     if (employeeKpis.length > 0) {
       let totalW = 0;
       let sumWeighted = 0;
@@ -335,7 +335,7 @@ router.put('/reviews/:id', authenticateToken, managerOrHr, async (req: any, res:
         totalW += wVal;
         sumWeighted += (prog * wVal);
       }
-      autoKpiScore = totalW > 0 ? Math.round(sumWeighted / totalW) : 80;
+      autoKpiScore = totalW > 0 ? Math.round(sumWeighted / totalW) : 0;
     }
 
     const kW = Number(kpiWeight ?? review.kpiWeight ?? 70);
@@ -387,6 +387,14 @@ router.put('/reviews/:id', authenticateToken, managerOrHr, async (req: any, res:
         status: 'COMPLETED'
       }
     });
+
+    // Đồng bộ trạng thái các KPI thuộc chu kỳ sang COMPLETED để Báo cáo kpiCompletionRate chính xác
+    if (employeeKpis.length > 0) {
+      await prisma.kPI.updateMany({
+        where: { id: { in: employeeKpis.map(k => k.id) } },
+        data: { status: 'COMPLETED' }
+      });
+    }
 
     await createAuditLog({
       action: 'UPDATE_PERFORMANCE_REVIEW',

@@ -1,8 +1,10 @@
 import { Router, Request, Response } from 'express';
 import { prisma } from '../../db';
 import { authenticateToken, requireRole } from '../../middlewares/auth.middleware';
-import { getSettingValue } from '../system/setting.routes';
+import { getSettingValue, parseSettingNumber } from '../system/setting.routes';
 import { createAuditLog } from '../../utils/audit';
+import { isPayrollPeriodLocked } from '../attendance/leave.routes';
+import { getVnNowParts } from '../../utils/date';
 
 const router = Router();
 
@@ -13,12 +15,14 @@ const cbOnly = requireRole('ADMIN', 'SUPER_ADMIN', 'HR_MANAGER', 'CB_SPECIALIST'
 // GET: Lấy danh sách Hợp đồng
 router.get('/', async (req: Request, res: Response) => {
   try {
-    // Tự động chuyển các hợp đồng đã hết hạn (endDate < hiện tại) sang EXPIRED
+    // Tự động chuyển các hợp đồng đã thực sự qua ngày kết thúc theo giờ VN (không đóng sớm từ 07:00 sáng ngày cuối cùng)
+    const vnToday = getVnNowParts();
+    const startOfVnTodayUtc = new Date(Date.UTC(vnToday.year, vnToday.month - 1, vnToday.day, 0, 0, 0, 0));
     await prisma.contract.updateMany({
       where: {
         status: 'ACTIVE',
         endDate: {
-          lt: new Date()
+          lt: startOfVnTodayUtc
         }
       },
       data: {
@@ -26,7 +30,7 @@ router.get('/', async (req: Request, res: Response) => {
       }
     });
 
-    const warnDays = Number(await getSettingValue('CONTRACT_EXPIRY_WARN_DAYS', 30)) || 30;
+    const warnDays = parseSettingNumber(await getSettingValue('CONTRACT_EXPIRY_WARN_DAYS', 30), 30, { min: 0 });
     const nowMs = Date.now();
 
     const userRole = (req as any).user?.role?.toUpperCase();
@@ -259,26 +263,28 @@ router.post('/', cbOnly, async (req: Request, res: Response): Promise<any> => {
         }
       });
 
-      // Xử lý Đồng bộ trạng thái Nhân sự theo giai đoạn (Thực tập 3T -> Thử việc 2T -> Chính thức)
+      // Xử lý Đồng bộ trạng thái Nhân sự theo giai đoạn CHỈ KHI hợp đồng đã đến ngày hiệu lực (contractStart <= now)
       let updatedEmployee = null;
-      if (contractType === 'INTERNSHIP') {
-        updatedEmployee = await tx.employee.update({
-          where: { id: employeeId },
-          data: { status: 'INTERNSHIP', probationEndDate: null }
-        });
-      } else if (contractType === 'PROBATION') {
-        updatedEmployee = await tx.employee.update({
-          where: { id: employeeId },
-          data: { status: 'PROBATION', probationStartDate: start, probationEndDate: end }
-        });
-      } else if (contractType === 'OFFICIAL_1Y' || contractType === 'INDEFINITE') {
-        updatedEmployee = await tx.employee.update({
-          where: { id: employeeId },
-          data: {
-            status: 'ACTIVE',
-            officialJoinDate: emp.officialJoinDate || start
-          }
-        });
+      if (contractStart <= now) {
+        if (contractType === 'INTERNSHIP') {
+          updatedEmployee = await tx.employee.update({
+            where: { id: employeeId },
+            data: { status: 'INTERNSHIP', probationEndDate: null }
+          });
+        } else if (contractType === 'PROBATION') {
+          updatedEmployee = await tx.employee.update({
+            where: { id: employeeId },
+            data: { status: 'PROBATION', probationStartDate: start, probationEndDate: end }
+          });
+        } else if (contractType === 'OFFICIAL_1Y' || contractType === 'INDEFINITE') {
+          updatedEmployee = await tx.employee.update({
+            where: { id: employeeId },
+            data: {
+              status: 'ACTIVE',
+              officialJoinDate: emp.officialJoinDate || start
+            }
+          });
+        }
       }
 
       return { contract: newContract, employee: updatedEmployee };
@@ -308,9 +314,34 @@ router.patch('/:id', cbOnly, async (req: Request, res: Response): Promise<any> =
       paymentMethod, startDate, endDate, signBy, signDate, workLocation, appendixNote 
     } = req.body;
 
-    const existing = await prisma.contract.findUnique({ where: { id } });
+    const existing = await prisma.contract.findUnique({
+      where: { id },
+      include: { employee: { select: { status: true } } }
+    });
     if (!existing) {
       return res.status(404).json({ error: 'Không tìm thấy hợp đồng.' });
+    }
+
+    // Chặn sửa hợp đồng đã chạm kỳ lương LOCKED nếu thay đổi các trường ảnh hưởng lương/thời hạn
+    const touchesPayrollFields =
+      baseSalary !== undefined ||
+      allowance !== undefined ||
+      insuranceSalary !== undefined ||
+      contractType !== undefined ||
+      startDate !== undefined ||
+      endDate !== undefined ||
+      status !== undefined;
+    if (touchesPayrollFields) {
+      const checkEnd = existing.endDate || new Date();
+      if (await isPayrollPeriodLocked(existing.startDate, checkEnd)) {
+        return res.status(400).json({ error: 'Hợp đồng nằm trong kỳ lương đã KHÓA SỔ (LOCKED), không thể chỉnh sửa các thông tin lương/loại/thời hạn hợp đồng.' });
+      }
+    }
+
+    if (status === 'ACTIVE' && existing.status !== 'ACTIVE') {
+      if (existing.employee?.status === 'RESIGNED') {
+        return res.status(400).json({ error: 'Không thể kích hoạt lại hợp đồng cho nhân sự đã nghỉ việc (RESIGNED).' });
+      }
     }
 
     const nextType = contractType !== undefined ? contractType : existing.contractType;
@@ -327,25 +358,39 @@ router.patch('/:id', cbOnly, async (req: Request, res: Response): Promise<any> =
     if (baseSalary !== undefined && (isNaN(Number(baseSalary)) || Number(baseSalary) < 0)) {
       return res.status(400).json({ error: 'Lương cơ bản không hợp lệ.' });
     }
+    if (allowance !== undefined && (isNaN(Number(allowance)) || Number(allowance) < 0)) {
+      return res.status(400).json({ error: 'Phụ cấp không hợp lệ.' });
+    }
+    if (insuranceSalary !== undefined && insuranceSalary !== '' && insuranceSalary !== null && (isNaN(Number(insuranceSalary)) || Number(insuranceSalary) < 0)) {
+      return res.status(400).json({ error: 'Lương đóng bảo hiểm không hợp lệ.' });
+    }
 
-    const updated = await prisma.contract.update({
-      where: { id },
-      data: {
-        ...(fileUrl !== undefined && { fileUrl }),
-        ...(status !== undefined && { status }),
-        ...(contractType !== undefined && { contractType }),
-        ...(contractNumber !== undefined && { contractNumber: contractNumber ? String(contractNumber).trim() : null }),
-        ...(baseSalary !== undefined && { baseSalary: Number(baseSalary) }),
-        ...(allowance !== undefined && { allowance: Number(allowance) }),
-        ...(insuranceSalary !== undefined && { insuranceSalary: insuranceSalary !== '' && insuranceSalary !== null ? Number(insuranceSalary) : null }),
-        ...(paymentMethod !== undefined && { paymentMethod }),
-        ...(startDate !== undefined && { startDate: nextStart }),
-        ...(endDate !== undefined || nextType === 'INDEFINITE' ? { endDate: nextEnd } : {}),
-        ...(signBy !== undefined && { signBy: signBy ? String(signBy).trim() : null }),
-        ...(signDate !== undefined && { signDate: signDate ? new Date(signDate) : null }),
-        ...(workLocation !== undefined && { workLocation: workLocation ? String(workLocation).trim() : null }),
-        ...(appendixNote !== undefined && { appendixNote: appendixNote ? String(appendixNote).trim() : null })
+    const updated = await prisma.$transaction(async (tx) => {
+      if (status === 'ACTIVE' && existing.status !== 'ACTIVE') {
+        await tx.contract.updateMany({
+          where: { employeeId: existing.employeeId, status: 'ACTIVE', id: { not: id } },
+          data: { status: 'EXPIRED' }
+        });
       }
+      return tx.contract.update({
+        where: { id },
+        data: {
+          ...(fileUrl !== undefined && { fileUrl }),
+          ...(status !== undefined && { status }),
+          ...(contractType !== undefined && { contractType }),
+          ...(contractNumber !== undefined && { contractNumber: contractNumber ? String(contractNumber).trim() : null }),
+          ...(baseSalary !== undefined && { baseSalary: Number(baseSalary) }),
+          ...(allowance !== undefined && { allowance: Number(allowance) }),
+          ...(insuranceSalary !== undefined && { insuranceSalary: insuranceSalary !== '' && insuranceSalary !== null ? Number(insuranceSalary) : null }),
+          ...(paymentMethod !== undefined && { paymentMethod }),
+          ...(startDate !== undefined && { startDate: nextStart }),
+          ...(endDate !== undefined || nextType === 'INDEFINITE' ? { endDate: nextEnd } : {}),
+          ...(signBy !== undefined && { signBy: signBy ? String(signBy).trim() : null }),
+          ...(signDate !== undefined && { signDate: signDate && !isNaN(new Date(signDate).getTime()) ? new Date(signDate) : null }),
+          ...(workLocation !== undefined && { workLocation: workLocation ? String(workLocation).trim() : null }),
+          ...(appendixNote !== undefined && { appendixNote: appendixNote ? String(appendixNote).trim() : null })
+        }
+      });
     });
 
     await createAuditLog({
@@ -371,13 +416,14 @@ router.delete('/:id', cbOnly, async (req: Request, res: Response): Promise<any> 
     if (!existing) {
       return res.status(404).json({ error: 'Không tìm thấy hợp đồng cần xóa.' });
     }
-    if (existing.status === 'ACTIVE') {
-      const payslipCount = await prisma.payslip.count({ where: { employeeId: existing.employeeId } });
-      if (payslipCount > 0) {
-        return res.status(400).json({
-          error: 'Hợp đồng đang có hiệu lực của nhân sự đã phát sinh bảng lương, không thể xóa trực tiếp.'
-        });
-      }
+    if (await isPayrollPeriodLocked(existing.startDate, existing.endDate || new Date())) {
+      return res.status(400).json({ error: 'Hợp đồng nằm trong kỳ lương đã KHÓA SỔ (LOCKED), không thể xóa.' });
+    }
+    const payslipCount = await prisma.payslip.count({ where: { employeeId: existing.employeeId } });
+    if (payslipCount > 0) {
+      return res.status(400).json({
+        error: 'Nhân sự đã phát sinh bảng lương liên quan đến lịch sử hợp đồng, không thể xóa trực tiếp.'
+      });
     }
     await prisma.contract.delete({ where: { id } });
     await createAuditLog({
@@ -567,21 +613,23 @@ router.post('/bulk-import', cbOnly, async (req: Request, res: Response): Promise
             }
           });
 
-          if (contractType === 'INTERNSHIP') {
-            await tx.employee.update({
-              where: { id: emp.id },
-              data: { status: 'INTERNSHIP', probationEndDate: null }
-            });
-          } else if (contractType === 'PROBATION') {
-            await tx.employee.update({
-              where: { id: emp.id },
-              data: { status: 'PROBATION', probationStartDate: start, probationEndDate: end }
-            });
-          } else {
-            await tx.employee.update({
-              where: { id: emp.id },
-              data: { status: 'ACTIVE', officialJoinDate: emp.officialJoinDate || start }
-            });
+          if (contractStart <= now) {
+            if (contractType === 'INTERNSHIP') {
+              await tx.employee.update({
+                where: { id: emp.id },
+                data: { status: 'INTERNSHIP', probationEndDate: null }
+              });
+            } else if (contractType === 'PROBATION') {
+              await tx.employee.update({
+                where: { id: emp.id },
+                data: { status: 'PROBATION', probationStartDate: start, probationEndDate: end }
+              });
+            } else {
+              await tx.employee.update({
+                where: { id: emp.id },
+                data: { status: 'ACTIVE', officialJoinDate: emp.officialJoinDate || start }
+              });
+            }
           }
         });
 

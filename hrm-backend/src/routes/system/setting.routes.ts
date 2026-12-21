@@ -55,11 +55,11 @@ const DEFAULT_SETTINGS = [
   {
     category: 'PAYROLL',
     key: 'MAX_BHTN_SALARY',
-    name: 'Mức trần lương đóng BHTN (20× Lương tối thiểu vùng)',
-    value: '99200000',
+    name: 'Mức trần lương đóng BHTN (20× Lương tối thiểu vùng I 2026)',
+    value: '106200000',
     dataType: 'NUMBER',
     unit: 'VNĐ',
-    description: 'Tương đương 20 lần mức lương tối thiểu vùng I (4.960.000 VNĐ x 20) áp dụng riêng cho BHTN 1%.'
+    description: 'Tương đương 20 lần mức lương tối thiểu vùng I năm 2026 theo NĐ 293/2025/NĐ-CP (5.310.000 VNĐ x 20 = 106.200.000 VNĐ) áp dụng riêng cho BHTN 1%.'
   },
   {
     category: 'PAYROLL',
@@ -694,6 +694,28 @@ router.put('/bulk', authenticateToken, adminOnly, async (req: any, res: Response
         if (key === 'STANDARD_WORK_HOURS_PER_DAY' && num <= 0) {
           return res.status(400).json({ error: 'Số giờ công chuẩn mỗi ngày phải lớn hơn 0.' });
         }
+        const mustBePositiveKeys = new Set([
+          'STANDARD_WORKING_DAYS',
+          'MAX_INSURANCE_SALARY',
+          'MAX_BHTN_SALARY',
+          'OFFER_EXPIRY_DAYS',
+          'BHXH_UNPAID_ABSENT_EXEMPT_DAYS',
+          'LEAVE_MONTH_CUTOFF_DAY',
+          'INTERN_DURATION_MONTHS',
+          'PROBATION_DURATION_MONTHS',
+          'PROBATION_PERIOD_DAYS',
+          'PROBATION_PERIOD_COLLEGE',
+          'MAX_INTERNSHIP_DAYS',
+          'SENIORITY_LEAVE_STEP',
+          'MAX_DEFINITE_CONTRACTS',
+          'MAX_OT_HOURS_DAY',
+          'MAX_OT_HOURS_MONTH',
+          'MAX_OT_HOURS_YEAR',
+          'ONBOARDING_CHECKLIST_DEADLINE'
+        ]);
+        if (mustBePositiveKeys.has(key) && num <= 0) {
+          return res.status(400).json({ error: `Tham số "${key}" bắt buộc phải lớn hơn 0.` });
+        }
       } else if (dataType === 'BOOLEAN') {
         if (valStr !== 'true' && valStr !== 'false') {
           return res.status(400).json({ error: `Tham số "${key}" chỉ nhận giá trị true hoặc false.` });
@@ -702,11 +724,38 @@ router.put('/bulk', authenticateToken, adminOnly, async (req: any, res: Response
         return res.status(400).json({ error: 'Ngày mốc Thứ 7 (SATURDAY_ANCHOR_DATE) phải có định dạng YYYY-MM-DD.' });
       } else if (key === 'CARRY_FORWARD_EXPIRY_DATE' && !/^\d{2}-\d{2}$/.test(valStr)) {
         return res.status(400).json({ error: 'Ngày hết hạn phép tồn (CARRY_FORWARD_EXPIRY_DATE) phải có định dạng MM-DD.' });
-      } else if ((key === 'WORK_START_TIME' || key === 'WORK_END_TIME') && !/^\d{2}:\d{2}$/.test(valStr)) {
-        return res.status(400).json({ error: `Giờ làm việc "${key}" phải có định dạng HH:mm.` });
+      } else if ((key === 'WORK_START_TIME' || key === 'WORK_END_TIME' || key === 'MORNING_LATE_CUTOFF_TIME' || key === 'STANDARD_SHIFT_END_TIME') && !/^\d{2}:\d{2}$/.test(valStr)) {
+        return res.status(400).json({ error: `Giờ "${key}" phải có định dạng HH:mm.` });
       }
 
       validatedUpdates.push({ key, value: valStr, oldValue: existing?.value ?? '' });
+    }
+
+    // Kiểm tra ràng buộc chéo giữa các ngưỡng sau khi gộp với giá trị hiện tại trong DB
+    const effectiveValMap = new Map<string, string>(existingRows.map(r => [r.key, r.value]));
+    for (const u of validatedUpdates) {
+      effectiveValMap.set(u.key, u.value);
+    }
+    const getEffNum = (k: string, def: number) => {
+      const raw = effectiveValMap.get(k);
+      if (raw === undefined || raw === null || raw === '') return def;
+      const n = Number(raw);
+      return Number.isFinite(n) ? n : def;
+    };
+    const kpiA = getEffNum('KPI_RATING_A_MIN', 90);
+    const kpiB = getEffNum('KPI_RATING_B_MIN', 75);
+    const kpiC = getEffNum('KPI_RATING_C_MIN', 60);
+    if (!(kpiA > kpiB && kpiB > kpiC)) {
+      return res.status(400).json({
+        error: `Ngưỡng xếp hạng KPI phải tuân thủ thứ tự A > B > C (hiện tại: A=${kpiA}, B=${kpiB}, C=${kpiC}).`
+      });
+    }
+    const minFull = getEffNum('MIN_HOURS_FULL_DAY', 7.5);
+    const minHalf = getEffNum('MIN_HOURS_HALF_DAY', 3.5);
+    if (!(minFull > minHalf)) {
+      return res.status(400).json({
+        error: `Số giờ tối thiểu đủ công (${minFull}h) phải lớn hơn số giờ tối thiểu nửa công (${minHalf}h).`
+      });
     }
 
     const updatedItems = await prisma.$transaction(async (tx) => {
@@ -751,6 +800,23 @@ router.put('/bulk', authenticateToken, adminOnly, async (req: any, res: Response
     res.status(500).json({ error: 'Lỗi khi lưu cấu hình tham số nghiệp vụ' });
   }
 });
+
+/**
+ * Helper parse tham số số an toàn, KHÔNG bị bẫy `0 || default` của JavaScript.
+ */
+export const parseSettingNumber = (
+  raw: any,
+  defaultValue: number,
+  opts?: { min?: number; max?: number }
+): number => {
+  if (raw === undefined || raw === null || raw === '') return defaultValue;
+  const num = Number(raw);
+  if (!Number.isFinite(num)) return defaultValue;
+  let result = num;
+  if (opts?.min !== undefined) result = Math.max(opts.min, result);
+  if (opts?.max !== undefined) result = Math.min(opts.max, result);
+  return result;
+};
 
 // Helper for other routes to get numerical or string parameter value
 export const getSettingValue = async (key: string, defaultValue: number | string | boolean): Promise<any> => {
