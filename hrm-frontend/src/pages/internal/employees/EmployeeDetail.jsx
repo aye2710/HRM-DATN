@@ -423,6 +423,37 @@ export const EmployeeDetail = () => {
     toast.success('Đã xóa khóa đào tạo');
   };
 
+  const [editingRelativeId, setEditingRelativeId] = useState(null);
+  const resetRelativeForm = () => {
+    setEditingRelativeId(null);
+    setRelativeForm({
+      fullName: '',
+      relation: 'Con',
+      dateOfBirth: '',
+      cccd: '',
+      taxCode: '',
+      isDependent: true,
+      taxDeductionStart: '',
+      taxDeductionEnd: '',
+      proofDocument: 'Giấy khai sinh'
+    });
+  };
+  const openEditRelative = (rel) => {
+    setEditingRelativeId(rel.id);
+    setRelativeForm({
+      fullName: rel.fullName || '',
+      relation: rel.relation || 'Con',
+      dateOfBirth: rel.dateOfBirth ? new Date(rel.dateOfBirth).toISOString().split('T')[0] : '',
+      cccd: rel.cccd || '',
+      taxCode: rel.taxCode || '',
+      isDependent: Boolean(rel.isDependent),
+      taxDeductionStart: rel.taxDeductionStart ? new Date(rel.taxDeductionStart).toISOString().split('T')[0] : '',
+      taxDeductionEnd: rel.taxDeductionEnd ? new Date(rel.taxDeductionEnd).toISOString().split('T')[0] : '',
+      proofDocument: rel.proofDocument || ''
+    });
+    setShowAddRelativeModal(true);
+  };
+
   // Handlers Người thân
   const handleAddRelative = async (e) => {
     e.preventDefault();
@@ -430,23 +461,18 @@ export const EmployeeDetail = () => {
       return toast.error('Vui lòng điền Họ tên và Mối quan hệ');
     }
     try {
-      await axios.post(`/api/employees/${id}/relatives`, relativeForm);
-      toast.success('Đã thêm người thân / người phụ thuộc thành công!');
+      if (editingRelativeId) {
+        await axios.put(`/api/employees/${id}/relatives/${editingRelativeId}`, relativeForm);
+        toast.success('Đã cập nhật thông tin người thân / người phụ thuộc!');
+      } else {
+        await axios.post(`/api/employees/${id}/relatives`, relativeForm);
+        toast.success('Đã thêm người thân / người phụ thuộc thành công!');
+      }
       setShowAddRelativeModal(false);
-      setRelativeForm({
-        fullName: '',
-        relation: 'Con',
-        dateOfBirth: '',
-        cccd: '',
-        taxCode: '',
-        isDependent: true,
-        taxDeductionStart: '',
-        taxDeductionEnd: '',
-        proofDocument: 'Giấy khai sinh'
-      });
+      resetRelativeForm();
       fetchData();
     } catch (err) {
-      toast.error(err.response?.data?.error || 'Lỗi thêm người phụ thuộc');
+      toast.error(err.response?.data?.error || 'Lỗi lưu người phụ thuộc');
     }
   };
 
@@ -1070,7 +1096,7 @@ export const EmployeeDetail = () => {
               <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                 <button
                   type="button"
-                  onClick={(e) => { e.stopPropagation(); setShowAddRelativeModal(true); }}
+                  onClick={(e) => { e.stopPropagation(); resetRelativeForm(); setShowAddRelativeModal(true); }}
                   className="btn btn-outline"
                   style={{ padding: '4px 10px', fontSize: '0.78rem', height: '28px', color: '#2563EB', borderColor: '#BFDBFE' }}
                 >
@@ -1091,19 +1117,39 @@ export const EmployeeDetail = () => {
                         <div style={{ fontSize: '0.75rem', color: '#64748B', marginTop: '4px' }}>
                           Ngày sinh: {rel.dateOfBirth ? new Date(rel.dateOfBirth).toLocaleDateString('vi-VN') : '—'}
                         </div>
+                        {(rel.cccd || rel.taxCode) && (
+                          <div style={{ fontSize: '0.74rem', color: '#475569', marginTop: '2px' }}>
+                            {rel.cccd ? `CCCD: ${rel.cccd}` : ''}{rel.cccd && rel.taxCode ? ' • ' : ''}{rel.taxCode ? `MST: ${rel.taxCode}` : ''}
+                          </div>
+                        )}
+                        {rel.proofDocument && (
+                          <div style={{ fontSize: '0.73rem', color: '#64748B', marginTop: '2px' }}>
+                            Hồ sơ: {rel.proofDocument}
+                          </div>
+                        )}
                         {rel.isDependent && (
                           <span className="badge" style={{ marginTop: '6px', backgroundColor: '#DCFCE7', color: '#166534', border: '1px solid #BBF7D0', fontSize: '0.7rem' }}>
                             Giảm trừ gia cảnh
                           </span>
                         )}
-                        <button
-                          type="button"
-                          onClick={() => handleDeleteRelative(rel.id)}
-                          style={{ position: 'absolute', top: '10px', right: '10px', background: 'none', border: 'none', color: '#EF4444', cursor: 'pointer', padding: '4px' }}
-                          title="Xóa"
-                        >
-                          <Trash2 size={15} />
-                        </button>
+                        <div style={{ position: 'absolute', top: '10px', right: '10px', display: 'flex', gap: '4px' }}>
+                          <button
+                            type="button"
+                            onClick={() => openEditRelative(rel)}
+                            style={{ background: 'none', border: 'none', color: '#2563EB', cursor: 'pointer', padding: '4px' }}
+                            title="Sửa người thân"
+                          >
+                            <Edit size={15} />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleDeleteRelative(rel.id)}
+                            style={{ background: 'none', border: 'none', color: '#EF4444', cursor: 'pointer', padding: '4px' }}
+                            title="Xóa"
+                          >
+                            <Trash2 size={15} />
+                          </button>
+                        </div>
                       </div>
                     ))}
                   </div>
@@ -2147,20 +2193,22 @@ export const EmployeeDetail = () => {
         document.body
       )}
 
-      {/* MODAL THÊM NGƯỜI THÂN */}
+      {/* MODAL THÊM / SỬA NGƯỜI THÂN */}
       {showAddRelativeModal && createPortal(
         <div style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(15,23,42,0.7)', zIndex: 9999, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '1rem' }}>
-          <div style={{ backgroundColor: '#FFFFFF', borderRadius: '12px', width: '500px', maxWidth: '95vw', padding: '1.5rem', display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+          <div style={{ backgroundColor: '#FFFFFF', borderRadius: '12px', width: '540px', maxWidth: '95vw', padding: '1.5rem', display: 'flex', flexDirection: 'column', gap: '1rem' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <h3 style={{ margin: 0, fontSize: '1.05rem', fontWeight: 700 }}>Thêm Người Thân / Người Phụ Thuộc</h3>
-              <button onClick={() => setShowAddRelativeModal(false)} style={{ background: 'none', border: 'none', cursor: 'pointer' }}><X size={20} /></button>
+              <h3 style={{ margin: 0, fontSize: '1.05rem', fontWeight: 700 }}>
+                {editingRelativeId ? 'Cập nhật Người Thân / Người Phụ Thuộc' : 'Thêm Người Thân / Người Phụ Thuộc'}
+              </h3>
+              <button onClick={() => { setShowAddRelativeModal(false); resetRelativeForm(); }} style={{ background: 'none', border: 'none', cursor: 'pointer' }}><X size={20} /></button>
             </div>
             <form onSubmit={handleAddRelative} style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-              <div>
-                <label className="form-label" style={{ fontSize: '0.8rem' }}>Họ và tên *</label>
-                <input type="text" className="form-input" required value={relativeForm.fullName} onChange={(e) => setRelativeForm({ ...relativeForm, fullName: e.target.value })} />
-              </div>
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
+                <div>
+                  <label className="form-label" style={{ fontSize: '0.8rem' }}>Họ và tên *</label>
+                  <input type="text" className="form-input" required value={relativeForm.fullName} onChange={(e) => setRelativeForm({ ...relativeForm, fullName: e.target.value })} />
+                </div>
                 <div>
                   <label className="form-label" style={{ fontSize: '0.8rem' }}>Mối quan hệ *</label>
                   <select className="form-select" value={relativeForm.relation} onChange={(e) => setRelativeForm({ ...relativeForm, relation: e.target.value })}>
@@ -2168,11 +2216,32 @@ export const EmployeeDetail = () => {
                     <option value="Vợ/Chồng">Vợ/Chồng</option>
                     <option value="Bố/Mẹ">Bố/Mẹ</option>
                     <option value="Anh/Chị/Em">Anh/Chị/Em</option>
+                    <option value="Khác">Khác</option>
                   </select>
                 </div>
                 <div>
                   <label className="form-label" style={{ fontSize: '0.8rem' }}>Ngày sinh</label>
                   <DateInput className="form-input" value={relativeForm.dateOfBirth} onChange={(e) => setRelativeForm({ ...relativeForm, dateOfBirth: e.target.value })} />
+                </div>
+                <div>
+                  <label className="form-label" style={{ fontSize: '0.8rem' }}>Số CCCD / Mã ĐD</label>
+                  <input type="text" className="form-input" placeholder="12 số hoặc mã ĐD" value={relativeForm.cccd} onChange={(e) => setRelativeForm({ ...relativeForm, cccd: e.target.value })} />
+                </div>
+                <div>
+                  <label className="form-label" style={{ fontSize: '0.8rem' }}>Mã số thuế NPT</label>
+                  <input type="text" className="form-input" placeholder="MST nếu có..." value={relativeForm.taxCode} onChange={(e) => setRelativeForm({ ...relativeForm, taxCode: e.target.value })} />
+                </div>
+                <div>
+                  <label className="form-label" style={{ fontSize: '0.8rem' }}>Hồ sơ chứng minh</label>
+                  <input type="text" className="form-input" placeholder="VD: Giấy khai sinh..." value={relativeForm.proofDocument} onChange={(e) => setRelativeForm({ ...relativeForm, proofDocument: e.target.value })} />
+                </div>
+                <div>
+                  <label className="form-label" style={{ fontSize: '0.8rem' }}>Bắt đầu giảm trừ</label>
+                  <DateInput className="form-input" value={relativeForm.taxDeductionStart} onChange={(e) => setRelativeForm({ ...relativeForm, taxDeductionStart: e.target.value })} />
+                </div>
+                <div>
+                  <label className="form-label" style={{ fontSize: '0.8rem' }}>Kết thúc giảm trừ</label>
+                  <DateInput className="form-input" value={relativeForm.taxDeductionEnd} onChange={(e) => setRelativeForm({ ...relativeForm, taxDeductionEnd: e.target.value })} />
                 </div>
               </div>
               <div>
@@ -2182,8 +2251,8 @@ export const EmployeeDetail = () => {
                 </label>
               </div>
               <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px', marginTop: '10px' }}>
-                <button type="button" onClick={() => setShowAddRelativeModal(false)} className="btn btn-outline">Hủy</button>
-                <button type="submit" className="btn btn-primary">Lưu người thân</button>
+                <button type="button" onClick={() => { setShowAddRelativeModal(false); resetRelativeForm(); }} className="btn btn-outline">Hủy</button>
+                <button type="submit" className="btn btn-primary">{editingRelativeId ? 'Cập nhật' : 'Lưu người thân'}</button>
               </div>
             </form>
           </div>

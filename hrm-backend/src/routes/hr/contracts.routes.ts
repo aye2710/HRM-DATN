@@ -408,37 +408,6 @@ router.patch('/:id', cbOnly, async (req: Request, res: Response): Promise<any> =
   }
 });
 
-// DELETE: Xóa Hợp đồng (CB/HR Only)
-router.delete('/:id', cbOnly, async (req: Request, res: Response): Promise<any> => {
-  try {
-    const id = req.params.id as string;
-    const existing = await prisma.contract.findUnique({ where: { id } });
-    if (!existing) {
-      return res.status(404).json({ error: 'Không tìm thấy hợp đồng cần xóa.' });
-    }
-    if (await isPayrollPeriodLocked(existing.startDate, existing.endDate || new Date())) {
-      return res.status(400).json({ error: 'Hợp đồng nằm trong kỳ lương đã KHÓA SỔ (LOCKED), không thể xóa.' });
-    }
-    const payslipCount = await prisma.payslip.count({ where: { employeeId: existing.employeeId } });
-    if (payslipCount > 0) {
-      return res.status(400).json({
-        error: 'Nhân sự đã phát sinh bảng lương liên quan đến lịch sử hợp đồng, không thể xóa trực tiếp.'
-      });
-    }
-    await prisma.contract.delete({ where: { id } });
-    await createAuditLog({
-      action: 'DELETE_CONTRACT',
-      tableName: 'Contract',
-      recordId: id,
-      accountId: (req as any).user?.accountId,
-      details: `Xóa hợp đồng ${existing.contractNumber || id}`
-    });
-    return res.json({ message: 'Xóa hợp đồng thành công' });
-  } catch (error) {
-    return res.status(500).json({ error: 'Lỗi khi xóa hợp đồng' });
-  }
-});
-
 // POST: Nhập hàng loạt hợp đồng lao động từ Excel
 router.post('/bulk-import', cbOnly, async (req: Request, res: Response): Promise<any> => {
   try {

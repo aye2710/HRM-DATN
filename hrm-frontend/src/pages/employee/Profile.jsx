@@ -223,6 +223,7 @@ export const EmployeeProfile = () => {
 
   // Modals: Relatives, Degrees, Certificates, Contract Detail, Decision Detail, File Preview
   const [showAddRelativeModal, setShowAddRelativeModal] = useState(false);
+  const [editingRelativeId, setEditingRelativeId] = useState(null);
   const [relativeForm, setRelativeForm] = useState({
     fullName: '',
     relation: 'Con',
@@ -426,6 +427,37 @@ export const EmployeeProfile = () => {
   };
 
   // Quản lý Người thân / Người phụ thuộc
+  const resetRelativeForm = () => {
+    setEditingRelativeId(null);
+    setRelativeForm({
+      fullName: '',
+      relation: 'Con',
+      dateOfBirth: '',
+      cccd: '',
+      taxCode: '',
+      isDependent: true,
+      taxDeductionStart: '',
+      taxDeductionEnd: '',
+      proofDocument: 'Giấy khai sinh'
+    });
+  };
+
+  const openEditRelative = (rel) => {
+    setEditingRelativeId(rel.id);
+    setRelativeForm({
+      fullName: rel.fullName || '',
+      relation: rel.relation || rel.relationship || 'Con',
+      dateOfBirth: toDateInputValue(rel.dateOfBirth) || '',
+      cccd: rel.cccd || '',
+      taxCode: rel.taxCode || '',
+      isDependent: Boolean(rel.isDependent),
+      taxDeductionStart: toDateInputValue(rel.taxDeductionStart) || '',
+      taxDeductionEnd: toDateInputValue(rel.taxDeductionEnd) || '',
+      proofDocument: rel.proofDocument || ''
+    });
+    setShowAddRelativeModal(true);
+  };
+
   const handleAddRelative = async (e) => {
     e.preventDefault();
     const targetId = activeEmployeeId || data?.id;
@@ -434,23 +466,18 @@ export const EmployeeProfile = () => {
       return toast.error('Vui lòng điền Họ tên và Mối quan hệ');
     }
     try {
-      await axios.post(`/api/employees/${targetId}/relatives`, relativeForm);
-      toast.success('Đã thêm người thân / người phụ thuộc thành công!');
+      if (editingRelativeId) {
+        await axios.put(`/api/employees/${targetId}/relatives/${editingRelativeId}`, relativeForm);
+        toast.success('Đã cập nhật thông tin người thân / người phụ thuộc!');
+      } else {
+        await axios.post(`/api/employees/${targetId}/relatives`, relativeForm);
+        toast.success('Đã thêm người thân / người phụ thuộc thành công!');
+      }
       setShowAddRelativeModal(false);
-      setRelativeForm({
-        fullName: '',
-        relation: 'Con',
-        dateOfBirth: '',
-        cccd: '',
-        taxCode: '',
-        isDependent: true,
-        taxDeductionStart: '',
-        taxDeductionEnd: '',
-        proofDocument: 'Giấy khai sinh'
-      });
+      resetRelativeForm();
       fetchEmployee();
     } catch (err) {
-      toast.error(err.response?.data?.error || 'Lỗi khi thêm người phụ thuộc');
+      toast.error(err.response?.data?.error || 'Lỗi khi lưu người phụ thuộc');
     }
   };
 
@@ -1578,7 +1605,27 @@ export const EmployeeProfile = () => {
                             </div>
                           )}
                         </td>
-                        <td style={{ padding: '12px 16px', textAlign: 'right' }}>
+                        <td style={{ padding: '12px 16px', textAlign: 'right', whiteSpace: 'nowrap' }}>
+                          <button
+                            type="button"
+                            onClick={() => openEditRelative(r)}
+                            style={{
+                              padding: '6px 10px',
+                              borderRadius: '6px',
+                              border: '1px solid #BFDBFE',
+                              backgroundColor: '#EFF6FF',
+                              color: '#2563EB',
+                              fontSize: '0.8rem',
+                              cursor: 'pointer',
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              gap: '4px',
+                              marginRight: '6px'
+                            }}
+                            title="Sửa thông tin người thân"
+                          >
+                            <Edit3 size={14} /> Sửa
+                          </button>
                           <button
                             type="button"
                             onClick={() => handleDeleteRelative(r.id)}
@@ -2336,9 +2383,9 @@ export const EmployeeProfile = () => {
           <div style={{ width: '560px', maxWidth: '100%', backgroundColor: 'white', borderRadius: '16px', boxShadow: '0 20px 25px -5px rgba(0,0,0,0.2)', overflow: 'hidden' }}>
             <div style={{ padding: '20px 24px', borderBottom: '1px solid #e2e8f0', display: 'flex', justifyContent: 'space-between', alignItems: 'center', backgroundColor: '#f8fafc' }}>
               <h3 style={{ margin: 0, fontSize: '1.15rem', fontWeight: 700, color: '#0f172a' }}>
-                Khai báo Người thân & Người phụ thuộc (Thuế TNCN)
+                {editingRelativeId ? 'Cập nhật Người thân & Người phụ thuộc' : 'Khai báo Người thân & Người phụ thuộc (Thuế TNCN)'}
               </h3>
-              <button onClick={() => setShowAddRelativeModal(false)} style={{ border: 'none', background: 'transparent', cursor: 'pointer', color: '#64748b' }}>
+              <button onClick={() => { setShowAddRelativeModal(false); resetRelativeForm(); }} style={{ border: 'none', background: 'transparent', cursor: 'pointer', color: '#64748b' }}>
                 <X size={20} />
               </button>
             </div>
@@ -2438,8 +2485,8 @@ export const EmployeeProfile = () => {
               </div>
 
               <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '12px', marginTop: '12px', borderTop: '1px solid #e2e8f0', paddingTop: '16px' }}>
-                <button type="button" onClick={() => setShowAddRelativeModal(false)} style={{ padding: '8px 16px', borderRadius: '8px', border: '1px solid #cbd5e1', backgroundColor: 'white', color: '#475569', fontWeight: 600, cursor: 'pointer' }}>Hủy</button>
-                <button type="submit" style={{ padding: '8px 20px', borderRadius: '8px', border: 'none', backgroundColor: '#2563EB', color: 'white', fontWeight: 600, cursor: 'pointer' }}>Lưu hồ sơ</button>
+                <button type="button" onClick={() => { setShowAddRelativeModal(false); resetRelativeForm(); }} style={{ padding: '8px 16px', borderRadius: '8px', border: '1px solid #cbd5e1', backgroundColor: 'white', color: '#475569', fontWeight: 600, cursor: 'pointer' }}>Hủy</button>
+                <button type="submit" style={{ padding: '8px 20px', borderRadius: '8px', border: 'none', backgroundColor: '#2563EB', color: 'white', fontWeight: 600, cursor: 'pointer' }}>{editingRelativeId ? 'Cập nhật' : 'Lưu hồ sơ'}</button>
               </div>
             </form>
           </div>

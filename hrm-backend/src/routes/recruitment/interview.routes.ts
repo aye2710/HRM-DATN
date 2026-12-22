@@ -214,45 +214,6 @@ router.post('/', async (req: Request, res: Response): Promise<any> => {
   }
 });
 
-// PATCH: Cập nhật trạng thái lịch phỏng vấn (CONFIRMED, DECLINED, CANCELLED, COMPLETED)
-router.patch('/:id/status', async (req: Request, res: Response): Promise<any> => {
-  try {
-    const id = req.params.id as string;
-    const { status, candidateResponse } = req.body;
-
-    const allowedStatuses = ['PENDING_CONFIRMATION', 'CONFIRMED', 'DECLINED', 'CANCELLED', 'COMPLETED'];
-    if (!status || !allowedStatuses.includes(String(status))) {
-      return res.status(400).json({ error: 'Trạng thái phỏng vấn không hợp lệ.' });
-    }
-
-    const existing = await prisma.interviewRound.findUnique({ where: { id } });
-    if (!existing) {
-      return res.status(404).json({ error: 'Không tìm thấy lịch phỏng vấn.' });
-    }
-
-    const updated = await prisma.interviewRound.update({
-      where: { id },
-      data: {
-        status,
-        candidateResponse,
-        respondedAt: new Date()
-      }
-    });
-
-    await createAuditLog({
-      action: 'UPDATE_INTERVIEW_STATUS',
-      tableName: 'InterviewRound',
-      recordId: updated.id,
-      accountId: (req as any).user?.accountId,
-      details: `Cập nhật trạng thái lịch phỏng vấn "${updated.roundName}" sang ${updated.status}`
-    });
-
-    return res.json(updated);
-  } catch (error) {
-    return res.status(500).json({ error: 'Lỗi khi cập nhật trạng thái phỏng vấn' });
-  }
-});
-
 // POST: Thêm đánh giá (Feedback) cho lịch phỏng vấn (BR-REC-03-03: Thang điểm 1-10)
 router.post('/:id/feedback', async (req: Request, res: Response): Promise<any> => {
   try {

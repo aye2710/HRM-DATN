@@ -1,7 +1,9 @@
 import { Response, NextFunction } from 'express';
 import jwt from 'jsonwebtoken';
 
-const JWT_SECRET = process.env.JWT_SECRET || 'fallback_secret_key_hrm_2026';
+import { getJwtSecret } from '../utils/jwt';
+
+const JWT_SECRET = getJwtSecret();
 
 // Middleware xác thực JWT Token cho tài khoản Ứng viên (Candidate Portal)
 export const authenticateCandidateToken = (req: any, res: Response, next: NextFunction): any => {

@@ -29,6 +29,33 @@ export function authFileUrl(rawUrl) {
   return `${full}${sep}token=${encodeURIComponent(token)}`;
 }
 
+/**
+ * Xin signed URL ngắn hạn (5 phút) từ GET /api/files/sign rồi mở tệp ở tab mới,
+ * tránh lộ JWT chính trên thanh địa chỉ / lịch sử trình duyệt.
+ */
+export async function openSignedFile(rawUrl, preferredToken = null) {
+  if (!rawUrl) return;
+  const urlStr = String(rawUrl).trim();
+  if (!urlStr.startsWith('/uploads/')) {
+    window.open(urlStr, '_blank', 'noopener,noreferrer');
+    return;
+  }
+  const token = preferredToken || localStorage.getItem('token') || localStorage.getItem('candidateToken') || '';
+  try {
+    const res = await axios.get(apiUrl('/api/files/sign'), {
+      params: { path: urlStr },
+      headers: token ? { Authorization: `Bearer ${token}` } : {}
+    });
+    if (res.data?.signedUrl) {
+      window.open(apiUrl(res.data.signedUrl), '_blank', 'noopener,noreferrer');
+      return;
+    }
+  } catch (err) {
+    console.warn('Signed URL fallback:', err?.response?.data?.error || err.message);
+  }
+  window.open(authFileUrl(urlStr), '_blank', 'noopener,noreferrer');
+}
+
 function attachInterceptors(instance) {
   instance.interceptors.request.use((config) => {
     const token = localStorage.getItem('token');

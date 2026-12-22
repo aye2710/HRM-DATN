@@ -1206,6 +1206,28 @@ export const PayrollMgmt = () => {
                                 >
                                   <Edit3 size={15} />
                                 </button>
+                                {periodInfo.status !== 'LOCKED' && (
+                                  <button
+                                    type="button"
+                                    onClick={() => handleTogglePaymentLock(pr, !pr.isPaymentLocked)}
+                                    className="btn btn-outline"
+                                    style={{
+                                      width: 32,
+                                      height: 32,
+                                      padding: 0,
+                                      display: 'inline-flex',
+                                      alignItems: 'center',
+                                      justifyContent: 'center',
+                                      borderRadius: '8px',
+                                      color: pr.isPaymentLocked ? '#10B981' : '#EF4444',
+                                      borderColor: pr.isPaymentLocked ? '#A7F3D0' : '#FECACA',
+                                      backgroundColor: pr.isPaymentLocked ? '#ECFDF5' : '#FEF2F2'
+                                    }}
+                                    title={pr.isPaymentLocked ? 'Mở khóa chi trả lương (đã nộp đủ hồ sơ)' : 'Tạm khóa chi trả lương (chậm nộp hồ sơ)'}
+                                  >
+                                    {pr.isPaymentLocked ? <Unlock size={15} /> : <Lock size={15} />}
+                                  </button>
+                                )}
                                 <button
                                   type="button"
                                   onClick={() => navigate(`/internal/payroll/payslips/${pr.id}?month=${month}&year=${year}`)}

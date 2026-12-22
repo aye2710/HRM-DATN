@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { 
   Search, Plus, Trash2, Edit, X, Eye, Users, 
   FileSpreadsheet, RefreshCw, Download, Upload,
-  ArrowUpDown, ArrowUp, ArrowDown
+  ArrowUpDown, ArrowUp, ArrowDown, CheckCircle, XCircle, FileEdit
 } from 'lucide-react';
 import { createPortal } from 'react-dom';
 import axios from 'axios';
@@ -37,6 +37,34 @@ export const EmployeeList = () => {
   // Modal State
   const [showModal, setShowModal] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
+  const [pendingRequests, setPendingRequests] = useState([]);
+  const [showChangeReqModal, setShowChangeReqModal] = useState(false);
+  const [processingReqId, setProcessingReqId] = useState(null);
+
+  const FIELD_LABELS = {
+    fullName: 'Họ và tên',
+    gender: 'Giới tính',
+    dateOfBirth: 'Ngày sinh',
+    nationality: 'Quốc tịch',
+    ethnicity: 'Dân tộc',
+    religion: 'Tôn giáo',
+    birthPlace: 'Nơi sinh',
+    hometown: 'Quê quán',
+    maritalStatus: 'Tình trạng hôn nhân',
+    permanentAddress: 'Địa chỉ thường trú',
+    cccd: 'Số CCCD',
+    cccdIssueDate: 'Ngày cấp CCCD',
+    cccdExpiryDate: 'Ngày hết hạn CCCD',
+    cccdIssuePlace: 'Nơi cấp CCCD',
+    highestEducation: 'Trình độ học vấn cao nhất',
+    bankName: 'Tên ngân hàng',
+    bankBranch: 'Chi nhánh ngân hàng',
+    bankAccount: 'Số tài khoản',
+    bankAccountHolder: 'Chủ tài khoản',
+    taxCode: 'Mã số thuế',
+    socialInsurance: 'Số sổ BHXH',
+    healthInsurance: 'Số thẻ BHYT'
+  };
   const [formData, setFormData] = useState({
     id: '',
     code: '',
@@ -88,6 +116,13 @@ export const EmployeeList = () => {
       setEmployees(empRes.data || []);
       setDepartments(deptRes.data || []);
       setPositions(posRes.data || []);
+      // Lấy danh sách yêu cầu thay đổi thông tin hồ sơ chờ HR duyệt
+      try {
+        const reqRes = await axios.get('/api/employees/change-requests/pending');
+        setPendingRequests(Array.isArray(reqRes.data) ? reqRes.data : []);
+      } catch {
+        setPendingRequests([]);
+      }
     } catch (error) {
       console.error(error);
       toast.error('Lỗi khi tải danh sách nhân sự');
@@ -99,6 +134,55 @@ export const EmployeeList = () => {
   useEffect(() => {
     fetchData();
   }, []);
+
+  const handleApproveChangeReq = async (reqItem) => {
+    const confirm = await Swal.fire({
+      title: 'Phê duyệt thay đổi hồ sơ?',
+      text: `Áp dụng các thông tin mới do nhân viên ${reqItem.employee?.fullName || ''} đề xuất vào hồ sơ chính thức?`,
+      icon: 'question',
+      showCancelButton: true,
+      confirmButtonText: 'Phê duyệt & Cập nhật',
+      cancelButtonText: 'Đóng',
+      confirmButtonColor: '#16A34A'
+    });
+    if (!confirm.isConfirmed) return;
+    setProcessingReqId(reqItem.id);
+    try {
+      await axios.put(`/api/employees/change-requests/${reqItem.id}/approve`);
+      toast.success('Đã phê duyệt và cập nhật hồ sơ nhân viên!');
+      fetchData();
+    } catch (err) {
+      toast.error(err.response?.data?.error || 'Lỗi khi phê duyệt yêu cầu.');
+    } finally {
+      setProcessingReqId(null);
+    }
+  };
+
+  const handleRejectChangeReq = async (reqItem) => {
+    const { value: reason, isConfirmed } = await Swal.fire({
+      title: 'Từ chối yêu cầu thay đổi hồ sơ',
+      input: 'textarea',
+      inputLabel: `Lý do từ chối (${reqItem.employee?.fullName || ''}):`,
+      inputPlaceholder: 'VD: Thông tin CCCD chưa khớp bản scan...',
+      showCancelButton: true,
+      confirmButtonText: 'Xác nhận từ chối',
+      cancelButtonText: 'Đóng',
+      confirmButtonColor: '#DC2626'
+    });
+    if (!isConfirmed) return;
+    setProcessingReqId(reqItem.id);
+    try {
+      await axios.put(`/api/employees/change-requests/${reqItem.id}/reject`, {
+        rejectReason: reason?.trim() || 'Thông tin chưa chính xác hoặc thiếu tài liệu minh chứng.'
+      });
+      toast.success('Đã từ chối yêu cầu thay đổi hồ sơ.');
+      fetchData();
+    } catch (err) {
+      toast.error(err.response?.data?.error || 'Lỗi khi từ chối yêu cầu.');
+    } finally {
+      setProcessingReqId(null);
+    }
+  };
 
   // Toggle Sort Field & Order
   const handleSort = (field) => {
@@ -564,6 +648,38 @@ export const EmployeeList = () => {
         subtitle="Quản trị vòng đời nhân sự, hợp đồng lao động, vị trí chức danh và phòng ban tập trung."
         actions={
           <>
+            <button
+              onClick={() => setShowChangeReqModal(true)}
+              className="btn btn-outline"
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: '0.45rem',
+                padding: '0.5rem 0.95rem',
+                fontSize: '0.84rem',
+                fontWeight: 600,
+                backgroundColor: pendingRequests.length > 0 ? '#FFFBEB' : '#FFFFFF',
+                borderColor: pendingRequests.length > 0 ? '#FCD34D' : '#CBD5E1',
+                color: pendingRequests.length > 0 ? '#B45309' : '#0F172A'
+              }}
+            >
+              <FileEdit size={15} color={pendingRequests.length > 0 ? '#D97706' : '#475569'} />
+              <span>Yêu cầu sửa hồ sơ</span>
+              {pendingRequests.length > 0 && (
+                <span style={{
+                  backgroundColor: '#DC2626',
+                  color: '#FFFFFF',
+                  borderRadius: '999px',
+                  fontSize: '0.7rem',
+                  fontWeight: 700,
+                  padding: '1px 6px',
+                  lineHeight: 1.4
+                }}>
+                  {pendingRequests.length}
+                </span>
+              )}
+            </button>
+
             <button 
               onClick={handleExportExcel} 
               className="btn btn-outline"
@@ -1353,6 +1469,88 @@ export const EmployeeList = () => {
         sampleData={sampleEmployeeData}
         onConfirmImport={handleConfirmImportEmployees}
       />
+
+      {/* 8. Modal HR Duyệt Yêu cầu Thay đổi Thông tin Hồ sơ (ProfileChangeRequest) */}
+      {showChangeReqModal && createPortal(
+        <div style={{ position: 'fixed', inset: 0, zIndex: 9999, backgroundColor: 'rgba(15,23,42,0.65)', backdropFilter: 'blur(4px)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '1rem' }}>
+          <div style={{ width: '820px', maxWidth: '96vw', maxHeight: '88vh', backgroundColor: '#FFFFFF', borderRadius: '14px', boxShadow: '0 20px 40px -15px rgba(0,0,0,0.25)', display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
+            <div style={{ padding: '1.1rem 1.4rem', borderBottom: '1px solid #E2E8F0', display: 'flex', justifyContent: 'space-between', alignItems: 'center', backgroundColor: '#F8FAFC' }}>
+              <div>
+                <h3 style={{ margin: 0, fontSize: '1.05rem', fontWeight: 700, color: '#0F172A' }}>
+                  Yêu cầu thay đổi thông tin hồ sơ chờ duyệt ({pendingRequests.length})
+                </h3>
+                <div style={{ fontSize: '0.78rem', color: '#64748B', marginTop: '2px' }}>
+                  Các trường thông tin nhạy cảm (CCCD, Ngân hàng, Thuế, BHXH...) do nhân viên gửi từ Cổng ESS
+                </div>
+              </div>
+              <button type="button" onClick={() => setShowChangeReqModal(false)} style={{ border: 'none', background: 'none', cursor: 'pointer', color: '#64748B' }}>
+                <X size={20} />
+              </button>
+            </div>
+            <div style={{ padding: '1.25rem', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '0.9rem' }}>
+              {pendingRequests.length === 0 ? (
+                <div style={{ textAlign: 'center', padding: '2.5rem 1rem', color: '#64748B', fontSize: '0.9rem' }}>
+                  Hiện không có yêu cầu thay đổi thông tin hồ sơ nào đang chờ phê duyệt.
+                </div>
+              ) : (
+                pendingRequests.map((item) => {
+                  let proposed = {};
+                  try { proposed = JSON.parse(item.proposedData || '{}'); } catch { proposed = {}; }
+                  const entries = Object.entries(proposed).filter(([, v]) => v !== undefined && v !== null && String(v).trim() !== '');
+                  return (
+                    <div key={item.id} style={{ border: '1px solid #E2E8F0', borderRadius: '10px', padding: '1rem', backgroundColor: '#FFFFFF' }}>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '1rem', flexWrap: 'wrap', marginBottom: '0.65rem' }}>
+                        <div>
+                          <div style={{ fontWeight: 700, color: '#0F172A', fontSize: '0.92rem' }}>
+                            {item.employee?.fullName || 'Nhân viên'} <span style={{ color: '#2563EB', fontWeight: 600 }}>({item.employee?.code || '—'})</span>
+                          </div>
+                          <div style={{ fontSize: '0.76rem', color: '#64748B', marginTop: '2px' }}>
+                            {item.employee?.department?.name || '—'} • {item.employee?.position?.title || '—'} • Gửi lúc {item.createdAt ? new Date(item.createdAt).toLocaleString('vi-VN') : '—'}
+                          </div>
+                        </div>
+                        <div style={{ display: 'flex', gap: '0.45rem' }}>
+                          <button
+                            type="button"
+                            disabled={processingReqId === item.id}
+                            onClick={() => handleApproveChangeReq(item)}
+                            style={{ padding: '6px 12px', borderRadius: '7px', border: '1px solid #A7F3D0', backgroundColor: '#ECFDF5', color: '#059669', fontWeight: 600, fontSize: '0.78rem', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '4px' }}
+                          >
+                            <CheckCircle size={14} /> Phê duyệt
+                          </button>
+                          <button
+                            type="button"
+                            disabled={processingReqId === item.id}
+                            onClick={() => handleRejectChangeReq(item)}
+                            style={{ padding: '6px 12px', borderRadius: '7px', border: '1px solid #FECACA', backgroundColor: '#FEF2F2', color: '#DC2626', fontWeight: 600, fontSize: '0.78rem', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '4px' }}
+                          >
+                            <XCircle size={14} /> Từ chối
+                          </button>
+                        </div>
+                      </div>
+                      <div style={{ backgroundColor: '#F8FAFC', borderRadius: '8px', padding: '0.65rem 0.85rem', border: '1px solid #E2E8F0', display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '0.45rem 1rem', fontSize: '0.8rem' }}>
+                        {entries.length === 0 ? (
+                          <span style={{ color: '#94A3B8' }}>Không có trường thay đổi hợp lệ.</span>
+                        ) : entries.map(([k, v]) => (
+                          <div key={k}>
+                            <span style={{ color: '#64748B' }}>{FIELD_LABELS[k] || k}: </span>
+                            <span style={{ fontWeight: 600, color: '#0F172A' }}>{String(v)}</span>
+                          </div>
+                        ))}
+                      </div>
+                      {item.note && (
+                        <div style={{ fontSize: '0.78rem', color: '#475569', marginTop: '0.5rem', fontStyle: 'italic' }}>
+                          Ghi chú của nhân viên: {item.note}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })
+              )}
+            </div>
+          </div>
+        </div>,
+        document.body
+      )}
 
     </div>
   );

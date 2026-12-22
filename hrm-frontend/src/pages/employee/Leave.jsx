@@ -2,10 +2,11 @@ import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { createPortal } from 'react-dom';
 import {
   CalendarRange, Plus, CheckCircle2, Clock, XCircle,
-  FileText, Calendar, X, Info
+  FileText, Calendar, X, Info, Trash2
 } from 'lucide-react';
 import axios from 'axios';
 import toast from 'react-hot-toast';
+import Swal from 'sweetalert2';
 import { TablePagination, usePagination } from '../../components/common/TablePagination';
 import { DateInput } from '../../components/common/DateInput';
 import { formatDate, toISODateString } from '../../utils/dateUtils';
@@ -203,6 +204,26 @@ export const EmployeeLeave = () => {
     const diffHours = (start.getTime() - today.getTime()) / (1000 * 60 * 60);
     return diffHours < 48;
   }, [formData.startDate]);
+
+  const handleCancelLeave = async (leaveReq) => {
+    const res = await Swal.fire({
+      title: 'Hủy đơn xin nghỉ phép?',
+      text: `Đơn nghỉ từ ${formatDate(leaveReq.startDate)} đến ${formatDate(leaveReq.endDate)} sẽ bị hủy và quỹ phép tạm giữ sẽ được hoàn lại ngay.`,
+      icon: 'warning',
+      showCancelButton: true,
+      confirmButtonText: 'Xác nhận hủy đơn',
+      cancelButtonText: 'Đóng',
+      confirmButtonColor: '#DC2626'
+    });
+    if (!res.isConfirmed) return;
+    try {
+      await axios.delete(`/api/leaves/${leaveReq.id}`);
+      toast.success('Đã hủy đơn nghỉ phép và hoàn lại quỹ phép thành công!');
+      fetchData();
+    } catch (err) {
+      toast.error(err.response?.data?.error || 'Không thể hủy đơn nghỉ phép.');
+    }
+  };
 
   const filteredRequests = requests.filter(req => {
     if (statusFilter !== 'ALL' && req.status !== statusFilter) return false;
@@ -533,6 +554,7 @@ export const EmployeeLeave = () => {
                   <th style={{ padding: '0.85rem 1.25rem', fontWeight: 700 }}>Số Ngày</th>
                   <th style={{ padding: '0.85rem 1.25rem', fontWeight: 700 }}>Lý Do</th>
                   <th style={{ padding: '0.85rem 1.25rem', fontWeight: 700 }}>Trạng Thái</th>
+                  <th style={{ padding: '0.85rem 1.25rem', fontWeight: 700, textAlign: 'center' }}>Thao Tác</th>
                 </tr>
               </thead>
               <tbody>
@@ -590,6 +612,32 @@ export const EmployeeLeave = () => {
                         }}>
                           {statusBadge.icon} {statusBadge.text}
                         </span>
+                      </td>
+                      <td style={{ padding: '1rem 1.25rem', textAlign: 'center' }}>
+                        {req.status === 'PENDING' ? (
+                          <button
+                            type="button"
+                            onClick={() => handleCancelLeave(req)}
+                            title="Hủy đơn xin nghỉ phép đang chờ duyệt"
+                            style={{
+                              padding: '5px 10px',
+                              borderRadius: '6px',
+                              border: '1px solid #FECACA',
+                              backgroundColor: '#FEF2F2',
+                              color: '#DC2626',
+                              fontSize: '0.75rem',
+                              fontWeight: 600,
+                              cursor: 'pointer',
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              gap: '4px'
+                            }}
+                          >
+                            <Trash2 size={13} /> Hủy đơn
+                          </button>
+                        ) : (
+                          <span style={{ fontSize: '0.75rem', color: '#94A3B8' }}>—</span>
+                        )}
                       </td>
                     </tr>
                   );

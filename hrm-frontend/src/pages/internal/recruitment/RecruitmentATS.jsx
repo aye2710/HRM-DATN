@@ -9,6 +9,7 @@ import axios from 'axios';
 import toast from 'react-hot-toast';
 import { TablePagination, usePagination } from '../../../components/common/TablePagination';
 import { PageHeader } from '../../../components/common/PageHeader';
+import { openSignedFile } from '../../../services/api';
 
 export const RecruitmentATS = () => {
   const [candidates, setCandidates] = useState([]);
@@ -566,25 +567,23 @@ export const RecruitmentATS = () => {
                             paddingTop: '0.5rem', borderTop: '1px solid #F1F5F9', marginTop: '2px'
                           }}>
                             {c.cvUrl ? (
-                              <a 
-                                href={c.cvUrl} 
-                                target="_blank" 
-                                rel="noreferrer" 
+                              <button
+                                type="button"
                                 style={{
                                   height: 28, width: 28, padding: 0,
                                   borderRadius: '6px',
                                   backgroundColor: '#F8FAFC', border: '1px solid #E2E8F0',
                                   display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
-                                  color: '#475569', textDecoration: 'none',
+                                  color: '#475569', cursor: 'pointer',
                                   transition: 'all 0.15s ease'
                                 }}
                                 onMouseEnter={e => { e.currentTarget.style.color = '#0F172A'; e.currentTarget.style.borderColor = '#CBD5E1'; e.currentTarget.style.backgroundColor = '#F1F5F9'; }}
                                 onMouseLeave={e => { e.currentTarget.style.color = '#475569'; e.currentTarget.style.borderColor = '#E2E8F0'; e.currentTarget.style.backgroundColor = '#F8FAFC'; }}
-                                onClick={(e) => e.stopPropagation()}
-                                title="Xem hồ sơ / CV ứng viên"
+                                onClick={(e) => { e.stopPropagation(); openSignedFile(c.cvUrl); }}
+                                title="Xem hồ sơ / CV ứng viên (Signed URL bảo mật 5 phút)"
                               >
                                 <FileText size={14} />
-                              </a>
+                              </button>
                             ) : (
                               <span 
                                 style={{
@@ -756,24 +755,23 @@ export const RecruitmentATS = () => {
                           </td>
                           <td style={{ textAlign: 'center' }}>
                             {c.cvUrl ? (
-                              <a 
-                                href={c.cvUrl} 
-                                target="_blank" 
-                                rel="noreferrer" 
+                              <button
+                                type="button"
+                                onClick={() => openSignedFile(c.cvUrl)}
                                 style={{
                                   height: 28, width: 28, padding: 0,
                                   borderRadius: '6px',
                                   backgroundColor: '#F8FAFC', border: '1px solid #E2E8F0',
                                   display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
-                                  color: '#475569', textDecoration: 'none',
+                                  color: '#475569', cursor: 'pointer',
                                   transition: 'all 0.15s ease'
                                 }}
                                 onMouseEnter={e => { e.currentTarget.style.color = '#0F172A'; e.currentTarget.style.borderColor = '#CBD5E1'; e.currentTarget.style.backgroundColor = '#F1F5F9'; }}
                                 onMouseLeave={e => { e.currentTarget.style.color = '#475569'; e.currentTarget.style.borderColor = '#E2E8F0'; e.currentTarget.style.backgroundColor = '#F8FAFC'; }}
-                                title="Mở file CV ứng viên"
+                                title="Mở file CV ứng viên (Signed URL bảo mật 5 phút)"
                               >
                                 <FileText size={14} />
-                              </a>
+                              </button>
                             ) : (
                               <span 
                                 style={{

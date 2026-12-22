@@ -14,6 +14,7 @@ import {
   buildInitialContractEndDate
 } from '../../utils/recruitment.helper';
 import { createAuditLog } from '../../utils/audit';
+import { getJwtSecret } from '../../utils/jwt';
 
 const router = Router();
 router.use(authenticateToken);
@@ -196,7 +197,7 @@ router.post('/send-offer', async (req: Request, res: Response): Promise<any> => 
     // Tự động tạo Magic Link và gửi email Job Offer tới Ứng viên
     if (candidate.email) {
       try {
-        const JWT_SECRET = process.env.JWT_SECRET || 'fallback_secret_key_hrm_2026';
+        const JWT_SECRET = getJwtSecret();
         const magicToken = jwt.sign(
           {
             purpose: 'MAGIC_RESPONSE',

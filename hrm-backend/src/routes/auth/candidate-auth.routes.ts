@@ -8,9 +8,10 @@ import { checkAndExpireOffers } from '../recruitment/offer.routes';
 import { checkAndExpireInterviews } from '../recruitment/interview.routes';
 import { assertJobHasOpenSlots, RecruitmentLimitError } from '../../utils/recruitment.helper';
 import { sendCandidateVerificationOtpEmail } from '../../utils/mailer';
+import { getJwtSecret } from '../../utils/jwt';
 
 const router = Router();
-const JWT_SECRET = process.env.JWT_SECRET || 'fallback_secret_key_hrm_2026';
+const JWT_SECRET = getJwtSecret();
 
 export { authenticateCandidateToken };
 
@@ -244,20 +245,6 @@ router.post('/login', async (req: Request, res: Response): Promise<any> => {
   } catch (error: any) {
     console.error('Candidate login error:', error);
     return res.status(500).json({ error: 'Lỗi server khi đăng nhập ứng viên.' });
-  }
-});
-
-// 3. Lấy thông tin cá nhân hiện tại
-router.get('/me', authenticateCandidateToken, async (req: any, res: Response): Promise<any> => {
-  try {
-    const user = await prisma.candidateUser.findUnique({
-      where: { id: req.candidateUser.candidateUserId },
-      select: { id: true, email: true, name: true, phone: true, createdAt: true }
-    });
-    if (!user) return res.status(404).json({ error: 'Không tìm thấy tài khoản.' });
-    return res.json(user);
-  } catch (error) {
-    return res.status(500).json({ error: 'Lỗi khi lấy thông tin tài khoản.' });
   }
 });
 

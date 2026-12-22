@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import { 
   CalendarRange, Search, CheckCircle, XCircle, Plus, 
   RotateCw, RotateCcw, UserCheck, ShieldAlert, ArrowRight, Clock, 
-  Check, X, Building2, Calendar
+  Check, X, Building2, Calendar, Trash2
 } from 'lucide-react';
 import axios from 'axios';
 import toast from 'react-hot-toast';
@@ -328,6 +328,29 @@ export const LeaveMgmt = () => {
       cur.setUTCDate(cur.getUTCDate() + 1);
     }
     return `${days} ngày làm việc`;
+  };
+
+  const handleDeletePendingLeave = async (leaveId, employeeName) => {
+    const res = await Swal.fire({
+      title: 'Hủy đơn xin nghỉ phép?',
+      text: `Xóa đơn chờ duyệt của ${employeeName || 'nhân viên'} và hoàn lại quỹ phép tạm giữ?`,
+      icon: 'warning',
+      showCancelButton: true,
+      confirmButtonText: 'Xác nhận hủy đơn',
+      cancelButtonText: 'Đóng',
+      confirmButtonColor: '#DC2626'
+    });
+    if (!res.isConfirmed) return;
+    setProcessingId(leaveId);
+    try {
+      await axios.delete(`/api/leaves/${leaveId}`);
+      toast.success('Đã hủy đơn nghỉ phép và hoàn lại quỹ phép!');
+      fetchData();
+    } catch (err) {
+      toast.error(err.response?.data?.error || 'Lỗi khi hủy đơn nghỉ phép.');
+    } finally {
+      setProcessingId(null);
+    }
   };
 
   // Helper tách tag bàn giao và BGĐ khỏi lý do
@@ -785,6 +808,29 @@ export const LeaveMgmt = () => {
                               onMouseOut={(e) => { e.currentTarget.style.backgroundColor = '#FEF2F2'; e.currentTarget.style.color = '#DC2626'; }}
                             >
                               <XCircle size={18} />
+                            </button>
+                            <button
+                              onClick={() => handleDeletePendingLeave(lr.id, emp?.fullName)}
+                              disabled={processingId === lr.id}
+                              title="Hủy đơn chờ duyệt & hoàn lại phép tạm giữ"
+                              style={{
+                                width: 32,
+                                height: 32,
+                                borderRadius: '6px',
+                                backgroundColor: '#F8FAFC',
+                                color: '#64748B',
+                                border: '1px solid #CBD5E1',
+                                display: 'flex',
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                                cursor: processingId === lr.id ? 'not-allowed' : 'pointer',
+                                opacity: processingId === lr.id ? 0.6 : 1,
+                                transition: 'all 0.15s'
+                              }}
+                              onMouseOver={(e) => { e.currentTarget.style.backgroundColor = '#DC2626'; e.currentTarget.style.color = '#FFFFFF'; e.currentTarget.style.borderColor = '#DC2626'; }}
+                              onMouseOut={(e) => { e.currentTarget.style.backgroundColor = '#F8FAFC'; e.currentTarget.style.color = '#64748B'; e.currentTarget.style.borderColor = '#CBD5E1'; }}
+                            >
+                              <Trash2 size={15} />
                             </button>
                           </div>
                         ) : lr.status === 'APPROVED' ? (

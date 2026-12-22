@@ -283,28 +283,6 @@ const loadInsuranceParams = async () => {
   };
 };
 
-/**
- * Biểu thuế lũy tiến từng phần 7 bậc theo Luật Thuế Thu Nhập Cá Nhân Việt Nam hiện hành
- */
-export const calculatePIT = (taxableIncome: number): number => {
-  if (taxableIncome <= 0) return 0;
-  if (taxableIncome <= 5000000) {
-    return taxableIncome * 0.05;
-  } else if (taxableIncome <= 10000000) {
-    return taxableIncome * 0.10 - 250000;
-  } else if (taxableIncome <= 18000000) {
-    return taxableIncome * 0.15 - 750000;
-  } else if (taxableIncome <= 32000000) {
-    return taxableIncome * 0.20 - 1650000;
-  } else if (taxableIncome <= 52000000) {
-    return taxableIncome * 0.25 - 3250000;
-  } else if (taxableIncome <= 80000000) {
-    return taxableIncome * 0.30 - 5850000;
-  } else {
-    return taxableIncome * 0.35 - 9850000;
-  }
-};
-
 // 1. GET: Danh sách tất cả các Kỳ lương (Payroll Periods)
 router.get('/periods', authenticateToken, async (req: Request, res: Response): Promise<any> => {
   try {

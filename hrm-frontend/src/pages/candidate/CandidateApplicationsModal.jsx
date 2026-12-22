@@ -19,7 +19,7 @@ import {
   RotateCcw,
   Send
 } from 'lucide-react';
-import { authFileUrl } from '../../services/api';
+import { openSignedFile } from '../../services/api';
 import axios from 'axios';
 import toast from 'react-hot-toast';
 import { PreOnboardingModal } from './PreOnboardingModal';
@@ -471,14 +471,13 @@ export const CandidateApplicationsModal = ({ isOpen, onClose, candidateUser }) =
                             {app.cvUrl && (
                               <>
                                 <span style={{ color: '#CBD5E1' }}>•</span>
-                                <a
-                                  href={authFileUrl(app.cvUrl)}
-                                  target="_blank"
-                                  rel="noreferrer"
-                                  style={{ color: '#2563EB', textDecoration: 'none', display: 'flex', alignItems: 'center', gap: '0.25rem', fontWeight: 600 }}
+                                <button
+                                  type="button"
+                                  onClick={() => openSignedFile(app.cvUrl, localStorage.getItem('candidateToken'))}
+                                  style={{ background: 'none', border: 'none', padding: 0, cursor: 'pointer', color: '#2563EB', display: 'flex', alignItems: 'center', gap: '0.25rem', fontWeight: 600 }}
                                 >
                                   <FileText size={13} /> Xem CV đính kèm
-                                </a>
+                                </button>
                               </>
                             )}
                           </div>
