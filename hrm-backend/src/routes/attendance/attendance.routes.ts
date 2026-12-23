@@ -884,25 +884,28 @@ router.post('/adjustments', authenticateToken, async (req: any, res: Response): 
     }
 
     const isLateRequest = String(type).toLowerCase().includes('đi muộn');
+    const isEarlyLeaveRequest = String(type).toLowerCase().includes('về sớm');
     let computedNewTime = newTime || 'Xác nhận đủ ca (08:00 - 17:30)';
 
-    if (isLateRequest) {
+    if (isLateRequest || isEarlyLeaveRequest) {
       const mStart = new Date(Date.UTC(year, month - 1, 1, 0, 0, 0, 0));
       const mEnd = new Date(Date.UTC(year, month, 0, 23, 59, 59, 999));
-      const monthLateRequests = await prisma.attendanceAdjustment.findMany({
+      const keyword = isLateRequest ? 'đi muộn' : 'về sớm';
+      const label = isLateRequest ? 'đi muộn' : 'về sớm';
+      const monthPermRequests = await prisma.attendanceAdjustment.findMany({
         where: {
           employeeId: empId,
           date: { gte: mStart, lte: mEnd },
-          type: { contains: 'đi muộn', mode: 'insensitive' },
+          type: { contains: keyword, mode: 'insensitive' },
           status: { not: 'REJECTED' }
         }
       });
       const maxLateQuota = await getSettingValue('MAX_LATE_PERMISSION_PER_MONTH', 3);
-      const orderNum = monthLateRequests.length + 1;
+      const orderNum = monthPermRequests.length + 1;
       if (orderNum <= Number(maxLateQuota)) {
-        computedNewTime = `Xin miễn phạt tiền đi muộn (Lần ${orderNum}/${maxLateQuota} trong tháng)`;
+        computedNewTime = `Xin miễn phạt tiền ${label} (Lần ${orderNum}/${maxLateQuota} trong tháng)`;
       } else {
-        computedNewTime = `Lần ${orderNum}/${maxLateQuota} trong tháng (Vượt hạn mức ${maxLateQuota} lần - Vẫn bị phạt)`;
+        computedNewTime = `Lần ${orderNum}/${maxLateQuota} ${label} trong tháng (Vượt hạn mức ${maxLateQuota} lần - Tính theo giờ thực tế)`;
       }
     }
 
@@ -1011,21 +1014,24 @@ router.put('/adjustments/:id/status', authenticateToken, managerOrHr, async (req
         const defaultCheckOut = new Date(`${rawDateStr}T${shiftEndStr}:00+07:00`);
 
         const isLateType = String(adjustment.type).toLowerCase().includes('đi muộn');
+        const isEarlyLeaveType = String(adjustment.type).toLowerCase().includes('về sớm');
 
-        if (isLateType) {
-          // Đánh giá lại hạn mức đi muộn tại thời điểm duyệt để tránh lệch khi có đơn trước đó bị từ chối
+        if (isLateType || isEarlyLeaveType) {
+          // Đánh giá lại hạn mức đi muộn / về sớm tại thời điểm duyệt để tránh lệch khi có đơn trước đó bị từ chối
           const mStart = new Date(Date.UTC(year, month - 1, 1, 0, 0, 0, 0));
           const mEnd = new Date(Date.UTC(year, month, 0, 23, 59, 59, 999));
-          const approvedLateInMonth = await tx.attendanceAdjustment.count({
+          const permKeyword = isLateType ? 'đi muộn' : 'về sớm';
+          const approvedPermInMonth = await tx.attendanceAdjustment.count({
             where: {
               employeeId: adjustment.employeeId,
               date: { gte: mStart, lte: mEnd },
-              type: { contains: 'đi muộn', mode: 'insensitive' },
+              type: { contains: permKeyword, mode: 'insensitive' },
               status: 'APPROVED'
             }
           });
-          const isOverQuota = approvedLateInMonth > maxLateQuota;
-          const targetStatus = att?.status === 'ON_LEAVE' ? 'ON_LEAVE' : (isOverQuota ? 'LATE' : 'NORMAL');
+          const isOverQuota = approvedPermInMonth > maxLateQuota;
+          const overQuotaStatus = isEarlyLeaveType ? 'EARLY_LEAVE' : 'LATE';
+          const targetStatus = att?.status === 'ON_LEAVE' ? 'ON_LEAVE' : (isOverQuota ? overQuotaStatus : 'NORMAL');
 
           const effectiveIn = att?.checkIn || defaultCheckIn;
           const effectiveOut = att?.checkOut || defaultCheckOut;
@@ -1051,6 +1057,7 @@ router.put('/adjustments/:id/status', authenticateToken, managerOrHr, async (req
               where: { id: att.id },
               data: {
                 date: startOfDay,
+                checkIn: effectiveIn,
                 checkOut: effectiveOut,
                 workingDay: earned.workingDay,
                 status: targetStatus
@@ -1063,7 +1070,7 @@ router.put('/adjustments/:id/status', authenticateToken, managerOrHr, async (req
                 date: startOfDay,
                 checkIn: defaultCheckIn,
                 checkOut: defaultCheckOut,
-                workingDay: 1.0 * adjDayMult,
+                workingDay: earned.workingDay,
                 status: targetStatus
               }
             });

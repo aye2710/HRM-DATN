@@ -345,7 +345,7 @@ export const LeaveMgmt = () => {
     try {
       await axios.delete(`/api/leaves/${leaveId}`);
       toast.success('Đã hủy đơn nghỉ phép và hoàn lại quỹ phép!');
-      fetchData();
+      fetchLeaves();
     } catch (err) {
       toast.error(err.response?.data?.error || 'Lỗi khi hủy đơn nghỉ phép.');
     } finally {

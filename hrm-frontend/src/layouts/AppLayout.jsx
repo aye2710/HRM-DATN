@@ -631,11 +631,15 @@ export const AppLayout = ({ portalName, navLinks }) => {
     setModalError('');
     try {
       const token = localStorage.getItem('token');
-      await axios.post(
+      const res = await axios.post(
         '/api/auth/first-time-change-password',
         { newPassword: trimmed },
         { headers: { Authorization: `Bearer ${token}` } }
       );
+      if (res.data?.token) {
+        localStorage.setItem('token', res.data.token);
+        axios.defaults.headers.common['Authorization'] = `Bearer ${res.data.token}`;
+      }
       localStorage.setItem('mustChangePassword', 'false');
       setMustChangePassword(false);
       toast.success('Thiết lập mật khẩu mới thành công! Chào mừng bạn gia nhập hệ thống.');
@@ -660,7 +664,7 @@ export const AppLayout = ({ portalName, navLinks }) => {
       </div>
 
       {/* MODAL BẮT BUỘC ĐỔI MẬT KHẨU LẦN ĐẦU TIÊN (KHÔNG THỂ TẮT HOẶC CLICK RA NGOÀI) */}
-      {isEmployee && mustChangePassword && (
+      {mustChangePassword && (
         <div style={{
           position: 'fixed',
           top: 0,

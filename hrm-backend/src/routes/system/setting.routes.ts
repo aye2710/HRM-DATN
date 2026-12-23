@@ -688,8 +688,9 @@ router.put('/bulk', authenticateToken, adminOnly, async (req: any, res: Response
         if (valStr === '' || !Number.isFinite(num) || num < 0) {
           return res.status(400).json({ error: `Giá trị của tham số "${key}" phải là số hợp lệ (>= 0).` });
         }
-        if (dataType === 'PERCENT' && num > 100) {
-          return res.status(400).json({ error: `Tỷ lệ phần trăm "${key}" không được vượt quá 100%.` });
+        const maxPercent = key.startsWith('OT_RATE_') ? 1000 : 100;
+        if (dataType === 'PERCENT' && num > maxPercent) {
+          return res.status(400).json({ error: `Tỷ lệ phần trăm "${key}" không được vượt quá ${maxPercent}%.` });
         }
         if (key === 'STANDARD_WORK_HOURS_PER_DAY' && num <= 0) {
           return res.status(400).json({ error: 'Số giờ công chuẩn mỗi ngày phải lớn hơn 0.' });

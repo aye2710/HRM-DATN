@@ -59,7 +59,8 @@ export const EmployeeKPI = () => {
       if (k.period) opts.add(k.period);
     });
     reviews.forEach(r => {
-      if (r.cycle?.name) opts.add(r.cycle.name);
+      const cycleName = r.reviewCycle?.name || r.cycle?.name;
+      if (cycleName) opts.add(cycleName);
     });
     return Array.from(opts);
   }, [kpis, reviews]);
@@ -71,14 +72,14 @@ export const EmployeeKPI = () => {
 
   const currentReview = useMemo(() => {
     if (selectedQuarter !== 'ALL') {
-      return reviews.find(r => r.cycle?.name === selectedQuarter && r.status !== 'COMPLETED') || null;
+      return reviews.find(r => (r.reviewCycle?.name || r.cycle?.name) === selectedQuarter && r.status !== 'COMPLETED') || null;
     }
     return reviews.find(r => r.status !== 'COMPLETED') || null;
   }, [reviews, selectedQuarter]);
 
   const completedReview = useMemo(() => {
     if (selectedQuarter !== 'ALL') {
-      return reviews.find(r => r.cycle?.name === selectedQuarter && r.status === 'COMPLETED') || null;
+      return reviews.find(r => (r.reviewCycle?.name || r.cycle?.name) === selectedQuarter && r.status === 'COMPLETED') || null;
     }
     return !currentReview ? (reviews.find(r => r.status === 'COMPLETED') || null) : null;
   }, [reviews, selectedQuarter, currentReview]);
@@ -444,7 +445,7 @@ export const EmployeeKPI = () => {
               <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                 <Award size={20} color="#2563EB" />
                 <h3 style={{ margin: 0, fontSize: '1.15rem', fontWeight: 800, color: '#0F172A' }}>
-                  Tự Đánh Giá Hiệu Suất ({currentReview.cycle?.name || 'Hiện hành'})
+                  Tự Đánh Giá Hiệu Suất ({currentReview.reviewCycle?.name || currentReview.cycle?.name || 'Hiện hành'})
                 </h3>
               </div>
               <button onClick={() => setIsSelfReviewOpen(false)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#64748B' }}><X size={20} /></button>

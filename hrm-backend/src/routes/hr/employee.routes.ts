@@ -595,6 +595,9 @@ router.get('/:id/change-requests', async (req: any, res: Response): Promise<any>
 router.get('/:id', async (req: Request, res: Response) => {
   try {
     const id = req.params.id as string;
+    if (!canManageOrSelf(req, id)) {
+      return res.status(403).json({ error: 'Bạn không có quyền xem thông tin hồ sơ nhân sự này.' });
+    }
     
     // Tự động chuyển các hợp đồng đã qua endDate sang EXPIRED
     await prisma.contract.updateMany({

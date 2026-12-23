@@ -88,7 +88,7 @@ export const PayslipDetail = () => {
   const [isEditing, setIsEditing] = useState(false);
   const [editForm, setEditForm] = useState({});
   const [savingEdit, setSavingEdit] = useState(false);
-  const [insCaps, setInsCaps] = useState({ maxInsuranceSalary: 46800000, maxBhtnSalary: 99200000 });
+  const [insCaps, setInsCaps] = useState({ maxInsuranceSalary: 46800000, maxBhtnSalary: 106200000 });
 
   const fetchPayslip = async () => {
     setLoading(true);
@@ -108,14 +108,14 @@ export const PayslipDetail = () => {
   }, [id]);
 
   useEffect(() => {
-    axios.get('/api/parameters')
+    axios.get('/api/settings')
       .then(res => {
         const list = Array.isArray(res.data) ? res.data : (res.data?.parameters || []);
         const maxIns = list.find(p => p.key === 'MAX_INSURANCE_SALARY')?.value;
         const maxBhtn = list.find(p => p.key === 'MAX_BHTN_SALARY')?.value;
         setInsCaps({
           maxInsuranceSalary: maxIns !== undefined ? Number(maxIns) : 46800000,
-          maxBhtnSalary: maxBhtn !== undefined ? Number(maxBhtn) : 99200000
+          maxBhtnSalary: maxBhtn !== undefined ? Number(maxBhtn) : 106200000
         });
       })
       .catch(() => {});

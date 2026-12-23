@@ -208,7 +208,8 @@ const FormField = ({
 export const EmployeeProfile = () => {
   const [searchParams] = useSearchParams();
   const queryEmployeeId = searchParams.get('id');
-  const activeEmployeeId = queryEmployeeId || localStorage.getItem('employeeId');
+  const ownEmployeeId = localStorage.getItem('employeeId');
+  const activeEmployeeId = ownEmployeeId || queryEmployeeId;
 
   const [employee, setEmployee] = useState(null);
   const [loading, setLoading] = useState(true);

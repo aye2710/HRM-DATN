@@ -70,8 +70,8 @@ Toàn bộ cơ sở dữ liệu được tổ chức theo mô hình **Lấy Nhâ
 # PHẦN 2: TỪ ĐIỂN DỮ LIỆU CHI TIẾT (DATA DICTIONARY - LIỆT KÊ ĐỦ CÁC TRƯỜNG TỪNG BẢNG)
 
 ## 2.1. Bảng `Account`: Tài khoản người dùng
-> **Mô tả chức năng:** Lưu trữ tài khoản đăng nhập, mật khẩu mã hóa bcrypt, trạng thái kích hoạt và cờ bắt buộc đổi mật khẩu lần đầu.  
-> **Tổng số cột/trường:** 7 trường dữ liệu.
+> **Mô tả chức năng:** Lưu trữ tài khoản đăng nhập, mật khẩu mã hóa bcrypt, trạng thái kích hoạt, cờ bắt buộc đổi mật khẩu lần đầu và bộ đếm phiên bản token (`tokenVersion`) giúp thu hồi phiên cũ tức thì.  
+> **Tổng số cột/trường:** 8 trường dữ liệu.
 
 | STT | Tên trường (Field) | Kiểu dữ liệu | Bắt buộc | Ràng buộc / Khóa | Ý nghĩa nghiệp vụ & Ràng buộc dữ liệu |
 | :-: | :--- | :--- | :---: | :--- | :--- |
@@ -82,6 +82,7 @@ Toàn bộ cơ sở dữ liệu được tổ chức theo mô hình **Lấy Nhâ
 | 5 | `roleId` | `String` | Có | 🔗 FOREIGN KEY | Khóa ngoại tham chiếu đến bảng Vai trò (`Role.id`) |
 | 6 | `isActive` | `Boolean` | Có | Mặc định: `true` | Cờ trạng thái kích hoạt / khóa tài khoản |
 | 7 | `mustChangePassword` | `Boolean` | Có | Mặc định: `false` | Cờ bắt buộc đổi mật khẩu mặc định ở lần đăng nhập đầu tiên |
+| 8 | `tokenVersion` | `Int` | Có | Mặc định: `0` | Phiên bản JWT; tự động tăng khi đổi mật khẩu hoặc khóa tài khoản để vô hiệu hóa phiên cũ |
 
 ---
 
@@ -254,7 +255,7 @@ Toàn bộ cơ sở dữ liệu được tổ chức theo mô hình **Lấy Nhâ
 
 ## 2.10. Bảng `Decision`: Quyết định nhân sự
 > **Mô tả chức năng:** Văn bản quyết định chính thức (`8` loại theo `DecisionType`: Bổ nhiệm, Miễn nhiệm, Điều chuyển, Điều chỉnh lương, Khen thưởng, Kỷ luật, Chấm dứt HĐ, Tuyển dụng).  
-> **Tổng số cột/trường:** 24 trường dữ liệu.
+> **Tổng số cột/trường:** 25 trường dữ liệu.
 
 | STT | Tên trường (Field) | Kiểu dữ liệu | Bắt buộc | Ràng buộc / Khóa | Ý nghĩa nghiệp vụ & Ràng buộc dữ liệu |
 | :-: | :--- | :--- | :---: | :--- | :--- |
@@ -279,9 +280,10 @@ Toàn bộ cơ sở dữ liệu được tổ chức theo mô hình **Lấy Nhâ
 | 19 | `disciplineForm` | `String` | Cho phép Null | Thuộc tính thường | Dữ liệu thông tin disciplineForm của bản ghi |
 | 20 | `disciplineDuration` | `String` | Cho phép Null | Thuộc tính thường | Dữ liệu thông tin disciplineDuration của bản ghi |
 | 21 | `revokeReason` | `String` | Cho phép Null | Thuộc tính thường | Ghi chú, lý do hoặc diễn giải nghiệp vụ |
-| 22 | `revokedAt` | `DateTime` | Cho phép Null | Thuộc tính thường | Thời gian ghi nhận mốc nghiệp vụ |
-| 23 | `createdAt` | `DateTime` | Có | Mặc định: `now()` | Thời điểm khởi tạo bản ghi trong hệ thống |
-| 24 | `updatedAt` | `DateTime` | Có | Thuộc tính thường | Thời điểm cập nhật bản ghi gần nhất |
+| 22 | `revokedAt` | `DateTime` | Cho phép Null | Thuộc tính thường | Thời điểm thu hồi quyết định |
+| 23 | `appliedAt` | `DateTime` | Cho phép Null | Thuộc tính thường | Thời điểm quyết định được áp dụng thực tế vào hồ sơ (khi đến ngày hiệu lực) |
+| 24 | `createdAt` | `DateTime` | Có | Mặc định: `now()` | Thời điểm khởi tạo bản ghi trong hệ thống |
+| 25 | `updatedAt` | `DateTime` | Có | Thuộc tính thường | Thời điểm cập nhật bản ghi gần nhất |
 
 ---
 
@@ -495,8 +497,8 @@ Toàn bộ cơ sở dữ liệu được tổ chức theo mô hình **Lấy Nhâ
 ---
 
 ## 2.23. Bảng `LeaveRequest`: Đơn xin nghỉ phép
-> **Mô tả chức năng:** Đơn xin nghỉ phép năm, phép ốm, chế độ, không lương kèm ca nghỉ và trạng thái phê duyệt.  
-> **Tổng số cột/trường:** 14 trường dữ liệu.
+> **Mô tả chức năng:** Đơn xin nghỉ phép năm, phép ốm, chế độ, không lương kèm ca nghỉ, trạng thái phê duyệt và các trường snapshot số ngày trừ phép / đơn vị chi trả phục vụ hoàn tác chính xác khi thu hồi.  
+> **Tổng số cột/trường:** 18 trường dữ liệu.
 
 | STT | Tên trường (Field) | Kiểu dữ liệu | Bắt buộc | Ràng buộc / Khóa | Ý nghĩa nghiệp vụ & Ràng buộc dữ liệu |
 | :-: | :--- | :--- | :---: | :--- | :--- |
@@ -512,8 +514,12 @@ Toàn bộ cơ sở dữ liệu được tổ chức theo mô hình **Lấy Nhâ
 | 10 | `status` | `RequestStatus` | Có | Mặc định: `PENDING` | Trạng thái phê duyệt (`PENDING`, `APPROVED`, `REJECTED`) |
 | 11 | `reason` | `String` | Cho phép Null | Thuộc tính thường | Lý do xin nghỉ phép |
 | 12 | `approverId` | `String` | Cho phép Null | Thuộc tính thường | Mã định danh người phê duyệt (tham chiếu logic `Account.id`, không ràng buộc FK cứng) |
-| 13 | `createdAt` | `DateTime` | Có | Mặc định: `now()` | Thời điểm khởi tạo bản ghi |
-| 14 | `updatedAt` | `DateTime` | Có | Mặc định: `now()` | Thời điểm cập nhật bản ghi gần nhất |
+| 13 | `deductedDays` | `Decimal` | Cho phép Null | Thuộc tính thường | Số ngày đã trừ vào quỹ phép năm hiện hành khi phê duyệt (dùng để hoàn phép khi thu hồi) |
+| 14 | `deductedCarryDays` | `Decimal` | Cho phép Null | Thuộc tính thường | Số ngày đã trừ vào quỹ phép tồn chuyển sang năm trước (FIFO trước 31/03) |
+| 15 | `snapshotDeductAnnual` | `Boolean` | Cho phép Null | Thuộc tính thường | Lưu vết tại thời điểm duyệt xem loại nghỉ có trừ phép năm hay không |
+| 16 | `snapshotPaidBy` | `String` | Cho phép Null | Thuộc tính thường | Lưu vết đơn vị chi trả (`COMPANY`, `SOCIAL_INSURANCE`, `UNPAID`) tại thời điểm duyệt |
+| 17 | `createdAt` | `DateTime` | Có | Mặc định: `now()` | Thời điểm khởi tạo bản ghi |
+| 18 | `updatedAt` | `DateTime` | Có | Mặc định: `now()` | Thời điểm cập nhật bản ghi gần nhất |
 
 ---
 
@@ -703,22 +709,23 @@ Toàn bộ cơ sở dữ liệu được tổ chức theo mô hình **Lấy Nhâ
 ---
 
 ## 2.35. Bảng `CandidateVerificationOtp`: Mã xác thực OTP
-> **Mô tả chức năng:** Mã OTP 6 số gửi qua Email để xác thực danh tính nộp hồ sơ và tra cứu kết quả 2 lớp.  
-> **Tổng số cột/trường:** 5 trường dữ liệu.
+> **Mô tả chức năng:** Mã OTP 6 số gửi qua Email để xác thực khi ứng viên đăng ký tài khoản trên Cổng Tuyển dụng (hạn 5 phút, chờ gửi lại 60 giây, đếm số lần nhập sai chống dò mã).  
+> **Tổng số cột/trường:** 6 trường dữ liệu.
 
 | STT | Tên trường (Field) | Kiểu dữ liệu | Bắt buộc | Ràng buộc / Khóa | Ý nghĩa nghiệp vụ & Ràng buộc dữ liệu |
 | :-: | :--- | :--- | :---: | :--- | :--- |
 | 1 | `id` | `String` | Có | 🔑 PRIMARY KEY | Mặc định: `uuid()` | Khóa chính định danh duy nhất (UUIDv4) |
-| 2 | `email` | `String` | Có | ⭐ UNIQUE | Địa chỉ email công vụ / cá nhân |
-| 3 | `otp` | `String` | Có | Thuộc tính thường | Dữ liệu thông tin otp của bản ghi |
-| 4 | `expiresAt` | `DateTime` | Có | Thuộc tính thường | Thời gian ghi nhận mốc nghiệp vụ |
-| 5 | `createdAt` | `DateTime` | Có | Mặc định: `now()` | Thời điểm khởi tạo bản ghi trong hệ thống |
+| 2 | `email` | `String` | Có | ⭐ UNIQUE | Địa chỉ email đăng ký tài khoản ứng viên |
+| 3 | `otp` | `String` | Có | Thuộc tính thường | Mã OTP 6 chữ số xác thực email |
+| 4 | `expiresAt` | `DateTime` | Có | Thuộc tính thường | Thời điểm hết hạn mã OTP (sau 5 phút) |
+| 5 | `failedAttempts` | `Int` | Có | Mặc định: `0` | Số lần nhập sai mã OTP liên tiếp (chống brute-force) |
+| 6 | `createdAt` | `DateTime` | Có | Mặc định: `now()` | Thời điểm khởi tạo mã OTP (kiểm tra cooldown 60 giây) |
 
 ---
 
 ## 2.36. Bảng `PreOnboardingProfile`: Hồ sơ tự kê khai
-> **Mô tả chức năng:** Dữ liệu sơ yếu lý lịch, CCCD, số tài khoản do ứng viên tự nhập trực tuyến trước ngày đi làm.  
-> **Tổng số cột/trường:** 17 trường dữ liệu.
+> **Mô tả chức năng:** Dữ liệu sơ yếu lý lịch, CCCD 12 số, số tài khoản ngân hàng và xác nhận đồng thuận xử lý dữ liệu cá nhân do ứng viên tự nhập trước ngày nhận việc.  
+> **Tổng số cột/trường:** 19 trường dữ liệu.
 
 | STT | Tên trường (Field) | Kiểu dữ liệu | Bắt buộc | Ràng buộc / Khóa | Ý nghĩa nghiệp vụ & Ràng buộc dữ liệu |
 | :-: | :--- | :--- | :---: | :--- | :--- |
@@ -738,7 +745,9 @@ Toàn bộ cơ sở dữ liệu được tổ chức theo mô hình **Lấy Nhâ
 | 14 | `emergencyContactName` | `String` | Cho phép Null | Thuộc tính thường | Dữ liệu thông tin emergencyContactName của bản ghi |
 | 15 | `emergencyContactPhone` | `String` | Cho phép Null | Thuộc tính thường | Dữ liệu thông tin emergencyContactPhone của bản ghi |
 | 16 | `emergencyContactRelation` | `String` | Cho phép Null | Thuộc tính thường | Dữ liệu thông tin emergencyContactRelation của bản ghi |
-| 17 | `submittedAt` | `DateTime` | Có | Mặc định: `now()` | Thời gian ghi nhận mốc nghiệp vụ |
+| 17 | `dataConsent` | `Boolean` | Có | Mặc định: `true` | Xác nhận đồng thuận xử lý dữ liệu cá nhân (NĐ 13/2023/NĐ-CP) |
+| 18 | `dataConsentAt` | `DateTime` | Cho phép Null | Thuộc tính thường | Thời điểm ứng viên tích chọn đồng ý xử lý dữ liệu cá nhân |
+| 19 | `submittedAt` | `DateTime` | Có | Mặc định: `now()` | Thời điểm ứng viên gửi hoàn tất hồ sơ tự kê khai |
 
 ---
 
@@ -1024,6 +1033,8 @@ erDiagram
     Employee ||--o{ Degree : "holds_degrees"
     Employee ||--o{ Certificate : "holds_certs"
     Employee ||--o{ EmploymentHistory : "career_steps"
+    Department ||--o{ EmploymentHistory : "history_dept"
+    Position ||--o{ EmploymentHistory : "history_position"
     Employee ||--o{ ProfileChangeRequest : "requests_changes"
     Employee ||--o{ Decision : "subject_of_decision"
     Department ||--o{ Decision : "dest_dept"
@@ -1162,6 +1173,115 @@ erDiagram
     Role ||--o{ Account : "assigned_to"
     Role ||--o{ RolePermission : "grants"
     Permission ||--o{ RolePermission : "defines"
+```
+
+---
+
+## 4.2.1. SƠ ĐỒ ERD PHÂN CỤM: HỒ SƠ 360°, HỢP ĐỒNG LAO ĐỘNG & QUYẾT ĐỊNH NHÂN SỰ
+```mermaid
+erDiagram
+    Employee {
+        string id PK
+        string code UK
+        string fullName
+        string status
+    }
+    Department {
+        string id PK
+        string code UK
+        string name
+    }
+    Position {
+        string id PK
+        string code UK
+        string title
+    }
+    Contract {
+        string id PK
+        string contractNumber UK
+        string employeeId FK
+        string contractType
+        decimal baseSalary
+        date startDate
+        date endDate
+        string status
+    }
+    ContractAppendix {
+        string id PK
+        string appendixNumber UK
+        string contractId FK
+        string changeType
+        decimal newSalary
+        date effectiveDate
+    }
+    Decision {
+        string id PK
+        string decisionNumber UK
+        string employeeId FK
+        string type
+        string newDepartmentId FK
+        string newPositionId FK
+        decimal newSalary
+        date effectiveDate
+        datetime appliedAt
+        string status
+    }
+    ProfileChangeRequest {
+        string id PK
+        string employeeId FK
+        string requestType
+        string status
+        string reviewedBy
+    }
+    OnboardingTask {
+        string id PK
+        string employeeId FK
+        string category
+        string taskName
+        boolean isCompleted
+    }
+    EmploymentHistory {
+        string id PK
+        string employeeId FK
+        string departmentId FK
+        string positionId FK
+        decimal salary
+        date effectiveDate
+    }
+    Relative {
+        string id PK
+        string employeeId FK
+        string fullName
+        string relation
+        boolean isDependent
+    }
+    Degree {
+        string id PK
+        string employeeId FK
+        string degreeName
+        string major
+        int gradYear
+    }
+    Certificate {
+        string id PK
+        string employeeId FK
+        string name
+        string issuedBy
+        date expiryDate
+    }
+    Employee ||--o{ Contract : "signs"
+    Contract ||--o{ ContractAppendix : "has_appendices"
+    Employee ||--o{ Decision : "subject_of"
+    Department ||--o{ Decision : "dest_dept"
+    Position ||--o{ Decision : "dest_position"
+    Employee ||--o{ ProfileChangeRequest : "requests"
+    Employee ||--o{ OnboardingTask : "tasks"
+    Employee ||--o{ EmploymentHistory : "career_steps"
+    Department ||--o{ EmploymentHistory : "history_dept"
+    Position ||--o{ EmploymentHistory : "history_position"
+    Employee ||--o{ Relative : "relatives"
+    Employee ||--o{ Degree : "degrees"
+    Employee ||--o{ Certificate : "certificates"
 ```
 
 ---
