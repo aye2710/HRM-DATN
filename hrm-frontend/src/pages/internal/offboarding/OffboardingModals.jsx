@@ -25,6 +25,7 @@ export const HandoverDrawerModal = ({
   loadingDetail, 
   onClose, 
   onRefresh, 
+  onFinalized,
   onOpenBm02 
 }) => {
   const [activeStageTab, setActiveStageTab] = React.useState('work'); // 'work' | 'it' | 'admin' | 'hr'
@@ -119,8 +120,12 @@ export const HandoverDrawerModal = ({
           allowIncomplete: hasPendingTasks
         });
         Swal.fire('Thành công!', 'Nhân sự đã hoàn tất toàn bộ quy trình thôi việc và được chuyển vào Sổ Lịch sử.', 'success');
-        onClose();
-        if (onRefresh) onRefresh();
+        if (onFinalized) {
+          onFinalized();
+        } else {
+          onClose();
+          if (onRefresh) onRefresh();
+        }
       } catch (err) {
         Swal.fire('Lỗi', err.response?.data?.error || 'Lỗi khi chốt thôi việc', 'error');
       }

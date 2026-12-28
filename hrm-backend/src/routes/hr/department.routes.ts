@@ -1,11 +1,11 @@
 import { Router, Request, Response } from 'express';
 import { prisma } from '../../db';
-import { authenticateToken, requireRole } from '../../middlewares/auth.middleware';
+import { authenticateToken, adminOnly } from '../../middlewares/auth.middleware';
 import { createAuditLog } from '../../utils/audit';
 
 const router = Router();
 
-const hrOrgOnly = requireRole('ADMIN', 'SUPER_ADMIN', 'HR_MANAGER');
+const hrOrgOnly = adminOnly;
 
 // Áp dụng bảo mật cho toàn bộ phân hệ Cơ cấu tổ chức
 router.use(authenticateToken);
@@ -360,6 +360,14 @@ router.put('/:id', hrOrgOnly, async (req: Request, res: Response): Promise<any> 
       });
       if (dupCode) {
         return res.status(400).json({ error: `Mã phòng ban "${cleanCode}" đã tồn tại ở đơn vị khác.` });
+      }
+    }
+    if (cleanName && cleanName.toLowerCase() !== existingDept.name.trim().toLowerCase()) {
+      const dupName = await prisma.department.findFirst({
+        where: { name: { equals: cleanName, mode: 'insensitive' }, id: { not: id } }
+      });
+      if (dupName) {
+        return res.status(400).json({ error: `Tên phòng ban "${cleanName}" đã tồn tại trong hệ thống.` });
       }
     }
 

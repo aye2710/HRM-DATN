@@ -26,7 +26,6 @@ export const Requisitions = () => {
   const [requisitions, setRequisitions] = useState([]);
   const [departments, setDepartments] = useState([]);
   const [positions, setPositions] = useState([]);
-  const [employees, setEmployees] = useState([]);
   const [loading, setLoading] = useState(true);
 
   // Modal
@@ -34,6 +33,7 @@ export const Requisitions = () => {
   const [modalMode, setModalMode] = useState('add');
   const [editingId, setEditingId] = useState('');
   const [editingMeta, setEditingMeta] = useState({ originalStatus: 'DRAFT', candidateCount: 0, hiredCount: 0 });
+  const [saving, setSaving] = useState(false);
   
   const getTodayStr = () => new Date().toLocaleDateString('en-CA');
 
@@ -62,14 +62,12 @@ export const Requisitions = () => {
     Promise.all([
       axios.get('/api/job-postings'),
       axios.get('/api/departments'),
-      axios.get('/api/positions'),
-      axios.get('/api/employees').catch(() => ({ data: [] }))
+      axios.get('/api/positions')
     ])
-    .then(([jobRes, deptRes, posRes, empRes]) => {
+    .then(([jobRes, deptRes, posRes]) => {
       setRequisitions(jobRes.data);
       setDepartments(deptRes.data);
       setPositions(posRes.data);
-      setEmployees(empRes.data || []);
     })
     .catch(err => console.error(err))
     .finally(() => setLoading(false));
@@ -230,6 +228,7 @@ export const Requisitions = () => {
   };
 
   const handleSave = () => {
+    if (saving) return;
     if (!formData.title?.trim()) return toast.error("Vui lòng nhập tên chiến dịch tuyển dụng");
     if (!formData.positionId) return toast.error("Vui lòng chọn Vị trí (Chức danh) cần tuyển");
     if (!formData.deadline) return toast.error("Vui lòng chọn Ngày kết thúc");
@@ -246,41 +245,27 @@ export const Requisitions = () => {
       return toast.error("Ngày kết thúc không được bé hơn Ngày phát hành!");
     }
     
-    if (modalMode === 'add') {
-      axios.post('/api/job-postings', formData)
-        .then(() => {
-          toast.success("Thêm yêu cầu tuyển dụng thành công!");
-          fetchData();
-          setShowModal(false);
-        })
-        .catch(err => {
-          const errMsg = err.response?.data?.error || "Lỗi khi thêm yêu cầu";
-          Swal.fire({
-            title: 'Kiểm Soát Tuyển Dụng',
-            text: errMsg,
-            icon: 'warning',
-            confirmButtonText: 'Đã hiểu',
-            confirmButtonColor: '#7c3aed'
-          });
+    setSaving(true);
+    const req = modalMode === 'add'
+      ? axios.post('/api/job-postings', formData)
+      : axios.put(`/api/job-postings/${editingId}`, formData);
+    req
+      .then(() => {
+        toast.success(modalMode === 'add' ? "Thêm yêu cầu tuyển dụng thành công!" : "Cập nhật thành công!");
+        fetchData();
+        setShowModal(false);
+      })
+      .catch(err => {
+        const errMsg = err.response?.data?.error || (modalMode === 'add' ? "Lỗi khi thêm yêu cầu" : "Lỗi khi cập nhật");
+        Swal.fire({
+          title: 'Kiểm Soát Tuyển Dụng',
+          text: errMsg,
+          icon: 'warning',
+          confirmButtonText: 'Đã hiểu',
+          confirmButtonColor: '#7c3aed'
         });
-    } else {
-      axios.put(`/api/job-postings/${editingId}`, formData)
-        .then(() => {
-          toast.success("Cập nhật thành công!");
-          fetchData();
-          setShowModal(false);
-        })
-        .catch(err => {
-          const errMsg = err.response?.data?.error || "Lỗi khi cập nhật";
-          Swal.fire({
-            title: 'Kiểm Soát Tuyển Dụng',
-            text: errMsg,
-            icon: 'warning',
-            confirmButtonText: 'Đã hiểu',
-            confirmButtonColor: '#7c3aed'
-          });
-        });
-    }
+      })
+      .finally(() => setSaving(false));
   };
 
   const handleDelete = async (id) => {
@@ -904,8 +889,8 @@ export const Requisitions = () => {
             </div>
 
             <div className="flex justify-end" style={{ gap: '0.75rem', padding: '1.25rem', borderTop: '1px solid rgba(255,255,255,0.1)', backgroundColor: 'var(--bg-hover)' }}>
-              <button onClick={() => setShowModal(false)} className="btn btn-outline">Hủy bỏ</button>
-              <button onClick={handleSave} className="btn btn-primary">Lưu thông tin</button>
+              <button onClick={() => setShowModal(false)} className="btn btn-outline" disabled={saving}>Hủy bỏ</button>
+              <button onClick={handleSave} className="btn btn-primary" disabled={saving}>{saving ? 'Đang lưu...' : 'Lưu thông tin'}</button>
             </div>
           </div>
         </div>,

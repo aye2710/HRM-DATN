@@ -13,32 +13,38 @@ import { checkAndExpireInterviews } from './routes/recruitment/interview.routes'
 const app = express();
 const PORT = process.env.PORT || 5000;
 
+// Tin cậy 1 lớp Reverse Proxy (Render/Nginx) để req.ip chính xác cho Rate Limiter
+app.set('trust proxy', 1);
+
 const allowedOrigins = new Set<string>([
   'http://localhost:5173',
   'http://localhost:3000',
   'http://127.0.0.1:5173',
   'http://127.0.0.1:3000'
 ]);
-const portalEnv = (process.env.PORTAL_URL || process.env.FRONTEND_URL || '').trim();
-if (portalEnv) {
-  const normalizedPortal = portalEnv.startsWith('http') ? portalEnv : `https://${portalEnv}`;
-  allowedOrigins.add(normalizedPortal.replace(/\/$/, ''));
-}
+const addAllowedOrigin = (raw: string) => {
+  const trimmed = raw.trim();
+  if (!trimmed) return;
+  const normalized = trimmed.startsWith('http') ? trimmed : `https://${trimmed}`;
+  allowedOrigins.add(normalized.replace(/\/$/, ''));
+};
+addAllowedOrigin(process.env.PORTAL_URL || '');
+addAllowedOrigin(process.env.FRONTEND_URL || '');
+(process.env.ALLOWED_ORIGINS || '').split(',').forEach(addAllowedOrigin);
 
 app.use(
   cors({
     origin: (origin, callback) => {
-      // Cho phép same-origin / server-to-server / Postman / Render preview hoặc origin đã whitelist
+      // Cho phép same-origin / server-to-server / Postman hoặc origin nằm rõ trong whitelist
       if (!origin) return callback(null, true);
       const cleanOrigin = origin.replace(/\/$/, '');
       if (
         allowedOrigins.has(cleanOrigin) ||
-        /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(cleanOrigin) ||
-        cleanOrigin.endsWith('.onrender.com')
+        /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(cleanOrigin)
       ) {
         return callback(null, true);
       }
-      return callback(new Error('Origin không nằm trong danh sách được phép (CORS).'));
+      return callback(null, false);
     },
     credentials: true
   })
@@ -117,7 +123,7 @@ app.listen(PORT, () => {
         const vnNow = new Date(Date.now() + 7 * 60 * 60 * 1000);
         const vnDateStr = vnNow.toISOString().split('T')[0];
         const vnHour = vnNow.getUTCHours();
-        if (vnHour >= 18) {
+        if (vnHour >= 18 && lastCutoffRunDate !== vnDateStr) {
           const { lockedCount } = await runDailySecurityCutoff('SYSTEM_18H_CRON');
           lastCutoffRunDate = vnDateStr;
           if (lockedCount > 0) {

@@ -35,7 +35,6 @@ import { Adjustments } from './pages/internal/attendance/Adjustments';
 import { OTMgmt } from './pages/internal/attendance/OTMgmt';
 
 import { LeaveTypes } from './pages/internal/leave/LeaveTypes';
-import { LeavePolicies } from './pages/internal/leave/LeavePolicies';
 import { Holidays } from './pages/internal/leave/Holidays';
 
 import { PayrollPeriods } from './pages/internal/payroll/PayrollPeriods';
@@ -126,7 +125,6 @@ const internalLinks = [
     children: [
       { to: '/internal/leave/requests', label: 'Đơn xin nghỉ' },
       { to: '/internal/leave/types', label: 'Loại nghỉ' },
-      { to: '/internal/leave/policies', label: 'Chính sách phép' },
       { to: '/internal/leave/holidays', label: 'Lịch nghỉ lễ' },
     ]
   },
@@ -194,13 +192,15 @@ const ProtectedRoute = ({ allowedRole }) => {
     return <Navigate to={allowedRole === 'EMPLOYEE' ? '/employee/login' : '/admin'} replace />;
   }
 
-  // Nếu tài khoản nhân viên hoặc ứng viên cố vào trang Quản trị Admin, đưa về trang đăng nhập phù hợp
-  if (allowedRole === 'ADMIN' && (!role || role === 'EMPLOYEE' || role === 'CANDIDATE')) {
-    return <Navigate to={role === 'EMPLOYEE' ? '/employee/login' : '/admin'} replace />;
+  const upperRole = String(role || '').toUpperCase();
+
+  // Cổng Quản trị chỉ dành riêng cho vai trò ADMIN
+  if (allowedRole === 'ADMIN' && upperRole !== 'ADMIN' && upperRole !== 'SUPER_ADMIN') {
+    return <Navigate to={upperRole === 'EMPLOYEE' ? '/employee/login' : '/admin'} replace />;
   }
 
-  // Nếu tài khoản Admin cố vào trang Cổng Nhân viên, đưa về trang đăng nhập Nhân viên
-  if (allowedRole === 'EMPLOYEE' && role !== 'EMPLOYEE') {
+  // Cổng Nhân viên chỉ dành riêng cho vai trò EMPLOYEE
+  if (allowedRole === 'EMPLOYEE' && upperRole !== 'EMPLOYEE') {
     return <Navigate to="/employee/login" replace />;
   }
 
@@ -303,7 +303,6 @@ function App() {
 
               <Route path="leave/requests" element={<LeaveMgmt />} />
               <Route path="leave/types" element={<LeaveTypes />} />
-              <Route path="leave/policies" element={<LeavePolicies />} />
               <Route path="leave/holidays" element={<Holidays />} />
 
               <Route path="performance/templates" element={<KPITemplates />} />

@@ -5,8 +5,11 @@ interface BucketEntry {
   resetAt: number;
 }
 
+const MAX_STORE_ENTRIES = 10000;
+
 /**
- * Middleware giới hạn tần suất gọi API (in-memory sliding window) chống spam/brute-force.
+ * Middleware giới hạn tần suất gọi API (in-memory fixed window có giới hạn RAM) chống spam/brute-force.
+ * Sử dụng req.ip (đã chuẩn hóa qua Express trust proxy), không tin cậy raw X-Forwarded-For từ client.
  */
 export function createRateLimiter(opts: {
   windowMs: number;
@@ -27,15 +30,22 @@ export function createRateLimiter(opts: {
   if (cleanupTimer.unref) cleanupTimer.unref();
 
   return (req: Request, res: Response, next: NextFunction): any => {
-    const ip =
-      (req.headers['x-forwarded-for'] as string)?.split(',')[0]?.trim() ||
-      req.socket.remoteAddress ||
-      'unknown';
+    const ip = req.ip || req.socket.remoteAddress || 'unknown';
     const key = `${keyPrefix}:${ip}`;
     const now = Date.now();
     const existing = store.get(key);
 
     if (!existing || existing.resetAt <= now) {
+      if (store.size >= MAX_STORE_ENTRIES) {
+        // Loại bỏ mục hết hạn hoặc cũ nhất để chống OOM DoS
+        for (const [k, entry] of store.entries()) {
+          if (entry.resetAt <= now) store.delete(k);
+        }
+        if (store.size >= MAX_STORE_ENTRIES) {
+          const oldestKey = store.keys().next().value;
+          if (oldestKey) store.delete(oldestKey);
+        }
+      }
       store.set(key, { count: 1, resetAt: now + windowMs });
       return next();
     }

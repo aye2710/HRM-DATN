@@ -70,11 +70,23 @@ export const EmployeeOT = () => {
     [holidays]
   );
 
-  const getOtMultiplierInfo = (rawDate) => {
+  const todayIso = toISODateString(new Date());
+
+  const getOtMultiplierInfo = (otOrDate) => {
+    const rawDate = otOrDate && typeof otOrDate === 'object' && !(otOrDate instanceof Date) ? otOrDate.date : otOrDate;
     const dStr = toISODateString(rawDate);
-    if (!dStr) return { label: 'Ngày thường (Hệ số 150%)', bg: '#EFF6FF', color: '#1D4ED8', localMidday: null };
+    if (!dStr) return { label: 'Ngày thường (150%)', bg: '#EFF6FF', color: '#1D4ED8', localMidday: null };
     const [y, m, d] = dStr.split('-').map(Number);
     const localMidday = new Date(y, m - 1, d, 12, 0, 0);
+
+    if (otOrDate && typeof otOrDate === 'object' && otOrDate.otRate) {
+      const rate = Number(otOrDate.otRate);
+      const label = otOrDate.dayTypeLabel || (rate === 300 ? 'Ngày Lễ (300%)' : rate === 200 ? 'Ngày nghỉ tuần (200%)' : 'Ngày thường (150%)');
+      if (rate >= 300) return { label, bg: '#FEF2F2', color: '#DC2626', localMidday };
+      if (rate >= 200) return { label, bg: '#FFFBEB', color: '#B45309', localMidday };
+      return { label, bg: '#EFF6FF', color: '#1D4ED8', localMidday };
+    }
+
     const isHoliday = holidaySet.has(dStr);
     const isWeekend = localMidday.getDay() === 0 || localMidday.getDay() === 6;
     if (isHoliday) return { label: 'Ngày Lễ (Hệ số 300%)', bg: '#FEF2F2', color: '#DC2626', localMidday };
@@ -116,8 +128,11 @@ export const EmployeeOT = () => {
     if (!otForm.date || !otForm.requestHours) {
       return toast.error('Vui lòng chọn ngày và số giờ làm thêm!');
     }
-    if (Number(otForm.requestHours) <= 0 || Number(otForm.requestHours) > 4) {
-      return toast.error('Số giờ làm thêm phải từ 0.5h đến 4h (Điều 107 BLLĐ 2019)!');
+    if (otForm.date < toISODateString(new Date())) {
+      return toast.error('Không được đăng ký làm thêm giờ (OT) cho ngày trong quá khứ!');
+    }
+    if (Number(otForm.requestHours) <= 0 || Number(otForm.requestHours) > 12) {
+      return toast.error('Số giờ làm thêm phải từ 0.5h đến 4h (ngày thường) hoặc tối đa 12h (ngày nghỉ tuần / lễ theo Điều 107 BLLĐ 2019)!');
     }
     setSubmittingOt(true);
     try {
@@ -321,7 +336,7 @@ export const EmployeeOT = () => {
                 </tr>
               ) : (
                 paginatedOtRequests.map(ot => {
-                  const mult = getOtMultiplierInfo(ot.date);
+                  const mult = getOtMultiplierInfo(ot);
                   return (
                     <tr key={ot.id} style={{ borderBottom: '1px solid #F1F5F9' }}>
                       <td style={{ padding: '0.7rem 1.1rem', fontWeight: 700, color: '#0F172A', whiteSpace: 'nowrap' }}>
@@ -457,12 +472,12 @@ export const EmployeeOT = () => {
                   📌 Quy định Giới hạn OT Công ty LLA (Căn cứ Đ.107 BLLĐ 2019):
                 </div>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
-                  <div>• <strong>Theo ngày:</strong> Tối đa <strong>4 giờ/ngày</strong> (≤ 50% thời giờ làm việc bình thường).</div>
+                  <div>• <strong>Theo ngày:</strong> Tối đa <strong>4 giờ/ngày thường</strong>; tối đa <strong>12 giờ/ngày nghỉ tuần hoặc lễ tết</strong>.</div>
                   <div>• <strong>Theo tháng:</strong> Tối đa <strong>40 giờ/tháng</strong> (cảnh báo khi đạt 80% = 32h và 100%).</div>
-                  <div>• <strong>Theo năm:</strong> Tối đa <strong>200 giờ/năm</strong> (mốc 300h khi có phê duyệt riêng từ HR/Legal).</div>
+                  <div>• <strong>Theo năm:</strong> Tối đa <strong>200 giờ/năm</strong>.</div>
                 </div>
                 <div style={{ marginTop: 6, color: '#B45309', fontWeight: 600, fontSize: '0.72rem', backgroundColor: '#FFFBEB', padding: '4px 8px', borderRadius: '4px', border: '1px solid #FDE68A' }}>
-                  ⚠️ Lưu ý: Mọi OT phải đăng ký và được duyệt trước, tuyệt đối không &quot;OT chui&quot; rồi đòi tính lương hồi tố.
+                  ⚠️ Lưu ý: Không được đăng ký OT cho ngày quá khứ — mọi OT phải đăng ký trước khi thực hiện.
                 </div>
               </div>
 
@@ -472,6 +487,7 @@ export const EmployeeOT = () => {
                 </label>
                 <DateInput
                   className="form-input w-full"
+                  min={todayIso}
                   value={otForm.date}
                   onChange={e => setOtForm({ ...otForm, date: e.target.value })}
                   required
@@ -480,13 +496,13 @@ export const EmployeeOT = () => {
 
               <div>
                 <label className="form-label" style={{ fontWeight: 600, fontSize: '0.8rem', color: '#334155', marginBottom: '0.25rem', display: 'block' }}>
-                  Số giờ làm thêm (tối đa 4h/ngày) <span style={{ color: '#EF4444' }}>*</span>
+                  Số giờ làm thêm (tối đa 4h ngày thường, 12h nghỉ tuần/lễ) <span style={{ color: '#EF4444' }}>*</span>
                 </label>
                 <input
                   type="number"
                   step="0.5"
                   min="0.5"
-                  max="4"
+                  max="12"
                   className="form-input w-full"
                   value={otForm.requestHours}
                   onChange={e => setOtForm({ ...otForm, requestHours: e.target.value })}

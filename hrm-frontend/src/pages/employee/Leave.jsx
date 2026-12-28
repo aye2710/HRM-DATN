@@ -17,7 +17,7 @@ export const EmployeeLeave = () => {
   const [balance, setBalance] = useState({ totalDays: 12, usedDays: 0, carryForwardDays: 0, carryForwardUsed: 0 });
   const [quotaInfo, setQuotaInfo] = useState({ baseDays: 12, seniorityBonusDays: 0, yearsOfService: 0, approvalThreshold: 2 });
   const [holidays, setHolidays] = useState([]);
-  const [satConfig, setSatConfig] = useState({ mode: 'ALTERNATING', anchor: '2026-11-07' });
+  const [satConfig, setSatConfig] = useState({ mode: 'ALTERNATING', anchor: '2026-11-07', multiplier: 2 });
   const [loading, setLoading] = useState(true);
   const [statusFilter, setStatusFilter] = useState('ALL');
   const [typeFilter, setTypeFilter] = useState('ALL');
@@ -36,6 +36,7 @@ export const EmployeeLeave = () => {
     startDate: '',
     endDate: '',
     handoverPerson: '',
+    attachmentUrl: '',
     reason: ''
   });
 
@@ -76,7 +77,8 @@ export const EmployeeLeave = () => {
       const sMap = Object.fromEntries(sList.map(s => [s.key, s.value]));
       setSatConfig({
         mode: String(sMap.SATURDAY_WORK_MODE || 'ALTERNATING').toUpperCase().trim(),
-        anchor: String(sMap.SATURDAY_ANCHOR_DATE || '2026-11-07').trim()
+        anchor: String(sMap.SATURDAY_ANCHOR_DATE || '2026-11-07').trim(),
+        multiplier: Number(sMap.SATURDAY_WORK_MULTIPLIER || 2)
       });
       if (activeTypes.length > 0) {
         setFormData(prev => (prev.leaveTypeId ? prev : {
@@ -131,6 +133,7 @@ export const EmployeeLeave = () => {
         startDate: '',
         endDate: '',
         handoverPerson: '',
+        attachmentUrl: '',
         reason: ''
       });
       fetchData();
@@ -176,7 +179,8 @@ export const EmployeeLeave = () => {
           if (isFirst && startSession === 'AFTERNOON') fraction = 0.5;
           else if (isLast && endSession === 'MORNING') fraction = 0.5;
         }
-        workingDays += fraction;
+        const dayMult = dow === 6 ? Number(satConfig.multiplier || 2) : 1.0;
+        workingDays = Number((workingDays + fraction * dayMult).toFixed(2));
       }
       cur.setUTCDate(cur.getUTCDate() + 1);
     }
@@ -184,9 +188,14 @@ export const EmployeeLeave = () => {
   };
 
   const totalDays = Number(balance.totalDays ?? 12);
-  const carryRemain = Math.max(0, Number(balance.carryForwardDays || 0) - Number(balance.carryForwardUsed || 0));
+  const carryRemain = balance.effectiveCarryRemain !== undefined
+    ? Number(balance.effectiveCarryRemain || 0)
+    : Math.max(0, Number(balance.carryForwardDays || 0) - Number(balance.carryForwardUsed || 0));
   const usedDays = Number(balance.usedDays || 0);
-  const rawRemain = totalDays - usedDays + carryRemain;
+  const totalUsedDays = balance.totalUsedDays !== undefined
+    ? Number(balance.totalUsedDays || 0)
+    : Number((usedDays + Number(balance.carryForwardUsed || 0)).toFixed(2));
+  const rawRemain = Number((totalDays - usedDays + carryRemain).toFixed(2));
   const availableDays = Math.max(0, rawRemain);
   const usedPercent = totalDays > 0 ? Math.min(100, Math.round((usedDays / totalDays) * 100)) : 0;
 
@@ -386,7 +395,7 @@ export const EmployeeLeave = () => {
                 Đã sử dụng
               </span>
               <div style={{ fontSize: '2.4rem', fontWeight: 800, color: '#D97706', lineHeight: 1.1, marginTop: '0.25rem' }}>
-                {usedDays} <span style={{ fontSize: '0.95rem', fontWeight: 500, color: '#94A3B8' }}>ngày</span>
+                {totalUsedDays} <span style={{ fontSize: '0.95rem', fontWeight: 500, color: '#94A3B8' }}>ngày</span>
               </div>
             </div>
             <div style={{ width: 40, height: 40, borderRadius: '10px', backgroundColor: '#FEF3C7', color: '#D97706', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
@@ -932,6 +941,27 @@ export const EmployeeLeave = () => {
                   />
                 </div>
               )}
+
+              {(() => {
+                const currentType = leaveTypes.find(t => t.id === formData.leaveTypeId);
+                if (!currentType?.requiresAttachment) return null;
+                return (
+                  <div>
+                    <label style={{ display: 'block', fontSize: '0.8125rem', fontWeight: 600, color: '#334155', marginBottom: '0.4rem' }}>
+                      Liên kết / Tài liệu minh chứng (Bắt buộc) <span style={{ color: '#EF4444' }}>*</span>
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      className="form-input"
+                      value={formData.attachmentUrl}
+                      onChange={e => setFormData({ ...formData, attachmentUrl: e.target.value })}
+                      placeholder="Dán liên kết Google Drive / ảnh chụp giấy khám bệnh, giấy kết hôn..."
+                      style={{ width: '100%', height: '42px', backgroundColor: '#F8FAFC', borderColor: '#7C3AED' }}
+                    />
+                  </div>
+                );
+              })()}
 
               <div>
                 <label style={{ display: 'block', fontSize: '0.8125rem', fontWeight: 600, color: '#334155', marginBottom: '0.4rem' }}>

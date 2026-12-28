@@ -1,6 +1,6 @@
 import { Router, Request, Response } from 'express';
 import { prisma } from '../../db';
-import { authenticateToken, requireRole } from '../../middlewares/auth.middleware';
+import { authenticateToken, adminOnly } from '../../middlewares/auth.middleware';
 import { getSettingValue } from './setting.routes';
 import { getVnNowParts } from '../../utils/date';
 import {
@@ -10,7 +10,7 @@ import {
 } from '../../utils/hrAnalytics';
 
 const router = Router();
-const managementOnly = requireRole('ADMIN', 'SUPER_ADMIN', 'HR_MANAGER', 'DEPARTMENT_HEAD', 'MANAGER', 'ACCOUNTANT');
+const managementOnly = adminOnly;
 
 // Áp dụng xác thực cho bảng điều khiển
 router.use(authenticateToken);
@@ -164,10 +164,10 @@ function buildDataQualityStats(
   };
 }
 
-function computePayrollCutoffDays(cutoffDay: number, now: Date): number {
-  const today = now.getDate();
+function computePayrollCutoffDays(cutoffDay: number, vnNow: ReturnType<typeof getVnNowParts>): number {
+  const today = vnNow.day;
   if (today <= cutoffDay) return cutoffDay - today;
-  const daysInMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
+  const daysInMonth = new Date(Date.UTC(vnNow.year, vnNow.month, 0)).getUTCDate();
   return (daysInMonth - today) + cutoffDay;
 }
 
@@ -220,60 +220,6 @@ function computeExpiringLeaveDays(
   return 0;
 }
 
-// GET /api/dashboard/stats - Thống kê nhanh bảng điều khiển thời gian thực
-router.get('/stats', managementOnly, async (req: Request, res: Response) => {
-  try {
-    const vnNow = getVnNowParts();
-
-    const [
-      totalEmployees,
-      activeEmployees,
-      pendingLeaves,
-      pendingOT,
-      openJobPostings,
-      todayAttendances,
-      contracts
-    ] = await Promise.all([
-      prisma.employee.count(),
-      prisma.employee.count({ where: { status: { not: 'RESIGNED' } } }),
-      prisma.leaveRequest.count({ where: { status: 'PENDING' } }),
-      prisma.oTRequest.count({ where: { status: 'PENDING' } }),
-      prisma.jobPosting.count({ where: { status: 'PUBLISHED' } }),
-      prisma.attendance.count({ where: { date: vnNow.utcDate, checkIn: { not: null } } }),
-      prisma.contract.findMany({
-        where: {
-          status: 'ACTIVE',
-          employee: { status: { not: 'RESIGNED' } },
-          OR: [{ endDate: null }, { endDate: { gte: vnNow.utcDate } }]
-        },
-        select: { employeeId: true, startDate: true, baseSalary: true, allowance: true },
-        orderBy: { startDate: 'desc' }
-      })
-    ]);
-
-    const seenContractEmps = new Set<string>();
-    const totalPayroll = contracts.reduce((sum, c) => {
-      if (seenContractEmps.has(c.employeeId)) return sum;
-      seenContractEmps.add(c.employeeId);
-      return sum + Number(c.baseSalary || 0) + Number(c.allowance || 0);
-    }, 0);
-    const estimatedPayroll = `${(totalPayroll / 1000000).toFixed(1)}M`;
-
-    res.status(200).json({
-      totalEmployees: activeEmployees,
-      pendingLeaves,
-      pendingOT,
-      openJobPostings,
-      todayAttendances,
-      estimatedPayroll,
-      totalPayrollVND: totalPayroll
-    });
-  } catch (error) {
-    console.error('Error fetching dashboard stats:', error);
-    res.status(500).json({ error: 'Internal Server Error' });
-  }
-});
-
 // GET /api/dashboard/overview - Dữ liệu thời gian thực đầy đủ cho trang Tổng quan nội bộ
 router.get('/overview', managementOnly, async (req: any, res: Response): Promise<any> => {
   try {
@@ -301,7 +247,7 @@ router.get('/overview', managementOnly, async (req: any, res: Response): Promise
       getSettingValue('ONBOARDING_CHECKLIST_DEADLINE', 7)
     ]);
 
-    const cutoffDay = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
+    const cutoffDay = new Date(Date.UTC(vnNow.year, vnNow.month, 0)).getUTCDate();
     const warnDays = numSetting(warnDaysSetting, 30);
     const maxCarryForward = numSetting(maxCarrySetting, 5);
     const internDurationMonths = Math.max(1, numSetting(internDurationSetting, 3));
@@ -353,6 +299,7 @@ router.get('/overview', managementOnly, async (req: any, res: Response): Promise
           status: true,
           baseSalary: true,
           allowance: true,
+          startDate: true,
           endDate: true,
           employee: {
             select: {
@@ -361,7 +308,8 @@ router.get('/overview', managementOnly, async (req: any, res: Response): Promise
               department: { select: { name: true } }
             }
           }
-        }
+        },
+        orderBy: { startDate: 'desc' }
       }),
       prisma.leaveRequest.findMany({
         where: { status: 'PENDING' },
@@ -454,7 +402,7 @@ router.get('/overview', managementOnly, async (req: any, res: Response): Promise
           status: 'ACTIVE',
           OR: [{ assetId: null }, { asset: { isDeleted: false } }],
           employee: {
-            OR: [{ status: 'RESIGNED' }, { resignationDate: { not: null } }]
+            OR: [{ status: 'RESIGNED' }, { resignationDate: { lte: vnNow.utcDate } }]
           }
         },
         include: {
@@ -464,7 +412,7 @@ router.get('/overview', managementOnly, async (req: any, res: Response): Promise
       }),
       prisma.leaveBalance.findMany({
         where: {
-          year: { in: [now.getFullYear() - 1, now.getFullYear()] },
+          year: { in: [vnNow.year - 1, vnNow.year] },
           employee: { status: { not: 'RESIGNED' } }
         },
         select: { year: true, totalDays: true, usedDays: true, carryForwardDays: true, carryForwardUsed: true }
@@ -511,9 +459,16 @@ router.get('/overview', managementOnly, async (req: any, res: Response): Promise
     const contractSummary = buildContractBuckets(allContracts, warnDays, vnNow.utcDate);
     const dataQuality = buildDataQualityStats(activeEmps);
 
-    const activeSalaryContracts = allContracts.filter(
-      c => c.status === 'ACTIVE' && c.employee?.status !== 'RESIGNED'
-    );
+    const activeContractByEmp = new Map<string, (typeof allContracts)[number]>();
+    for (const c of allContracts) {
+      if (c.status !== 'ACTIVE' || c.employee?.status === 'RESIGNED') continue;
+      if (c.endDate && new Date(c.endDate) < vnNow.utcDate) continue;
+      if (c.startDate && new Date(c.startDate) > vnNow.utcDate) continue;
+      if (!activeContractByEmp.has(c.employeeId)) {
+        activeContractByEmp.set(c.employeeId, c);
+      }
+    }
+    const activeSalaryContracts = Array.from(activeContractByEmp.values());
     const contractMonthlyTotal = activeSalaryContracts.reduce(
       (sum, c) => sum + Number(c.baseSalary || 0) + Number(c.allowance || 0),
       0
@@ -865,7 +820,7 @@ router.get('/overview', managementOnly, async (req: any, res: Response): Promise
       },
       payrollCutoff: {
         cutoffDay,
-        daysRemaining: computePayrollCutoffDays(cutoffDay, now),
+        daysRemaining: computePayrollCutoffDays(cutoffDay, vnNow),
         pendingApprovals: totalPendingApprovals
       },
       alerts: {
@@ -955,9 +910,10 @@ router.get('/compliance-radar', authenticateToken, managementOnly, async (req: R
     const yearEnd = new Date(Date.UTC(vnNow.year, 11, 31, 23, 59, 59, 999));
 
     const MIN_WAGE_REGION_1_2026 = 5310000; // Nghị định 293/2025/NĐ-CP (áp dụng từ 01/01/2026)
-    const maxOtMonth = Number(await getSettingValue('MAX_OT_HOURS_MONTH', 40)) || 40;
-    const maxOtYear = Number(await getSettingValue('MAX_OT_HOURS_YEAR', 200)) || 200;
-    const maxDefiniteContracts = Number(await getSettingValue('MAX_DEFINITE_CONTRACTS', 2)) || 2;
+    const maxOtMonth = numSetting(await getSettingValue('MAX_OT_HOURS_MONTH', 40), 40);
+    const maxOtYear = numSetting(await getSettingValue('MAX_OT_HOURS_YEAR', 200), 200);
+    const maxDefiniteContracts = numSetting(await getSettingValue('MAX_DEFINITE_CONTRACTS', 2), 2);
+    const officialInsuranceDelayMonths = Math.max(0, numSetting(await getSettingValue('OFFICIAL_INSURANCE_DELAY_MONTHS', 3), 3));
 
     const [activeEmployees, allContracts, approvedOtsYear, activeResigningAssets] = await Promise.all([
       prisma.employee.findMany({
@@ -967,6 +923,7 @@ router.get('/compliance-radar', authenticateToken, managementOnly, async (req: R
           code: true,
           fullName: true,
           status: true,
+          joinDate: true,
           cccd: true,
           bankAccount: true,
           socialInsurance: true,
@@ -996,7 +953,7 @@ router.get('/compliance-radar', authenticateToken, managementOnly, async (req: R
         where: {
           status: 'ACTIVE',
           OR: [{ assetId: null }, { asset: { isDeleted: false } }],
-          employee: { OR: [{ status: 'RESIGNED' }, { resignationDate: { not: null } }] }
+          employee: { OR: [{ status: 'RESIGNED' }, { resignationDate: { lte: vnNow.utcDate } }] }
         },
         include: {
           employee: { select: { id: true, code: true, fullName: true } },
@@ -1039,7 +996,10 @@ router.get('/compliance-radar', authenticateToken, managementOnly, async (req: R
 
     for (const emp of activeEmployees) {
       const empContracts = contractsByEmp.get(emp.id) || [];
-      const activeContract = empContracts.find(c => c.status === 'ACTIVE');
+      // Ưu tiên hợp đồng ACTIVE đang có hiệu lực (không lấy hợp đồng tương lai đè hợp đồng hiện hành)
+      const activeContract =
+        empContracts.find(c => c.status === 'ACTIVE' && (!c.startDate || new Date(c.startDate) <= vnNow.utcDate)) ||
+        empContracts.find(c => c.status === 'ACTIVE');
 
       // 1. Lương dưới mức tối thiểu vùng I năm 2026 (5.310.000 đ — áp dụng cho HĐ Thử việc/Chính thức)
       if (activeContract && activeContract.contractType !== 'INTERNSHIP') {
@@ -1054,7 +1014,7 @@ router.get('/compliance-radar', authenticateToken, managementOnly, async (req: R
             employeeId: emp.id,
             employeeCode: emp.code,
             employeeName: emp.fullName,
-            link: `/internal/employees/${emp.id}`
+            link: `/internal/contracts/${emp.id}`
           });
         }
       }
@@ -1070,9 +1030,9 @@ router.get('/compliance-radar', authenticateToken, managementOnly, async (req: R
           employeeId: emp.id,
           employeeCode: emp.code,
           employeeName: emp.fullName,
-          link: `/internal/employees/${emp.id}`
+          link: `/internal/contracts/${emp.id}`
         });
-      } else if (activeContract?.endDate && new Date(activeContract.endDate) < now) {
+      } else if (activeContract?.endDate && new Date(activeContract.endDate) < vnNow.utcDate) {
         issues.push({
           code: 'EXPIRED_CONTRACT',
           severity: 'CRITICAL',
@@ -1082,7 +1042,7 @@ router.get('/compliance-radar', authenticateToken, managementOnly, async (req: R
           employeeId: emp.id,
           employeeCode: emp.code,
           employeeName: emp.fullName,
-          link: `/internal/contracts/${activeContract.id}`
+          link: `/internal/contracts/${emp.id}`
         });
       }
 
@@ -1097,7 +1057,7 @@ router.get('/compliance-radar', authenticateToken, managementOnly, async (req: R
           employeeId: emp.id,
           employeeCode: emp.code,
           employeeName: emp.fullName,
-          link: `/internal/employees/${emp.id}`
+          link: `/internal/contracts/${emp.id}`
         });
       }
 
@@ -1118,11 +1078,25 @@ router.get('/compliance-radar', authenticateToken, managementOnly, async (req: R
         });
       }
 
-      // 4. Thiếu giấy tờ định danh / STK / BHXH
+      // 4. Thiếu giấy tờ định danh / STK / BHXH (tôn trọng quy chế chờ BHXH OFFICIAL_INSURANCE_DELAY_MONTHS của LLA)
       const missingFields: string[] = [];
-      if (!emp.cccd || !/^\d{12}$/.test(String(emp.cccd).trim())) missingFields.push('CCCD 12 số');
+      if (!emp.cccd || !/^\d{9}(\d{3})?$/.test(String(emp.cccd).trim())) missingFields.push('CCCD/CMND (9 hoặc 12 số)');
       if (!emp.bankAccount) missingFields.push('STK ngân hàng');
-      if (emp.status === 'ACTIVE' && !emp.socialInsurance) missingFields.push('Số sổ BHXH');
+      if (emp.status === 'ACTIVE' && !emp.socialInsurance) {
+        const officialContracts = empContracts
+          .filter(c => c.contractType === 'OFFICIAL_1Y' || c.contractType === 'INDEFINITE')
+          .sort((a, b) => new Date(a.startDate).getTime() - new Date(b.startDate).getTime());
+        const officialStartRef = officialContracts[0]?.startDate || emp.joinDate;
+        let isInsuranceDue = officialInsuranceDelayMonths === 0;
+        if (!isInsuranceDue && officialStartRef) {
+          const refParts = getVnNowParts(new Date(officialStartRef));
+          const monthsDiff = (vnNow.year - refParts.year) * 12 + (vnNow.month - refParts.month) - (vnNow.day < refParts.day ? 1 : 0);
+          isInsuranceDue = monthsDiff >= officialInsuranceDelayMonths;
+        }
+        if (isInsuranceDue) {
+          missingFields.push('Số sổ BHXH');
+        }
+      }
       if (missingFields.length > 0) {
         issues.push({
           code: 'MISSING_LEGAL_PROFILE',
@@ -1177,13 +1151,18 @@ router.get('/compliance-radar', authenticateToken, managementOnly, async (req: R
     const penalty = Math.min(100, Math.round((criticalCount * 12 + warningCount * 4) / Math.max(1, totalActive / 5)));
     const complianceScore = Math.max(0, 100 - penalty);
 
+    const sortedIssues = issues.sort((a, b) => (a.severity === 'CRITICAL' ? -1 : 1) - (b.severity === 'CRITICAL' ? -1 : 1));
+    const MAX_RADAR_ISSUES = 25;
+
     return res.json({
       complianceScore,
       totalActiveEmployees: activeEmployees.length,
       criticalCount,
       warningCount,
-      totalIssues: issues.length,
-      issues: issues.sort((a, b) => (a.severity === 'CRITICAL' ? -1 : 1) - (b.severity === 'CRITICAL' ? -1 : 1)).slice(0, 25)
+      totalIssues: sortedIssues.length,
+      totalIssuesCount: sortedIssues.length,
+      isTruncated: sortedIssues.length > MAX_RADAR_ISSUES,
+      issues: sortedIssues.slice(0, MAX_RADAR_ISSUES)
     });
   } catch (error) {
     console.error('Error building compliance radar:', error);

@@ -1,7 +1,8 @@
 import { Router, Request, Response, NextFunction } from 'express';
 import { prisma } from '../../db';
-import { authenticateToken, requireRole } from '../../middlewares/auth.middleware';
+import { authenticateToken, adminOnly } from '../../middlewares/auth.middleware';
 import { createAuditLog } from '../../utils/audit';
+import { getVnNowParts } from '../../utils/date';
 
 const router = Router();
 
@@ -32,11 +33,10 @@ router.get('/', async (req: Request, res: Response, next: NextFunction): Promise
   try {
     const statusQuery = req.query.status as string;
 
-    // BR-CAN-01: Cổng ứng viên chỉ nhận tin PUBLISHED, đã đến ngày phát hành và chưa hết hạn
+    // BR-CAN-01: Cổng ứng viên chỉ nhận tin PUBLISHED, đã đến ngày phát hành và chưa hết hạn (theo giờ VN UTC+7)
     if (statusQuery === 'PUBLISHED') {
       const now = new Date();
-      const startOfToday = new Date(now);
-      startOfToday.setHours(0, 0, 0, 0);
+      const vnToday = getVnNowParts(now);
 
       const publicJobs = await prisma.jobPosting.findMany({
         where: {
@@ -51,7 +51,7 @@ router.get('/', async (req: Request, res: Response, next: NextFunction): Promise
             {
               OR: [
                 { deadline: null },
-                { deadline: { gte: startOfToday } }
+                { deadline: { gte: vnToday.utcDate } }
               ]
             }
           ]
@@ -69,30 +69,32 @@ router.get('/', async (req: Request, res: Response, next: NextFunction): Promise
       return res.json(publicJobs);
     }
 
-    // Luồng quản trị nội bộ: Yêu cầu xác thực Token
-    return authenticateToken(req, res, async () => {
-      try {
-        const jobs = await prisma.jobPosting.findMany({
-          include: {
-            _count: {
-              select: { candidates: true }
+    // Luồng quản trị nội bộ: Bắt buộc Token + quyền ADMIN (chặn EMPLOYEE xem tin DRAFT/CLOSED)
+    return authenticateToken(req, res, () => {
+      return adminOnly(req, res, async () => {
+        try {
+          const jobs = await prisma.jobPosting.findMany({
+            include: {
+              _count: {
+                select: { candidates: true }
+              },
+              candidates: {
+                select: { status: true }
+              },
+              department: {
+                select: { name: true }
+              },
+              position: {
+                select: { title: true }
+              }
             },
-            candidates: {
-              select: { status: true }
-            },
-            department: {
-              select: { name: true }
-            },
-            position: {
-              select: { title: true }
-            }
-          },
-          orderBy: { title: 'asc' }
-        });
-        return res.json(jobs);
-      } catch (err) {
-        return res.status(500).json({ error: 'Lỗi khi lấy danh sách tin tuyển dụng nội bộ' });
-      }
+            orderBy: { title: 'asc' }
+          });
+          return res.json(jobs);
+        } catch (err) {
+          return res.status(500).json({ error: 'Lỗi khi lấy danh sách tin tuyển dụng nội bộ' });
+        }
+      });
     });
   } catch (error) {
     return res.status(500).json({ error: 'Lỗi khi lấy danh sách tin tuyển dụng' });
@@ -100,7 +102,7 @@ router.get('/', async (req: Request, res: Response, next: NextFunction): Promise
 });
 
 // POST: Tạo Job Posting (Bảo vệ bằng authenticateToken + requireRole)
-router.post('/', authenticateToken, requireRole('ADMIN', 'SUPER_ADMIN', 'HR_MANAGER', 'RECRUITER'), async (req: Request, res: Response): Promise<any> => {
+router.post('/', authenticateToken, adminOnly, async (req: Request, res: Response): Promise<any> => {
   try {
     const { 
       title, description, status, amount, publishDate, deadline, departmentId, positionId, 
@@ -131,8 +133,8 @@ router.post('/', authenticateToken, requireRole('ADMIN', 'SUPER_ADMIN', 'HR_MANA
       return res.status(400).json({ error: 'Ngày kết thúc không được nhỏ hơn Ngày phát hành.' });
     }
 
-    // 1. Kiểm tra Định biên nhân sự (Quota) của phòng ban
-    if (departmentId) {
+    // 1. Kiểm tra Định biên nhân sự (Quota) của phòng ban (cộng tổng các chiến dịch đang mở/nháp)
+    if (departmentId && targetStatus !== 'CLOSED') {
       const dept = await prisma.department.findUnique({
         where: { id: departmentId as string },
         include: {
@@ -146,15 +148,35 @@ router.post('/', authenticateToken, requireRole('ADMIN', 'SUPER_ADMIN', 'HR_MANA
         }
       });
 
-      if (dept) {
-        const currentEmployees = dept._count.employees;
-        const quota = dept.quota || 15;
+      if (!dept) {
+        return res.status(400).json({ error: 'Phòng ban được chọn không tồn tại.' });
+      }
+      if (dept.status !== 'ACTIVE') {
+        return res.status(400).json({ error: `Phòng ban "${dept.name}" hiện đã ngừng hoạt động, không thể mở tin tuyển dụng.` });
+      }
 
-        if (currentEmployees + parsedAmount > quota) {
-          return res.status(400).json({
-            error: `Phòng ban "${dept.name}" đã vượt trần định biên nhân sự! (Hiện tại: ${currentEmployees}/${quota} nhân sự, đang yêu cầu tuyển thêm: ${parsedAmount}). Cần phê duyệt nâng định biên trước khi đăng tuyển.`
-          });
+      const otherOpenJobs = await prisma.jobPosting.findMany({
+        where: {
+          departmentId: dept.id,
+          status: { in: ['PUBLISHED', 'DRAFT'] }
+        },
+        select: {
+          amount: true,
+          candidates: { where: { status: 'HIRED' }, select: { id: true } }
         }
+      });
+      const otherOpenSlots = otherOpenJobs.reduce(
+        (sum, j) => sum + Math.max(0, j.amount - j.candidates.length),
+        0
+      );
+
+      const currentEmployees = dept._count.employees;
+      const quota = dept.quota || 15;
+
+      if (currentEmployees + otherOpenSlots + parsedAmount > quota) {
+        return res.status(400).json({
+          error: `Phòng ban "${dept.name}" đã vượt trần định biên nhân sự! (Hiện tại: ${currentEmployees}/${quota} nhân sự, chỉ tiêu đang mở ở tin khác: ${otherOpenSlots}, yêu cầu thêm: ${parsedAmount}). Cần nâng định biên hoặc đóng tin cũ trước khi đăng tuyển.`
+        });
       }
     }
 
@@ -193,7 +215,7 @@ router.post('/', authenticateToken, requireRole('ADMIN', 'SUPER_ADMIN', 'HR_MANA
 });
 
 // PUT: Cập nhật Job Posting (Khóa thông tin cốt lõi khi đang Phát hành hoặc đã có ứng viên)
-router.put('/:id', authenticateToken, requireRole('ADMIN', 'SUPER_ADMIN', 'HR_MANAGER', 'RECRUITER'), async (req: Request, res: Response): Promise<any> => {
+router.put('/:id', authenticateToken, adminOnly, async (req: Request, res: Response): Promise<any> => {
   try {
     const id = req.params.id as string;
     const {
@@ -286,22 +308,51 @@ router.put('/:id', authenticateToken, requireRole('ADMIN', 'SUPER_ADMIN', 'HR_MA
         }
       });
 
-      if (dept) {
-        const currentEmployees = dept._count.employees;
-        const remainingNeeded = Math.max(0, parsedAmount - hiredCount);
-        const quota = dept.quota || 15;
+      if (!dept) {
+        return res.status(400).json({ error: 'Phòng ban không tồn tại.' });
+      }
+      if (dept.status !== 'ACTIVE') {
+        return res.status(400).json({ error: `Phòng ban "${dept.name}" đã ngừng hoạt động, không thể phát hành chiến dịch tuyển dụng.` });
+      }
 
-        if (currentEmployees + remainingNeeded > quota) {
-          return res.status(400).json({
-            error: `Phòng ban "${dept.name}" vượt trần định biên! (Hiện có: ${currentEmployees}/${quota}, cần tuyển thêm: ${remainingNeeded}).`
-          });
+      const otherOpenJobs = await prisma.jobPosting.findMany({
+        where: {
+          departmentId: dept.id,
+          id: { not: id },
+          status: { in: ['PUBLISHED', 'DRAFT'] }
+        },
+        select: {
+          amount: true,
+          candidates: { where: { status: 'HIRED' }, select: { id: true } }
         }
+      });
+      const otherOpenSlots = otherOpenJobs.reduce(
+        (sum, j) => sum + Math.max(0, j.amount - j.candidates.length),
+        0
+      );
+
+      const currentEmployees = dept._count.employees;
+      const remainingNeeded = Math.max(0, parsedAmount - hiredCount);
+      const quota = dept.quota || 15;
+
+      if (currentEmployees + otherOpenSlots + remainingNeeded > quota) {
+        return res.status(400).json({
+          error: `Phòng ban "${dept.name}" vượt trần định biên! (Hiện có: ${currentEmployees}/${quota}, tin mở khác: ${otherOpenSlots}, tin này cần thêm: ${remainingNeeded}).`
+        });
       }
     }
 
     // 4. Kiểm tra Ngày kết thúc >= Ngày phát hành
     const effectivePublish = publishDate !== undefined ? (publishDate ? new Date(publishDate as string) : null) : existingJob.publishDate;
     const effectiveDeadline = deadline !== undefined ? (deadline ? new Date(deadline as string) : null) : existingJob.deadline;
+    const effectiveTargetStart = targetStartDate !== undefined ? (targetStartDate ? new Date(targetStartDate as string) : null) : existingJob.targetStartDate;
+    if (
+      (effectivePublish && isNaN(effectivePublish.getTime())) ||
+      (effectiveDeadline && isNaN(effectiveDeadline.getTime())) ||
+      (effectiveTargetStart && isNaN(effectiveTargetStart.getTime()))
+    ) {
+      return res.status(400).json({ error: 'Định dạng ngày phát hành / ngày kết thúc / ngày nhận việc dự kiến không hợp lệ.' });
+    }
     if (effectivePublish && effectiveDeadline) {
       const pubKey = effectivePublish.toISOString().slice(0, 10);
       const endKey = effectiveDeadline.toISOString().slice(0, 10);
@@ -355,7 +406,7 @@ router.put('/:id', authenticateToken, requireRole('ADMIN', 'SUPER_ADMIN', 'HR_MA
 });
 
 // DELETE: Xóa Job Posting (Chỉ Admin và HR Manager; chặn xóa khi đang PUBLISHED hoặc đã có ứng viên)
-router.delete('/:id', authenticateToken, requireRole('ADMIN', 'SUPER_ADMIN', 'HR_MANAGER'), async (req: Request, res: Response): Promise<any> => {
+router.delete('/:id', authenticateToken, adminOnly, async (req: Request, res: Response): Promise<any> => {
   try {
     const id = req.params.id as string;
 

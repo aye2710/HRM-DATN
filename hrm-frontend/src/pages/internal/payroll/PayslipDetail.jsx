@@ -842,7 +842,7 @@ export const PayslipDetail = () => {
                         ...editForm,
                         insuranceBaseSalary: insBase,
                         insuranceDeduction: autoDed,
-                        _insDirty: true
+                        _insDirty: false
                       });
                     }}
                   />

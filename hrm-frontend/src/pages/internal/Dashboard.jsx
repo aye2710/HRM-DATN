@@ -1647,33 +1647,49 @@ export const InternalDashboard = () => {
               ✓ Toàn bộ {complianceRadar.totalActiveEmployees} hồ sơ đang hoạt động đều đạt chuẩn tuân thủ pháp luật 2026.
             </div>
           ) : (
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(320px, 1fr))', gap: '0.65rem', maxHeight: 280, overflowY: 'auto' }}>
-              {complianceRadar.issues.map((issue, idx) => (
-                <div
-                  key={`${issue.code}_${issue.employeeId || idx}`}
-                  onClick={() => navigate(issue.link || '/internal/employees')}
-                  style={{
-                    padding: '0.65rem 0.85rem',
-                    borderRadius: '10px',
-                    border: `1px solid ${issue.severity === 'CRITICAL' ? '#FECACA' : '#FDE68A'}`,
-                    backgroundColor: issue.severity === 'CRITICAL' ? '#FEF2F2' : '#FFFBEB',
-                    cursor: 'pointer',
-                    display: 'flex',
-                    flexDirection: 'column',
-                    gap: '0.2rem'
-                  }}
-                >
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem' }}>
-                    <span style={{ fontSize: '0.72rem', fontWeight: 700, color: issue.severity === 'CRITICAL' ? '#B91C1C' : '#B45309' }}>
-                      {issue.category}
-                    </span>
-                    <ChevronRight size={13} color="#64748B" />
+            <>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(320px, 1fr))', gap: '0.65rem', maxHeight: 280, overflowY: 'auto' }}>
+                {complianceRadar.issues.map((issue, idx) => (
+                  <div
+                    key={`${issue.code}_${issue.employeeId || idx}`}
+                    onClick={() => navigate(issue.link || '/internal/employees')}
+                    style={{
+                      padding: '0.65rem 0.85rem',
+                      borderRadius: '10px',
+                      border: `1px solid ${issue.severity === 'CRITICAL' ? '#FECACA' : '#FDE68A'}`,
+                      backgroundColor: issue.severity === 'CRITICAL' ? '#FEF2F2' : '#FFFBEB',
+                      cursor: 'pointer',
+                      display: 'flex',
+                      flexDirection: 'column',
+                      gap: '0.2rem'
+                    }}
+                  >
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem' }}>
+                      <span style={{ fontSize: '0.72rem', fontWeight: 700, color: issue.severity === 'CRITICAL' ? '#B91C1C' : '#B45309' }}>
+                        {issue.category}
+                      </span>
+                      <ChevronRight size={13} color="#64748B" />
+                    </div>
+                    <div style={{ fontSize: '0.8rem', fontWeight: 700, color: '#0F172A' }}>{issue.title}</div>
+                    <div style={{ fontSize: '0.73rem', color: '#475569', lineHeight: 1.35 }}>{issue.description}</div>
                   </div>
-                  <div style={{ fontSize: '0.8rem', fontWeight: 700, color: '#0F172A' }}>{issue.title}</div>
-                  <div style={{ fontSize: '0.73rem', color: '#475569', lineHeight: 1.35 }}>{issue.description}</div>
+                ))}
+              </div>
+              {(complianceRadar.isTruncated || (complianceRadar.totalIssues > (complianceRadar.issues?.length || 0))) && (
+                <div style={{ marginTop: '0.65rem', padding: '0.5rem 0.8rem', borderRadius: '8px', backgroundColor: '#F8FAFC', border: '1px solid #E2E8F0', fontSize: '0.76rem', color: '#475569', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <span>
+                    Đang hiển thị {complianceRadar.issues.length} cảnh báo ưu tiên cao nhất trong tổng số <strong>{complianceRadar.totalIssues}</strong> vấn đề (còn <strong>+{complianceRadar.totalIssues - complianceRadar.issues.length}</strong> cảnh báo khác).
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => navigate('/internal/employees')}
+                    style={{ border: 'none', background: 'transparent', color: '#2563EB', fontWeight: 600, fontSize: '0.75rem', cursor: 'pointer' }}
+                  >
+                    Rà soát hồ sơ →
+                  </button>
                 </div>
-              ))}
-            </div>
+              )}
+            </>
           )}
         </div>
       )}

@@ -69,8 +69,8 @@ export const PreOnboardingModal = ({ isOpen, onClose, candidate, offer, onSucces
   const handleNextStep = (e) => {
     e.preventDefault();
     const cleanCccd = String(formData.cccd || '').trim();
-    if (!/^\d{12}$/.test(cleanCccd)) {
-      return toast.error('Số CCCD gắn chip không hợp lệ. Vui lòng nhập chính xác 12 chữ số.');
+    if (!/^\d{9}(\d{3})?$/.test(cleanCccd)) {
+      return toast.error('Số CMND/CCCD không hợp lệ. Vui lòng nhập chính xác 9 hoặc 12 chữ số.');
     }
     if (!formData.dateOfBirth || !formData.address?.trim()) {
       return toast.error('Vui lòng điền đầy đủ ngày sinh và địa chỉ thường trú.');
@@ -91,6 +91,10 @@ export const PreOnboardingModal = ({ isOpen, onClose, candidate, offer, onSucces
 
     if (!formData.emergencyContactName?.trim() || !formData.emergencyContactPhone?.trim()) {
       return toast.error('Vui lòng điền Họ tên và Số điện thoại người liên hệ khẩn cấp.');
+    }
+
+    if (!formData.dataConsent) {
+      return toast.error('Vui lòng đồng ý điều khoản xử lý dữ liệu cá nhân để hoàn tất.');
     }
 
     setLoading(true);
@@ -294,10 +298,11 @@ export const PreOnboardingModal = ({ isOpen, onClose, candidate, offer, onSucces
                   <input
                     type="text"
                     required
-                    placeholder="12 chữ số trên thẻ căn cước"
+                    maxLength={12}
+                    placeholder="9 hoặc 12 chữ số CMND/CCCD"
                     className="form-input"
                     value={formData.cccd}
-                    onChange={(e) => setFormData({ ...formData, cccd: e.target.value })}
+                    onChange={(e) => setFormData({ ...formData, cccd: e.target.value.replace(/\D/g, '') })}
                   />
                 </div>
 

@@ -12,6 +12,7 @@ import Swal from 'sweetalert2';
 import { TablePagination, usePagination } from '../../../components/common/TablePagination';
 import { formatDate } from '../../../utils/dateUtils';
 import { PageHeader } from '../../../components/common/PageHeader';
+import { escHtml } from '../../../utils/securityUtils';
 
 const TYPE_META = {
   RECRUITMENT: {
@@ -110,7 +111,7 @@ export const Decisions = ({ fixedType = 'ALL' }) => {
   const handleApprove = async (dec) => {
     const result = await Swal.fire({
       title: 'Phê duyệt & Ban hành?',
-      html: `Bạn có chắc muốn ban hành quyết định <b>${dec.decisionNumber}</b>?<br/><br/>
+      html: `Bạn có chắc muốn ban hành quyết định <b>${escHtml(dec.decisionNumber)}</b>?<br/><br/>
              <span style="font-size: 0.85rem; color: #64748b;">
              Hệ thống sẽ <b>tự động đồng bộ</b> mức lương / chức vụ vào Hồ sơ nhân sự và lưu vào lịch sử công tác.
              </span>`,
@@ -164,7 +165,7 @@ export const Decisions = ({ fixedType = 'ALL' }) => {
     const { value: revokeReason } = await Swal.fire({
       title: 'Thu hồi quyết định?',
       html: `<div style="text-align: left; font-size: 0.875rem; color: #475569; line-height: 1.5;">
-              Bạn đang thu hồi Quyết định <strong>${dec.decisionNumber}</strong> đang chờ phê duyệt của nhân sự <strong>${dec.employee?.fullName}</strong>.<br/>
+              Bạn đang thu hồi Quyết định <strong>${escHtml(dec.decisionNumber)}</strong> đang chờ phê duyệt của nhân sự <strong>${escHtml(dec.employee?.fullName)}</strong>.<br/>
               Sau khi thu hồi, văn bản sẽ chuyển sang trạng thái <strong>Đã thu hồi</strong> (chỉ xem chi tiết hoặc xóa).
              </div>`,
       input: 'text',

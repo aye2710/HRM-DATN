@@ -13,7 +13,7 @@ import { formatDate } from '../../../utils/dateUtils';
 import { compareVietnameseNames } from '../../../utils/sortUtils';
 import { PageHeader } from '../../../components/common/PageHeader';
 import { UniversalImportModal } from '../../../components/common/UniversalImportModal';
-import { API_BASE_URL } from '../../../services/api';
+import { escapeCsvCell } from '../../../utils/securityUtils';
 
 export const Contracts = () => {
   const navigate = useNavigate();
@@ -50,22 +50,13 @@ export const Contracts = () => {
   ];
 
   const handleConfirmImportContracts = async (validRows) => {
-    const token = localStorage.getItem('token');
-    const headers = {
-      'Content-Type': 'application/json',
-      ...(token ? { Authorization: `Bearer ${token}` } : {})
-    };
-    const res = await fetch(`${API_BASE_URL}/api/contracts/bulk-import`, {
-      method: 'POST',
-      headers,
-      body: JSON.stringify({ contracts: validRows })
-    });
-    const data = await res.json().catch(() => ({}));
-    if (!res.ok) {
-      throw new Error(data.error || 'Lỗi khi nạp danh sách hợp đồng');
+    try {
+      const res = await axios.post('/api/contracts/bulk-import', { contracts: validRows });
+      fetchEmployees();
+      return res.data;
+    } catch (err) {
+      throw new Error(err.response?.data?.error || 'Lỗi khi nạp danh sách hợp đồng');
     }
-    fetchEmployees();
-    return data;
   };
   
   // Search & Filters
@@ -117,9 +108,22 @@ export const Contracts = () => {
     return Array.from(map.entries()).map(([id, name]) => ({ id, name }));
   }, [employees]);
 
+  // Lấy hợp đồng đang có hiệu lực thực tế (tránh hợp đồng tương lai startDate > hôm nay che mất HĐ hiện tại)
+  const getCurrentEffectiveContract = (emp) => {
+    const list = emp?.contracts || [];
+    if (list.length === 0) return null;
+    const today = new Date();
+    today.setHours(23, 59, 59, 999);
+    return (
+      list.find(c => c.status === 'ACTIVE' && (!c.startDate || new Date(c.startDate) <= today)) ||
+      list.find(c => c.status === 'ACTIVE') ||
+      list[0]
+    );
+  };
+
   // Kiểm tra trạng thái HĐ của nhân sự phục vụ bộ lọc
   const checkEmpStatus = (emp, type) => {
-    const activeContract = emp.contracts?.find(c => c.status === 'ACTIVE') || emp.contracts?.[0];
+    const activeContract = getCurrentEffectiveContract(emp);
     
     if (type === 'NO_CONTRACT') {
       return !emp.contracts || emp.contracts.length === 0;
@@ -228,13 +232,13 @@ export const Contracts = () => {
         }
 
         if (sortField === 'STATUS') {
-          const comp = (a.status || '').localeCompare(b.status || '');
+          const comp = getEmployeeStatusName(a.status).localeCompare(getEmployeeStatusName(b.status), 'vi');
           return sortOrder === 'asc' ? comp : -comp;
         }
 
         if (sortField === 'END_DATE') {
           const getEndDateVal = (emp) => {
-            const c = emp.contracts?.find(x => x.status === 'ACTIVE') || emp.contracts?.[0];
+            const c = getCurrentEffectiveContract(emp);
             if (!c) return 9999999999999;
             if (c.contractType === 'INDEFINITE') return 9999999999990;
             return c.endDate ? new Date(c.endDate).getTime() : 9999999999999;
@@ -323,15 +327,15 @@ export const Contracts = () => {
     const rows = sortedAndFilteredEmployees.map(emp => {
       const c = emp.contracts?.find(x => x.status === 'ACTIVE') || emp.contracts?.[0];
       return [
-        `"${emp.code || ''}"`,
-        `"${emp.fullName || ''}"`,
-        `"${emp.department?.name || ''}"`,
-        `"${emp.position?.title || ''}"`,
-        `"${getEmployeeStatusName(emp.status)}"`,
-        `"${c ? getContractTypeName(c.contractType) : 'Chưa có HĐ'}"`,
-        `"${c?.startDate ? new Date(c.startDate).toLocaleDateString('vi-VN') : ''}"`,
-        `"${c?.endDate ? new Date(c.endDate).toLocaleDateString('vi-VN') : (c?.contractType === 'INDEFINITE' ? 'Không thời hạn' : '')}"`,
-        `"${c?.status || ''}"`
+        escapeCsvCell(emp.code || ''),
+        escapeCsvCell(emp.fullName || ''),
+        escapeCsvCell(emp.department?.name || ''),
+        escapeCsvCell(emp.position?.title || ''),
+        escapeCsvCell(getEmployeeStatusName(emp.status)),
+        escapeCsvCell(c ? getContractTypeName(c.contractType) : 'Chưa có HĐ'),
+        escapeCsvCell(c?.startDate ? formatDate(c.startDate) : ''),
+        escapeCsvCell(c?.endDate ? formatDate(c.endDate) : (c?.contractType === 'INDEFINITE' ? 'Không thời hạn' : '')),
+        escapeCsvCell(c?.status || '')
       ];
     });
     const csvContent = '\uFEFF' + [headers.join(','), ...rows.map(e => e.join(','))].join('\n');

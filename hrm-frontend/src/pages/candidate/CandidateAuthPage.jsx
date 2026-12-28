@@ -12,7 +12,11 @@ export const CandidateAuthPage = ({ defaultTab = 'login' }) => {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const modeParam = searchParams.get('mode');
-  const redirectParam = searchParams.get('redirect') || '/?view=apps';
+  const rawRedirect = searchParams.get('redirect');
+  const redirectParam =
+    rawRedirect && rawRedirect.startsWith('/') && !rawRedirect.startsWith('//')
+      ? rawRedirect
+      : '/?view=apps';
 
   const [tab, setTab] = useState(modeParam || defaultTab);
   const [loading, setLoading] = useState(false);

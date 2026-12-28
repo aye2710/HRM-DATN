@@ -8,7 +8,6 @@ import { UniversalImportModal } from '../../../components/common/UniversalImport
 import { TableCheckbox, BulkSelectionBar, useTableSelection, runBatchDelete } from '../../../components/common/TableSelection';
 import { TablePagination, usePagination } from '../../../components/common/TablePagination';
 import { PageHeader } from '../../../components/common/PageHeader';
-import { API_BASE_URL } from '../../../services/api';
 
 // Hàm loại bỏ dấu tiếng Việt
 const removeVietnameseTones = (str) => {
@@ -260,22 +259,13 @@ export const Positions = () => {
 
   // Xác nhận nạp danh sách vị trí chức danh từ Excel
   const handleConfirmImportPositions = async (validRows) => {
-    const token = localStorage.getItem('token');
-    const headers = {
-      'Content-Type': 'application/json',
-      ...(token ? { Authorization: `Bearer ${token}` } : {})
-    };
-    const res = await fetch(`${API_BASE_URL}/api/positions/bulk-import`, {
-      method: 'POST',
-      headers,
-      body: JSON.stringify({ positions: validRows })
-    });
-    if (!res.ok) {
-      const err = await res.json().catch(() => ({}));
-      throw new Error(err.error || 'Lỗi khi nạp danh sách vị trí chức danh');
+    try {
+      const res = await axios.post('/api/positions/bulk-import', { positions: validRows });
+      fetchPositions();
+      return res.data;
+    } catch (err) {
+      throw new Error(err.response?.data?.error || 'Lỗi khi nạp danh sách vị trí chức danh');
     }
-    fetchPositions();
-    return res.json();
   };
 
   useEffect(() => {

@@ -90,40 +90,7 @@ async function seedLeaveData() {
   }
   console.log(`✓ Đã nạp ${typesData.length} loại nghỉ phép chuẩn`);
 
-  // 4. Nạp Cấu hình Chính sách Thâm niên (LeavePolicy)
-  const policiesData = [
-    {
-      name: 'Phép thâm niên 5 năm (Điều 114 BLLĐ)',
-      type: 'Nghỉ phép năm',
-      seniority: '5 năm',
-      extraDays: '1',
-      maxDays: '20'
-    },
-    {
-      name: 'Phép thâm niên 10 năm (Điều 114 BLLĐ)',
-      type: 'Nghỉ phép năm',
-      seniority: '10 năm',
-      extraDays: '2',
-      maxDays: '20'
-    },
-    {
-      name: 'Phép thâm niên 15 năm (Điều 114 BLLĐ)',
-      type: 'Nghỉ phép năm',
-      seniority: '15 năm',
-      extraDays: '3',
-      maxDays: '20'
-    }
-  ];
-
-  for (const p of policiesData) {
-    const exist = await prisma.leavePolicy.findFirst({ where: { name: p.name } });
-    if (!exist) {
-      await prisma.leavePolicy.create({ data: p });
-    }
-  }
-  console.log(`✓ Đã nạp ${policiesData.length} chính sách thâm niên`);
-
-  // 5. Khởi tạo Quỹ phép năm (LeaveBalance) 2026 cho các nhân viên
+  // 4. Khởi tạo Quỹ phép năm (LeaveBalance) 2026 cho các nhân viên
   const balancesData = [
     { employeeId: tuan.id, year: 2026, totalDays: 12, usedDays: 2.0 },
     { employeeId: anh.id, year: 2026, totalDays: 12, usedDays: 1.0 },

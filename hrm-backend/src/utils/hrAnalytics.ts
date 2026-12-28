@@ -1,3 +1,5 @@
+import { getVnNowParts } from './date';
+
 export type DashboardPeriod = 'MONTH' | 'YEAR';
 
 export interface HierarchyBucketItem {
@@ -104,21 +106,22 @@ export function getPeriodBounds(
   label: string;
   shortLabel: string;
 } {
+  const vnRef = getVnNowParts(refDate);
   const period: DashboardPeriod = String(rawPeriod || 'MONTH').toUpperCase() === 'YEAR' ? 'YEAR' : 'MONTH';
   const parsedYear = Number(rawYear);
   const year = Number.isInteger(parsedYear) && parsedYear >= 2000 && parsedYear <= 2100
     ? parsedYear
-    : refDate.getFullYear();
+    : vnRef.year;
 
   const parsedMonth = Number(rawMonth);
   const month = Number.isInteger(parsedMonth) && parsedMonth >= 1 && parsedMonth <= 12
     ? parsedMonth
-    : refDate.getMonth() + 1;
+    : vnRef.month;
 
   if (period === 'YEAR') {
-    const start = new Date(year, 0, 1, 0, 0, 0, 0);
-    const end = new Date(year, 11, 31, 23, 59, 59, 999);
-    const seriesRefDate = year >= refDate.getFullYear() ? refDate : end;
+    const start = new Date(Date.UTC(year, 0, 1, 0, 0, 0, 0));
+    const end = new Date(Date.UTC(year, 11, 31, 23, 59, 59, 999));
+    const seriesRefDate = year >= vnRef.year ? refDate : end;
     return {
       period,
       year,
@@ -131,11 +134,11 @@ export function getPeriodBounds(
     };
   }
 
-  const start = new Date(year, month - 1, 1, 0, 0, 0, 0);
-  const end = new Date(year, month, 0, 23, 59, 59, 999);
+  const start = new Date(Date.UTC(year, month - 1, 1, 0, 0, 0, 0));
+  const end = new Date(Date.UTC(year, month, 0, 23, 59, 59, 999));
   const isCurrentOrFuture =
-    year > refDate.getFullYear() ||
-    (year === refDate.getFullYear() && month >= refDate.getMonth() + 1);
+    year > vnRef.year ||
+    (year === vnRef.year && month >= vnRef.month);
 
   return {
     period,
@@ -171,14 +174,15 @@ export function buildMonthlyEmployeeSeries(
   growthPercent: number;
 } {
   const series: MonthlyHeadcountPoint[] = [];
-  const realNow = new Date();
-  const realCurrentMonthStart = new Date(realNow.getFullYear(), realNow.getMonth(), 1, 0, 0, 0, 0);
+  const vnRealNow = getVnNowParts(new Date());
+  const vnRef = getVnNowParts(refDate);
+  const realCurrentMonthStart = new Date(Date.UTC(vnRealNow.year, vnRealNow.month - 1, 1, 0, 0, 0, 0));
 
   for (let offset = monthsCount - 1; offset >= 0; offset--) {
-    const monthStart = new Date(refDate.getFullYear(), refDate.getMonth() - offset, 1, 0, 0, 0, 0);
-    const monthEnd = new Date(refDate.getFullYear(), refDate.getMonth() - offset + 1, 0, 23, 59, 59, 999);
-    const m = monthStart.getMonth() + 1;
-    const y = monthStart.getFullYear();
+    const monthStart = new Date(Date.UTC(vnRef.year, vnRef.month - 1 - offset, 1, 0, 0, 0, 0));
+    const monthEnd = new Date(Date.UTC(vnRef.year, vnRef.month - offset, 0, 23, 59, 59, 999));
+    const m = monthStart.getUTCMonth() + 1;
+    const y = monthStart.getUTCFullYear();
     const isStrictlyPastMonth = monthStart < realCurrentMonthStart;
 
     let headcount = 0;

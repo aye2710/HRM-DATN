@@ -12,6 +12,7 @@ import toast from 'react-hot-toast';
 import * as XLSX from 'xlsx';
 import { PageHeader } from '../../../components/common/PageHeader';
 import { toISODateString } from '../../../utils/dateUtils';
+import { sanitizeExcelCell } from '../../../utils/securityUtils';
 
 export const ReportsDashboard = () => {
   const now = new Date();
@@ -112,6 +113,8 @@ export const ReportsDashboard = () => {
     const exportPayrollList = Array.isArray(allPayrollPeriods) && allPayrollPeriods.length > 0 ? allPayrollPeriods : payrollTrends;
 
     const wb = XLSX.utils.book_new();
+    const safeAoaToSheet = (rows) =>
+      XLSX.utils.aoa_to_sheet(rows.map((r) => (Array.isArray(r) ? r.map(sanitizeExcelCell) : r)));
 
     const overviewRows = [
       ['BÁO CÁO QUẢN TRỊ NHÂN SỰ TOÀN DIỆN (HR ANALYTICS & DSS)'],
@@ -133,13 +136,13 @@ export const ReportsDashboard = () => {
       ['Tổng giá trị tài sản phần cứng', summary.totalAssetValue || 0],
       ['Tỷ lệ đúng giờ chuyên cần (%)', attendanceStats.punctualityRate || 0]
     ];
-    XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(overviewRows), '1_Tong_Quan');
+    XLSX.utils.book_append_sheet(wb, safeAoaToSheet(overviewRows), '1_Tong_Quan');
 
     const deptRows = [
       ['Phòng ban', 'Mã PB', 'Định biên chỉ tiêu', 'Thực tế', 'Tỷ lệ lấp đầy (%)', 'Vị trí còn thiếu'],
       ...departments.map(d => [d.name, d.code || '', d.quota, d.actual, `${d.fillRate}%`, d.shortage])
     ];
-    XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(deptRows), '2_Dinh_Bien');
+    XLSX.utils.book_append_sheet(wb, safeAoaToSheet(deptRows), '2_Dinh_Bien');
 
     const payrollRows = [
       ['Kỳ lương', 'Số NS', 'Lương cơ bản', 'Lương theo công', 'Phụ cấp & Thưởng', 'Tổng Gross', 'BHXH (8%)', 'BHYT (1.5%)', 'BHTN (1%)', 'Tổng BH', 'Công ty thanh toán', 'Tạm ứng', 'Quỹ Công đoàn', 'Phạt đi muộn (ko trừ lương)', 'Thực chi Net', 'Trạng thái'],
@@ -175,7 +178,7 @@ export const ReportsDashboard = () => {
       ['Phạt đi muộn + phạt khác (ko trừ vào lương)', salaryBreakdown.latePenaltyAmount || 0],
       ['Tổng Thực nhận (Net)', salaryBreakdown.netPayout || 0]
     ];
-    XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(payrollRows), '3_Quy_Luong_LLA');
+    XLSX.utils.book_append_sheet(wb, safeAoaToSheet(payrollRows), '3_Quy_Luong_LLA');
 
     const demoRows = [
       ['CƠ CẤU GIỚI TÍNH'],
@@ -206,7 +209,7 @@ export const ReportsDashboard = () => {
         c.endDate ? new Date(c.endDate).toLocaleDateString('vi-VN') : ''
       ])
     ];
-    XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(demoRows), '4_Nhan_Khau_HD');
+    XLSX.utils.book_append_sheet(wb, safeAoaToSheet(demoRows), '4_Nhan_Khau_HD');
 
     const assetRows = [
       ['Phòng ban / Bộ phận', 'Số lượng thiết bị', 'Tổng giá trị (VNĐ)'],
@@ -222,7 +225,7 @@ export const ReportsDashboard = () => {
         c.maintenanceCount || 0
       ])
     ];
-    XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(assetRows), '5_Tai_San');
+    XLSX.utils.book_append_sheet(wb, safeAoaToSheet(assetRows), '5_Tai_San');
 
     const recruitRows = [
       ['PHỄU TUYỂN DỤNG', 'Số lượng'],
@@ -240,7 +243,7 @@ export const ReportsDashboard = () => {
       ['Đã duyệt / Chờ duyệt', `${data.decisionSummary?.approvedCount || 0} / ${data.decisionSummary?.pendingCount || 0}`],
       ['Tổng tiền thưởng đã duyệt (VNĐ)', data.decisionSummary?.totalApprovedRewardAmount || 0]
     ];
-    XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(recruitRows), '6_Tuyen_Dung_QD');
+    XLSX.utils.book_append_sheet(wb, safeAoaToSheet(recruitRows), '6_Tuyen_Dung_QD');
 
     const attRows = [
       ['Chỉ số chuyên cần & nghỉ phép', 'Giá trị'],
@@ -257,13 +260,14 @@ export const ReportsDashboard = () => {
       ['Nghỉ phép (Đã duyệt / Chờ / Từ chối)', `${attendanceStats.approvedLeaves || 0} / ${attendanceStats.pendingLeaves || 0} / ${attendanceStats.rejectedLeaves || 0}`],
       [`Quỹ phép năm ${attendanceStats.leaveBalanceYear || ''} (Đã dùng / Tổng cấp)`, `${attendanceStats.totalLeaveDaysUsed || 0} / ${attendanceStats.totalLeaveDaysGranted || 0} ngày`]
     ];
-    XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(attRows), '7_Chuyen_Can');
+    XLSX.utils.book_append_sheet(wb, safeAoaToSheet(attRows), '7_Chuyen_Can');
 
     const kpiRows = [
       ['CHỈ SỐ HIỆU SUẤT KPI', 'Giá trị'],
       ['Tổng phiếu đánh giá', kpiStats.totalReviews || 0],
       ['Điểm trung bình toàn công ty', kpiStats.avgReviewScore || 0],
-      ['Tỷ lệ hoàn thành đánh giá (%)', kpiStats.kpiCompletionRate || 0],
+      ['Tỷ lệ hoàn thành đánh giá (%)', kpiStats.reviewCompletionRate || 0],
+      ['Tỷ lệ hoàn thành chỉ tiêu KPI (%)', kpiStats.kpiCompletionRate || 0],
       ['Tỷ lệ đạt (Hạng A/B/C) (%)', kpiStats.kpiPassRate || 0],
       [],
       ['Xếp loại KPI', 'Số lượng nhân sự'],
@@ -275,7 +279,7 @@ export const ReportsDashboard = () => {
       ['HIỆU SUẤT THEO PHÒNG BAN', 'Số phiếu', 'Điểm TB', 'Số hạng A', 'Tỷ lệ đạt (%)'],
       ...(kpiStats.departmentKpis || []).map(d => [d.name, d.count, d.avgScore, d.gradeACount, `${d.passRate}%`])
     ];
-    XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(kpiRows), '8_KPI');
+    XLSX.utils.book_append_sheet(wb, safeAoaToSheet(kpiRows), '8_KPI');
 
     XLSX.writeFile(wb, `Bao_Cao_HR_Analytics_DSS_${toISODateString(new Date())}.xlsx`);
     toast.success('Đã xuất Báo Cáo Tổng Hợp (.xlsx) thành công!');
@@ -804,9 +808,9 @@ export const ReportsDashboard = () => {
                   <Target size={16} />
                 </div>
               </div>
-              <div style={{ fontSize: '1.6rem', fontWeight: 800, color: '#7C3AED', lineHeight: 1.1 }}>{kpiStats.kpiCompletionRate}%</div>
+              <div style={{ fontSize: '1.6rem', fontWeight: 800, color: '#7C3AED', lineHeight: 1.1 }}>{kpiStats.reviewCompletionRate ?? 0}%</div>
               <div style={{ fontSize: '0.72rem', color: '#64748B' }}>
-                {kpiStats.completedKpis || 0}/{kpiStats.totalKpis || 0} chỉ tiêu • {kpiStats.completedReviews || 0}/{kpiStats.totalReviews || 0} phiếu • ĐTB: {kpiStats.avgReviewScore || 0}
+                {kpiStats.completedReviews || 0}/{kpiStats.totalReviews || 0} phiếu đã chấm • KPI: {kpiStats.kpiCompletionRate || 0}% • ĐTB: {kpiStats.avgReviewScore || 0}
               </div>
             </div>
 
@@ -1902,13 +1906,13 @@ export const ReportsDashboard = () => {
               </div>
               <div className="flex items-center gap-2 flex-wrap">
                 <span className="badge badge-primary font-bold">Điểm TB toàn cty: {kpiStats.avgReviewScore || 0}</span>
-                <span className="badge badge-info font-bold">{kpiStats.totalReviews || 0} phiếu đánh giá</span>
+                <span className="badge badge-info font-bold">{kpiStats.completedReviews || 0}/{kpiStats.totalReviews || 0} phiếu đã chấm</span>
               </div>
             </div>
 
             {(() => {
-              const totalRev = kpiStats.totalReviews || 0;
-              const pct = (v) => (totalRev > 0 ? Math.round((v / totalRev) * 100) : 0);
+              const gradedRev = kpiStats.completedReviews || 0;
+              const pct = (v) => (gradedRev > 0 ? Math.round((v / gradedRev) * 100) : 0);
               const grades = [
                 { title: 'Hạng A • Xuất Sắc', count: kpiStats.gradeA || 0, desc: `Đạt ≥ ${kpiThresholds.gradeAMin} điểm`, bg: '#ECFDF5', border: '#A7F3D0', color: '#059669' },
                 { title: 'Hạng B • Tốt & Khá', count: kpiStats.gradeB || 0, desc: `Từ ${kpiThresholds.gradeBMin} đến < ${kpiThresholds.gradeAMin} điểm`, bg: '#EFF6FF', border: '#BFDBFE', color: '#2563EB' },

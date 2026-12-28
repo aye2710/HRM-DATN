@@ -1,6 +1,6 @@
 import { Router, Request, Response } from 'express';
 import { prisma } from '../../db';
-import { authenticateToken, requireRole } from '../../middlewares/auth.middleware';
+import { authenticateToken, adminOnly } from '../../middlewares/auth.middleware';
 import { buildHierarchyStats } from '../../utils/hrAnalytics';
 import { extractLlaPayslipData } from '../payroll-kpi/payroll.routes';
 import { getSettingValue } from './setting.routes';
@@ -11,7 +11,7 @@ const router = Router();
 // Áp dụng xác thực cho toàn bộ phân hệ Báo cáo
 router.use(authenticateToken);
 
-const managementOnly = requireRole('ADMIN', 'SUPER_ADMIN', 'HR_MANAGER', 'DEPARTMENT_HEAD', 'MANAGER', 'ACCOUNTANT');
+const managementOnly = adminOnly;
 
 const parseMonthYear = (monthYear: string): { year: number; month: number } => {
   const parts = String(monthYear || '').split(/[-/]/).map(Number);
@@ -355,7 +355,7 @@ router.get('/overview', managementOnly, async (req: Request, res: Response): Pro
     const latestNetSum = selectedPayroll ? selectedPayroll.totalNet : 0;
     const latestDeductionSum = selectedPayroll ? selectedPayroll.totalDeductions : 0;
 
-    // 8. Tuyển dụng theo phễu (Recruitment Funnel) & Quyết định nhân sự
+    // 8. Tuyển dụng theo phễu (Recruitment Funnel: đếm cả hồ sơ đã qua vòng phỏng vấn/offer dù sau đó bị từ chối)
     const [
       totalJobPostings,
       openJobPostings,
@@ -363,7 +363,9 @@ router.get('/overview', managementOnly, async (req: Request, res: Response): Pro
       totalCandidates,
       hiredCandidates,
       rejectedCandidates,
-      candidatesByStatus,
+      screeningReachedCount,
+      interviewReachedCount,
+      offeredReachedCount,
       totalInterviews,
       offersByStatus
     ] = await Promise.all([
@@ -373,15 +375,39 @@ router.get('/overview', managementOnly, async (req: Request, res: Response): Pro
       prisma.candidate.count(),
       prisma.candidate.count({ where: { status: 'HIRED' } }),
       prisma.candidate.count({ where: { status: 'REJECTED' } }),
-      prisma.candidate.groupBy({ by: ['status'], _count: { _all: true } }),
+      prisma.candidate.count({
+        where: {
+          OR: [
+            { status: { in: ['SCREENING', 'INTERVIEWING', 'OFFERING', 'HIRED'] } },
+            { interviews: { some: {} } },
+            { offer: { isNot: null } }
+          ]
+        }
+      }),
+      prisma.candidate.count({
+        where: {
+          OR: [
+            { status: { in: ['INTERVIEWING', 'OFFERING', 'HIRED'] } },
+            { interviews: { some: {} } },
+            { offer: { isNot: null } }
+          ]
+        }
+      }),
+      prisma.candidate.count({
+        where: {
+          OR: [
+            { status: { in: ['OFFERING', 'HIRED'] } },
+            { offer: { isNot: null } }
+          ]
+        }
+      }),
       prisma.interviewRound.count(),
       prisma.jobOffer.groupBy({ by: ['status'], _count: { _all: true } })
     ]);
 
-    const statusCountMap = new Map(candidatesByStatus.map((c) => [c.status, c._count._all]));
-    const screeningCount = (statusCountMap.get('SCREENING') || 0) + (statusCountMap.get('INTERVIEWING') || 0) + (statusCountMap.get('OFFERING') || 0) + hiredCandidates;
-    const interviewCount = (statusCountMap.get('INTERVIEWING') || 0) + (statusCountMap.get('OFFERING') || 0) + hiredCandidates;
-    const offeredCount = (statusCountMap.get('OFFERING') || 0) + hiredCandidates;
+    const screeningCount = screeningReachedCount;
+    const interviewCount = interviewReachedCount;
+    const offeredCount = offeredReachedCount;
     const offerStatusMap = new Map(offersByStatus.map(o => [o.status, o._count._all]));
     const totalOffers = offersByStatus.reduce((s, o) => s + o._count._all, 0);
     const acceptedOffers = offerStatusMap.get('ACCEPTED') || 0;

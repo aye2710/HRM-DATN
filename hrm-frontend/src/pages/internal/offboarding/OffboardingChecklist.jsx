@@ -302,6 +302,11 @@ export const OffboardingChecklist = () => {
             fetchOverviewData();
             openHandoverDrawer(selectedHandoverEmp);
           }}
+          onFinalized={() => {
+            setSelectedHandoverEmp(null);
+            setHandoverDetail(null);
+            fetchOverviewData();
+          }}
           onOpenBm02={(emp) => setShowBm02Modal(emp)}
         />
       )}

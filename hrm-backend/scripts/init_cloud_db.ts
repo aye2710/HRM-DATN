@@ -26,13 +26,10 @@ async function initCloudDb() {
   console.log('====================================================');
 
   try {
-    // 1. Khởi tạo 5 Roles cốt lõi của hệ thống (RBAC)
+    // 1. Khởi tạo 2 Vai trò nội bộ cố định (ADMIN, EMPLOYEE)
     const roles = [
-      { name: 'ADMIN', description: 'Quản trị viên tối cao hệ thống' },
-      { name: 'HR_MANAGER', description: 'Trưởng phòng / Quản lý Nhân sự' },
-      { name: 'DEPT_MANAGER', description: 'Trưởng bộ phận / Quản lý phòng ban' },
-      { name: 'ACCOUNTANT', description: 'Kế toán viên / Kế toán tiền lương' },
-      { name: 'EMPLOYEE', description: 'Nhân viên công ty' },
+      { name: 'ADMIN', description: 'Quản trị viên toàn quyền hệ thống' },
+      { name: 'EMPLOYEE', description: 'Nhân viên công ty (Cổng ESS)' },
     ];
 
     for (const r of roles) {
@@ -42,7 +39,7 @@ async function initCloudDb() {
         create: r,
       });
     }
-    console.log('  ✓ Đã đồng bộ 5 Vai trò bảo mật (Roles RBAC).');
+    console.log('  ✓ Đã đồng bộ 2 Vai trò nội bộ chuẩn (ADMIN, EMPLOYEE).');
 
     // 2. Tạo DUY NHẤT 01 Tài khoản Quản trị Admin mặc định
     const adminRole = await prisma.role.findUnique({ where: { name: 'ADMIN' } });
@@ -50,23 +47,26 @@ async function initCloudDb() {
 
     const adminAccount = await prisma.account.findUnique({ where: { username: 'admin' } });
     if (!adminAccount) {
-      const adminPasswordHash = await bcrypt.hash('123456', 10);
+      const envPass = String(process.env.ADMIN_INIT_PASSWORD || '').trim();
+      const rawAdminPass = envPass.length >= 6 ? envPass : '123456';
+      const mustForceChange = process.env.NODE_ENV === 'production' && !envPass;
+      const adminPasswordHash = await bcrypt.hash(rawAdminPass, 10);
       await prisma.account.create({
         data: {
           username: 'admin',
           password: adminPasswordHash,
           roleId: adminRole.id,
           isActive: true,
-          mustChangePassword: false,
+          mustChangePassword: mustForceChange,
         },
       });
-      console.log('  ✓ Đã khởi tạo DUY NHẤT Tài khoản Quản trị: admin / 123456');
+      console.log(`  ✓ Đã khởi tạo Tài khoản Quản trị: admin (${mustForceChange ? 'bắt buộc đổi mật khẩu lần đầu' : 'sẵn sàng'})`);
     } else {
       console.log('  ✓ Tài khoản Quản trị admin đã tồn tại. Giữ nguyên an toàn.');
     }
 
     // 3. Khởi tạo các Tham số Hệ thống động (SystemSetting)
-    await prisma.systemSetting.deleteMany({ where: { key: 'INSURANCE_RATE' } });
+    await prisma.systemSetting.deleteMany({ where: { key: { in: ['INSURANCE_RATE', 'WFH_ALERT_THRESHOLD'] } } });
     for (const s of DEFAULT_SETTINGS) {
       await prisma.systemSetting.upsert({
         where: { key: s.key },

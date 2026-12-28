@@ -104,17 +104,6 @@ export const CandidateLandingPage = () => {
   const [trackResults, setTrackResults] = useState(null);
   const [isTracking, setIsTracking] = useState(false);
 
-  // Talent Pool Modal State
-  const [showTalentPoolModal, setShowTalentPoolModal] = useState(false);
-  const [talentPoolForm, setTalentPoolForm] = useState({
-    name: '',
-    email: '',
-    phone: '',
-    specialty: 'Phần mềm (Software Engineering)',
-    cvUrl: ''
-  });
-  const [isSubmittingTalentPool, setIsSubmittingTalentPool] = useState(false);
-
   // Filter & Search State
   const [searchKeyword, setSearchKeyword] = useState('');
   const [filterDept, setFilterDept] = useState('ALL');
@@ -189,12 +178,12 @@ export const CandidateLandingPage = () => {
         (filterLevel === 'Manager' && (job.level.toLowerCase().includes('lead') || job.level.toLowerCase().includes('manager') || job.level.toLowerCase().includes('director')))
       ));
 
-      // Publish date & deadline check
+      // Publish date & deadline check (so sánh theo ngày lịch địa phương YYYY-MM-DD)
       const now = new Date();
-      const startOfToday = new Date(now);
-      startOfToday.setHours(0, 0, 0, 0);
+      const todayKey = now.toLocaleDateString('en-CA');
       const isPublishedDate = !job.publishDate || new Date(job.publishDate) <= now;
-      const isBeforeDeadline = !job.deadline || new Date(job.deadline) >= startOfToday;
+      const deadlineKey = job.deadline ? String(job.deadline).slice(0, 10) : null;
+      const isBeforeDeadline = !deadlineKey || deadlineKey >= todayKey;
       if (!isPublishedDate || !isBeforeDeadline) return false;
 
       // Type filter (hỗ trợ cả jobType và workplaceType: Hybrid / Remote / On-site)
@@ -284,7 +273,7 @@ export const CandidateLandingPage = () => {
       jobPostingId: selectedJob.id
     })
     .then(res => {
-      const generatedCode = res.data.trackingCode || `LLA-APP-${res.data.id ? res.data.id.substring(0, 6).toUpperCase() : 'PENDING'}`;
+      const generatedCode = res.data.trackingCode || `LLA-${res.data.id ? res.data.id.substring(0, 8).toUpperCase() : 'PENDING'}`;
       setSubmittedCandidateCode(generatedCode);
       setApplySuccess(true);
       toast.success(res.data.message || "Nộp hồ sơ thành công!");
@@ -333,21 +322,6 @@ export const CandidateLandingPage = () => {
       });
   };
 
-  const handleTalentPoolSubmit = (e) => {
-    e.preventDefault();
-    if (!talentPoolForm.name || !talentPoolForm.email) {
-      toast.error("Vui lòng điền đủ họ tên và email");
-      return;
-    }
-    setIsSubmittingTalentPool(true);
-    setTimeout(() => {
-      setIsSubmittingTalentPool(false);
-      setShowTalentPoolModal(false);
-      toast.success("Chúc mừng! Bạn đã gia nhập Mạng lưới Tài năng LLA thành công. HR sẽ liên hệ khi có vị trí phù hợp.");
-      setTalentPoolForm({ name: '', email: '', phone: '', specialty: 'Phần mềm (Software Engineering)', cvUrl: '' });
-    }, 800);
-  };
-
   const getStatusBadge = (status) => {
     switch(status) {
       case 'APPLIED':
@@ -380,11 +354,7 @@ export const CandidateLandingPage = () => {
     },
     {
       q: "Chế độ thử việc và bảo hiểm tại LLA được tính như thế nào?",
-      a: "Thời gian thử việc tiêu chuẩn là 2 tháng nhận 85% - 100% lương theo thỏa thuận. Khi ký hợp đồng chính thức, nhân sự được đóng Full 100% Bảo hiểm xã hội trên lương thực tế và hưởng gói Bảo hiểm sức khỏe tư nhân VIP riêng biệt."
-    },
-    {
-      q: "Nếu vị trí hiện tại chưa phù hợp thì tôi có thể gửi hồ sơ lưu trữ không?",
-      a: "Hoàn toàn được! Bạn có thể sử dụng chức năng 'Gia nhập Mạng lưới Tài năng (Talent Pool)'. Hồ sơ của bạn sẽ được lưu trữ an toàn và ưu tiên liên hệ phỏng vấn đầu tiên ngay khi có vị trí mới mở ra."
+      a: "Thời gian thử việc tiêu chuẩn là 2 tháng nhận 85% - 100% lương theo thỏa thuận. Khi ký hợp đồng chính thức, nhân sự được tham gia đầy đủ Bảo hiểm xã hội, Bảo hiểm y tế và Bảo hiểm thất nghiệp theo quy chế công ty và pháp luật hiện hành."
     },
     {
       q: "Dữ liệu cá nhân của tôi được bảo mật như thế nào theo Nghị định 13/2023/NĐ-CP?",
@@ -815,15 +785,16 @@ export const CandidateLandingPage = () => {
             <div style={{ textAlign: 'center', padding: '4rem 2rem', backgroundColor: '#FFFFFF', borderRadius: '1rem', border: '1px dashed #CBD5E1' }}>
               <Briefcase size={44} color="#94A3B8" style={{ margin: '0 auto 1rem auto' }} />
               <h3 style={{ fontSize: '1.25rem', color: '#1E293B', marginBottom: '0.5rem' }}>Không tìm thấy vị trí tuyển dụng phù hợp</h3>
-              <p style={{ color: '#64748B', maxWidth: '480px', margin: '0 auto 1.5rem auto', fontSize: '0.9rem' }}>
-                Thử thay đổi từ khóa tìm kiếm hoặc tham gia ngay Mạng lưới Tài năng của LLA để nhận thông báo việc làm mới nhất.
+              <p style={{ color: '#64748B', maxWidth: '480px', margin: '0 auto 1.25rem auto', fontSize: '0.9rem' }}>
+                Thử thay đổi từ khóa tìm kiếm hoặc đặt lại bộ lọc để xem tất cả các vị trí đang tuyển dụng tại LLA.
               </p>
-              <button 
-                onClick={() => setShowTalentPoolModal(true)}
-                className="btn btn-primary"
-                style={{ borderRadius: '0.5rem', padding: '0.65rem 1.5rem', fontWeight: 600 }}
+              <button
+                type="button"
+                onClick={() => { setSearchKeyword(''); setFilterDept('ALL'); setFilterLevel('ALL'); setFilterType('ALL'); }}
+                className="btn btn-outline"
+                style={{ borderRadius: '0.5rem', padding: '0.6rem 1.4rem', fontWeight: 600 }}
               >
-                Gửi CV vào Talent Pool
+                Đặt lại bộ lọc
               </button>
             </div>
           ) : (
@@ -905,8 +876,6 @@ export const CandidateLandingPage = () => {
               </div>
             ))
           )}
-
-          {/* Talent Pool Banner */}
         </div>
 
       </div>
@@ -1712,7 +1681,7 @@ export const CandidateLandingPage = () => {
                               Kéo thả file CV hoặc <span style={{ color: '#2563EB' }}>chọn từ máy tính</span>
                             </div>
                             <div style={{ fontSize: '0.75rem', color: '#94A3B8', marginTop: '0.25rem' }}>
-                              Định dạng hỗ trợ: PDF, DOC, DOCX (Tối đa 10MB)
+                              Định dạng hỗ trợ: PDF, DOC, DOCX (Tối đa 5MB)
                             </div>
                           </>
                         )}
@@ -1862,7 +1831,7 @@ export const CandidateLandingPage = () => {
                             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '0.5rem' }}>
                               <div>
                                 <strong style={{ fontSize: '1rem', color: '#0F172A', display: 'block' }}>{res.jobTitle}</strong>
-                                <span style={{ fontSize: '0.75rem', color: '#94A3B8' }}>Mã: #{res.id.substring(0, 8).toUpperCase()}</span>
+                                <span style={{ fontSize: '0.75rem', color: '#94A3B8' }}>Mã hồ sơ: {res.id}</span>
                               </div>
                               <span style={{ backgroundColor: styleInfo.bg, color: styleInfo.color, padding: '0.25rem 0.65rem', borderRadius: '9999px', fontSize: '0.75rem', fontWeight: 700 }}>
                                 {styleInfo.text}
@@ -1883,122 +1852,6 @@ export const CandidateLandingPage = () => {
                 </div>
               )}
             </div>
-          </div>
-        </div>,
-        document.body
-      )}
-
-      {/* MODAL 4: Talent Pool Modal (Gia nhập mạng lưới tài năng) */}
-      {showTalentPoolModal && createPortal(
-        <div 
-          className="flex items-center justify-center animate-fade-in" 
-          style={{ 
-            position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, 
-            zIndex: 120, backgroundColor: 'rgba(15, 23, 42, 0.65)', backdropFilter: 'blur(6px)',
-            padding: '1rem'
-          }}
-          onClick={() => setShowTalentPoolModal(false)}
-        >
-          <div 
-            className="card glass flex-col overflow-hidden relative" 
-            style={{ 
-              width: '520px', maxWidth: '96vw', padding: 0, 
-              backgroundColor: '#FFFFFF', borderRadius: '1.25rem',
-              boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.25)',
-              border: '1px solid #E2E8F0'
-            }}
-            onClick={e => e.stopPropagation()}
-          >
-            <div style={{ padding: '1.5rem 1.75rem', borderBottom: '1px solid #E2E8F0', background: 'linear-gradient(to right, rgba(37, 99, 235, 0.08), transparent)' }}>
-              <div className="flex justify-between items-center">
-                <div>
-                  <h3 style={{ fontSize: '1.25rem', fontWeight: 800, color: '#0F172A', margin: '0 0 0.25rem 0' }}>
-                    Gia nhập Mạng lưới Tài năng
-                  </h3>
-                  <p style={{ margin: 0, color: '#64748B', fontSize: '0.8125rem' }}>
-                    Để lại thông tin để được ưu tiên kết nối khi LLA mở vị trí phù hợp
-                  </p>
-                </div>
-                <button onClick={() => setShowTalentPoolModal(false)} className="btn btn-outline" style={{ width: 34, height: 34, padding: 0, borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                  <X size={18} />
-                </button>
-              </div>
-            </div>
-
-            <form onSubmit={handleTalentPoolSubmit} style={{ padding: '1.75rem', display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-              <div>
-                <label style={{ fontSize: '0.8125rem', fontWeight: 600, color: '#334155', display: 'block', marginBottom: '0.35rem' }}>
-                  Họ và tên <span style={{ color: '#EF4444' }}>*</span>
-                </label>
-                <input 
-                  type="text" 
-                  required 
-                  className="form-input" 
-                  value={talentPoolForm.name} 
-                  onChange={e => setTalentPoolForm({...talentPoolForm, name: e.target.value})} 
-                  placeholder="Nguyễn Văn A" 
-                  style={{ width: '100%', height: '40px', backgroundColor: '#F8FAFC' }}
-                />
-              </div>
-
-              <div>
-                <label style={{ fontSize: '0.8125rem', fontWeight: 600, color: '#334155', display: 'block', marginBottom: '0.35rem' }}>
-                  Email liên hệ <span style={{ color: '#EF4444' }}>*</span>
-                </label>
-                <input 
-                  type="email" 
-                  required 
-                  className="form-input" 
-                  value={talentPoolForm.email} 
-                  onChange={e => setTalentPoolForm({...talentPoolForm, email: e.target.value})} 
-                  placeholder="nguyenvana@gmail.com" 
-                  style={{ width: '100%', height: '40px', backgroundColor: '#F8FAFC' }}
-                />
-              </div>
-
-              <div>
-                <label style={{ fontSize: '0.8125rem', fontWeight: 600, color: '#334155', display: 'block', marginBottom: '0.35rem' }}>
-                  Lĩnh vực chuyên môn bạn quan tâm
-                </label>
-                <select 
-                  className="form-input" 
-                  value={talentPoolForm.specialty}
-                  onChange={e => setTalentPoolForm({...talentPoolForm, specialty: e.target.value})}
-                  style={{ width: '100%', height: '40px', backgroundColor: '#F8FAFC' }}
-                >
-                  <option value="Phần mềm Backend / Node.js / Java">Phát triển Backend (Node.js / Java / Golang)</option>
-                  <option value="Phần mềm Frontend / React / Vue">Phát triển Frontend (React / Vue / Next.js)</option>
-                  <option value="Kiểm thử chất lượng QA / QC">Kiểm thử phần mềm (QA Manual & Automation)</option>
-                  <option value="Phân tích nghiệp vụ BA / PO">Phân tích nghiệp vụ BA & Product Owner</option>
-                  <option value="Hạ tầng DevOps / Cloud / System">DevOps & Điện toán đám mây (Cloud/AWS)</option>
-                  <option value="Marketing & Truyền thông">Marketing & Truyền thông số</option>
-                  <option value="Nhân sự & Vận hành">Nhân sự & Quản trị vận hành</option>
-                </select>
-              </div>
-
-              <div>
-                <label style={{ fontSize: '0.8125rem', fontWeight: 600, color: '#334155', display: 'block', marginBottom: '0.35rem' }}>
-                  Link CV hoặc LinkedIn Profile
-                </label>
-                <input 
-                  type="url" 
-                  className="form-input" 
-                  value={talentPoolForm.cvUrl} 
-                  onChange={e => setTalentPoolForm({...talentPoolForm, cvUrl: e.target.value})} 
-                  placeholder="https://linkedin.com/in/... hoặc link CV" 
-                  style={{ width: '100%', height: '40px', backgroundColor: '#F8FAFC' }}
-                />
-              </div>
-
-              <button 
-                type="submit" 
-                disabled={isSubmittingTalentPool} 
-                className="btn btn-primary" 
-                style={{ width: '100%', height: '44px', borderRadius: '0.5rem', fontWeight: 600, marginTop: '0.5rem' }}
-              >
-                {isSubmittingTalentPool ? 'Đang gửi thông tin...' : 'Gia Nhập Mạng Lưới Tài Năng'}
-              </button>
-            </form>
           </div>
         </div>,
         document.body

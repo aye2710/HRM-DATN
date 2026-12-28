@@ -5,6 +5,7 @@ import toast from 'react-hot-toast';
 import { 
   Menu, ChevronDown, ChevronRight, Shield, LogOut, User, X, KeyRound, Eye, EyeOff
 } from 'lucide-react';
+import { clearInternalAuthStorage } from '../utils/securityUtils';
 
 const TopHeader = ({ portalName, onToggleSidebar }) => {
   const navigate = useNavigate();
@@ -63,6 +64,7 @@ const TopHeader = ({ portalName, onToggleSidebar }) => {
         { headers: { Authorization: `Bearer ${token}` } }
       );
       if (res.data?.token) {
+        delete axios.defaults.headers.common['Authorization'];
         localStorage.setItem('token', res.data.token);
       }
       toast.success(res.data?.message || 'Đổi mật khẩu thành công!');
@@ -88,7 +90,8 @@ const TopHeader = ({ portalName, onToggleSidebar }) => {
   const handleLogout = (e) => {
     e.preventDefault();
     const currentRole = localStorage.getItem('role');
-    localStorage.clear();
+    delete axios.defaults.headers.common['Authorization'];
+    clearInternalAuthStorage();
     if (currentRole === 'EMPLOYEE') {
       navigate('/employee/login');
     } else {
@@ -591,8 +594,8 @@ const Sidebar = ({ links, collapsed }) => {
       </div>
       
       <nav style={{ padding: '0.65rem 0', display: 'flex', flexDirection: 'column', gap: '0.15rem', flex: 1, overflowY: 'auto' }}>
-        {links.map((link, index) => (
-          <NavItem key={index} item={link} />
+        {links.map((link) => (
+          <NavItem key={link.to} item={link} />
         ))}
       </nav>
     </div>
@@ -601,8 +604,6 @@ const Sidebar = ({ links, collapsed }) => {
 
 export const AppLayout = ({ portalName, navLinks }) => {
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
-  const location = useLocation();
-  const isEmployee = location.pathname.startsWith('/employee');
 
   const [mustChangePassword, setMustChangePassword] = useState(() => {
     return localStorage.getItem('mustChangePassword') === 'true';
@@ -613,6 +614,30 @@ export const AppLayout = ({ portalName, navLinks }) => {
   const [modalShowConfirm, setModalShowConfirm] = useState(false);
   const [modalError, setModalError] = useState('');
   const [modalLoading, setModalLoading] = useState(false);
+
+  // Đồng bộ trạng thái mustChangePassword thật từ /api/auth/me & lắng nghe 403 MUST_CHANGE_PASSWORD
+  useEffect(() => {
+    let active = true;
+    const onMustChange = () => {
+      if (active) setMustChangePassword(true);
+    };
+    window.addEventListener('hrm:must-change-password', onMustChange);
+
+    if (localStorage.getItem('token')) {
+      axios.get('/api/auth/me')
+        .then((res) => {
+          if (!active) return;
+          const forced = Boolean(res.data?.mustChangePassword);
+          localStorage.setItem('mustChangePassword', forced ? 'true' : 'false');
+          setMustChangePassword(forced);
+        })
+        .catch(() => {});
+    }
+    return () => {
+      active = false;
+      window.removeEventListener('hrm:must-change-password', onMustChange);
+    };
+  }, []);
 
   const handleModalSubmit = async (e) => {
     e.preventDefault();
@@ -637,11 +662,13 @@ export const AppLayout = ({ portalName, navLinks }) => {
         { headers: { Authorization: `Bearer ${token}` } }
       );
       if (res.data?.token) {
+        delete axios.defaults.headers.common['Authorization'];
         localStorage.setItem('token', res.data.token);
-        axios.defaults.headers.common['Authorization'] = `Bearer ${res.data.token}`;
       }
       localStorage.setItem('mustChangePassword', 'false');
       setMustChangePassword(false);
+      setModalNewPwd('');
+      setModalConfirmPwd('');
       toast.success('Thiết lập mật khẩu mới thành công! Chào mừng bạn gia nhập hệ thống.');
     } catch (err) {
       setModalError(err.response?.data?.error || 'Lỗi khi cập nhật mật khẩu.');
@@ -659,7 +686,7 @@ export const AppLayout = ({ portalName, navLinks }) => {
           onToggleSidebar={() => setSidebarCollapsed(prev => !prev)}
         />
         <div className="page-content" style={{ backgroundColor: 'var(--bg-main)' }}>
-          <Outlet />
+          {!mustChangePassword && <Outlet />}
         </div>
       </div>
 

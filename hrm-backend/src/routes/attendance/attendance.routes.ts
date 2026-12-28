@@ -1,6 +1,6 @@
 import { Router, Request, Response } from 'express';
 import { prisma } from '../../db';
-import { authenticateToken, requireRole } from '../../middlewares/auth.middleware';
+import { authenticateToken, adminOnly, isAdminRole, requireSelfEmployeeId } from '../../middlewares/auth.middleware';
 import { createAuditLog } from '../../utils/audit';
 import { getSettingValue, parseSettingNumber, getDayWorkMultiplier, calculateMonthlyStandardDays } from '../system/setting.routes';
 import { getVnNowParts, parseCalendarDateToUtc, toVnMiddayDate, parseVnDateTime } from '../../utils/date';
@@ -8,8 +8,8 @@ import { isPayrollPeriodLocked } from './leave.routes';
 
 const router = Router();
 
-const hrOnly = requireRole('ADMIN', 'SUPER_ADMIN', 'HR_MANAGER', 'HR_STAFF');
-const managerOrHr = requireRole('ADMIN', 'SUPER_ADMIN', 'HR_MANAGER', 'DEPARTMENT_HEAD', 'MANAGER');
+const hrOnly = adminOnly;
+const managerOrHr = adminOnly;
 
 async function getDefaultActiveShift() {
   const shifts = await prisma.shift.findMany({
@@ -45,8 +45,11 @@ router.get('/', authenticateToken, async (req: any, res: Response): Promise<any>
     const userRole = req.user?.role?.toUpperCase();
 
     const where: any = {};
-    if (userRole === 'EMPLOYEE') {
-      where.employeeId = req.user.employeeId;
+    const adminUser = isAdminRole(req.user?.role);
+    if (!adminUser) {
+      const selfEmpId = requireSelfEmployeeId(req, res);
+      if (!selfEmpId) return;
+      where.employeeId = selfEmpId;
     }
 
     const vnNow = getVnNowParts();
@@ -61,7 +64,7 @@ router.get('/', authenticateToken, async (req: any, res: Response): Promise<any>
         where.date = { gte: startDate, lte: endDate };
       }
     }
-    if (departmentId && userRole !== 'EMPLOYEE') {
+    if (departmentId && adminUser) {
       where.employee = { departmentId };
     }
 
@@ -69,7 +72,7 @@ router.get('/', authenticateToken, async (req: any, res: Response): Promise<any>
       where,
       include: {
         employee: {
-          select: { id: true, fullName: true, code: true, department: { select: { id: true, name: true } } }
+          select: { id: true, fullName: true, code: true, departmentId: true, department: { select: { id: true, name: true } } }
         }
       },
       orderBy: { date: 'desc' },
@@ -86,11 +89,14 @@ router.get('/', authenticateToken, async (req: any, res: Response): Promise<any>
 router.get('/employee/:employeeId', authenticateToken, async (req: any, res: Response): Promise<any> => {
   try {
     const { employeeId } = req.params;
-    const userRole = req.user?.role?.toUpperCase();
 
-    // Chặn IDOR
-    if (userRole === 'EMPLOYEE' && req.user?.employeeId !== employeeId) {
-      return res.status(403).json({ error: 'Bạn không có quyền xem thông tin chấm công của nhân viên khác.' });
+    // Chặn IDOR theo mô hình 3 vai trò (chỉ ADMIN mới xem được của nhân viên khác)
+    if (!isAdminRole(req.user?.role)) {
+      const selfEmpId = requireSelfEmployeeId(req, res);
+      if (!selfEmpId) return;
+      if (selfEmpId !== employeeId) {
+        return res.status(403).json({ error: 'Bạn không có quyền xem thông tin chấm công của nhân viên khác.' });
+      }
     }
 
     const month = req.query.month as string; // YYYY-MM (mặc định tháng hiện tại)
@@ -153,26 +159,6 @@ router.get('/employee/:employeeId', authenticateToken, async (req: any, res: Res
     return res.status(500).json({ error: 'Lỗi khi lấy lịch sử chấm công cá nhân' });
   }
 });
-
-const SELF_CHECKIN_DISABLED_MSG =
-  'Hệ thống chỉ nhận log từ máy chấm công (Vân tay / Khuôn mặt). Nhân viên không được tự chấm công trực tuyến; nếu thiếu log vui lòng gửi đơn Giải trình công.';
-
-const resolveHrCheckEmployeeId = (req: any, res: Response): string | null => {
-  const userRole = req.user?.role?.toUpperCase();
-  const isHrOrAdmin = ['ADMIN', 'SUPER_ADMIN', 'HR_MANAGER', 'HR_STAFF'].includes(userRole);
-  if (!isHrOrAdmin) {
-    res.status(403).json({ error: SELF_CHECKIN_DISABLED_MSG });
-    return null;
-  }
-
-  const employeeId = req.body.employeeId || req.user?.employeeId;
-  if (!employeeId) {
-    res.status(400).json({ error: 'Thiếu thông tin employeeId' });
-    return null;
-  }
-
-  return employeeId;
-};
 
 /**
  * Thuật toán tính toán số giờ làm việc thực tế trong ca chuẩn:
@@ -268,7 +254,8 @@ export function calculateShiftWorkTime(
 
   // 1. Xác định khoảng thời gian làm việc hiệu lực (Effective Window)
   const actualStartMs = morningForfeited ? Math.max(checkIn.getTime(), breakEnd.getTime()) : checkIn.getTime();
-  const effectiveStart = new Date(Math.max(actualStartMs, morningForfeited ? breakEnd.getTime() : shiftStart.getTime()));
+  const floorStartMs = (morningForfeited || options?.skipMorningCutoff) ? breakEnd.getTime() : shiftStart.getTime();
+  const effectiveStart = new Date(Math.max(actualStartMs, floorStartMs));
   const effectiveEnd = new Date(Math.min(checkOut.getTime(), shiftEnd.getTime()));
 
   // Kiểm tra về sớm (check-out trước giờ tan ca)
@@ -291,8 +278,9 @@ export function calculateShiftWorkTime(
   const grossMs = effectiveEnd.getTime() - effectiveStart.getTime();
 
   // 2. Tính phần giao thoa với giờ nghỉ trưa
+  const hasBreak = shift === null ? true : Boolean(shift?.breakTime && String(shift.breakTime).trim());
   let breakDeductionMs = 0;
-  if (!morningForfeited && shift?.breakTime !== null) {
+  if (!morningForfeited && !options?.skipMorningCutoff && hasBreak) {
     const overlapBreakStart = Math.max(effectiveStart.getTime(), breakStart.getTime());
     const overlapBreakEnd = Math.min(effectiveEnd.getTime(), breakEnd.getTime());
     breakDeductionMs = overlapBreakEnd > overlapBreakStart ? (overlapBreakEnd - overlapBreakStart) : 0;
@@ -329,6 +317,7 @@ export async function calculateEarnedWorkingDay({
   morningForfeited,
   dayMult = 1.0,
   hasApprovedAdjustment = false,
+  adjustmentMode = null,
   priorLeaveCredit = 0,
   cachedSettings
 }: {
@@ -337,6 +326,7 @@ export async function calculateEarnedWorkingDay({
   morningForfeited: boolean;
   dayMult?: number;
   hasApprovedAdjustment?: boolean;
+  adjustmentMode?: 'CONFIRMATION' | 'LATE_PERMISSION' | 'EARLY_LEAVE_PERMISSION' | null;
   priorLeaveCredit?: number;
   cachedSettings?: {
     calcMode: string;
@@ -350,13 +340,26 @@ export async function calculateEarnedWorkingDay({
   const minFull = cachedSettings?.minFull ?? Number(await getSettingValue('MIN_HOURS_FULL_DAY', 7.0));
   const minHalf = cachedSettings?.minHalf ?? Number(await getSettingValue('MIN_HOURS_HALF_DAY', 3.5));
 
-  // 1. Nếu có đơn giải trình/đi muộn được duyệt (APPROVED)
-  if (hasApprovedAdjustment) {
+  const resolvedMode = adjustmentMode ?? (hasApprovedAdjustment ? 'CONFIRMATION' : null);
+
+  // 1. Xử lý đơn giải trình đã được duyệt (APPROVED) theo đúng quy chế LLA:
+  // - CONFIRMATION (quên chấm công vào/ra): khôi phục đủ 1.0 * dayMult
+  // - LATE_PERMISSION (xin đi muộn ≤ 1h, không về sớm): bảo toàn 1.0 * dayMult; nếu đi muộn > 1h (morningForfeited) vẫn hủy công sáng!
+  // - EARLY_LEAVE_PERMISSION (xin về sớm): miễn phạt lỗi nhưng KHÔNG thưởng 1.0 công, phải tính pro-rata (netHours / standardHours)
+  if (resolvedMode === 'CONFIRMATION') {
     const work = 1.0 * dayMult;
     const finalDay = Math.min(1.0 * dayMult, priorLeaveCredit + work);
     return {
       workingDay: finalDay,
-      calcFormula: `Đơn giải trình được duyệt -> ${finalDay} công`
+      calcFormula: `Đơn xác nhận chấm công được duyệt -> ${finalDay} công`
+    };
+  }
+  if (resolvedMode === 'LATE_PERMISSION' && !morningForfeited && !isEarlyLeave) {
+    const work = 1.0 * dayMult;
+    const finalDay = Math.min(1.0 * dayMult, priorLeaveCredit + work);
+    return {
+      workingDay: finalDay,
+      calcFormula: `Đơn xin đi muộn (<=1h) được duyệt -> ${finalDay} công`
     };
   }
 
@@ -430,232 +433,6 @@ export async function calculateEarnedWorkingDay({
     calcFormula: formula
   };
 }
-
-// 3. Check-in (Chỉ cho phép HR/Admin thao tác; nhân viên chỉ nhận log từ máy chấm công)
-const handleCheckIn = async (req: any, res: Response): Promise<any> => {
-  try {
-    const employeeId = resolveHrCheckEmployeeId(req, res);
-    if (!employeeId) return;
-
-    const vnNow = getVnNowParts();
-    const today = vnNow.utcDate;
-    const todayEnd = new Date(Date.UTC(vnNow.year, vnNow.month - 1, vnNow.day, 23, 59, 59, 999));
-
-    // Chặn nhân viên đã nghỉ việc check-in
-    const empCheck = await prisma.employee.findUnique({ where: { id: employeeId }, select: { status: true } });
-    if (!empCheck || empCheck.status === 'RESIGNED') {
-      return res.status(400).json({ error: 'Nhân viên đã nghỉ việc, không thể thực hiện Check-in.' });
-    }
-
-    // Kiểm tra đã check-in hoặc có đơn nghỉ phép hôm nay hay chưa
-    const [existing, approvedLeaveToday] = await Promise.all([
-      prisma.attendance.findFirst({ where: { employeeId, date: today } }),
-      prisma.leaveRequest.findFirst({
-        where: {
-          employeeId,
-          status: 'APPROVED',
-          startDate: { lte: todayEnd },
-          endDate: { gte: today }
-        }
-      })
-    ]);
-
-    const isHalfDayLeaveToday = approvedLeaveToday && (
-      approvedLeaveToday.session === 'MORNING' ||
-      approvedLeaveToday.session === 'AFTERNOON' ||
-      (parseCalendarDateToUtc(approvedLeaveToday.startDate)?.dateStr === vnNow.dateStr && approvedLeaveToday.startSession === 'AFTERNOON') ||
-      (parseCalendarDateToUtc(approvedLeaveToday.endDate)?.dateStr === vnNow.dateStr && approvedLeaveToday.endSession === 'MORNING')
-    );
-
-    if (existing) {
-      if (existing.status === 'ABSENT' || (existing.status === 'ON_LEAVE' && !isHalfDayLeaveToday && Number(existing.workingDay) >= 1.0)) {
-        return res.status(400).json({ error: 'Bạn đã đăng ký nghỉ phép cả ngày hôm nay!' });
-      }
-      if (existing.status === 'ON_LEAVE' && !isHalfDayLeaveToday && approvedLeaveToday) {
-        return res.status(400).json({ error: 'Bạn đã đăng ký nghỉ phép cả ngày hôm nay!' });
-      }
-      if (existing.checkIn) {
-        return res.status(400).json({ error: 'Hôm nay bạn đã Check-in rồi!' });
-      }
-    }
-
-    // Đọc Ca làm việc mặc định đang áp dụng trong hệ thống (ưu tiên Ca Hành chính 08:00 - 17:30)
-    const activeShift = await getDefaultActiveShift();
-    let shiftStartH = 8;
-    let shiftStartM = 0;
-    if (activeShift?.startTime) {
-      const parts = activeShift.startTime.split(':').map(Number);
-      if (parts.length === 2 && !isNaN(parts[0]) && !isNaN(parts[1])) {
-        shiftStartH = parts[0];
-        shiftStartM = parts[1];
-      }
-    }
-
-    const graceMin = await getSettingValue('LATE_GRACE_PERIOD_MINUTES', 5);
-    const checkInTime = new Date();
-    const vnCheckIn = getVnNowParts(checkInTime);
-    const hours = vnCheckIn.hour;
-    const minutes = vnCheckIn.minute;
-
-    const isHalfDayOnLeave = existing?.status === 'ON_LEAVE';
-    const totalStartMins = shiftStartH * 60 + shiftStartM + Number(graceMin);
-    const totalCheckInMins = hours * 60 + minutes;
-    const isLate = totalCheckInMins > totalStartMins;
-
-    const status = isHalfDayOnLeave ? 'ON_LEAVE' : (isLate ? 'LATE' : 'NORMAL');
-
-    let record;
-    if (existing) {
-      record = await prisma.attendance.update({
-        where: { id: existing.id },
-        data: {
-          checkIn: checkInTime,
-          status
-        }
-      });
-    } else {
-      record = await prisma.attendance.create({
-        data: {
-          employeeId,
-          date: today,
-          checkIn: checkInTime,
-          status,
-          workingDay: 0
-        }
-      });
-    }
-
-    return res.status(201).json({ message: 'Check-in thành công', record });
-  } catch (error: any) {
-    console.error('Check-in error:', error);
-    return res.status(500).json({ error: 'Lỗi server khi Check-in' });
-  }
-};
-
-router.post('/check-in', authenticateToken, handleCheckIn);
-router.post('/checkin', authenticateToken, handleCheckIn);
-
-// 4. Check-out (Chỉ cho phép HR/Admin thao tác; nhân viên chỉ nhận log từ máy chấm công)
-const handleCheckOut = async (req: any, res: Response): Promise<any> => {
-  try {
-    const employeeId = resolveHrCheckEmployeeId(req, res);
-    if (!employeeId) return;
-
-    const vnNow = getVnNowParts();
-    const today = vnNow.utcDate;
-    const todayEnd = new Date(Date.UTC(vnNow.year, vnNow.month - 1, vnNow.day, 23, 59, 59, 999));
-
-    const record = await prisma.attendance.findFirst({
-      where: { employeeId, date: today }
-    });
-
-    if (!record || !record.checkIn) {
-      return res.status(400).json({ error: 'Chưa Check-in, không thể Check-out!' });
-    }
-
-    if (record.checkOut) {
-      return res.status(400).json({ error: 'Bạn đã Check-out hôm nay rồi!' });
-    }
-
-    // Đọc Ca làm việc mặc định đang áp dụng
-    const [activeShift, approvedLeaveToday] = await Promise.all([
-      getDefaultActiveShift(),
-      prisma.leaveRequest.findFirst({
-        where: {
-          employeeId,
-          status: 'APPROVED',
-          startDate: { lte: todayEnd },
-          endDate: { gte: today }
-        }
-      })
-    ]);
-
-    const checkOutTime = new Date();
-    const morningCutoff = String(await getSettingValue('MORNING_LATE_CUTOFF_TIME', '09:00'));
-    const graceMin = await getSettingValue('LATE_GRACE_PERIOD_MINUTES', 5);
-    const dayMult = await getDayWorkMultiplier(toVnMiddayDate(vnNow.year, vnNow.month, vnNow.day));
-
-    // Kiểm tra xem nhân viên đã có đơn giải trình/đi muộn được APPROVED trong ngày này chưa
-    const approvedAdj = await prisma.attendanceAdjustment.findFirst({
-      where: {
-        employeeId,
-        date: today,
-        status: 'APPROVED'
-      }
-    });
-
-    const isMorningLeaveToday = Boolean(
-      record.status === 'ON_LEAVE' &&
-      approvedLeaveToday &&
-      (approvedLeaveToday.session === 'MORNING' ||
-        (parseCalendarDateToUtc(approvedLeaveToday.endDate)?.dateStr === vnNow.dateStr && approvedLeaveToday.endSession === 'MORNING'))
-    );
-
-    // Tính toán số giờ làm việc thực tế
-    const { netHours, breakDeductedHours, grossHours, isLate, morningForfeited, isEarlyLeave, earlyMinutes } = calculateShiftWorkTime(
-      record.checkIn,
-      checkOutTime,
-      activeShift,
-      { morningCutoff, graceMinutes: Number(graceMin), skipMorningCutoff: isMorningLeaveToday }
-    );
-
-    // Nếu trước đó đã có công từ nghỉ phép nửa ngày có lương (PAID), cộng dồn nhưng không vượt quá công tối đa của ngày
-    const priorLeaveDay = record.status === 'ON_LEAVE' ? Number(record.workingDay) : 0;
-
-    // Tính toán công theo số giờ thực tế sau khi trừ nghỉ trưa & áp dụng chế độ cấu hình (PRO_RATA / STEP_BASED)
-    const { workingDay: finalWorkingDay, calcFormula } = await calculateEarnedWorkingDay({
-      netHours,
-      isEarlyLeave,
-      morningForfeited,
-      dayMult,
-      hasApprovedAdjustment: !!approvedAdj,
-      priorLeaveCredit: priorLeaveDay
-    });
-
-    // Cập nhật trạng thái:
-    let finalStatus = record.status;
-    if (approvedAdj) {
-      finalStatus = record.status === 'ON_LEAVE' ? 'ON_LEAVE' : 'NORMAL';
-    } else if (record.status === 'ON_LEAVE') {
-      finalStatus = 'ON_LEAVE';
-    } else if (morningForfeited || record.status === 'LATE' || isLate) {
-      finalStatus = 'LATE';
-    } else if (isEarlyLeave) {
-      finalStatus = 'EARLY_LEAVE';
-    } else {
-      finalStatus = 'NORMAL';
-    }
-
-    const updated = await prisma.attendance.update({
-      where: { id: record.id },
-      data: {
-        checkOut: checkOutTime,
-        status: finalStatus,
-        workingDay: finalWorkingDay
-      }
-    });
-
-    return res.json({ 
-      message: 'Check-out thành công', 
-      updated, 
-      workingDay: finalWorkingDay, 
-      status: finalStatus,
-      isEarlyLeave,
-      earlyMinutes,
-      morningForfeited,
-      netHoursWorked: netHours,
-      breakDeductedHours,
-      grossHours,
-      calcFormula
-    });
-  } catch (error: any) {
-    console.error('Check-out error:', error);
-    return res.status(500).json({ error: 'Lỗi server khi Check-out' });
-  }
-};
-
-router.post('/check-out', authenticateToken, handleCheckOut);
-router.post('/checkout', authenticateToken, handleCheckOut);
 
 // 5. Quản lý Ca làm việc (Shifts)
 router.get('/shifts', authenticateToken, async (req: Request, res: Response) => {
@@ -821,11 +598,12 @@ router.delete('/shifts/:id', authenticateToken, hrOnly, async (req: any, res: Re
 // 6. Yêu cầu Giải trình & Điều chỉnh Chấm công (Attendance Adjustments)
 router.get('/adjustments', authenticateToken, async (req: any, res: Response) => {
   try {
-    const userRole = req.user?.role?.toUpperCase();
     const where: any = {};
 
-    if (userRole === 'EMPLOYEE') {
-      where.employeeId = req.user.employeeId;
+    if (!isAdminRole(req.user?.role)) {
+      const selfEmpId = requireSelfEmployeeId(req, res);
+      if (!selfEmpId) return;
+      where.employeeId = selfEmpId;
     }
 
     let records = await prisma.attendanceAdjustment.findMany({
@@ -855,22 +633,50 @@ router.get('/adjustments', authenticateToken, async (req: any, res: Response) =>
 router.post('/adjustments', authenticateToken, async (req: any, res: Response): Promise<any> => {
   try {
     const { employeeId, date, type, oldTime, newTime, reason } = req.body;
-    const userRole = req.user?.role?.toUpperCase();
+    const adminUser = isAdminRole(req.user?.role);
 
     let empId = employeeId;
-    if (userRole === 'EMPLOYEE' || !empId) {
+    if (!adminUser) {
+      const selfEmpId = requireSelfEmployeeId(req, res);
+      if (!selfEmpId) return;
+      empId = selfEmpId;
+    } else if (!empId) {
       empId = req.user?.employeeId;
     }
 
-    if (!empId || !date || !type || !reason) {
-      return res.status(400).json({ error: 'Vui lòng chọn ngày, loại đơn và nhập lý do giải trình!' });
+    const cleanType = String(type || '').trim();
+    const cleanReason = String(reason || '').trim();
+    if (!empId || !date || !cleanType || !cleanReason) {
+      return res.status(400).json({ error: 'Vui lòng chọn ngày, loại đơn và nhập lý do giải trình hợp lệ!' });
+    }
+
+    const empRecord = await prisma.employee.findUnique({
+      where: { id: empId },
+      select: { id: true, status: true }
+    });
+    if (!empRecord) {
+      return res.status(404).json({ error: 'Không tìm thấy hồ sơ nhân viên.' });
+    }
+    if (empRecord.status === 'RESIGNED') {
+      return res.status(400).json({ error: 'Nhân viên đã nghỉ việc không thể nộp đơn giải trình chấm công.' });
+    }
+
+    const lowerType = cleanType.toLowerCase();
+    const isLateRequest = lowerType.includes('đi muộn');
+    const isEarlyLeaveRequest = lowerType.includes('về sớm');
+    const isConfirmRequest =
+      !isLateRequest &&
+      !isEarlyLeaveRequest &&
+      (lowerType.includes('xác nhận') || lowerType.includes('quên') || lowerType.includes('chấm công') || lowerType.includes('công tác') || lowerType.includes('lỗi'));
+    if (!isLateRequest && !isEarlyLeaveRequest && !isConfirmRequest) {
+      return res.status(400).json({ error: 'Loại đơn giải trình chấm công không hợp lệ.' });
     }
 
     const parsedDate = parseCalendarDateToUtc(date);
     if (!parsedDate) {
       return res.status(400).json({ error: 'Định dạng ngày giải trình không hợp lệ!' });
     }
-    const { year, month, dateStr, utcDate: adjustmentDate } = parsedDate;
+    const { year, month, day, dateStr, utcDate: adjustmentDate } = parsedDate;
     const todayStr = getVnNowParts().dateStr;
     if (dateStr > todayStr) {
       return res.status(400).json({ error: 'Không thể nộp đơn giải trình hoặc điều chỉnh chấm công cho ngày tương lai!' });
@@ -883,8 +689,60 @@ router.post('/adjustments', authenticateToken, async (req: any, res: Response): 
       });
     }
 
-    const isLateRequest = String(type).toLowerCase().includes('đi muộn');
-    const isEarlyLeaveRequest = String(type).toLowerCase().includes('về sớm');
+    // Chặn giải trình vào ngày nghỉ tuần / ngày lễ / ngày đã nghỉ phép cả ngày
+    const dayMult = await getDayWorkMultiplier(toVnMiddayDate(year, month, day));
+    if (dayMult <= 0) {
+      return res.status(400).json({ error: `Ngày ${dateStr} là ngày nghỉ cuối tuần (0 công chuẩn), không áp dụng đơn giải trình chấm công.` });
+    }
+    const nextDay = new Date(Date.UTC(year, month - 1, day + 1, 0, 0, 0, 0));
+    const [holidayMatch, approvedLeavesOnDay, existingSameDayAdjs] = await Promise.all([
+      prisma.holiday.findFirst({
+        where: { OR: [{ date: adjustmentDate }, { date: { gte: adjustmentDate, lt: nextDay } }] },
+        select: { name: true }
+      }),
+      prisma.leaveRequest.findMany({
+        where: {
+          employeeId: empId,
+          status: 'APPROVED',
+          startDate: { lte: adjustmentDate },
+          endDate: { gte: adjustmentDate }
+        }
+      }),
+      prisma.attendanceAdjustment.findMany({
+        where: {
+          employeeId: empId,
+          date: { gte: adjustmentDate, lt: nextDay },
+          status: { in: ['PENDING', 'APPROVED'] }
+        }
+      })
+    ]);
+
+    if (holidayMatch) {
+      return res.status(400).json({ error: `Ngày ${dateStr} là ngày nghỉ lễ (${holidayMatch.name}), không cần nộp đơn giải trình chấm công.` });
+    }
+
+    const isFullDayLeave = approvedLeavesOnDay.some(lr => {
+      const sStr = lr.startDate.toISOString().split('T')[0];
+      const eStr = lr.endDate.toISOString().split('T')[0];
+      if (sStr === eStr) return !lr.session || lr.session === 'ALL_DAY';
+      if (dateStr > sStr && dateStr < eStr) return true;
+      if (dateStr === sStr) return !lr.startSession || lr.startSession === 'MORNING';
+      return !lr.endSession || lr.endSession === 'AFTERNOON';
+    });
+    if (isFullDayLeave) {
+      return res.status(400).json({ error: `Ngày ${dateStr} đã có đơn nghỉ phép cả ngày được duyệt, không thể nộp đơn giải trình chấm công.` });
+    }
+
+    const reqCategory = isLateRequest ? 'LATE' : (isEarlyLeaveRequest ? 'EARLY' : 'CONFIRM');
+    const hasDuplicate = existingSameDayAdjs.some(a => {
+      const t = String(a.type || '').toLowerCase();
+      const cat = t.includes('đi muộn') ? 'LATE' : (t.includes('về sớm') ? 'EARLY' : 'CONFIRM');
+      return cat === reqCategory;
+    });
+    if (hasDuplicate) {
+      return res.status(409).json({ error: `Ngày ${dateStr} đã có đơn giải trình cùng loại đang chờ duyệt hoặc đã được duyệt.` });
+    }
+
     let computedNewTime = newTime || 'Xác nhận đủ ca (08:00 - 17:30)';
 
     if (isLateRequest || isEarlyLeaveRequest) {
@@ -903,7 +761,9 @@ router.post('/adjustments', authenticateToken, async (req: any, res: Response): 
       const maxLateQuota = await getSettingValue('MAX_LATE_PERMISSION_PER_MONTH', 3);
       const orderNum = monthPermRequests.length + 1;
       if (orderNum <= Number(maxLateQuota)) {
-        computedNewTime = `Xin miễn phạt tiền ${label} (Lần ${orderNum}/${maxLateQuota} trong tháng)`;
+        computedNewTime = isEarlyLeaveRequest
+          ? `Xin về sớm có phép - tính công theo giờ thực tế (Lần ${orderNum}/${maxLateQuota} trong tháng)`
+          : `Xin miễn phạt tiền ${label} (Lần ${orderNum}/${maxLateQuota} trong tháng)`;
       } else {
         computedNewTime = `Lần ${orderNum}/${maxLateQuota} ${label} trong tháng (Vượt hạn mức ${maxLateQuota} lần - Tính theo giờ thực tế)`;
       }
@@ -913,10 +773,10 @@ router.post('/adjustments', authenticateToken, async (req: any, res: Response): 
       data: {
         employeeId: empId,
         date: adjustmentDate,
-        type,
+        type: cleanType,
         oldTime: oldTime || null,
         newTime: computedNewTime,
-        reason: String(reason).trim(),
+        reason: cleanReason,
         status: 'PENDING'
       }
     });
@@ -926,7 +786,7 @@ router.post('/adjustments', authenticateToken, async (req: any, res: Response): 
       tableName: 'AttendanceAdjustment',
       recordId: adjustment.id,
       accountId: req.user?.accountId,
-      details: `Nộp "${type}" cho ngày ${date}. Lý do: ${reason}`
+      details: `Nộp "${cleanType}" cho ngày ${dateStr}. Lý do: ${cleanReason}`
     });
 
     return res.status(201).json({ message: 'Đã gửi đơn thành công', adjustment });
@@ -995,28 +855,70 @@ router.put('/adjustments/:id/status', authenticateToken, managerOrHr, async (req
 
       // Nếu APPROVED -> Đồng bộ và cập nhật thực tế vào bảng Attendance theo quy chế LLA
       if (status === 'APPROVED') {
+        if (adjDayMult <= 0) {
+          throw new Error(`Ngày ${rawDateStr} là ngày nghỉ cuối tuần (0 công chuẩn), không thể duyệt bù công.`);
+        }
+
         const startOfDay = new Date(Date.UTC(year, month - 1, day, 0, 0, 0, 0));
         const nextDay = new Date(Date.UTC(year, month - 1, day + 1, 0, 0, 0, 0));
 
-        const att = await tx.attendance.findFirst({
-          where: {
-            employeeId: adjustment.employeeId,
-            OR: [
-              { date: startOfDay },
-              { date: { gte: startOfDay, lt: nextDay } }
-            ]
-          }
+        const [att, holidayOnDay, leavesOnDay] = await Promise.all([
+          tx.attendance.findFirst({
+            where: {
+              employeeId: adjustment.employeeId,
+              OR: [
+                { date: startOfDay },
+                { date: { gte: startOfDay, lt: nextDay } }
+              ]
+            }
+          }),
+          tx.holiday.findFirst({
+            where: { OR: [{ date: startOfDay }, { date: { gte: startOfDay, lt: nextDay } }] },
+            select: { name: true }
+          }),
+          tx.leaveRequest.findMany({
+            where: {
+              employeeId: adjustment.employeeId,
+              status: 'APPROVED',
+              startDate: { lte: startOfDay },
+              endDate: { gte: startOfDay }
+            }
+          })
+        ]);
+
+        if (holidayOnDay || att?.status === 'HOLIDAY') {
+          throw new Error(`Ngày ${rawDateStr} là ngày nghỉ lễ (HOLIDAY), không thể ghi đè bằng đơn giải trình.`);
+        }
+
+        const isFullDayLeave = leavesOnDay.some(lr => {
+          const sStr = lr.startDate.toISOString().split('T')[0];
+          const eStr = lr.endDate.toISOString().split('T')[0];
+          if (sStr === eStr) return !lr.session || lr.session === 'ALL_DAY';
+          if (rawDateStr > sStr && rawDateStr < eStr) return true;
+          if (rawDateStr === sStr) return !lr.startSession || lr.startSession === 'MORNING';
+          return !lr.endSession || lr.endSession === 'AFTERNOON';
         });
+        if (isFullDayLeave) {
+          throw new Error(`Ngày ${rawDateStr} đã có đơn nghỉ phép cả ngày được duyệt, không thể ghi đè bằng đơn giải trình.`);
+        }
 
         const shiftStartStr = activeShift?.startTime || '08:00';
         const shiftEndStr = activeShift?.endTime || '17:30';
+        const [sH, sM] = shiftStartStr.split(':').map(Number);
+        const [eH, eM] = shiftEndStr.split(':').map(Number);
+        const isOvernightShift = !isNaN(sH) && !isNaN(eH) && (eH * 60 + (eM || 0) <= sH * 60 + (sM || 0));
         const defaultCheckIn = new Date(`${rawDateStr}T${shiftStartStr}:00+07:00`);
-        const defaultCheckOut = new Date(`${rawDateStr}T${shiftEndStr}:00+07:00`);
+        const rawDefaultOut = new Date(`${rawDateStr}T${shiftEndStr}:00+07:00`);
+        const defaultCheckOut = isOvernightShift ? new Date(rawDefaultOut.getTime() + 86400000) : rawDefaultOut;
 
         const isLateType = String(adjustment.type).toLowerCase().includes('đi muộn');
         const isEarlyLeaveType = String(adjustment.type).toLowerCase().includes('về sớm');
 
         if (isLateType || isEarlyLeaveType) {
+          if (!att || (!att.checkIn && !att.checkOut)) {
+            throw new Error(`Không có dữ liệu giờ vào/ra thực tế ngày ${rawDateStr} để áp dụng đơn xin ${isLateType ? 'đi muộn' : 'về sớm'}. Hãy dùng đơn xác nhận chấm công hoặc điều chỉnh thủ công.`);
+          }
+
           // Đánh giá lại hạn mức đi muộn / về sớm tại thời điểm duyệt để tránh lệch khi có đơn trước đó bị từ chối
           const mStart = new Date(Date.UTC(year, month - 1, 1, 0, 0, 0, 0));
           const mEnd = new Date(Date.UTC(year, month, 0, 23, 59, 59, 999));
@@ -1031,10 +933,10 @@ router.put('/adjustments/:id/status', authenticateToken, managerOrHr, async (req
           });
           const isOverQuota = approvedPermInMonth > maxLateQuota;
           const overQuotaStatus = isEarlyLeaveType ? 'EARLY_LEAVE' : 'LATE';
-          const targetStatus = att?.status === 'ON_LEAVE' ? 'ON_LEAVE' : (isOverQuota ? overQuotaStatus : 'NORMAL');
+          const targetStatus = att.status === 'ON_LEAVE' ? 'ON_LEAVE' : (isOverQuota ? overQuotaStatus : 'NORMAL');
 
-          const effectiveIn = att?.checkIn || defaultCheckIn;
-          const effectiveOut = att?.checkOut || defaultCheckOut;
+          const effectiveIn = att.checkIn || defaultCheckIn;
+          const effectiveOut = att.checkOut || defaultCheckOut;
           const morningCutoff = String(await getSettingValue('MORNING_LATE_CUTOFF_TIME', '09:00'));
           const graceMin = Number(await getSettingValue('LATE_GRACE_PERIOD_MINUTES', 5));
           const shiftCalc = calculateShiftWorkTime(effectiveIn, effectiveOut, activeShift, {
@@ -1042,39 +944,28 @@ router.put('/adjustments/:id/status', authenticateToken, managerOrHr, async (req
             graceMinutes: graceMin
           });
 
-          const priorLeave = att?.status === 'ON_LEAVE' ? Number(att.workingDay || 0) : 0;
+          const priorLeave = att.status === 'ON_LEAVE' ? Number(att.workingDay || 0) : 0;
           const earned = await calculateEarnedWorkingDay({
             netHours: shiftCalc.netHours,
             isEarlyLeave: shiftCalc.isEarlyLeave,
             morningForfeited: shiftCalc.morningForfeited,
             dayMult: adjDayMult,
-            hasApprovedAdjustment: !isOverQuota,
+            adjustmentMode: isOverQuota
+              ? null
+              : (isEarlyLeaveType ? 'EARLY_LEAVE_PERMISSION' : 'LATE_PERMISSION'),
             priorLeaveCredit: priorLeave
           });
 
-          if (att) {
-            await tx.attendance.update({
-              where: { id: att.id },
-              data: {
-                date: startOfDay,
-                checkIn: effectiveIn,
-                checkOut: effectiveOut,
-                workingDay: earned.workingDay,
-                status: targetStatus
-              }
-            });
-          } else {
-            await tx.attendance.create({
-              data: {
-                employeeId: adjustment.employeeId,
-                date: startOfDay,
-                checkIn: defaultCheckIn,
-                checkOut: defaultCheckOut,
-                workingDay: earned.workingDay,
-                status: targetStatus
-              }
-            });
-          }
+          await tx.attendance.update({
+            where: { id: att.id },
+            data: {
+              date: startOfDay,
+              checkIn: effectiveIn,
+              checkOut: effectiveOut,
+              workingDay: earned.workingDay,
+              status: targetStatus
+            }
+          });
         } else {
           // Đơn xin xác nhận chấm công (Quên Check-in / Check-out)
           const targetStatus = att?.status === 'ON_LEAVE' ? 'ON_LEAVE' : 'NORMAL';
@@ -1183,9 +1074,7 @@ router.post('/manual', authenticateToken, hrOnly, async (req: any, res: Response
     let parsedWorkingDay = workingDay !== undefined && workingDay !== null && workingDay !== '' ? Number(workingDay) : defaultWorkDay;
     let parsedStatus: any = rawStatus;
 
-    if (rawStatus === 'WFH') {
-      parsedStatus = 'NORMAL';
-    } else if (rawStatus === 'ON_LEAVE_HALF') {
+    if (rawStatus === 'ON_LEAVE_HALF') {
       parsedStatus = 'ON_LEAVE';
     } else if (rawStatus === 'UNPAID_LEAVE') {
       parsedStatus = 'ON_LEAVE';
@@ -1221,7 +1110,15 @@ router.post('/manual', authenticateToken, hrOnly, async (req: any, res: Response
       return res.status(400).json({ error: 'Định dạng giờ vào/ra không hợp lệ.' });
     }
     if (parsedCheckIn && parsedCheckOut && parsedCheckOut.getTime() <= parsedCheckIn.getTime()) {
-      return res.status(400).json({ error: 'Giờ ra (Check-out) phải sau giờ vào (Check-in).' });
+      // Hỗ trợ ca đêm qua ngày (nếu hệ thống có cấu hình ca đêm và tổng ca sau khi +24h <= 16h)
+      const activeShifts = await prisma.shift.findMany({ where: { isActive: true }, select: { startTime: true, endTime: true } });
+      const hasOvernightShift = activeShifts.some(s => s.endTime <= s.startTime);
+      const nextDayOut = new Date(parsedCheckOut.getTime() + 86400000);
+      if (hasOvernightShift && nextDayOut.getTime() - parsedCheckIn.getTime() <= 16 * 3600000) {
+        parsedCheckOut = nextDayOut;
+      } else {
+        return res.status(400).json({ error: 'Giờ ra (Check-out) phải sau giờ vào (Check-in).' });
+      }
     }
 
     let result;
@@ -1289,6 +1186,9 @@ router.post('/daily-sweep', authenticateToken, hrOnly, async (req: any, res: Res
       return res.status(400).json({ error: 'Ngày chốt công không hợp lệ.' });
     }
     const { year, month, day, dateStr: targetDateStr, utcDate: targetDate } = parsedTarget;
+    if (targetDateStr > vnToday.dateStr) {
+      return res.status(400).json({ error: 'Không thể chạy chốt công cho ngày tương lai!' });
+    }
     const nextDate = new Date(Date.UTC(year, month - 1, day + 1, 0, 0, 0, 0));
 
     if (await isPayrollPeriodLocked(targetDate, targetDate)) {
@@ -1397,145 +1297,6 @@ router.post('/daily-sweep', authenticateToken, hrOnly, async (req: any, res: Res
   } catch (error: any) {
     console.error('Daily sweep error:', error);
     return res.status(500).json({ error: 'Lỗi khi thực hiện quét chốt công cuối ngày' });
-  }
-});
-
-// 10. Đồng bộ dữ liệu máy chấm công theo tháng (Tạo dữ liệu thực tế Vào/Ra, Nghỉ phép P, Quên chấm ra cho kỳ công)
-router.post('/sync-month', authenticateToken, hrOnly, async (req: any, res: Response): Promise<any> => {
-  try {
-    const vnNow = getVnNowParts();
-    const year = Number(req.body.year) || vnNow.year;
-    const month = Number(req.body.month) || vnNow.month;
-
-    const startDate = new Date(Date.UTC(year, month - 1, 1, 0, 0, 0, 0));
-    const endDate = new Date(Date.UTC(year, month, 0, 23, 59, 59, 999));
-
-    if (await isPayrollPeriodLocked(startDate, endDate)) {
-      return res.status(403).json({
-        error: `Kỳ lương tháng ${month}-${year} đã KHÓA SỔ (LOCKED). Không thể đồng bộ lại chấm công tháng này!`
-      });
-    }
-
-    const activeEmployees = await prisma.employee.findMany({
-      where: { status: { in: ['ACTIVE', 'PROBATION', 'INTERNSHIP'] } },
-      select: { id: true }
-    });
-
-    const isFutureMonth =
-      year > vnNow.year ||
-      (year === vnNow.year && month > vnNow.month);
-    if (isFutureMonth) {
-      return res.json({ message: `Tháng ${month}/${year} chưa diễn ra, không có log máy chấm công.`, created: 0 });
-    }
-
-    const daysInMonth = new Date(Date.UTC(year, month, 0)).getUTCDate();
-    const maxDay =
-      year === vnNow.year && month === vnNow.month
-        ? Math.min(daysInMonth, vnNow.day)
-        : daysInMonth;
-
-    const existingRecords = await prisma.attendance.findMany({
-      where: { date: { gte: startDate, lte: endDate } },
-      select: { employeeId: true, date: true }
-    });
-
-    const existingSet = new Set(
-      existingRecords.map(r => `${r.employeeId}_${new Date(r.date).toISOString().split('T')[0]}`)
-    );
-
-    const toCreate: any[] = [];
-    for (let d = 1; d <= maxDay; d++) {
-      const cellDate = toVnMiddayDate(year, month, d);
-      const dayMult = await getDayWorkMultiplier(cellDate);
-      if (dayMult <= 0) continue; // Chủ nhật & Thứ 7 nghỉ cách tuần -> Bỏ qua
-
-      const dateKey = `${year}-${String(month).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
-      const recordDate = new Date(`${dateKey}T00:00:00.000Z`);
-      const mkTime = (h: number, m: number) =>
-        new Date(`${dateKey}T${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:00+07:00`);
-
-      activeEmployees.forEach((emp, empIdx) => {
-        if (existingSet.has(`${emp.id}_${dateKey}`)) return;
-
-        // Hash định sẵn theo nhân viên + ngày để tạo dữ liệu thực tế giống máy chấm công
-        const seed = (empIdx * 31 + d * 17) % 100;
-
-        if (seed < 7) {
-          // Nghỉ phép có lương (P)
-          toCreate.push({
-            employeeId: emp.id,
-            date: recordDate,
-            checkIn: null,
-            checkOut: null,
-            status: 'ON_LEAVE',
-            workingDay: 1.0 * dayMult
-          });
-        } else if (seed < 19) {
-          // Quên chấm công ra
-          const inMin = 48 + (seed % 19); // 07:48 -> 08:06
-          const inH = inMin >= 60 ? 8 : 7;
-          const inM = inMin >= 60 ? inMin - 60 : inMin;
-          toCreate.push({
-            employeeId: emp.id,
-            date: recordDate,
-            checkIn: mkTime(inH, inM),
-            checkOut: null,
-            status: 'EARLY_LEAVE',
-            workingDay: 0.0
-          });
-        } else if (seed < 24) {
-          // Đi muộn từ 6 phút đến 55 phút
-          toCreate.push({
-            employeeId: emp.id,
-            date: recordDate,
-            checkIn: mkTime(8, 8 + (seed % 38)),
-            checkOut: mkTime(17, 35 + (seed % 20)),
-            status: 'LATE',
-            workingDay: 1.0 * dayMult
-          });
-        } else if (seed < 26) {
-          // Đi muộn > 1 tiếng (Sau 09:00)
-          toCreate.push({
-            employeeId: emp.id,
-            date: recordDate,
-            checkIn: mkTime(9, 12 + (seed % 24)),
-            checkOut: mkTime(17, 38 + (seed % 15)),
-            status: 'LATE',
-            workingDay: 0.5 * dayMult
-          });
-        } else {
-          // Đúng giờ đầy đủ
-          const inOffset = (empIdx * 7 + d * 3) % 19; // 0..18 -> 07:45..08:03
-          const inTotal = 45 + inOffset;
-          const inH = inTotal >= 60 ? 8 : 7;
-          const inM = inTotal >= 60 ? inTotal - 60 : inTotal;
-          const outM = 32 + ((empIdx * 5 + d * 11) % 27); // 17:32..17:58
-          toCreate.push({
-            employeeId: emp.id,
-            date: recordDate,
-            checkIn: mkTime(inH, inM),
-            checkOut: mkTime(17, outM),
-            status: 'NORMAL',
-            workingDay: 1.0 * dayMult
-          });
-        }
-      });
-    }
-
-    if (toCreate.length > 0) {
-      await prisma.attendance.createMany({ data: toCreate });
-    }
-
-    const monthSchedule = await calculateMonthlyStandardDays(year, month);
-
-    return res.json({
-      message: `Đã đồng bộ ${toCreate.length} bản ghi máy chấm công cho tháng ${month}/${year} (Công chuẩn tháng: ${monthSchedule.standardDays} ngày, gồm ${monthSchedule.workingSaturdays.length} ngày Thứ 7 đi làm x${monthSchedule.satMultiplier} công)!`,
-      created: toCreate.length,
-      schedule: monthSchedule
-    });
-  } catch (error: any) {
-    console.error('Sync month error:', error);
-    return res.status(500).json({ error: 'Lỗi khi đồng bộ dữ liệu chấm công tháng' });
   }
 });
 
@@ -1670,30 +1431,34 @@ router.post('/import-logs', authenticateToken, managerOrHr, async (req: any, res
       });
     }
 
-    if (await isPayrollPeriodLocked(minDateUtc, maxDateUtc)) {
+    const resolvedMinDateUtc = minDateUtc as Date;
+    const resolvedMaxDateUtc = maxDateUtc as Date;
+
+    if (await isPayrollPeriodLocked(resolvedMinDateUtc, resolvedMaxDateUtc)) {
       return res.status(403).json({
         error: 'Khoảng ngày trong file import chứa kỳ lương đã KHÓA SỔ (LOCKED). Không thể ghi đè dữ liệu chấm công!'
       });
     }
 
+    const maxDateEndUtc = new Date(resolvedMaxDateUtc.getTime() + 86399999);
     const [existingRecords, approvedAdjustments, holidaysInRange, approvedLeavesInRange] = await Promise.all([
       prisma.attendance.findMany({
-        where: { date: { gte: minDateUtc, lte: maxDateUtc } },
+        where: { date: { gte: resolvedMinDateUtc, lte: maxDateEndUtc } },
         select: { id: true, employeeId: true, date: true, checkIn: true, checkOut: true, status: true, workingDay: true }
       }),
       prisma.attendanceAdjustment.findMany({
-        where: { date: { gte: minDateUtc, lte: maxDateUtc }, status: 'APPROVED' },
+        where: { date: { gte: resolvedMinDateUtc, lte: maxDateEndUtc }, status: 'APPROVED' },
         select: { employeeId: true, date: true }
       }),
       prisma.holiday.findMany({
-        where: { date: { gte: minDateUtc, lte: maxDateUtc } },
+        where: { date: { gte: resolvedMinDateUtc, lte: maxDateEndUtc } },
         select: { date: true }
       }),
       prisma.leaveRequest.findMany({
         where: {
           status: 'APPROVED',
-          startDate: { lte: maxDateUtc },
-          endDate: { gte: minDateUtc }
+          startDate: { lte: maxDateEndUtc },
+          endDate: { gte: resolvedMinDateUtc }
         },
         include: { leaveTypeConfig: { select: { paidBy: true } } }
       })
@@ -1778,8 +1543,19 @@ router.post('/import-logs', authenticateToken, managerOrHr, async (req: any, res
       const hasMorningHalfLeave = dayLeaves.some(lr => {
         const sStr = lr.startDate.toISOString().split('T')[0];
         const eStr = lr.endDate.toISOString().split('T')[0];
-        return sStr === eStr && lr.session === 'MORNING';
+        if (sStr === eStr) return lr.session === 'MORNING';
+        return dateStr === eStr && lr.endSession === 'MORNING';
       });
+      const hasAfternoonHalfLeave = dayLeaves.some(lr => {
+        const sStr = lr.startDate.toISOString().split('T')[0];
+        const eStr = lr.endDate.toISOString().split('T')[0];
+        if (sStr === eStr) return lr.session === 'AFTERNOON';
+        return dateStr === sStr && lr.startSession === 'AFTERNOON';
+      });
+      if (hasMorningHalfLeave && hasAfternoonHalfLeave) {
+        importErrors.push(`NV ${empCode} ngày ${dateStr}: Đã nghỉ phép đủ sáng + chiều APPROVED, giữ nguyên không ghi đè.`);
+        continue;
+      }
 
       const attDateUtc = new Date(Date.UTC(year, month - 1, day, 0, 0, 0, 0));
       const checkInUtc7 = inParts ? new Date(`${dateStr}T${inParts.timeStr}:00+07:00`) : null;

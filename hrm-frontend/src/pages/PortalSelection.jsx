@@ -6,6 +6,7 @@ import {
 } from 'lucide-react';
 import axios from 'axios';
 import toast from 'react-hot-toast';
+import { clearInternalAuthStorage } from '../utils/securityUtils';
 
 export const PortalSelection = () => {
   const navigate = useNavigate();
@@ -28,14 +29,9 @@ export const PortalSelection = () => {
   const currentRole = localStorage.getItem('role');
   const currentFullName = localStorage.getItem('fullName');
 
-  const clearAuthStorage = () => {
-    ['token', 'role', 'fullName', 'employeeCode', 'employeeId', 'username', 'mustChangePassword'].forEach(k =>
-      localStorage.removeItem(k)
-    );
-  };
-
   const handleLogoutCurrent = () => {
-    clearAuthStorage();
+    delete axios.defaults.headers.common['Authorization'];
+    clearInternalAuthStorage();
     toast.success('Đã đăng xuất tài khoản hiện tại.');
     window.location.reload();
   };
@@ -53,14 +49,16 @@ export const PortalSelection = () => {
       
       const { token, user, mustChangePassword } = res.data;
 
-      if (user.role === 'EMPLOYEE' || user.role === 'CANDIDATE') {
-        setError('Tài khoản Nhân viên không được phép đăng nhập tại Cổng Quản trị. Vui lòng dùng Cổng Nhân sự (/employee/login).');
+      const upperRole = String(user?.role || '').toUpperCase();
+      if (upperRole !== 'ADMIN' && upperRole !== 'SUPER_ADMIN') {
+        setError('Chỉ tài khoản Quản trị viên (ADMIN) mới được phép đăng nhập tại Cổng Quản trị.');
         toast.error('Không có quyền truy cập Cổng Quản trị.');
         return;
       }
       
       // Xóa sạch phiên cũ trước khi lưu phiên Quản trị
-      clearAuthStorage();
+      delete axios.defaults.headers.common['Authorization'];
+      clearInternalAuthStorage();
 
       localStorage.setItem('token', token);
       localStorage.setItem('role', user.role);

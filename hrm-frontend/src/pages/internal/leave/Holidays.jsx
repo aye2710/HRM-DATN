@@ -20,7 +20,7 @@ export const Holidays = () => {
   const fetchHolidays = () => {
     setLoading(true);
     axios.get('/api/holidays')
-      .then(res => setHolidays(res.data))
+      .then(res => setHolidays(Array.isArray(res.data) ? res.data : []))
       .catch(err => toast.error(err.response?.data?.error || 'Lỗi lấy danh sách nghỉ lễ'))
       .finally(() => setLoading(false));
   };
@@ -49,7 +49,17 @@ export const Holidays = () => {
       .finally(() => setSubmitting(false));
   };
 
-  const filteredHolidays = holidays.filter(h => h.name.toLowerCase().includes(searchTerm.toLowerCase()));
+  const filteredHolidays = (Array.isArray(holidays) ? holidays : []).filter(h =>
+    (h?.name || '').toLowerCase().includes(searchTerm.toLowerCase())
+  );
+
+  const getWeekdayLabel = (dateVal) => {
+    if (!dateVal) return '—';
+    const d = new Date(dateVal);
+    if (isNaN(d.getTime())) return '—';
+    const days = ['Chủ Nhật', 'Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy'];
+    return days[d.getDay()];
+  };
   const {
     currentPage,
     setCurrentPage,
@@ -115,17 +125,16 @@ export const Holidays = () => {
             <thead>
               <tr>
                 <th>Tên Kỳ nghỉ</th>
-                <th>Thời gian (Ngày)</th>
-                <th>Phân loại</th>
-                <th>Hưởng lương</th>
+                <th>Ngày áp dụng</th>
+                <th>Thứ trong tuần</th>
                 <th className="text-center">Thao tác</th>
               </tr>
             </thead>
             <tbody>
               {loading ? (
-                <tr><td colSpan="5" style={{ textAlign: 'center', padding: '2rem', color: 'var(--text-muted)' }}>Đang tải...</td></tr>
+                <tr><td colSpan="4" style={{ textAlign: 'center', padding: '2rem', color: 'var(--text-muted)' }}>Đang tải...</td></tr>
               ) : filteredHolidays.length === 0 ? (
-                <tr><td colSpan="5" style={{ textAlign: 'center', padding: '2rem', color: 'var(--text-muted)' }}>Chưa có lịch nghỉ lễ nào</td></tr>
+                <tr><td colSpan="4" style={{ textAlign: 'center', padding: '2rem', color: 'var(--text-muted)' }}>Chưa có lịch nghỉ lễ nào</td></tr>
               ) : (
                 paginatedHolidays.map(holiday => (
                   <tr key={holiday.id}>
@@ -134,19 +143,16 @@ export const Holidays = () => {
                         <div style={{ padding: '0.5rem', borderRadius: '0.5rem', backgroundColor: 'var(--bg-hover)' }}>
                           <CalendarDays size={16} color="var(--error)" />
                         </div>
-                        <span style={{ fontWeight: 600, color: 'var(--text-main)' }}>{holiday.name}</span>
+                        <span style={{ fontWeight: 600, color: 'var(--text-main)' }}>{holiday.name || '—'}</span>
                       </div>
                     </td>
-                    <td><span style={{ color: 'var(--text-main)', fontWeight: 500 }}>{formatDate(holiday.date)}</span></td>
+                    <td><span style={{ color: 'var(--text-main)', fontWeight: 500 }}>{holiday.date ? formatDate(holiday.date) : '—'}</span></td>
                     <td>
-                      <span className="badge badge-error">Quốc gia</span>
-                    </td>
-                    <td>
-                      <span style={{ color: 'var(--success)', fontWeight: 500 }}>Có</span>
+                      <span className="badge badge-info">{getWeekdayLabel(holiday.date)}</span>
                     </td>
                     <td style={{ textAlign: 'center' }}>
                       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.5rem' }}>
-                        <button onClick={() => handleDelete(holiday.id)} className="btn btn-outline" style={{ padding: '0.4rem', border: 'none' }}>
+                        <button onClick={() => handleDelete(holiday.id)} disabled={submitting} className="btn btn-outline" style={{ padding: '0.4rem', border: 'none' }} title="Xóa ngày lễ">
                           <Trash2 size={16} color="var(--error)" />
                         </button>
                       </div>

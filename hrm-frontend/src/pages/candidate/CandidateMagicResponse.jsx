@@ -75,7 +75,8 @@ export const CandidateMagicResponse = () => {
     healthInsurance: '',
     emergencyContactName: '',
     emergencyContactPhone: '',
-    emergencyContactRelation: 'Bố/Mẹ'
+    emergencyContactRelation: 'Bố/Mẹ',
+    dataConsent: true
   });
 
   // Tải dữ liệu từ Magic Token
@@ -91,8 +92,8 @@ export const CandidateMagicResponse = () => {
     try {
       const res = await axios.get(`${API_BASE_URL}/candidate-auth/magic-respond/${token}`);
       setData(res.data);
-      // Điền sẵn form nếu đã có dữ liệu preOnboarding trước đó
-      if (res.data?.preOnboarding) {
+      // Điền sẵn form nếu đã có dữ liệu preOnboarding trước đó (chỉ khi Offer chưa ACCEPTED)
+      if (res.data?.preOnboarding && res.data?.offer?.status !== 'ACCEPTED') {
         const po = res.data.preOnboarding;
         setPreOnboardingForm(prev => ({
           ...prev,
@@ -238,10 +239,10 @@ export const CandidateMagicResponse = () => {
   const handleSubmitAcceptOffer = async (e) => {
     e.preventDefault();
 
-    // Validate CCCD 12 số
+    // Validate CMND/CCCD 9 hoặc 12 chữ số
     const cleanCccd = String(preOnboardingForm.cccd || '').trim();
-    if (!/^\d{12}$/.test(cleanCccd)) {
-      return toast.error('Số CCCD gắn chip không hợp lệ. Vui lòng nhập chính xác 12 chữ số.');
+    if (!/^\d{9}(\d{3})?$/.test(cleanCccd)) {
+      return toast.error('Số CMND/CCCD không hợp lệ. Vui lòng nhập chính xác 9 hoặc 12 chữ số.');
     }
 
     if (!preOnboardingForm.dateOfBirth || !preOnboardingForm.address?.trim()) {
@@ -254,6 +255,10 @@ export const CandidateMagicResponse = () => {
 
     if (!preOnboardingForm.emergencyContactName?.trim() || !preOnboardingForm.emergencyContactPhone?.trim()) {
       return toast.error('Vui lòng điền thông tin người liên hệ khẩn cấp.');
+    }
+
+    if (!preOnboardingForm.dataConsent) {
+      return toast.error('Vui lòng xác nhận đồng ý xử lý dữ liệu cá nhân theo Nghị định 13/2023/NĐ-CP.');
     }
 
     setOfferSubmitting(true);
@@ -812,7 +817,7 @@ export const CandidateMagicResponse = () => {
                           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                             <div>
                               <label className="block text-xs font-semibold text-slate-700 mb-1">
-                                Số CCCD gắn chip (12 chữ số) <span className="text-red-500">*</span>
+                                Số CMND / CCCD (9 hoặc 12 chữ số) <span className="text-red-500">*</span>
                               </label>
                               <input
                                 type="text"
@@ -891,8 +896,8 @@ export const CandidateMagicResponse = () => {
                               type="button"
                               onClick={() => {
                                 const cleanCccd = String(preOnboardingForm.cccd || '').trim();
-                                if (!/^\d{12}$/.test(cleanCccd)) {
-                                  return toast.error('Số CCCD gắn chip phải có đủ 12 chữ số.');
+                                if (!/^\d{9}(\d{3})?$/.test(cleanCccd)) {
+                                  return toast.error('Số CMND/CCCD phải có đúng 9 hoặc 12 chữ số.');
                                 }
                                 if (!preOnboardingForm.dateOfBirth || !preOnboardingForm.address?.trim()) {
                                   return toast.error('Vui lòng điền ngày sinh và địa chỉ.');
@@ -996,6 +1001,21 @@ export const CandidateMagicResponse = () => {
                                 className="w-full text-sm py-2.5 px-3 bg-white border border-slate-300 rounded-lg focus:ring-2 focus:ring-emerald-500 font-mono"
                               />
                             </div>
+                          </div>
+
+                          <div className="p-3.5 rounded-xl bg-emerald-50/70 border border-emerald-200">
+                            <label className="flex items-start gap-2.5 text-xs text-emerald-900 cursor-pointer leading-relaxed">
+                              <input
+                                type="checkbox"
+                                checked={Boolean(preOnboardingForm.dataConsent)}
+                                onChange={(e) => setPreOnboardingForm(prev => ({ ...prev, dataConsent: e.target.checked }))}
+                                required
+                                className="mt-0.5 accent-emerald-600"
+                              />
+                              <span>
+                                <strong>Đồng ý xử lý dữ liệu cá nhân (Nghị định 13/2023/NĐ-CP & Luật 91/2025/QH15):</strong> Tôi đồng ý cho Công ty TNHH LLA thu thập và lưu trữ thông tin cá nhân (CMND/CCCD, tài khoản ngân hàng, MST, BHXH) phục vụ ký hợp đồng lao động và chi trả lương.
+                              </span>
+                            </label>
                           </div>
 
                           <div className="flex justify-between items-center pt-3 border-t border-slate-100">

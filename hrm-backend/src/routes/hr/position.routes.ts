@@ -1,11 +1,11 @@
 import { Router } from 'express';
 import { prisma } from '../../db';
-import { authenticateToken, requireRole } from '../../middlewares/auth.middleware';
+import { authenticateToken, adminOnly } from '../../middlewares/auth.middleware';
 import { createAuditLog } from '../../utils/audit';
 
 const router = Router();
 
-const hrOrgOnly = requireRole('ADMIN', 'SUPER_ADMIN', 'HR_MANAGER');
+const hrOrgOnly = adminOnly;
 
 // Áp dụng bảo mật xác thực cho danh mục vị trí chức danh
 router.use(authenticateToken);

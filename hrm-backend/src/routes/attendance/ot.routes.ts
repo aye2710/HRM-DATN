@@ -1,6 +1,6 @@
 import { Router, Request, Response } from 'express';
 import { prisma } from '../../db';
-import { authenticateToken, requireRole } from '../../middlewares/auth.middleware';
+import { authenticateToken, adminOnly, isAdminRole, requireSelfEmployeeId } from '../../middlewares/auth.middleware';
 import { createAuditLog } from '../../utils/audit';
 import { isPayrollPeriodLocked } from './leave.routes';
 import { getSettingValue, getDayWorkMultiplier } from '../system/setting.routes';
@@ -8,7 +8,56 @@ import { getVnNowParts, parseCalendarDateToUtc, toVnMiddayDate, formatVnTime } f
 
 const router = Router();
 
-const managerOrHr = requireRole('ADMIN', 'SUPER_ADMIN', 'HR_MANAGER', 'DEPARTMENT_HEAD', 'MANAGER');
+const managerOrHr = adminOnly;
+
+class OtValidationError extends Error {
+  statusCode: number;
+  constructor(statusCode: number, message: string) {
+    super(message);
+    this.statusCode = statusCode;
+  }
+}
+
+async function resolveOtDayPolicy(
+  parsed: { year: number; month: number; day: number; dateStr: string },
+  holidaySet: Set<string>,
+  cachedSatParams: { satMode: string; satMultiplier: number; satAnchor: string },
+  maxNormalDayHours: number
+): Promise<{
+  dayType: 'HOLIDAY' | 'WEEKEND' | 'NORMAL';
+  otRate: number;
+  dayTypeLabel: string;
+  isNonWorkingDay: boolean;
+  maxDayCap: number;
+}> {
+  if (holidaySet.has(parsed.dateStr)) {
+    return {
+      dayType: 'HOLIDAY',
+      otRate: 300,
+      dayTypeLabel: 'Ngày Lễ (300%)',
+      isNonWorkingDay: true,
+      maxDayCap: 12
+    };
+  }
+  const dayMult = await getDayWorkMultiplier(toVnMiddayDate(parsed.year, parsed.month, parsed.day), cachedSatParams);
+  if (dayMult <= 0) {
+    return {
+      dayType: 'WEEKEND',
+      otRate: 200,
+      dayTypeLabel: 'Ngày nghỉ tuần (200%)',
+      isNonWorkingDay: true,
+      maxDayCap: 12
+    };
+  }
+  const dow = new Date(Date.UTC(parsed.year, parsed.month - 1, parsed.day)).getUTCDay();
+  return {
+    dayType: 'NORMAL',
+    otRate: 150,
+    dayTypeLabel: dow === 6 ? 'Thứ 7 đi làm (150%)' : 'Ngày thường (150%)',
+    isNonWorkingDay: false,
+    maxDayCap: maxNormalDayHours
+  };
+}
 
 const getOtHoursValue = (r: any): number => {
   if (r.status === 'APPROVED') {
@@ -45,13 +94,16 @@ export async function enrichOTRequestsWithAttendance(requests: any[]) {
     satModeRaw,
     satMultiplierRaw,
     satAnchorRaw,
+    maxDayHoursRaw,
     holidays,
-    attendances
+    attendances,
+    approvedSameRangeOts
   ] = await Promise.all([
     getSettingValue('STANDARD_SHIFT_END_TIME', '17:30'),
     getSettingValue('SATURDAY_WORK_MODE', 'ALTERNATING'),
     getSettingValue('SATURDAY_WORK_MULTIPLIER', 2),
     getSettingValue('SATURDAY_ANCHOR_DATE', '2026-11-07'),
+    getSettingValue('MAX_OT_HOURS_DAY', 4),
     prisma.holiday.findMany({
       where: { date: { gte: minDate, lte: maxDate } }
     }),
@@ -68,9 +120,18 @@ export async function enrichOTRequestsWithAttendance(requests: any[]) {
         status: true,
         workingDay: true
       }
+    }),
+    prisma.oTRequest.findMany({
+      where: {
+        employeeId: { in: employeeIds },
+        date: { gte: minDate, lte: maxDate },
+        status: 'APPROVED'
+      },
+      select: { id: true, employeeId: true, date: true, actualHours: true, requestHours: true }
     })
   ]);
 
+  const maxNormalDayHours = Number(maxDayHoursRaw) || 4;
   const standardShiftEndTime = String(shiftEndSettingVal || '17:30').includes(':')
     ? String(shiftEndSettingVal).trim()
     : '17:30';
@@ -92,10 +153,19 @@ export async function enrichOTRequestsWithAttendance(requests: any[]) {
     attMap[`${att.employeeId}_${dStr}`] = att;
   }
 
+  const approvedByEmpDate = new Map<string, Array<{ id: string; hours: number }>>();
+  for (const a of approvedSameRangeOts) {
+    const dStr = a.date instanceof Date ? a.date.toISOString().split('T')[0] : String(a.date).split('T')[0];
+    const key = `${a.employeeId}_${dStr}`;
+    const list = approvedByEmpDate.get(key) || [];
+    list.push({ id: a.id, hours: getOtHoursValue(a) });
+    approvedByEmpDate.set(key, list);
+  }
+
   const now = new Date();
   const vnToday = getVnNowParts(now);
 
-  const dayMultCache = new Map<string, number>();
+  const dayPolicyCache = new Map<string, Awaited<ReturnType<typeof resolveOtDayPolicy>>>();
 
   const results = [];
   for (const req of requests) {
@@ -119,19 +189,18 @@ export async function enrichOTRequestsWithAttendance(requests: any[]) {
     const isToday = dStr === vnToday.dateStr;
     const isFuture = dStr > vnToday.dateStr;
 
-    let isNonWorkingDay = holidaySet.has(dStr);
-    if (!isNonWorkingDay && parsed) {
-      let dayMult = dayMultCache.get(dStr);
-      if (dayMult === undefined) {
-        dayMult = await getDayWorkMultiplier(toVnMiddayDate(parsed.year, parsed.month, parsed.day), cachedSatParams);
-        dayMultCache.set(dStr, dayMult);
-      }
-      if (dayMult <= 0) {
-        isNonWorkingDay = true;
-      }
+    let dayPolicy = dayPolicyCache.get(dStr);
+    if (!dayPolicy && parsed) {
+      dayPolicy = await resolveOtDayPolicy(parsed, holidaySet, cachedSatParams, maxNormalDayHours);
+      dayPolicyCache.set(dStr, dayPolicy);
     }
+    const isNonWorkingDay = dayPolicy ? dayPolicy.isNonWorkingDay : holidaySet.has(dStr);
 
     const isShiftOngoing = isToday && now < shiftEnd && (!isNonWorkingDay || !checkOut);
+
+    const otherApprovedHours = (approvedByEmpDate.get(`${req.employeeId}_${dStr}`) || [])
+      .filter(item => item.id !== req.id)
+      .reduce((sum, item) => sum + item.hours, 0);
 
     let stayHours = 0;
     let complianceStatus: 'QUALIFIED' | 'UNDER_HOURS' | 'ZERO_OT' | 'NO_CHECKOUT' | 'PENDING_TIME';
@@ -152,34 +221,38 @@ export async function enrichOTRequestsWithAttendance(requests: any[]) {
       stayHours = 0;
       color = 'red';
     } else {
+      let rawStayHours = 0;
       if (isNonWorkingDay) {
         // Ngày nghỉ tuần / Thứ 7 nghỉ cách tuần / Ngày lễ: tính toàn bộ thời gian có mặt giữa checkIn và checkOut
         if (checkIn) {
           const diffMs = checkOut.getTime() - checkIn.getTime();
-          stayHours = Math.max(0, Math.round((diffMs / (1000 * 60 * 60)) * 10) / 10);
+          rawStayHours = Math.max(0, Math.round((diffMs / (1000 * 60 * 60)) * 10) / 10);
         } else {
-          stayHours = 0;
+          rawStayHours = 0;
         }
       } else {
         // Ngày làm việc thường: Tính thời gian ở lại sau mốc tan ca chuẩn (17:30), hỗ trợ qua đêm
         const diffMs = checkOut.getTime() - shiftEnd.getTime();
-        stayHours = diffMs > 0 ? Math.round((diffMs / (1000 * 60 * 60)) * 10) / 10 : 0;
+        rawStayHours = diffMs > 0 ? Math.round((diffMs / (1000 * 60 * 60)) * 10) / 10 : 0;
       }
+
+      // Chống double-dipping: trừ đi số giờ OT đã được duyệt từ các đơn khác trong cùng ngày
+      stayHours = Math.max(0, Math.round((rawStayHours - otherApprovedHours) * 10) / 10);
 
       if (stayHours >= reqHours) {
         complianceStatus = 'QUALIFIED';
         complianceTitle = 'Đạt yêu cầu';
-        complianceMessage = `Quẹt ra lúc ${checkOutFormatted} (ở lại ${stayHours}h ≥ ${reqHours}h theo đơn). Đủ điều kiện nghiệm thu đủ ${reqHours}h.`;
+        complianceMessage = `Quẹt ra lúc ${checkOutFormatted} (khả dụng ${stayHours}h ≥ ${reqHours}h theo đơn). Đủ điều kiện nghiệm thu đủ ${reqHours}h.`;
         color = 'green';
       } else if (stayHours >= 0.5) {
         complianceStatus = 'UNDER_HOURS';
         complianceTitle = 'Về sớm / Thiếu giờ';
-        complianceMessage = `Quẹt ra lúc ${checkOutFormatted} (chỉ ở lại ${stayHours}h / ${reqHours}h theo đơn). Hệ thống tự động giới hạn nghiệm thu ở mức ${stayHours}h.`;
+        complianceMessage = `Quẹt ra lúc ${checkOutFormatted} (khả dụng ${stayHours}h / ${reqHours}h theo đơn). Hệ thống tự động giới hạn nghiệm thu ở mức ${stayHours}h.`;
         color = 'amber';
       } else {
         complianceStatus = 'ZERO_OT';
         complianceTitle = 'Không có giờ OT';
-        complianceMessage = `Quẹt ra lúc ${checkOutFormatted} (≤ ${standardShiftEndTime} hoặc ở lại < 30 phút). Nhân viên về đúng giờ ca thường, không có thời gian làm thêm.`;
+        complianceMessage = `Quẹt ra lúc ${checkOutFormatted} (≤ ${standardShiftEndTime} hoặc giờ OT khả dụng < 30 phút). Không đủ điều kiện nghiệm thu OT.`;
         color = 'red';
       }
     }
@@ -190,6 +263,10 @@ export async function enrichOTRequestsWithAttendance(requests: any[]) {
 
     results.push({
       ...req,
+      dayType: dayPolicy?.dayType || 'NORMAL',
+      otRate: dayPolicy?.otRate || 150,
+      dayTypeLabel: dayPolicy?.dayTypeLabel || 'Ngày thường (150%)',
+      maxDayCap: dayPolicy?.maxDayCap || maxNormalDayHours,
       crossCheck: {
         hasAttendance: !!att,
         checkIn: att?.checkIn || null,
@@ -221,13 +298,12 @@ router.get('/', authenticateToken, async (req: any, res: Response): Promise<any>
     const departmentId = req.query.departmentId as string;
     const status = req.query.status as string;
 
-    const userRole = req.user?.role?.toUpperCase();
-    // Chặn IDOR: Nhân viên thông thường chỉ được xem danh sách của chính mình
-    if (userRole === 'EMPLOYEE') {
-      if (!req.user?.employeeId) {
-        return res.status(403).json({ error: 'Tài khoản chưa được liên kết với hồ sơ nhân viên.' });
-      }
-      employeeId = req.user.employeeId;
+    const adminUser = isAdminRole(req.user?.role);
+    // Chặn IDOR theo mô hình 3 vai trò: chỉ ADMIN xem được toàn công ty
+    if (!adminUser) {
+      const selfEmpId = requireSelfEmployeeId(req, res);
+      if (!selfEmpId) return;
+      employeeId = selfEmpId;
     }
 
     const where: any = {};
@@ -250,7 +326,7 @@ router.get('/', authenticateToken, async (req: any, res: Response): Promise<any>
     if (employeeId) {
       where.employeeId = employeeId;
     }
-    if (departmentId && departmentId !== 'ALL') {
+    if (departmentId && departmentId !== 'ALL' && adminUser) {
       where.employee = { departmentId };
     }
     if (status && status !== 'ALL') {
@@ -285,11 +361,14 @@ router.get('/', authenticateToken, async (req: any, res: Response): Promise<any>
 router.get('/employee/:employeeId', authenticateToken, async (req: any, res: Response): Promise<any> => {
   try {
     const { employeeId } = req.params;
-    const userRole = req.user?.role?.toUpperCase();
 
-    // Chặn IDOR: Nhân viên thường không được xem dữ liệu OT của nhân viên khác
-    if (userRole === 'EMPLOYEE' && req.user?.employeeId !== employeeId) {
-      return res.status(403).json({ error: 'Bạn không có quyền xem thông tin làm thêm giờ của nhân viên khác.' });
+    // Chặn IDOR: Chỉ ADMIN mới xem được dữ liệu OT của nhân viên khác
+    if (!isAdminRole(req.user?.role)) {
+      const selfEmpId = requireSelfEmployeeId(req, res);
+      if (!selfEmpId) return;
+      if (selfEmpId !== employeeId) {
+        return res.status(403).json({ error: 'Bạn không có quyền xem thông tin làm thêm giờ của nhân viên khác.' });
+      }
     }
 
     const month = req.query.month as string;
@@ -379,15 +458,18 @@ router.get('/employee/:employeeId', authenticateToken, async (req: any, res: Res
   }
 });
 
-// 3. Đăng ký làm thêm giờ (Tuân thủ Điều 107 Bộ luật Lao động 2019: <= 4h/ngày, <= 40h/tháng)
+// 3. Đăng ký làm thêm giờ (Tuân thủ Điều 107 Bộ luật Lao động 2019: <= 4h ngày thường, <= 12h nghỉ tuần/lễ, <= 40h/tháng, <= 200h/năm)
 router.post('/', authenticateToken, async (req: any, res: Response): Promise<any> => {
   try {
     const { employeeId, date, requestHours, reason } = req.body;
-    const userRole = req.user?.role?.toUpperCase();
-    
-    // Nếu là EMPLOYEE, bắt buộc chỉ được tạo đơn cho chính mình
+    const adminUser = isAdminRole(req.user?.role);
+
     let empId = employeeId;
-    if (userRole === 'EMPLOYEE' || !empId) {
+    if (!adminUser) {
+      const selfEmpId = requireSelfEmployeeId(req, res);
+      if (!selfEmpId) return;
+      empId = selfEmpId;
+    } else if (!empId) {
       empId = req.user?.employeeId;
     }
 
@@ -404,6 +486,10 @@ router.post('/', authenticateToken, async (req: any, res: Response): Promise<any
     if (!parsedDate) {
       return res.status(400).json({ error: 'Định dạng ngày làm thêm giờ không hợp lệ.' });
     }
+    const vnToday = getVnNowParts();
+    if (!adminUser && parsedDate.dateStr < vnToday.dateStr) {
+      return res.status(400).json({ error: 'Nhân viên không được đăng ký làm thêm giờ (OT) cho ngày trong quá khứ.' });
+    }
     const otDate = parsedDate.utcDate;
     const otDayEnd = new Date(Date.UTC(parsedDate.year, parsedDate.month - 1, parsedDate.day, 23, 59, 59, 999));
 
@@ -412,106 +498,150 @@ router.post('/', authenticateToken, async (req: any, res: Response): Promise<any
       return res.status(400).json({ error: 'Nhân viên đã nghỉ việc, không thể đăng ký làm thêm giờ.' });
     }
 
-    const overlappingLeave = await prisma.leaveRequest.findFirst({
-      where: {
-        employeeId: empId,
-        status: { in: ['APPROVED', 'PENDING'] },
-        startDate: { lte: otDayEnd },
-        endDate: { gte: otDate }
-      }
-    });
-    if (overlappingLeave) {
-      return res.status(400).json({ error: 'Bạn đang có đơn nghỉ phép (đã duyệt hoặc chờ duyệt) trong ngày này, không thể đăng ký OT.' });
-    }
-
     // Kiểm tra kỳ lương đã khóa sổ (LOCKED)
     if (await isPayrollPeriodLocked(otDate, otDate)) {
       return res.status(400).json({ error: 'Kỳ lương của tháng này đã khóa sổ (LOCKED). Không thể tạo mới đơn làm thêm giờ!' });
     }
 
-    const [maxDayHoursRaw, maxMonthHoursRaw, maxYearHoursRaw] = await Promise.all([
+    const [
+      maxDayHoursRaw,
+      maxMonthHoursRaw,
+      maxYearHoursRaw,
+      satModeRaw,
+      satMultiplierRaw,
+      satAnchorRaw,
+      holidayOnDay
+    ] = await Promise.all([
       getSettingValue('MAX_OT_HOURS_DAY', 4),
       getSettingValue('MAX_OT_HOURS_MONTH', 40),
-      getSettingValue('MAX_OT_HOURS_YEAR', 200)
+      getSettingValue('MAX_OT_HOURS_YEAR', 200),
+      getSettingValue('SATURDAY_WORK_MODE', 'ALTERNATING'),
+      getSettingValue('SATURDAY_WORK_MULTIPLIER', 2),
+      getSettingValue('SATURDAY_ANCHOR_DATE', '2026-11-07'),
+      prisma.holiday.findFirst({
+        where: { date: { gte: otDate, lte: otDayEnd } },
+        select: { date: true }
+      })
     ]);
-    const maxDayHours = Number(maxDayHoursRaw) || 4;
+    const maxNormalDayHours = Number(maxDayHoursRaw) || 4;
     const maxMonthHours = Number(maxMonthHoursRaw) || 40;
     const maxYearHours = Number(maxYearHoursRaw) || 200;
 
-    // 1. Kiểm tra trần ngày (Điều 107 BLLĐ 2019)
-    const existingDayOT = await prisma.oTRequest.findMany({
-      where: {
-        employeeId: empId,
-        date: otDate,
-        status: { in: ['APPROVED', 'PENDING'] }
-      }
-    });
+    const holidaySet = new Set<string>(holidayOnDay ? [parsedDate.dateStr] : []);
+    const dayPolicy = await resolveOtDayPolicy(
+      parsedDate,
+      holidaySet,
+      {
+        satMode: String(satModeRaw || 'ALTERNATING').toUpperCase().trim(),
+        satMultiplier: Number(satMultiplierRaw ?? 2),
+        satAnchor: String(satAnchorRaw || '2026-11-07').trim()
+      },
+      maxNormalDayHours
+    );
+    const effectiveMaxDayCap = dayPolicy.maxDayCap;
 
-    const dayAccumulatedHours = existingDayOT.reduce((sum, r) => sum + getOtHoursValue(r), 0);
+    const txResult = await prisma.$transaction(async (tx) => {
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${'ot:' + empId}))`;
 
-    if (dayAccumulatedHours + hours > maxDayHours) {
-      return res.status(400).json({
-        error: `Quy định Công ty LLA (Điều 107 BLLĐ 2019): Giờ làm thêm tối đa ${maxDayHours} giờ/ngày. Bạn đã đăng ký ${dayAccumulatedHours}h trong ngày ${parsedDate.dateStr}.`
+      const overlappingLeave = await tx.leaveRequest.findFirst({
+        where: {
+          employeeId: empId,
+          status: { in: ['APPROVED', 'PENDING'] },
+          startDate: { lte: otDayEnd },
+          endDate: { gte: otDate }
+        }
       });
-    }
-
-    // 2. Kiểm tra trần tháng
-    const monthStart = new Date(Date.UTC(parsedDate.year, parsedDate.month - 1, 1, 0, 0, 0, 0));
-    const monthEnd = new Date(Date.UTC(parsedDate.year, parsedDate.month, 0, 23, 59, 59, 999));
-
-    const existingMonthOT = await prisma.oTRequest.findMany({
-      where: {
-        employeeId: empId,
-        date: { gte: monthStart, lte: monthEnd },
-        status: { in: ['APPROVED', 'PENDING'] }
+      if (overlappingLeave) {
+        throw new OtValidationError(400, 'Nhân viên đang có đơn nghỉ phép (đã duyệt hoặc chờ duyệt) trong ngày này, không thể đăng ký OT.');
       }
-    });
 
-    const monthAccumulatedHours = existingMonthOT.reduce((sum, r) => sum + getOtHoursValue(r), 0);
-
-    if (monthAccumulatedHours + hours > maxMonthHours) {
-      return res.status(400).json({
-        error: `Vượt quá giới hạn OT tháng của Công ty LLA (tối đa ${maxMonthHours} giờ/tháng). Bạn đã đăng ký lũy kế ${monthAccumulatedHours}h trong tháng này.`
+      // Chống double-dipping: mỗi nhân viên chỉ được có tối đa 1 đơn OT PENDING/APPROVED trong cùng 1 ngày
+      const existingDayOT = await tx.oTRequest.findMany({
+        where: {
+          employeeId: empId,
+          date: otDate,
+          status: { in: ['APPROVED', 'PENDING'] }
+        }
       });
-    }
-
-    // 3. Kiểm tra trần năm
-    const yearStart = new Date(Date.UTC(parsedDate.year, 0, 1, 0, 0, 0, 0));
-    const yearEnd = new Date(Date.UTC(parsedDate.year, 11, 31, 23, 59, 59, 999));
-
-    const existingYearOT = await prisma.oTRequest.findMany({
-      where: {
-        employeeId: empId,
-        date: { gte: yearStart, lte: yearEnd },
-        status: { in: ['APPROVED', 'PENDING'] }
+      if (existingDayOT.length > 0) {
+        throw new OtValidationError(
+          409,
+          `Nhân viên đã có đơn đăng ký OT đang chờ duyệt hoặc đã được duyệt trong ngày ${parsedDate.dateStr}. Vui lòng hủy đơn cũ nếu muốn điều chỉnh.`
+        );
       }
-    });
 
-    const yearAccumulatedHours = existingYearOT.reduce((sum, r) => sum + getOtHoursValue(r), 0);
+      // 1. Kiểm tra trần ngày theo BLLĐ 2019 Điều 107 (4h ngày thường, 12h ngày nghỉ tuần/lễ)
+      if (hours > effectiveMaxDayCap) {
+        throw new OtValidationError(
+          400,
+          `Quy định BLLĐ 2019 Điều 107: ${dayPolicy.dayTypeLabel} chỉ được làm thêm tối đa ${effectiveMaxDayCap} giờ/ngày.`
+        );
+      }
 
-    if (yearAccumulatedHours + hours > maxYearHours) {
-      return res.status(400).json({
-        error: `Vượt quá giới hạn OT năm của Công ty LLA (tối đa ${maxYearHours} giờ/năm).`
+      // 2. Kiểm tra trần tháng
+      const monthStart = new Date(Date.UTC(parsedDate.year, parsedDate.month - 1, 1, 0, 0, 0, 0));
+      const monthEnd = new Date(Date.UTC(parsedDate.year, parsedDate.month, 0, 23, 59, 59, 999));
+
+      const existingMonthOT = await tx.oTRequest.findMany({
+        where: {
+          employeeId: empId,
+          date: { gte: monthStart, lte: monthEnd },
+          status: { in: ['APPROVED', 'PENDING'] }
+        }
       });
-    }
 
-    const newRequest = await prisma.oTRequest.create({
-      data: {
-        employeeId: empId,
-        date: otDate,
-        requestHours: hours as any,
-        actualHours: 0 as any,
-        reason: reason ? String(reason).trim() : null,
-        status: 'PENDING'
+      const monthAccumulatedHours = existingMonthOT.reduce((sum, r) => sum + getOtHoursValue(r), 0);
+
+      if (monthAccumulatedHours + hours > maxMonthHours) {
+        throw new OtValidationError(
+          400,
+          `Vượt quá giới hạn OT tháng của Công ty LLA (tối đa ${maxMonthHours} giờ/tháng). Đã đăng ký lũy kế ${monthAccumulatedHours}h trong tháng này.`
+        );
       }
+
+      // 3. Kiểm tra trần năm
+      const yearStart = new Date(Date.UTC(parsedDate.year, 0, 1, 0, 0, 0, 0));
+      const yearEnd = new Date(Date.UTC(parsedDate.year, 11, 31, 23, 59, 59, 999));
+
+      const existingYearOT = await tx.oTRequest.findMany({
+        where: {
+          employeeId: empId,
+          date: { gte: yearStart, lte: yearEnd },
+          status: { in: ['APPROVED', 'PENDING'] }
+        }
+      });
+
+      const yearAccumulatedHours = existingYearOT.reduce((sum, r) => sum + getOtHoursValue(r), 0);
+
+      if (yearAccumulatedHours + hours > maxYearHours) {
+        throw new OtValidationError(
+          400,
+          `Vượt quá giới hạn OT năm của Công ty LLA (tối đa ${maxYearHours} giờ/năm).`
+        );
+      }
+
+      const newRequest = await tx.oTRequest.create({
+        data: {
+          employeeId: empId,
+          date: otDate,
+          requestHours: hours as any,
+          actualHours: 0 as any,
+          reason: reason ? String(reason).trim() : null,
+          status: 'PENDING'
+        }
+      });
+
+      return { newRequest, monthAccumulatedHours, yearAccumulatedHours };
     });
+
+    const { newRequest, monthAccumulatedHours, yearAccumulatedHours } = txResult;
 
     await createAuditLog({
       action: 'SUBMIT_OT_REQUEST',
       tableName: 'OTRequest',
       recordId: newRequest.id,
       accountId: req.user?.accountId,
-      details: `Đăng ký làm thêm ${hours}h ngày ${parsedDate.dateStr}. Lý do: ${reason || 'Không'}`
+      details: `Đăng ký làm thêm ${hours}h ngày ${parsedDate.dateStr} (${dayPolicy.dayTypeLabel}). Lý do: ${reason || 'Không'}`
     });
 
     let warningMessage: string | null = null;
@@ -529,12 +659,15 @@ router.post('/', authenticateToken, async (req: any, res: Response): Promise<any
       request: newRequest
     });
   } catch (error: any) {
+    if (error instanceof OtValidationError) {
+      return res.status(error.statusCode).json({ error: error.message });
+    }
     console.error('Error creating OT request:', error);
     return res.status(500).json({ error: error.message || 'Lỗi khi gửi yêu cầu làm thêm giờ' });
   }
 });
 
-// 4. Phê duyệt / Từ chối đơn làm thêm giờ (Chỉ Quản lý / HR, Chống tự duyệt)
+// 4. Phê duyệt / Từ chối đơn làm thêm giờ (Chỉ ADMIN, Chống tự duyệt & khóa đồng thời)
 router.put('/:id/status', authenticateToken, managerOrHr, async (req: any, res: Response): Promise<any> => {
   try {
     const { id } = req.params;
@@ -568,7 +701,7 @@ router.put('/:id/status', authenticateToken, managerOrHr, async (req: any, res: 
       getSettingValue('MAX_OT_HOURS_MONTH', 40),
       getSettingValue('MAX_OT_HOURS_YEAR', 200)
     ]);
-    const maxDayHours = Number(maxDayHoursRaw) || 4;
+    const maxNormalDayHours = Number(maxDayHoursRaw) || 4;
     const maxMonthHours = Number(maxMonthHoursRaw) || 40;
     const maxYearHours = Number(maxYearHoursRaw) || 200;
 
@@ -576,53 +709,20 @@ router.put('/:id/status', authenticateToken, managerOrHr, async (req: any, res: 
       ? (actualHours !== undefined && actualHours !== null && actualHours !== '' ? Number(actualHours) : Number(request.requestHours))
       : 0;
 
-    if (status === 'APPROVED') {
-      if (!Number.isFinite(confirmedActualHours) || confirmedActualHours <= 0) {
-        return res.status(400).json({ error: 'Giờ nghiệm thu thực tế phải là số dương lớn hơn 0.' });
-      }
-      if (confirmedActualHours > maxDayHours) {
-        return res.status(400).json({ error: `Giờ nghiệm thu thực tế không được vượt quá ${maxDayHours} giờ/ngày (Điều 107 BLLĐ 2019).` });
-      }
-
-      const reqParsed = parseCalendarDateToUtc(request.date);
-      if (reqParsed) {
-        const dayOthers = await prisma.oTRequest.findMany({
-          where: { employeeId: request.employeeId, date: reqParsed.utcDate, id: { not: id }, status: { in: ['APPROVED', 'PENDING'] } }
-        });
-        const otherDayHours = dayOthers.reduce((s, r) => s + getOtHoursValue(r), 0);
-        if (otherDayHours + confirmedActualHours > maxDayHours) {
-          return res.status(400).json({ error: `Tổng giờ OT ngày ${reqParsed.dateStr} sau nghiệm thu (${otherDayHours + confirmedActualHours}h) vượt giới hạn ${maxDayHours}h/ngày.` });
-        }
-
-        const mStart = new Date(Date.UTC(reqParsed.year, reqParsed.month - 1, 1, 0, 0, 0, 0));
-        const mEnd = new Date(Date.UTC(reqParsed.year, reqParsed.month, 0, 23, 59, 59, 999));
-        const monthOthers = await prisma.oTRequest.findMany({
-          where: { employeeId: request.employeeId, date: { gte: mStart, lte: mEnd }, id: { not: id }, status: { in: ['APPROVED', 'PENDING'] } }
-        });
-        const otherMonthHours = monthOthers.reduce((s, r) => s + getOtHoursValue(r), 0);
-        if (otherMonthHours + confirmedActualHours > maxMonthHours) {
-          return res.status(400).json({ error: `Tổng giờ OT tháng sau nghiệm thu (${otherMonthHours + confirmedActualHours}h) vượt trần ${maxMonthHours}h/tháng.` });
-        }
-
-        const yStart = new Date(Date.UTC(reqParsed.year, 0, 1, 0, 0, 0, 0));
-        const yEnd = new Date(Date.UTC(reqParsed.year, 11, 31, 23, 59, 59, 999));
-        const yearOthers = await prisma.oTRequest.findMany({
-          where: { employeeId: request.employeeId, date: { gte: yStart, lte: yEnd }, id: { not: id }, status: { in: ['APPROVED', 'PENDING'] } }
-        });
-        const otherYearHours = yearOthers.reduce((s, r) => s + getOtHoursValue(r), 0);
-        if (otherYearHours + confirmedActualHours > maxYearHours) {
-          return res.status(400).json({ error: `Tổng giờ OT năm sau nghiệm thu (${otherYearHours + confirmedActualHours}h) vượt trần ${maxYearHours}h/năm.` });
-        }
-      }
-    }
-
     const [crossCheckedReq] = await enrichOTRequestsWithAttendance([request]);
     const crossCheck = crossCheckedReq?.crossCheck;
+    const effectiveMaxDayCap = crossCheckedReq?.maxDayCap || maxNormalDayHours;
     const stayInfo = crossCheck?.checkOutFormatted
       ? `Check-out: ${crossCheck.checkOutFormatted} (${crossCheck.stayHours}h sau ca)`
       : 'Không có log check-out';
 
     if (status === 'APPROVED') {
+      if (!Number.isFinite(confirmedActualHours) || confirmedActualHours <= 0) {
+        return res.status(400).json({ error: 'Giờ nghiệm thu thực tế phải là số dương lớn hơn 0.' });
+      }
+      if (confirmedActualHours > effectiveMaxDayCap) {
+        return res.status(400).json({ error: `Giờ nghiệm thu thực tế không được vượt quá ${effectiveMaxDayCap} giờ/ngày (Điều 107 BLLĐ 2019).` });
+      }
       if (confirmedActualHours > Number(request.requestHours)) {
         return res.status(400).json({
           error: `Giờ nghiệm thu thực tế (${confirmedActualHours}h) không được vượt quá số giờ đã đăng ký (${Number(request.requestHours)}h).`
@@ -637,20 +737,10 @@ router.put('/:id/status', authenticateToken, managerOrHr, async (req: any, res: 
       if (crossCheck?.complianceStatus === 'ZERO_OT') {
         return res.status(400).json({ error: 'Log chấm công cho thấy nhân viên không làm thêm giờ (0h sau ca), không thể phê duyệt OT.' });
       }
-      const reqDateParsed = parseCalendarDateToUtc(request.date);
-      if (reqDateParsed) {
-        const overlappingLeave = await prisma.leaveRequest.findFirst({
-          where: {
-            employeeId: request.employeeId,
-            status: 'APPROVED',
-            session: 'ALL_DAY',
-            startDate: { lte: new Date(reqDateParsed.utcDate.getTime() + 86399999) },
-            endDate: { gte: reqDateParsed.utcDate }
-          }
+      if (crossCheck && confirmedActualHours > Number(crossCheck.stayHours || 0) && !String(reviewNote || '').trim()) {
+        return res.status(400).json({
+          error: `Giờ nghiệm thu (${confirmedActualHours}h) vượt quá số giờ đối soát máy chấm công (${crossCheck.stayHours}h). Vui lòng nhập ghi chú lý do đặc cách để phê duyệt.`
         });
-        if (overlappingLeave) {
-          return res.status(400).json({ error: 'Nhân viên đã có đơn nghỉ phép cả ngày được duyệt trong ngày này, không thể duyệt OT trùng ngày.' });
-        }
       }
     }
 
@@ -664,12 +754,60 @@ router.put('/:id/status', authenticateToken, managerOrHr, async (req: any, res: 
     }
 
     const updated = await prisma.$transaction(async (tx) => {
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${'ot:' + request.employeeId}))`;
+
+      if (status === 'APPROVED') {
+        const reqParsed = parseCalendarDateToUtc(request.date);
+        if (reqParsed) {
+          const overlappingLeave = await tx.leaveRequest.findFirst({
+            where: {
+              employeeId: request.employeeId,
+              status: 'APPROVED',
+              session: 'ALL_DAY',
+              startDate: { lte: new Date(reqParsed.utcDate.getTime() + 86399999) },
+              endDate: { gte: reqParsed.utcDate }
+            }
+          });
+          if (overlappingLeave) {
+            throw new OtValidationError(400, 'Nhân viên đã có đơn nghỉ phép cả ngày được duyệt trong ngày này, không thể duyệt OT trùng ngày.');
+          }
+
+          const dayOthers = await tx.oTRequest.findMany({
+            where: { employeeId: request.employeeId, date: reqParsed.utcDate, id: { not: id }, status: { in: ['APPROVED', 'PENDING'] } }
+          });
+          const otherDayHours = dayOthers.reduce((s, r) => s + getOtHoursValue(r), 0);
+          if (otherDayHours + confirmedActualHours > effectiveMaxDayCap) {
+            throw new OtValidationError(400, `Tổng giờ OT ngày ${reqParsed.dateStr} sau nghiệm thu (${otherDayHours + confirmedActualHours}h) vượt giới hạn ${effectiveMaxDayCap}h/ngày.`);
+          }
+
+          const mStart = new Date(Date.UTC(reqParsed.year, reqParsed.month - 1, 1, 0, 0, 0, 0));
+          const mEnd = new Date(Date.UTC(reqParsed.year, reqParsed.month, 0, 23, 59, 59, 999));
+          const monthOthers = await tx.oTRequest.findMany({
+            where: { employeeId: request.employeeId, date: { gte: mStart, lte: mEnd }, id: { not: id }, status: { in: ['APPROVED', 'PENDING'] } }
+          });
+          const otherMonthHours = monthOthers.reduce((s, r) => s + getOtHoursValue(r), 0);
+          if (otherMonthHours + confirmedActualHours > maxMonthHours) {
+            throw new OtValidationError(400, `Tổng giờ OT tháng sau nghiệm thu (${otherMonthHours + confirmedActualHours}h) vượt trần ${maxMonthHours}h/tháng.`);
+          }
+
+          const yStart = new Date(Date.UTC(reqParsed.year, 0, 1, 0, 0, 0, 0));
+          const yEnd = new Date(Date.UTC(reqParsed.year, 11, 31, 23, 59, 59, 999));
+          const yearOthers = await tx.oTRequest.findMany({
+            where: { employeeId: request.employeeId, date: { gte: yStart, lte: yEnd }, id: { not: id }, status: { in: ['APPROVED', 'PENDING'] } }
+          });
+          const otherYearHours = yearOthers.reduce((s, r) => s + getOtHoursValue(r), 0);
+          if (otherYearHours + confirmedActualHours > maxYearHours) {
+            throw new OtValidationError(400, `Tổng giờ OT năm sau nghiệm thu (${otherYearHours + confirmedActualHours}h) vượt trần ${maxYearHours}h/năm.`);
+          }
+        }
+      }
+
       const claim = await tx.oTRequest.updateMany({
         where: { id, status: 'PENDING' },
         data: updateData
       });
       if (claim.count === 0) {
-        throw new Error('Đơn làm thêm giờ này đã được xử lý trước đó.');
+        throw new OtValidationError(409, 'Đơn làm thêm giờ này đã được xử lý trước đó.');
       }
       return tx.oTRequest.findUniqueOrThrow({
         where: { id },
@@ -702,6 +840,9 @@ router.put('/:id/status', authenticateToken, managerOrHr, async (req: any, res: 
       request: enrichedUpdated
     });
   } catch (error: any) {
+    if (error instanceof OtValidationError) {
+      return res.status(error.statusCode).json({ error: error.message });
+    }
     console.error('Error updating OT status:', error);
     return res.status(500).json({ error: error.message || 'Lỗi khi cập nhật trạng thái OT' });
   }
@@ -725,10 +866,12 @@ router.delete('/:id', authenticateToken, async (req: any, res: Response): Promis
       return res.status(400).json({ error: 'Kỳ lương của tháng này đã khóa sổ (LOCKED). Không thể hủy đơn làm thêm giờ!' });
     }
 
-    const userRole = req.user?.role?.toUpperCase();
-    const isHrOrAdmin = ['ADMIN', 'SUPER_ADMIN', 'HR_MANAGER', 'HR_STAFF'].includes(userRole);
-    if (!isHrOrAdmin && request.employeeId !== req.user?.employeeId) {
-      return res.status(403).json({ error: 'Bạn không có quyền hủy đơn làm thêm giờ của người khác.' });
+    if (!isAdminRole(req.user?.role)) {
+      const selfEmpId = requireSelfEmployeeId(req, res);
+      if (!selfEmpId) return;
+      if (request.employeeId !== selfEmpId) {
+        return res.status(403).json({ error: 'Bạn không có quyền hủy đơn làm thêm giờ của người khác.' });
+      }
     }
 
     const deleted = await prisma.oTRequest.deleteMany({

@@ -24,27 +24,10 @@ model Account {
 }
 
 model Role {
-  id          String   @id @default(uuid())
-  name        String   @unique // e.g. SUPER_ADMIN, HR_MANAGER, EMPLOYEE
+  id          String    @id @default(uuid())
+  name        String    @unique // ADMIN, EMPLOYEE
   description String?
   accounts    Account[]
-  permissions RolePermission[]
-}
-
-model Permission {
-  id          String   @id @default(uuid())
-  action      String   @unique // e.g. VIEW_PAYROLL, EDIT_EMPLOYEE
-  description String?
-  roles       RolePermission[]
-}
-
-model RolePermission {
-  roleId       String
-  permissionId String
-  role         Role       @relation(fields: [roleId], references: [id])
-  permission   Permission @relation(fields: [permissionId], references: [id])
-
-  @@id([roleId, permissionId])
 }
 
 model AuditLog {
@@ -498,11 +481,15 @@ model LeaveRequest {
   endSession           String?          @default("AFTERNOON") // MORNING, AFTERNOON
   startDate            DateTime
   endDate              DateTime
-  deductedDays         Decimal?
-  deductedCarryDays    Decimal?
-  snapshotDeductAnnual Boolean?
-  snapshotPaidBy       String?
-  status               RequestStatus    @default(PENDING)
+  deductedDays             Decimal?
+  deductedCarryDays        Decimal?
+  deductionBreakdown       Json?
+  snapshotDeductAnnual     Boolean?
+  snapshotPaidBy           String?
+  requiresDirectorApproval Boolean          @default(false)
+  handoverPerson           String?
+  attachmentUrl            String?
+  status                   RequestStatus    @default(PENDING)
   reason               String?
   approverId           String?
   createdAt            DateTime         @default(now())
@@ -525,15 +512,6 @@ model LeaveTypeConfig {
   requiresAttachment Boolean        @default(false) // Bắt buộc đính kèm minh chứng
 
   leaveRequests      LeaveRequest[]
-}
-
-model LeavePolicy {
-  id          String  @id @default(uuid())
-  name        String
-  type        String
-  seniority   String
-  extraDays   String
-  maxDays     String
 }
 
 // ==========================================
@@ -584,6 +562,7 @@ model Payslip {
   taxDeduction        Decimal       @default(0)
   leaveClawback       Decimal       @default(0) 
   netSalary           Decimal
+  createdAt           DateTime      @default(now())
 
   details             PayslipDetail[]
 
@@ -599,21 +578,6 @@ model PayslipDetail {
   description String
 
   @@index([payslipId])
-}
-
-model Allowance {
-  id          String   @id @default(uuid())
-  name        String
-  amount      Decimal
-  isTaxable   Boolean  @default(false)
-}
-
-model TaxBracket {
-  id          String   @id @default(uuid())
-  tier        Int
-  minIncome   Decimal
-  maxIncome   Decimal?
-  taxRate     Decimal
 }
 
 // ==========================================
@@ -819,6 +783,8 @@ model PerformanceReview {
   comments         String?     @db.Text
   status           String?     @default("PENDING") // PENDING, SELF_EVALUATED, COMPLETED
   createdAt        DateTime    @default(now())
+
+  @@unique([employeeId, reviewCycleId])
 }
 
 model KPITemplate {

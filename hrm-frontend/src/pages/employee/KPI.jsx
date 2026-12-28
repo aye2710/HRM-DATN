@@ -54,32 +54,44 @@ export const EmployeeKPI = () => {
   }, [fetchKpis]);
 
   const quarterOptions = useMemo(() => {
-    const opts = new Set();
-    kpis.forEach(k => {
-      if (k.period) opts.add(k.period);
-    });
+    const map = new Map();
     reviews.forEach(r => {
-      const cycleName = r.reviewCycle?.name || r.cycle?.name;
-      if (cycleName) opts.add(cycleName);
+      const id = r.reviewCycleId || r.reviewCycle?.id;
+      const name = r.reviewCycle?.name || r.cycle?.name;
+      if (id && name && !map.has(id)) {
+        map.set(id, { id, label: name });
+      }
     });
-    return Array.from(opts);
+    kpis.forEach(k => {
+      const id = k.reviewCycleId || k.period;
+      const name = k.cycleName || k.period;
+      if (id && name && !map.has(id)) {
+        map.set(id, { id, label: name });
+      }
+    });
+    return Array.from(map.values());
   }, [kpis, reviews]);
+
+  const completedCycleIds = useMemo(
+    () => new Set(reviews.filter(r => r.status === 'COMPLETED' && r.reviewCycleId).map(r => r.reviewCycleId)),
+    [reviews]
+  );
 
   const filteredKpis = useMemo(() => {
     if (selectedQuarter === 'ALL') return kpis;
-    return kpis.filter(k => k.period === selectedQuarter);
+    return kpis.filter(k => (k.reviewCycleId || k.period) === selectedQuarter);
   }, [kpis, selectedQuarter]);
 
   const currentReview = useMemo(() => {
     if (selectedQuarter !== 'ALL') {
-      return reviews.find(r => (r.reviewCycle?.name || r.cycle?.name) === selectedQuarter && r.status !== 'COMPLETED') || null;
+      return reviews.find(r => (r.reviewCycleId || r.reviewCycle?.id) === selectedQuarter && r.status !== 'COMPLETED') || null;
     }
     return reviews.find(r => r.status !== 'COMPLETED') || null;
   }, [reviews, selectedQuarter]);
 
   const completedReview = useMemo(() => {
     if (selectedQuarter !== 'ALL') {
-      return reviews.find(r => (r.reviewCycle?.name || r.cycle?.name) === selectedQuarter && r.status === 'COMPLETED') || null;
+      return reviews.find(r => (r.reviewCycleId || r.reviewCycle?.id) === selectedQuarter && r.status === 'COMPLETED') || null;
     }
     return !currentReview ? (reviews.find(r => r.status === 'COMPLETED') || null) : null;
   }, [reviews, selectedQuarter, currentReview]);
@@ -107,10 +119,14 @@ export const EmployeeKPI = () => {
   const handleSaveAchieved = async (e) => {
     e.preventDefault();
     if (!updatingKpi || submittingAchieved) return;
+    const parsedAchieved = Number(newAchieved);
+    if (newAchieved === '' || !Number.isFinite(parsedAchieved) || parsedAchieved < 0) {
+      return toast.error('Số liệu đạt được phải là số không âm hợp lệ');
+    }
     setSubmittingAchieved(true);
     try {
       await axios.put(`/api/kpi/kpi/${updatingKpi.id}`, {
-        achieved: Number(newAchieved),
+        achieved: parsedAchieved,
         evidenceUrl: newEvidenceUrl
       });
       toast.success('Đã cập nhật số liệu tiến độ của bạn thành công!');
@@ -130,10 +146,14 @@ export const EmployeeKPI = () => {
     if (!currentReview || currentReview.status === 'COMPLETED') {
       return toast.error('Không có phiếu đánh giá đang mở cho chu kỳ này');
     }
+    const parsedScore = Number(selfScoreInput);
+    if (selfScoreInput === '' || !Number.isFinite(parsedScore) || parsedScore < 0 || parsedScore > 100) {
+      return toast.error('Điểm tự đánh giá phải nằm trong thang 0 - 100');
+    }
     setSubmittingSelfReview(true);
     try {
       await axios.put(`/api/kpi/reviews/${currentReview.id}/self-review`, {
-        selfScore: Number(selfScoreInput),
+        selfScore: parsedScore,
         selfComments: selfCommentsInput
       });
       toast.success('Đã gửi tự đánh giá thành công lên Quản lý!');
@@ -160,7 +180,8 @@ export const EmployeeKPI = () => {
               <button
                 type="button"
                 onClick={() => {
-                  setSelfScoreInput(currentReview.selfScore > 0 ? Number(currentReview.selfScore) : Math.round(Number(totalScore) * 10));
+                  const defaultScore = Math.min(100, Math.max(0, Math.round(Number(totalScore) * 10)));
+                  setSelfScoreInput(currentReview.selfScore > 0 ? Math.min(100, Number(currentReview.selfScore)) : defaultScore);
                   setSelfCommentsInput(currentReview.selfComments || '');
                   setIsSelfReviewOpen(true);
                 }}
@@ -171,7 +192,7 @@ export const EmployeeKPI = () => {
               </button>
             ) : completedReview ? (
               <span className="badge" style={{ backgroundColor: '#DCFCE7', color: '#166534', padding: '6px 12px', fontSize: '0.8rem', fontWeight: 700, border: '1px solid #BBF7D0' }}>
-                Đã chốt đánh giá: {completedReview.managerScore ?? 0}đ (Hạng {completedReview.finalGrade || '—'})
+                Đã chốt đánh giá: {completedReview.score ?? completedReview.managerScore ?? 0}đ (Hạng {completedReview.finalGrade || '—'})
               </span>
             ) : null}
             <span style={{ fontSize: '0.8125rem', fontWeight: 600, color: '#64748B', whiteSpace: 'nowrap' }}>Chu kỳ:</span>
@@ -183,7 +204,7 @@ export const EmployeeKPI = () => {
             >
               <option value="ALL">Tất cả chu kỳ hiện có ({kpis.length})</option>
               {quarterOptions.map(q => (
-                <option key={q} value={q}>{q}</option>
+                <option key={q.id} value={q.id}>{q.label}</option>
               ))}
             </select>
           </div>
@@ -324,18 +345,24 @@ export const EmployeeKPI = () => {
                   <strong style={{ fontSize: '1.25rem', color: '#2563EB' }}>{kpi.selfScore} / 10</strong>
                 </div>
 
-                <button
-                  type="button"
-                  onClick={() => {
-                    setUpdatingKpi(kpi);
-                    setNewAchieved(Number(kpi.rawAchieved ?? 0));
-                    setNewEvidenceUrl(kpi.evidenceUrl || '');
-                  }}
-                  className="btn btn-outline"
-                  style={{ padding: '6px 12px', fontSize: '0.8rem', display: 'flex', alignItems: 'center', gap: '4px', color: '#2563EB' }}
-                >
-                  <Edit size={14} /> Cập nhật kết quả
-                </button>
+                {kpi.kpiStatus === 'COMPLETED' || (kpi.reviewCycleId && completedCycleIds.has(kpi.reviewCycleId)) ? (
+                  <span style={{ fontSize: '0.75rem', fontWeight: 700, color: '#15803D', backgroundColor: '#DCFCE7', padding: '5px 10px', borderRadius: '6px' }}>
+                    Đã chốt kỳ
+                  </span>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setUpdatingKpi(kpi);
+                      setNewAchieved(Number(kpi.rawAchieved ?? 0));
+                      setNewEvidenceUrl(kpi.evidenceUrl || '');
+                    }}
+                    className="btn btn-outline"
+                    style={{ padding: '6px 12px', fontSize: '0.8rem', display: 'flex', alignItems: 'center', gap: '4px', color: '#2563EB' }}
+                  >
+                    <Edit size={14} /> Cập nhật kết quả
+                  </button>
+                )}
               </div>
             </div>
 

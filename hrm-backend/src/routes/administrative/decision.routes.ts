@@ -1,6 +1,6 @@
 import { Router, Request, Response } from 'express';
 import { prisma } from '../../db';
-import { authenticateToken, requireRole } from '../../middlewares/auth.middleware';
+import { authenticateToken, adminOnly, isAdminRole, requireSelfEmployeeId } from '../../middlewares/auth.middleware';
 import { createAuditLog } from '../../utils/audit';
 import { isPayrollPeriodLocked } from '../attendance/leave.routes';
 import { ensureOffboardingChecklist } from '../hr/offboarding.routes';
@@ -41,6 +41,100 @@ const isDecisionEffectiveDue = (effectiveDate: Date | string): boolean => {
   return toVnDateKey(effectiveDate) <= toVnDateKey(new Date());
 };
 
+const ALLOWED_DECISION_TYPES = [
+  'SALARY_ADJUSTMENT',
+  'PROMOTION',
+  'DEMOTION',
+  'TRANSFER',
+  'TERMINATION',
+  'REWARD',
+  'DISCIPLINE',
+  'RECRUITMENT'
+] as const;
+
+const validateDecisionPayload = (
+  type: string,
+  payload: {
+    newSalary?: any;
+    newDepartmentId?: any;
+    newPositionId?: any;
+    rewardAmount?: any;
+    disciplineForm?: any;
+  }
+): string | null => {
+  if (!ALLOWED_DECISION_TYPES.includes(type as any)) {
+    return 'Loại quyết định nhân sự không hợp lệ.';
+  }
+
+  const hasNewSalary = payload.newSalary !== undefined && payload.newSalary !== '' && payload.newSalary !== null;
+  if (hasNewSalary) {
+    const sal = Number(payload.newSalary);
+    if (!Number.isFinite(sal) || sal <= 0) {
+      return 'Mức lương mới phải là số dương lớn hơn 0.';
+    }
+  }
+
+  const hasReward = payload.rewardAmount !== undefined && payload.rewardAmount !== '' && payload.rewardAmount !== null;
+  if (hasReward) {
+    const rew = Number(payload.rewardAmount);
+    if (!Number.isFinite(rew) || rew <= 0) {
+      return 'Mức tiền thưởng phải là số dương lớn hơn 0.';
+    }
+  }
+
+  if (type === 'SALARY_ADJUSTMENT' && !hasNewSalary) {
+    return 'Quyết định Điều chỉnh lương bắt buộc phải nhập Mức lương mới (> 0).';
+  }
+  if ((type === 'PROMOTION' || type === 'DEMOTION') && !payload.newPositionId && !payload.newDepartmentId && !hasNewSalary) {
+    return 'Quyết định Bổ nhiệm / Miễn nhiệm cần có ít nhất Chức vụ mới, Phòng ban mới hoặc Mức lương mới.';
+  }
+  if (type === 'TRANSFER' && !payload.newDepartmentId && !payload.newPositionId) {
+    return 'Quyết định Điều chuyển bắt buộc chọn Phòng ban mới hoặc Chức vụ mới.';
+  }
+  if (type === 'REWARD' && !hasReward) {
+    return 'Quyết định Khen thưởng bắt buộc nhập Mức tiền thưởng (> 0).';
+  }
+  if (type === 'DISCIPLINE') {
+    const form = String(payload.disciplineForm || '').trim();
+    if (!form) {
+      return 'Quyết định Kỷ luật bắt buộc chọn Hình thức kỷ luật.';
+    }
+    if (form.toLowerCase().includes('cách chức') && !payload.newPositionId) {
+      return 'Hình thức kỷ luật Cách chức bắt buộc chọn Chức danh mới sau khi cách chức.';
+    }
+  }
+
+  return null;
+};
+
+/**
+ * Cập nhật lương cơ bản trên HĐLĐ ACTIVE chỉ khi chưa có Phụ lục lương nào có hiệu lực mới hơn
+ * (chống quyết định lùi ngày ghi đè hạ lương hiện hành).
+ */
+const updateContractSalaryIfLatest = async (tx: any, empId: string, newSalary: any, effectiveDate: Date) => {
+  if (!newSalary || Number(newSalary) <= 0) return;
+  const activeContract = await tx.contract.findFirst({
+    where: { employeeId: empId, status: 'ACTIVE' },
+    orderBy: { startDate: 'desc' }
+  });
+  if (!activeContract) return;
+
+  const newerAppendix = await tx.contractAppendix.findFirst({
+    where: {
+      contractId: activeContract.id,
+      newSalary: { not: null },
+      effectiveDate: { gt: effectiveDate }
+    },
+    select: { id: true }
+  });
+  if (newerAppendix) return;
+
+  await tx.contract.update({
+    where: { id: activeContract.id },
+    data: { baseSalary: newSalary }
+  });
+};
+
 /**
  * Áp dụng các thay đổi lên hồ sơ nhân sự (phòng ban, chức vụ, trạng thái)
  * và lương cơ bản trên hợp đồng ACTIVE khi quyết định đến ngày có hiệu lực.
@@ -48,8 +142,19 @@ const isDecisionEffectiveDue = (effectiveDate: Date | string): boolean => {
 const applyDecisionProfileEffects = async (tx: any, decision: any) => {
   const empId = decision.employeeId;
   const empRecord = await tx.employee.findUnique({ where: { id: empId }, select: { id: true, status: true } });
-  // Tuyệt đối không hồi sinh hoặc sửa hồ sơ nhân sự đã hoàn tất thôi việc (RESIGNED)
+  // Tuyệt đối không hồi sinh hoặc sửa hồ sơ nhân sự đã hoàn tất thôi việc (RESIGNED).
+  // Ngoại lệ: Quyết định TERMINATION hoặc Kỷ luật Sa thải đã APPROVED của nhân sự đã RESIGNED chỉ đánh dấu appliedAt, KHÔNG tự hủy!
+  const isTerminationLike =
+    decision.type === 'TERMINATION' ||
+    (decision.type === 'DISCIPLINE' && String(decision.disciplineForm || '').toLowerCase().includes('sa thải'));
   if (!empRecord || empRecord.status === 'RESIGNED') {
+    if (isTerminationLike) {
+      await tx.decision.update({
+        where: { id: decision.id },
+        data: { appliedAt: new Date() }
+      });
+      return;
+    }
     await tx.decision.update({
       where: { id: decision.id },
       data: {
@@ -60,16 +165,10 @@ const applyDecisionProfileEffects = async (tx: any, decision: any) => {
     return;
   }
 
+  const effDate = decision.effectiveDate ? new Date(decision.effectiveDate) : new Date();
+
   if (decision.type === 'SALARY_ADJUSTMENT' && decision.newSalary) {
-    const activeContract = await tx.contract.findFirst({
-      where: { employeeId: empId, status: 'ACTIVE' }
-    });
-    if (activeContract) {
-      await tx.contract.update({
-        where: { id: activeContract.id },
-        data: { baseSalary: decision.newSalary }
-      });
-    }
+    await updateContractSalaryIfLatest(tx, empId, decision.newSalary, effDate);
   }
 
   if ((decision.type === 'PROMOTION' || decision.type === 'DEMOTION') && (decision.newPositionId || decision.newSalary || decision.newDepartmentId)) {
@@ -81,15 +180,7 @@ const applyDecisionProfileEffects = async (tx: any, decision: any) => {
     }
 
     if (decision.newSalary) {
-      const activeContract = await tx.contract.findFirst({
-        where: { employeeId: empId, status: 'ACTIVE' }
-      });
-      if (activeContract) {
-        await tx.contract.update({
-          where: { id: activeContract.id },
-          data: { baseSalary: decision.newSalary }
-        });
-      }
+      await updateContractSalaryIfLatest(tx, empId, decision.newSalary, effDate);
     }
   }
 
@@ -102,15 +193,7 @@ const applyDecisionProfileEffects = async (tx: any, decision: any) => {
     }
 
     if (decision.newSalary) {
-      const activeContract = await tx.contract.findFirst({
-        where: { employeeId: empId, status: 'ACTIVE' }
-      });
-      if (activeContract) {
-        await tx.contract.update({
-          where: { id: activeContract.id },
-          data: { baseSalary: decision.newSalary }
-        });
-      }
+      await updateContractSalaryIfLatest(tx, empId, decision.newSalary, effDate);
     }
   }
 
@@ -119,6 +202,9 @@ const applyDecisionProfileEffects = async (tx: any, decision: any) => {
     if (decision.newPositionId) empUpdate.positionId = decision.newPositionId;
     if (decision.newDepartmentId) empUpdate.departmentId = decision.newDepartmentId;
     await tx.employee.update({ where: { id: empId }, data: empUpdate });
+    if (decision.newSalary) {
+      await updateContractSalaryIfLatest(tx, empId, decision.newSalary, effDate);
+    }
   }
 
   if (decision.type === 'DISCIPLINE') {
@@ -174,24 +260,27 @@ const router = Router();
 // Áp dụng xác thực danh tính cho toàn bộ phân hệ Quyết định Nhân sự
 router.use(authenticateToken);
 
-const hrManagerOnly = requireRole('ADMIN', 'SUPER_ADMIN', 'HR_MANAGER');
+const hrManagerOnly = adminOnly;
 
-// 1. GET: Danh sách Quyết định Nhân sự (Chống IDOR: Nhân viên chỉ xem quyết định của bản thân)
+// 1. GET: Danh sách Quyết định Nhân sự (Chống IDOR: Chỉ ADMIN xem toàn bộ, Nhân viên chỉ xem quyết định APPROVED của bản thân)
 router.get('/', async (req: any, res: Response): Promise<any> => {
   try {
     await applyDueDecisions();
     const { type, status } = req.query;
     let employeeId = req.query.employeeId as string;
-    const userRole = req.user?.role?.toUpperCase();
+    const isAdmin = isAdminRole(req.user?.role);
 
-    // Chặn IDOR: Nhân viên thông thường chỉ được xem các quyết định áp dụng cho chính mình
-    if (userRole === 'EMPLOYEE') {
-      employeeId = req.user.employeeId;
-    }
-    
     let whereClause: any = {};
+    if (!isAdmin) {
+      const selfEmpId = requireSelfEmployeeId(req, res);
+      if (!selfEmpId) return;
+      employeeId = selfEmpId;
+      whereClause.status = 'APPROVED';
+    } else if (status) {
+      whereClause.status = status;
+    }
+
     if (type) whereClause.type = type;
-    if (status) whereClause.status = status;
     if (employeeId) whereClause.employeeId = employeeId;
 
     const decisions = await prisma.decision.findMany({
@@ -217,7 +306,7 @@ router.get('/', async (req: any, res: Response): Promise<any> => {
 router.get('/:id', async (req: any, res: Response): Promise<any> => {
   try {
     const id = req.params.id as string;
-    const userRole = req.user?.role?.toUpperCase();
+    const isAdmin = isAdminRole(req.user?.role);
 
     const decision = await prisma.decision.findUnique({
       where: { id },
@@ -232,9 +321,13 @@ router.get('/:id', async (req: any, res: Response): Promise<any> => {
 
     if (!decision) return res.status(404).json({ error: 'Không tìm thấy quyết định' });
 
-    // Chặn IDOR: Nhân viên chỉ xem được quyết định của chính mình
-    if (userRole === 'EMPLOYEE' && decision.employeeId !== req.user?.employeeId) {
-      return res.status(403).json({ error: 'Bạn không có quyền xem thông tin quyết định này.' });
+    // Chặn IDOR: Không phải ADMIN chỉ được xem quyết định đã APPROVED của chính mình
+    if (!isAdmin) {
+      const selfEmpId = requireSelfEmployeeId(req, res);
+      if (!selfEmpId) return;
+      if (decision.employeeId !== selfEmpId || decision.status !== 'APPROVED') {
+        return res.status(403).json({ error: 'Bạn không có quyền xem thông tin quyết định này.' });
+      }
     }
 
     return res.json(decision);
@@ -305,60 +398,74 @@ router.post('/', hrManagerOnly, async (req: any, res: Response): Promise<any> =>
     if (isNaN(parsedEffectiveDate.getTime())) {
       return res.status(400).json({ error: 'Ngày hiệu lực quyết định không hợp lệ.' });
     }
-    if (newSalary !== undefined && newSalary !== '' && newSalary !== null && (isNaN(Number(newSalary)) || Number(newSalary) <= 0)) {
-      return res.status(400).json({ error: 'Mức lương mới phải lớn hơn 0.' });
-    }
-    if (rewardAmount !== undefined && rewardAmount !== '' && rewardAmount !== null && (isNaN(Number(rewardAmount)) || Number(rewardAmount) <= 0)) {
-      return res.status(400).json({ error: 'Mức tiền thưởng phải lớn hơn 0.' });
+    const validationErr = validateDecisionPayload(String(type), {
+      newSalary,
+      newDepartmentId,
+      newPositionId,
+      rewardAmount,
+      disciplineForm
+    });
+    if (validationErr) {
+      return res.status(400).json({ error: validationErr });
     }
 
-    if (newDepartmentId && newDepartmentId !== emp.departmentId && ['TRANSFER', 'PROMOTION', 'DEMOTION'].includes(type)) {
+    if (newDepartmentId && newDepartmentId !== emp.departmentId && ['TRANSFER', 'PROMOTION', 'DEMOTION', 'RECRUITMENT'].includes(type)) {
       const destDept = await prisma.department.findUnique({
         where: { id: newDepartmentId },
         include: { _count: { select: { employees: { where: { status: { not: 'RESIGNED' } } } } } }
       });
-      if (destDept && destDept.quota && destDept._count.employees >= destDept.quota) {
+      if (!destDept) {
+        return res.status(400).json({ error: 'Phòng ban đích không tồn tại trong hệ thống.' });
+      }
+      if (destDept.status !== 'ACTIVE') {
+        return res.status(400).json({ error: `Phòng ban đích "${destDept.name}" hiện đã ngừng hoạt động.` });
+      }
+      if (destDept.quota && destDept._count.employees >= destDept.quota) {
         return res.status(400).json({
           error: `Phòng ban đích "${destDept.name}" đã đạt trần định biên nhân sự (${destDept._count.employees}/${destDept.quota}).`
         });
       }
     }
 
-    const newDecision = await prisma.decision.create({
-      data: {
-        decisionNumber: finalDecNumber,
-        title: String(title).trim(),
-        type,
-        employeeId,
-        oldSalary: oldSalary !== undefined ? oldSalary : currentSalary,
-        newSalary: newSalary !== undefined && newSalary !== '' ? newSalary : null,
-        oldDepartmentId: oldDepartmentId || currentDeptId,
-        newDepartmentId: newDepartmentId || null,
-        oldPositionId: oldPositionId || currentPosId,
-        newPositionId: newPositionId || null,
-        reason: reason ? String(reason).trim() : '',
-        effectiveDate: parsedEffectiveDate,
-        status: status === 'DRAFT' ? 'DRAFT' : 'PENDING',
-        signBy: signBy ? String(signBy).trim() : 'Ban Giám Đốc',
-        fileUrl: fileUrl || null,
-        rewardAmount: rewardAmount ? parseFloat(String(rewardAmount)) : null,
-        disciplineForm: disciplineForm || null,
-        disciplineDuration: disciplineDuration || null
-      }
-    });
-
-    // Nếu là Quyết định Thôi việc / Chấm dứt HĐ ở trạng thái chờ duyệt (PENDING): Tự động đồng bộ sang phân hệ Thôi việc & Bàn giao
-    if (type === 'TERMINATION' && newDecision.status !== 'DRAFT') {
-      await prisma.employee.update({
-        where: { id: employeeId },
+    const newDecision = await prisma.$transaction(async (tx) => {
+      const created = await tx.decision.create({
         data: {
-          resignationDate: parsedEffectiveDate,
-          resignationReason: reason ? String(reason).trim() : title
+          decisionNumber: finalDecNumber,
+          title: String(title).trim(),
+          type,
+          employeeId,
+          oldSalary: oldSalary !== undefined ? oldSalary : currentSalary,
+          newSalary: newSalary !== undefined && newSalary !== '' && newSalary !== null ? parseFloat(String(newSalary)) : null,
+          oldDepartmentId: oldDepartmentId || currentDeptId,
+          newDepartmentId: newDepartmentId || null,
+          oldPositionId: oldPositionId || currentPosId,
+          newPositionId: newPositionId || null,
+          reason: reason ? String(reason).trim() : '',
+          effectiveDate: parsedEffectiveDate,
+          status: status === 'DRAFT' ? 'DRAFT' : 'PENDING',
+          signBy: signBy ? String(signBy).trim() : 'Ban Giám Đốc',
+          fileUrl: fileUrl || null,
+          rewardAmount: rewardAmount ? parseFloat(String(rewardAmount)) : null,
+          disciplineForm: disciplineForm || null,
+          disciplineDuration: disciplineDuration || null
         }
       });
 
-      await ensureOffboardingChecklist(prisma, employeeId);
-    }
+      // Nếu là Quyết định Thôi việc / Chấm dứt HĐ ở trạng thái chờ duyệt (PENDING): Tự động đồng bộ sang phân hệ Thôi việc & Bàn giao
+      if (type === 'TERMINATION' && created.status !== 'DRAFT') {
+        await tx.employee.update({
+          where: { id: employeeId },
+          data: {
+            resignationDate: parsedEffectiveDate,
+            resignationReason: reason ? String(reason).trim() : title
+          }
+        });
+
+        await ensureOffboardingChecklist(tx, employeeId);
+      }
+
+      return created;
+    });
 
     await createAuditLog({
       action: 'CREATE_DECISION',
@@ -432,19 +539,40 @@ router.put('/:id', hrManagerOnly, async (req: any, res: Response): Promise<any> 
     if (!emp) {
       return res.status(404).json({ error: 'Không tìm thấy nhân sự' });
     }
-
-    const nextType = type || existing.type;
-    if (rewardAmount !== undefined && rewardAmount !== '' && rewardAmount !== null && (isNaN(Number(rewardAmount)) || Number(rewardAmount) <= 0)) {
-      return res.status(400).json({ error: 'Số tiền khen thưởng phải là số dương lớn hơn 0.' });
+    if (emp.status === 'RESIGNED') {
+      return res.status(400).json({ error: 'Không thể cập nhật hoặc gửi duyệt quyết định cho nhân sự đã thôi việc (RESIGNED)!' });
     }
 
+    const nextType = type || existing.type;
+    const effectiveNewSalary = newSalary !== undefined ? newSalary : existing.newSalary;
+    const effectiveRewardAmount = rewardAmount !== undefined ? rewardAmount : existing.rewardAmount;
     const targetNewDeptId = newDepartmentId !== undefined ? (newDepartmentId || null) : existing.newDepartmentId;
-    if (targetNewDeptId && targetNewDeptId !== emp.departmentId && ['TRANSFER', 'PROMOTION', 'DEMOTION'].includes(nextType)) {
+    const targetNewPosId = newPositionId !== undefined ? (newPositionId || null) : existing.newPositionId;
+    const effectiveDisciplineForm = disciplineForm !== undefined ? (disciplineForm || null) : existing.disciplineForm;
+
+    const validationErr = validateDecisionPayload(String(nextType), {
+      newSalary: effectiveNewSalary,
+      newDepartmentId: targetNewDeptId,
+      newPositionId: targetNewPosId,
+      rewardAmount: effectiveRewardAmount,
+      disciplineForm: effectiveDisciplineForm
+    });
+    if (validationErr) {
+      return res.status(400).json({ error: validationErr });
+    }
+
+    if (targetNewDeptId && targetNewDeptId !== emp.departmentId && ['TRANSFER', 'PROMOTION', 'DEMOTION', 'RECRUITMENT'].includes(nextType)) {
       const targetDept = await prisma.department.findUnique({
         where: { id: targetNewDeptId },
         include: { _count: { select: { employees: { where: { status: { not: 'RESIGNED' } } } } } }
       });
-      if (targetDept && targetDept.quota > 0 && targetDept._count.employees >= targetDept.quota) {
+      if (!targetDept) {
+        return res.status(400).json({ error: 'Phòng ban đích không tồn tại trong hệ thống.' });
+      }
+      if (targetDept.status !== 'ACTIVE') {
+        return res.status(400).json({ error: `Phòng ban "${targetDept.name}" hiện đã ngừng hoạt động.` });
+      }
+      if (targetDept.quota > 0 && targetDept._count.employees >= targetDept.quota) {
         return res.status(400).json({
           error: `Phòng ban "${targetDept.name}" đã đạt giới hạn định biên nhân sự (${targetDept._count.employees}/${targetDept.quota}). Vui lòng điều chỉnh định biên trước khi chuyển!`
         });
@@ -460,40 +588,44 @@ router.put('/:id', hrManagerOnly, async (req: any, res: Response): Promise<any> 
     const currentSalary = activeContract ? Number(activeContract.baseSalary) : existing.oldSalary;
     const nextStatus = status === 'PENDING' ? 'PENDING' : 'DRAFT';
 
-    const updated = await prisma.decision.update({
-      where: { id },
-      data: {
-        ...(decisionNumber !== undefined && { decisionNumber: String(decisionNumber).trim() }),
-        ...(title !== undefined && { title: String(title).trim() }),
-        type: nextType,
-        employeeId: targetEmpId,
-        oldDepartmentId: emp.departmentId,
-        oldPositionId: emp.positionId,
-        oldSalary: currentSalary,
-        newSalary: newSalary !== undefined ? (newSalary ? parseFloat(String(newSalary)) : null) : existing.newSalary,
-        newDepartmentId: targetNewDeptId,
-        newPositionId: newPositionId !== undefined ? (newPositionId || null) : existing.newPositionId,
-        reason: reason !== undefined ? reason : existing.reason,
-        effectiveDate: parsedEffectiveDate,
-        signBy: signBy !== undefined ? signBy : existing.signBy,
-        fileUrl: fileUrl !== undefined ? fileUrl : existing.fileUrl,
-        rewardAmount: rewardAmount !== undefined ? (rewardAmount ? parseFloat(String(rewardAmount)) : null) : existing.rewardAmount,
-        disciplineForm: disciplineForm !== undefined ? (disciplineForm || null) : existing.disciplineForm,
-        disciplineDuration: disciplineDuration !== undefined ? (disciplineDuration || null) : existing.disciplineDuration,
-        status: nextStatus
-      }
-    });
-
-    if (nextStatus === 'PENDING' && updated.type === 'TERMINATION') {
-      await prisma.employee.update({
-        where: { id: updated.employeeId },
+    const updated = await prisma.$transaction(async (tx) => {
+      const upd = await tx.decision.update({
+        where: { id },
         data: {
-          resignationDate: updated.effectiveDate || new Date(),
-          resignationReason: updated.reason || updated.title
+          ...(decisionNumber !== undefined && { decisionNumber: String(decisionNumber).trim() }),
+          ...(title !== undefined && { title: String(title).trim() }),
+          type: nextType,
+          employeeId: targetEmpId,
+          oldDepartmentId: emp.departmentId,
+          oldPositionId: emp.positionId,
+          oldSalary: currentSalary,
+          newSalary: newSalary !== undefined ? (newSalary ? parseFloat(String(newSalary)) : null) : existing.newSalary,
+          newDepartmentId: targetNewDeptId,
+          newPositionId: targetNewPosId,
+          reason: reason !== undefined ? reason : existing.reason,
+          effectiveDate: parsedEffectiveDate,
+          signBy: signBy !== undefined ? signBy : existing.signBy,
+          fileUrl: fileUrl !== undefined ? fileUrl : existing.fileUrl,
+          rewardAmount: rewardAmount !== undefined ? (rewardAmount ? parseFloat(String(rewardAmount)) : null) : existing.rewardAmount,
+          disciplineForm: effectiveDisciplineForm,
+          disciplineDuration: disciplineDuration !== undefined ? (disciplineDuration || null) : existing.disciplineDuration,
+          status: nextStatus
         }
       });
-      await ensureOffboardingChecklist(prisma, updated.employeeId);
-    }
+
+      if (nextStatus === 'PENDING' && upd.type === 'TERMINATION') {
+        await tx.employee.update({
+          where: { id: upd.employeeId },
+          data: {
+            resignationDate: upd.effectiveDate || new Date(),
+            resignationReason: upd.reason || upd.title
+          }
+        });
+        await ensureOffboardingChecklist(tx, upd.employeeId);
+      }
+
+      return upd;
+    });
 
     await createAuditLog({
       action: 'UPDATE_DECISION',
@@ -529,16 +661,22 @@ router.put('/:id/approve', hrManagerOnly, async (req: any, res: Response): Promi
       if (decision.status === 'APPROVED') {
         throw new Error('Quyết định này đã được phê duyệt và ban hành trước đó!');
       }
-      if (decision.status === 'REJECTED' || decision.status === 'CANCELLED') {
-        throw new Error(`Không thể phê duyệt quyết định đang ở trạng thái ${decision.status}.`);
+      if (decision.status !== 'PENDING') {
+        throw new Error(`Chỉ có thể phê duyệt quyết định đang ở trạng thái Chờ phê duyệt (PENDING). Trạng thái hiện tại: ${decision.status}.`);
+      }
+      if (decision.employee?.status === 'RESIGNED') {
+        throw new Error('Nhân sự đã hoàn tất nghỉ việc (RESIGNED), không thể phê duyệt quyết định này!');
       }
 
-      if (decision.newDepartmentId && decision.newDepartmentId !== decision.employee?.departmentId && ['TRANSFER', 'PROMOTION', 'DEMOTION'].includes(decision.type)) {
+      if (decision.newDepartmentId && decision.newDepartmentId !== decision.employee?.departmentId && ['TRANSFER', 'PROMOTION', 'DEMOTION', 'RECRUITMENT'].includes(decision.type)) {
         const destDept = await tx.department.findUnique({
           where: { id: decision.newDepartmentId },
           include: { _count: { select: { employees: { where: { status: { not: 'RESIGNED' } } } } } }
         });
-        if (destDept && destDept.quota && destDept._count.employees >= destDept.quota) {
+        if (!destDept || destDept.status !== 'ACTIVE') {
+          throw new Error(`Phòng ban đích không tồn tại hoặc đã ngừng hoạt động.`);
+        }
+        if (destDept.quota && destDept._count.employees >= destDept.quota) {
           throw new Error(`Phòng ban đích "${destDept.name}" đã đạt trần định biên nhân sự (${destDept._count.employees}/${destDept.quota}).`);
         }
       }
@@ -554,7 +692,7 @@ router.put('/:id/approve', hrManagerOnly, async (req: any, res: Response): Promi
 
       // Atomic claim chống bấm đúp phê duyệt sinh 2 Phụ lục / 2 EmploymentHistory
       const claimed = await tx.decision.updateMany({
-        where: { id, status: { in: ['DRAFT', 'PENDING'] } },
+        where: { id, status: 'PENDING' },
         data: {
           status: 'APPROVED',
           signDate: new Date(),
@@ -861,11 +999,16 @@ router.put('/:id/reject', hrManagerOnly, async (req: any, res: Response): Promis
       return res.status(400).json({ error: 'Không thể từ chối quyết định đã được ban hành hoặc đã thu hồi!' });
     }
 
+    const rejectNote = reason && String(reason).trim() ? `[LÝ DO TỪ CHỐI]: ${String(reason).trim()}` : '';
+    const preservedReason = rejectNote
+      ? (existing.reason ? `${existing.reason}\n${rejectNote}` : rejectNote)
+      : undefined;
+
     const updated = await prisma.decision.update({
       where: { id },
       data: {
         status: 'REJECTED',
-        reason: reason ? `[TỪ CHỐI]: ${reason}` : undefined
+        ...(preservedReason !== undefined && { reason: preservedReason })
       }
     });
 

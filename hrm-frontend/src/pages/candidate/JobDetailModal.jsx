@@ -146,58 +146,40 @@ export const JobDetailModal = ({ isOpen, onClose, job, onApply }) => {
           {/* Job Description (Mô tả công việc) */}
           <div>
             <h3 style={{ fontSize: '1.15rem', fontWeight: 700, color: 'var(--text-main)', marginBottom: '0.75rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-              <Briefcase size={18} color="var(--primary)" /> 1. Mô tả công việc (Job Description)
+              <Briefcase size={18} color="var(--primary)" /> 1. Mô tả công việc & Yêu cầu (Job Description)
             </h3>
-            {job.description ? (
+            {job.description && job.description.trim() ? (
               <p style={{ color: 'var(--text-main)', lineHeight: 1.7, whiteSpace: 'pre-line', fontSize: '0.925rem' }}>
                 {job.description}
               </p>
             ) : (
-              <ul style={{ paddingLeft: '1.25rem', color: 'var(--text-main)', lineHeight: 1.8, fontSize: '0.925rem', display: 'flex', flexDirection: 'column', gap: '0.4rem' }}>
-                <li>Tham gia phân tích, thiết kế và phát triển các module trọng điểm của hệ thống phần mềm doanh nghiệp LLA.</li>
-                <li>Xây dựng kiến trúc mã nguồn sạch, tối ưu hiệu năng và đảm bảo khả năng mở rộng (Scalability).</li>
-                <li>Phối hợp cùng Product Owner, UI/UX Designer và Tech Lead để chuyển giao tính năng theo quy trình Agile/Scrum.</li>
-                <li>Tham gia rà soát mã nguồn (Code Review), tối ưu cơ sở dữ liệu và triển khai tự động hóa CI/CD.</li>
-                <li>Nghiên cứu áp dụng các công nghệ mới nhằm nâng cao chất lượng trải nghiệm của hàng nghìn người dùng.</li>
-              </ul>
+              <p style={{ color: 'var(--text-muted)', lineHeight: 1.7, fontSize: '0.925rem', fontStyle: 'italic' }}>
+                Chi tiết mô tả công việc và yêu cầu chuyên môn cho vị trí <strong>{job.title}</strong> sẽ được trao đổi trực tiếp trong buổi phỏng vấn hoặc gửi kèm qua email từ Bộ phận Tuyển dụng LLA.
+              </p>
             )}
           </div>
 
-          {/* Job Requirements (Yêu cầu công việc) */}
+          {/* Perks & Benefits (Quyền lợi chung LLA) */}
           <div>
             <h3 style={{ fontSize: '1.15rem', fontWeight: 700, color: 'var(--text-main)', marginBottom: '0.75rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-              <CheckCircle2 size={18} color="var(--primary)" /> 2. Yêu cầu ứng viên (Requirements)
-            </h3>
-            <ul style={{ paddingLeft: '1.25rem', color: 'var(--text-main)', lineHeight: 1.8, fontSize: '0.925rem', display: 'flex', flexDirection: 'column', gap: '0.4rem' }}>
-              <li>Tốt nghiệp Cao đẳng/Đại học chuyên ngành CNTT, Công nghệ phần mềm hoặc các chứng chỉ tương đương.</li>
-              <li>Nắm vững nền tảng lập trình hướng đối tượng (OOP), cấu trúc dữ liệu, thuật toán và Design Patterns.</li>
-              <li>Có kinh nghiệm thực tế với công nghệ phù hợp (Node.js/TypeScript, React/Vue, PostgreSQL/MySQL, Docker/Redis).</li>
-              <li>Tư duy giải quyết vấn đề nhạy bén, chủ động trong công việc và tinh thần trách nhiệm cao với sản phẩm.</li>
-              <li>Kỹ năng làm việc nhóm tốt, ham học hỏi và thích nghi nhanh với công nghệ tiên tiến.</li>
-            </ul>
-          </div>
-
-          {/* Perks & Benefits (Quyền lợi) */}
-          <div>
-            <h3 style={{ fontSize: '1.15rem', fontWeight: 700, color: 'var(--text-main)', marginBottom: '0.75rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-              <Sparkles size={18} color="var(--primary)" /> 3. Quyền lợi & Đãi ngộ (Perks & Benefits)
+              <Sparkles size={18} color="var(--primary)" /> 2. Chế độ đãi ngộ tại LLA
             </h3>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '0.85rem' }}>
               <div style={{ padding: '0.85rem 1rem', borderRadius: '0.5rem', backgroundColor: 'rgba(37, 99, 235, 0.04)', border: '1px solid rgba(37, 99, 235, 0.15)' }}>
-                <strong style={{ fontSize: '0.875rem', color: 'var(--primary)', display: 'block', marginBottom: '0.25rem' }}>💰 Lương thưởng & Thăng tiến</strong>
-                <p style={{ margin: 0, fontSize: '0.8125rem', color: 'var(--text-muted)' }}>Mức lương cạnh tranh, tháng 13, thưởng hiệu suất dự án. Review định kỳ 2 lần/năm.</p>
+                <strong style={{ fontSize: '0.875rem', color: 'var(--primary)', display: 'block', marginBottom: '0.25rem' }}>Lương thưởng & Đánh giá KPI</strong>
+                <p style={{ margin: 0, fontSize: '0.8125rem', color: 'var(--text-muted)' }}>Thu nhập cạnh tranh, chính sách thưởng hiệu suất KPI và đánh giá định kỳ minh bạch.</p>
               </div>
               <div style={{ padding: '0.85rem 1rem', borderRadius: '0.5rem', backgroundColor: 'rgba(16, 185, 129, 0.04)', border: '1px solid rgba(16, 185, 129, 0.15)' }}>
-                <strong style={{ fontSize: '0.875rem', color: 'var(--success)', display: 'block', marginBottom: '0.25rem' }}>🏥 Bảo hiểm & Sức khỏe</strong>
-                <p style={{ margin: 0, fontSize: '0.8125rem', color: 'var(--text-muted)' }}>Đóng Full 100% BHXH theo lương thực nhận. Gói bảo hiểm sức khỏe khám chữa bệnh cao cấp.</p>
+                <strong style={{ fontSize: '0.875rem', color: 'var(--success)', display: 'block', marginBottom: '0.25rem' }}>Bảo hiểm & Phúc lợi</strong>
+                <p style={{ margin: 0, fontSize: '0.8125rem', color: 'var(--text-muted)' }}>Tham gia BHXH, BHYT, BHTN và chế độ nghỉ phép năm đầy đủ theo Bộ luật Lao động & quy chế LLA.</p>
               </div>
               <div style={{ padding: '0.85rem 1rem', borderRadius: '0.5rem', backgroundColor: 'rgba(245, 158, 11, 0.04)', border: '1px solid rgba(245, 158, 11, 0.15)' }}>
-                <strong style={{ fontSize: '0.875rem', color: 'var(--warning)', display: 'block', marginBottom: '0.25rem' }}>💻 Trang thiết bị & Tiện ích</strong>
-                <p style={{ margin: 0, fontSize: '0.8125rem', color: 'var(--text-muted)' }}>Cấp MacBook Pro M3 mới 100% cùng màn hình mở rộng. Trà, cafe, đồ ăn nhẹ miễn phí.</p>
+                <strong style={{ fontSize: '0.875rem', color: 'var(--warning)', display: 'block', marginBottom: '0.25rem' }}>Môi trường & Trang thiết bị</strong>
+                <p style={{ margin: 0, fontSize: '0.8125rem', color: 'var(--text-muted)' }}>Cấp phát trang thiết bị làm việc phù hợp theo vị trí công tác, văn phòng hiện đại và thân thiện.</p>
               </div>
               <div style={{ padding: '0.85rem 1rem', borderRadius: '0.5rem', backgroundColor: 'rgba(99, 102, 241, 0.04)', border: '1px solid rgba(99, 102, 241, 0.15)' }}>
-                <strong style={{ fontSize: '0.875rem', color: '#6366f1', display: 'block', marginBottom: '0.25rem' }}>🎓 Đào tạo & Chứng chỉ</strong>
-                <p style={{ margin: 0, fontSize: '0.8125rem', color: 'var(--text-muted)' }}>Tài trợ 100% chi phí thi chứng chỉ quốc tế (AWS, Azure, PMP) lên đến $1,500/năm.</p>
+                <strong style={{ fontSize: '0.875rem', color: '#6366f1', display: 'block', marginBottom: '0.25rem' }}>Lộ trình phát triển</strong>
+                <p style={{ margin: 0, fontSize: '0.8125rem', color: 'var(--text-muted)' }}>Quy trình hội nhập (Onboarding) bài bản và cơ hội thăng tiến rõ ràng trong tổ chức.</p>
               </div>
             </div>
           </div>

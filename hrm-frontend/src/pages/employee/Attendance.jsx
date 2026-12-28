@@ -510,11 +510,10 @@ export const EmployeeAttendance = () => {
                   const isUnpaidLeave = isLeave && workVal === 0.0;
                   const isHoliday = rec.status === 'HOLIDAY';
                   const isAbsent = rec.status === 'ABSENT';
-                  const isWfh = rec.status === 'WFH';
                   const isEarlyLeave = rec.status === 'EARLY_LEAVE';
                   const isMissingOut = Boolean(inStr && !outStr && !isLeave && !isHoliday && !isAbsent);
                   const isLateOverGrace = Boolean(lateMins > policyConfig.graceMinutes && rec.status !== 'NORMAL' && !isLeave && !isHoliday);
-                  const isLateOver30 = Boolean(lateMins > 30 && !isLeave && !isHoliday);
+                  const isLateOver30 = Boolean(lateMins > 30 && rec.status !== 'NORMAL' && !isLeave && !isHoliday);
                   const dateIso = toISODateString(rec.date);
                   const graceClock = addMinutesToTime(policyConfig.shiftStart, policyConfig.graceMinutes);
 
@@ -531,8 +530,8 @@ export const EmployeeAttendance = () => {
                       <td style={{ padding: '0.7rem 1.1rem', fontWeight: 700, color: '#0F172A', whiteSpace: 'nowrap' }}>
                         {rec.date ? new Date(rec.date).toLocaleDateString('vi-VN', { weekday: 'short', day: '2-digit', month: '2-digit', year: 'numeric' }) : ''}
                       </td>
-                      <td style={{ padding: '0.7rem 0.9rem', fontFamily: 'monospace', fontWeight: 700, color: lateMins > policyConfig.graceMinutes ? '#B45309' : '#15803D', whiteSpace: 'nowrap' }}>
-                        {isLeave || isHoliday ? '—' : (inStr || '—')} {lateMins > policyConfig.graceMinutes && !isLeave && !isHoliday ? `(Muộn ${lateMins}p)` : lateMins > 0 && !isLeave && !isHoliday ? `(Ân hạn +${lateMins}p)` : ''}
+                      <td style={{ padding: '0.7rem 0.9rem', fontFamily: 'monospace', fontWeight: 700, color: isLateOverGrace ? '#B45309' : '#15803D', whiteSpace: 'nowrap' }}>
+                        {isLeave || isHoliday ? '—' : (inStr || '—')} {isLateOverGrace ? `(Muộn ${lateMins}p)` : (lateMins > policyConfig.graceMinutes && rec.status === 'NORMAL' && !isLeave && !isHoliday) ? '(Đã duyệt đơn)' : lateMins > 0 && !isLeave && !isHoliday ? `(Ân hạn +${lateMins}p)` : ''}
                       </td>
                       <td style={{ padding: '0.7rem 0.9rem', fontFamily: 'monospace', fontWeight: 700, color: isMissingOut ? '#B45309' : '#1E293B', whiteSpace: 'nowrap' }}>
                         {isLeave || isHoliday ? '—' : (outStr || '⚠ — (Quên Check-out)')}
@@ -557,10 +556,6 @@ export const EmployeeAttendance = () => {
                         ) : isAbsent ? (
                           <span style={{ backgroundColor: '#FEE2E2', color: '#B91C1C', padding: '3px 8px', borderRadius: '999px', fontSize: '0.72rem', fontWeight: 700, whiteSpace: 'nowrap' }}>
                             ⛔ Vắng không phép (KP) — Trừ công
-                          </span>
-                        ) : isWfh ? (
-                          <span style={{ backgroundColor: '#ECFEFF', color: '#0E7490', padding: '3px 8px', borderRadius: '999px', fontSize: '0.72rem', fontWeight: 700, whiteSpace: 'nowrap' }}>
-                            🌐 Làm việc từ xa (WFH)
                           </span>
                         ) : isMissingOut ? (
                           <span style={{ backgroundColor: '#FEF3C7', color: '#B45309', padding: '3px 8px', borderRadius: '999px', fontSize: '0.72rem', fontWeight: 700, whiteSpace: 'nowrap' }}>

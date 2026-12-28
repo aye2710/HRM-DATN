@@ -94,7 +94,7 @@ export const EmployeeList = () => {
     workLocation: 'Văn phòng chính (Trụ sở)',
     employmentType: 'FULL_TIME',
     probationStartDate: '',
-    officialStartDate: '',
+    officialJoinDate: '',
     taxCode: '',
     socialInsurance: '',
     socialInsuranceNo: '',
@@ -313,25 +313,6 @@ export const EmployeeList = () => {
     }
   };
 
-  const getContractBadge = (emp) => {
-    const activeContract = emp.contracts?.find(c => c.status === 'ACTIVE');
-    if (!activeContract) {
-      return <span style={{ color: '#94A3B8', fontSize: '0.75rem' }}>Chưa ký HĐ</span>;
-    }
-    switch (activeContract.contractType) {
-      case 'PROBATION':
-        return <span style={{ color: '#B45309', fontWeight: 600, fontSize: '0.8rem' }}>HĐ Thử việc</span>;
-      case 'OFFICIAL_1Y':
-        return <span style={{ color: '#2563EB', fontWeight: 600, fontSize: '0.8rem' }}>HĐ 1 Năm</span>;
-      case 'INDEFINITE':
-        return <span style={{ color: '#059669', fontWeight: 600, fontSize: '0.8rem' }}>HĐ Vô thời hạn</span>;
-      case 'INTERNSHIP':
-        return <span style={{ color: '#6D28D9', fontWeight: 600, fontSize: '0.8rem' }}>HĐ Thực tập</span>;
-      default:
-        return <span style={{ color: '#475569', fontSize: '0.8rem' }}>{activeContract.contractType}</span>;
-    }
-  };
-
   const calculateTenure = (joinDateStr) => {
     if (!joinDateStr) return '—';
     const start = new Date(joinDateStr);
@@ -383,49 +364,6 @@ export const EmployeeList = () => {
       bankName: 'Vietcombank',
       bankBranch: '',
       bankAccountHolder: ''
-    });
-    setShowModal(true);
-  };
-
-  const handleOpenEdit = (emp) => {
-    setIsEditing(true);
-    setFormData({
-      id: emp.id,
-      code: emp.code,
-      fullName: emp.fullName,
-      cccd: emp.cccd || '',
-      cccdIssueDate: emp.cccdIssueDate ? emp.cccdIssueDate.split('T')[0] : '',
-      cccdIssuePlace: emp.cccdIssuePlace || '',
-      cccdExpiryDate: emp.cccdExpiryDate ? emp.cccdExpiryDate.split('T')[0] : '',
-      birthPlace: emp.birthPlace || '',
-      hometown: emp.hometown || '',
-      ethnicity: emp.ethnicity || 'Kinh',
-      religion: emp.religion || '',
-      permanentAddress: emp.permanentAddress || '',
-      temporaryAddress: emp.temporaryAddress || '',
-      currentAddress: emp.currentAddress || '',
-      dataConsent: emp.dataConsent ?? true,
-      gender: emp.gender || '',
-      dateOfBirth: emp.dateOfBirth ? emp.dateOfBirth.split('T')[0] : '',
-      phone: emp.phone || '',
-      email: emp.email || '',
-      joinDate: emp.joinDate ? emp.joinDate.split('T')[0] : '',
-      status: emp.status,
-      departmentId: emp.departmentId || '',
-      positionId: emp.positionId || '',
-      managementRole: emp.managementRole || 'STAFF',
-      managerId: emp.managerId || '',
-      workLocation: emp.workLocation || 'Văn phòng chính (Trụ sở)',
-      employmentType: emp.employmentType || 'FULL_TIME',
-      probationStartDate: emp.probationStartDate ? emp.probationStartDate.split('T')[0] : '',
-      officialJoinDate: emp.officialJoinDate ? emp.officialJoinDate.split('T')[0] : '',
-      taxCode: emp.taxCode || '',
-      socialInsurance: emp.socialInsurance || emp.socialInsuranceNo || '',
-      socialInsuranceNo: emp.socialInsurance || emp.socialInsuranceNo || '',
-      bankAccount: emp.bankAccount || '',
-      bankName: emp.bankName || '',
-      bankBranch: emp.bankBranch || '',
-      bankAccountHolder: emp.bankAccountHolder || emp.fullName || ''
     });
     setShowModal(true);
   };

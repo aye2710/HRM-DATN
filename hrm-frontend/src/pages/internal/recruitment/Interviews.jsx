@@ -11,6 +11,7 @@ import toast from 'react-hot-toast';
 import Swal from 'sweetalert2';
 import { TablePagination, usePagination } from '../../../components/common/TablePagination';
 import { PageHeader } from '../../../components/common/PageHeader';
+import { escHtml } from '../../../utils/securityUtils';
 
 // Hàm tiện ích: Chuẩn hóa mảng người phỏng vấn thành chuỗi lưu trữ
 const formatInterviewersToString = (list) => {
@@ -225,10 +226,10 @@ export const Interviews = () => {
       title: 'Báo ứng viên vắng mặt (No-show)?',
       html: `
         <div style="text-align: left; font-size: 0.9rem; color: #334155; line-height: 1.5;">
-          <p>Ứng viên <strong>${inv.candidate?.name}</strong> đã không đến tham gia buổi phỏng vấn đúng hẹn?</p>
+          <p>Ứng viên <strong>${escHtml(inv.candidate?.name)}</strong> đã không đến tham gia buổi phỏng vấn đúng hẹn?</p>
           <div style="background: #f8fafc; padding: 10px; border-radius: 6px; border: 1px solid #e2e8f0; margin: 10px 0; font-size: 0.85rem;">
-            <div>• Vị trí: <strong>${inv.candidate?.jobPosting?.title || 'Chưa gán'}</strong></div>
-            <div>• Giờ hẹn: <strong>${new Date(inv.scheduledAt).toLocaleString('vi-VN')}</strong></div>
+            <div>• Vị trí: <strong>${escHtml(inv.candidate?.jobPosting?.title || 'Chưa gán')}</strong></div>
+            <div>• Giờ hẹn: <strong>${escHtml(new Date(inv.scheduledAt).toLocaleString('vi-VN'))}</strong></div>
           </div>
           <p style="font-size: 0.8rem; color: #64748b; margin: 0;">
             Khi bấm <strong>"Loại hồ sơ (Bùng lịch)"</strong>, hệ thống sẽ hủy buổi hẹn và tự động chuyển trạng thái ứng viên sang <strong>Từ chối (REJECTED)</strong>.
@@ -260,6 +261,7 @@ export const Interviews = () => {
   };
 
   const [scheduleSubmitting, setScheduleSubmitting] = useState(false);
+  const [feedbackSubmitting, setFeedbackSubmitting] = useState(false);
   const scheduleSubmitLockRef = useRef(false);
 
   const handleScheduleSubmit = (e) => {
@@ -290,6 +292,8 @@ export const Interviews = () => {
 
   const handleFeedbackSubmit = (e) => {
     e.preventDefault();
+    if (feedbackSubmitting) return;
+    setFeedbackSubmitting(true);
     axios.post(`/api/interviews/${selectedInterviewId}/feedback`, feedbackForm)
       .then(() => {
         setShowFeedbackModal(false);
@@ -316,7 +320,8 @@ export const Interviews = () => {
           }
         });
       })
-      .catch(() => toast.error("Lỗi khi lưu đánh giá kết quả"));
+      .catch((err) => toast.error(err.response?.data?.error || "Lỗi khi lưu đánh giá kết quả"))
+      .finally(() => setFeedbackSubmitting(false));
   };
 
   const updateCandidateStatus = (interviewId, status) => {
@@ -327,7 +332,7 @@ export const Interviews = () => {
           toast.success(`Đã chuyển ứng viên sang trạng thái: ${status === 'OFFERING' ? 'Chốt Offer' : 'Từ chối'}!`);
           fetchData();
         })
-        .catch(() => toast.error("Lỗi khi cập nhật trạng thái ứng viên"));
+        .catch((err) => toast.error(err.response?.data?.error || "Lỗi khi cập nhật trạng thái ứng viên"));
     }
   };
 

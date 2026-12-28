@@ -57,11 +57,13 @@ export const MonthNavigator = ({
   selectedYear,
   onSelectMonth,
   onSelectYear,
-  years = [2025, 2026],
+  years,
 }) => {
   const now = new Date();
+  const curY = now.getFullYear();
+  const yearList = Array.isArray(years) && years.length > 0 ? years : [curY - 1, curY, curY + 1];
   const isCurrentMonth =
-    selectedYear === now.getFullYear() && selectedMonth === now.getMonth() + 1;
+    selectedYear === curY && selectedMonth === now.getMonth() + 1;
 
   const handlePrevMonth = () => {
     if (selectedMonth === 1) {
@@ -121,7 +123,7 @@ export const MonthNavigator = ({
         className="form-input"
         style={{ width: 'auto', height: 30, padding: '0 0.5rem', border: 'none', backgroundColor: '#FFFFFF', fontWeight: 700, fontSize: '0.8rem' }}
       >
-        {years.map(y => (
+        {yearList.map(y => (
           <option key={y} value={y}>{y}</option>
         ))}
       </select>

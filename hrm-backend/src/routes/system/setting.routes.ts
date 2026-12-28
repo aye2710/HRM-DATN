@@ -1,12 +1,12 @@
 import express, { Request, Response } from 'express';
 import { prisma } from '../../db';
-import { authenticateToken, requireRole } from '../../middlewares/auth.middleware';
+import { authenticateToken, adminOnly, isAdminRole } from '../../middlewares/auth.middleware';
 import { createAuditLog } from '../../utils/audit';
+import { getVnNowParts, toVnMiddayDate } from '../../utils/date';
 
 const router = express.Router();
 
-const adminOnly = requireRole('ADMIN', 'SUPER_ADMIN');
-const hrOrAdmin = requireRole('ADMIN', 'SUPER_ADMIN', 'HR_MANAGER');
+const hrOrAdmin = adminOnly;
 
 // ==========================================
 // 1. SYSTEM SETTINGS (Cấu hình tham số)
@@ -283,15 +283,6 @@ const DEFAULT_SETTINGS = [
   },
   {
     category: 'ATTENDANCE',
-    key: 'WFH_ALERT_THRESHOLD',
-    name: 'Ngưỡng cảnh báo tỷ lệ làm việc từ xa (WFH) phòng ban',
-    value: '30',
-    dataType: 'PERCENT',
-    unit: '% quân số',
-    description: 'Hệ thống phát cảnh báo khi tỷ lệ nhân sự làm việc tại nhà của một phòng ban vượt ngưỡng này trong ngày.'
-  },
-  {
-    category: 'ATTENDANCE',
     key: 'STANDARD_SHIFT_END_TIME',
     name: 'Giờ tan ca làm việc tiêu chuẩn (Mốc bắt đầu tính làm thêm giờ)',
     value: '17:30',
@@ -564,9 +555,9 @@ export const seedDefaultSettings = async (force = false) => {
   if (seedInFlight) return seedInFlight;
 
   seedInFlight = (async () => {
-    // Gỡ bỏ các tham số cũ không còn sử dụng (gộp bảo hiểm, giảm trừ Thuế TNCN & ngày chốt 25)
+    // Gỡ bỏ các tham số cũ không còn sử dụng (gộp bảo hiểm, giảm trừ Thuế TNCN, ngày chốt 25 & WFH)
     await prisma.systemSetting.deleteMany({
-      where: { key: { in: ['INSURANCE_RATE', 'PERSONAL_DEDUCTION', 'DEPENDENT_DEDUCTION', 'PAYROLL_CUTOFF_DAY'] } }
+      where: { key: { in: ['INSURANCE_RATE', 'PERSONAL_DEDUCTION', 'DEPENDENT_DEDUCTION', 'PAYROLL_CUTOFF_DAY', 'WFH_ALERT_THRESHOLD'] } }
     });
     for (const s of DEFAULT_SETTINGS) {
       await prisma.systemSetting.upsert({
@@ -608,11 +599,52 @@ const attachDefaultValues = (rows: any[]) =>
     defaultValue: DEFAULT_SETTINGS_MAP.has(r.key) ? DEFAULT_SETTINGS_MAP.get(r.key) : r.value
   }));
 
-// GET /api/settings - Lấy toàn bộ tham số nghiệp vụ (Cần đăng nhập)
-router.get('/', authenticateToken, async (req: Request, res: Response) => {
+// Danh sách các tham số công khai cần thiết cho giao diện Nhân viên (ESS); ẩn tham số quản trị nội bộ với EMPLOYEE
+const EMPLOYEE_PUBLIC_SETTING_KEYS = new Set([
+  'SATURDAY_WORK_MODE',
+  'SATURDAY_WORK_MULTIPLIER',
+  'SATURDAY_ANCHOR_DATE',
+  'STANDARD_WORKING_DAYS',
+  'STANDARD_SHIFT_END_TIME',
+  'STANDARD_WORK_HOURS_PER_DAY',
+  'LATE_GRACE_PERIOD_MINUTES',
+  'MORNING_LATE_CUTOFF_TIME',
+  'ATTENDANCE_WORK_CALCULATION_MODE',
+  'MAX_LATE_PERMISSION_PER_MONTH',
+  'OT_RATE_NORMAL',
+  'OT_RATE_WEEKEND',
+  'OT_RATE_HOLIDAY',
+  'MAX_OT_HOURS_DAY',
+  'MAX_OT_HOURS_MONTH',
+  'MAX_OT_HOURS_YEAR',
+  'ANNUAL_LEAVE_BASE',
+  'SENIORITY_LEAVE_STEP',
+  'LEAVE_APPROVAL_THRESHOLD',
+  'CARRY_FORWARD_EXPIRY_DATE',
+  'MAX_CARRY_FORWARD_DAYS',
+  'PROBATION_SALARY_PERCENT',
+  'INTERN_DURATION_MONTHS',
+  'INTERN_MONTH1_STIPEND',
+  'INTERN_MONTH2_3_STIPEND',
+  'DEFAULT_FIXED_ALLOWANCE',
+  'MAX_INSURANCE_SALARY',
+  'MAX_BHTN_SALARY',
+  'BHXH_RATE',
+  'BHYT_RATE',
+  'BHTN_RATE',
+  'UNION_FEE_RATE',
+  'KPI_RATING_A_MIN',
+  'KPI_RATING_B_MIN',
+  'KPI_RATING_C_MIN'
+]);
+
+// GET /api/settings - Lấy tham số nghiệp vụ (ADMIN xem tất cả; EMPLOYEE chỉ xem các tham số cần cho ESS)
+router.get('/', authenticateToken, async (req: any, res: Response) => {
   try {
     await seedDefaultSettings();
+    const isAdmin = isAdminRole(req.user?.role);
     const settings = await prisma.systemSetting.findMany({
+      where: isAdmin ? undefined : { key: { in: Array.from(EMPLOYEE_PUBLIC_SETTING_KEYS) } },
       orderBy: [{ category: 'asc' }, { key: 'asc' }]
     });
 
@@ -656,7 +688,7 @@ router.post('/reset', authenticateToken, adminOnly, async (req: any, res: Respon
     return res.json({ message: 'Đã khôi phục toàn bộ tham số về giá trị chuẩn mặc định!', settings: attachDefaultValues(settings) });
   } catch (error: any) {
     console.error('Error resetting settings:', error);
-    return res.status(500).json({ error: error.message });
+    return res.status(500).json({ error: 'Lỗi khi khôi phục tham số mặc định' });
   }
 });
 
@@ -717,16 +749,71 @@ router.put('/bulk', authenticateToken, adminOnly, async (req: any, res: Response
         if (mustBePositiveKeys.has(key) && num <= 0) {
           return res.status(400).json({ error: `Tham số "${key}" bắt buộc phải lớn hơn 0.` });
         }
+        // Ràng buộc biên hợp lý cho các tham số định lượng
+        const boundsMap: Record<string, { min: number; max: number; label: string }> = {
+          STANDARD_WORKING_DAYS: { min: 1, max: 31, label: 'Ngày công chuẩn (1..31)' },
+          STANDARD_WORK_HOURS_PER_DAY: { min: 1, max: 24, label: 'Giờ làm tiêu chuẩn/ngày (1..24)' },
+          MIN_HOURS_FULL_DAY: { min: 0.5, max: 24, label: 'Giờ tối thiểu đủ công (0.5..24)' },
+          MIN_HOURS_HALF_DAY: { min: 0.5, max: 24, label: 'Giờ tối thiểu nửa công (0.5..24)' },
+          LEAVE_MONTH_CUTOFF_DAY: { min: 1, max: 31, label: 'Mốc ngày cắt phép tháng (1..31)' },
+          BHXH_UNPAID_ABSENT_EXEMPT_DAYS: { min: 1, max: 31, label: 'Số ngày nghỉ miễn đóng BHXH (1..31)' },
+          SATURDAY_WORK_MULTIPLIER: { min: 0, max: 5, label: 'Hệ số công Thứ 7 (0..5)' },
+          MAX_OT_HOURS_DAY: { min: 1, max: 12, label: 'Trần OT ngày thường (1..12h)' },
+          MAX_OT_HOURS_MONTH: { min: 1, max: 60, label: 'Trần OT tháng (1..60h)' },
+          MAX_OT_HOURS_YEAR: { min: 1, max: 300, label: 'Trần OT năm (1..300h)' },
+          KPI_RATING_A_MIN: { min: 0, max: 100, label: 'Ngưỡng điểm KPI hạng A (0..100)' },
+          KPI_RATING_B_MIN: { min: 0, max: 100, label: 'Ngưỡng điểm KPI hạng B (0..100)' },
+          KPI_RATING_C_MIN: { min: 0, max: 100, label: 'Ngưỡng điểm KPI hạng C (0..100)' }
+        };
+        if (boundsMap[key] && (num < boundsMap[key].min || num > boundsMap[key].max)) {
+          return res.status(400).json({ error: `Tham số "${key}" vượt giới hạn cho phép: ${boundsMap[key].label}.` });
+        }
       } else if (dataType === 'BOOLEAN') {
         if (valStr !== 'true' && valStr !== 'false') {
           return res.status(400).json({ error: `Tham số "${key}" chỉ nhận giá trị true hoặc false.` });
         }
-      } else if (key === 'SATURDAY_ANCHOR_DATE' && !/^\d{4}-\d{2}-\d{2}$/.test(valStr)) {
-        return res.status(400).json({ error: 'Ngày mốc Thứ 7 (SATURDAY_ANCHOR_DATE) phải có định dạng YYYY-MM-DD.' });
-      } else if (key === 'CARRY_FORWARD_EXPIRY_DATE' && !/^\d{2}-\d{2}$/.test(valStr)) {
-        return res.status(400).json({ error: 'Ngày hết hạn phép tồn (CARRY_FORWARD_EXPIRY_DATE) phải có định dạng MM-DD.' });
-      } else if ((key === 'WORK_START_TIME' || key === 'WORK_END_TIME' || key === 'MORNING_LATE_CUTOFF_TIME' || key === 'STANDARD_SHIFT_END_TIME') && !/^\d{2}:\d{2}$/.test(valStr)) {
-        return res.status(400).json({ error: `Giờ "${key}" phải có định dạng HH:mm.` });
+      } else if (key === 'SATURDAY_WORK_MODE') {
+        if (!['NONE', 'ALL', 'ALTERNATING'].includes(valStr.toUpperCase())) {
+          return res.status(400).json({ error: 'SATURDAY_WORK_MODE chỉ nhận một trong các giá trị: NONE, ALL, ALTERNATING.' });
+        }
+      } else if (key === 'ATTENDANCE_WORK_CALCULATION_MODE') {
+        if (!['PRO_RATA', 'STEP_BASED'].includes(valStr.toUpperCase())) {
+          return res.status(400).json({ error: 'ATTENDANCE_WORK_CALCULATION_MODE chỉ nhận: PRO_RATA hoặc STEP_BASED.' });
+        }
+      } else if (key === 'LEAVE_ACCRUAL_MODE') {
+        if (!['FULL_ACCUMULATED', 'PRORATED_REMAINING'].includes(valStr.toUpperCase())) {
+          return res.status(400).json({ error: 'LEAVE_ACCRUAL_MODE chỉ nhận: FULL_ACCUMULATED hoặc PRORATED_REMAINING.' });
+        }
+      } else if (key === 'LEAVE_CALC_BASE_DATE') {
+        if (!['JOIN_DATE', 'OFFICIAL_DATE'].includes(valStr.toUpperCase())) {
+          return res.status(400).json({ error: 'LEAVE_CALC_BASE_DATE chỉ nhận: JOIN_DATE hoặc OFFICIAL_DATE.' });
+        }
+      } else if (key === 'SATURDAY_ANCHOR_DATE') {
+        const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(valStr);
+        if (!m) {
+          return res.status(400).json({ error: 'Ngày mốc Thứ 7 (SATURDAY_ANCHOR_DATE) phải có định dạng YYYY-MM-DD.' });
+        }
+        const [, ys, ms, ds] = m;
+        const y = Number(ys), mo = Number(ms), d = Number(ds);
+        const dt = new Date(Date.UTC(y, mo - 1, d));
+        if (dt.getUTCFullYear() !== y || dt.getUTCMonth() + 1 !== mo || dt.getUTCDate() !== d) {
+          return res.status(400).json({ error: 'Ngày mốc Thứ 7 (SATURDAY_ANCHOR_DATE) không phải ngày lịch hợp lệ.' });
+        }
+      } else if (key === 'CARRY_FORWARD_EXPIRY_DATE') {
+        const m = /^(\d{2})-(\d{2})$/.exec(valStr);
+        if (!m) {
+          return res.status(400).json({ error: 'Ngày hết hạn phép tồn (CARRY_FORWARD_EXPIRY_DATE) phải có định dạng MM-DD.' });
+        }
+        const mo = Number(m[1]), d = Number(m[2]);
+        const dt = new Date(Date.UTC(2024, mo - 1, d)); // năm nhuận 2024 để cho phép 02-29 nếu cấu hình
+        if (mo < 1 || mo > 12 || d < 1 || dt.getUTCMonth() + 1 !== mo || dt.getUTCDate() !== d) {
+          return res.status(400).json({ error: 'Ngày hết hạn phép tồn (CARRY_FORWARD_EXPIRY_DATE) không phải ngày/tháng hợp lệ.' });
+        }
+      } else if (
+        (key === 'WORK_START_TIME' || key === 'WORK_END_TIME' || key === 'MORNING_LATE_CUTOFF_TIME' || key === 'STANDARD_SHIFT_END_TIME') &&
+        !/^([01]\d|2[0-3]):[0-5]\d$/.test(valStr)
+      ) {
+        return res.status(400).json({ error: `Giờ "${key}" phải có định dạng HH:mm hợp lệ (00:00 - 23:59).` });
       }
 
       validatedUpdates.push({ key, value: valStr, oldValue: existing?.value ?? '' });
@@ -828,6 +915,9 @@ export const getSettingValue = async (key: string, defaultValue: number | string
       const num = Number(setting.value);
       return isNaN(num) ? defaultValue : num;
     }
+    if (setting.dataType === 'BOOLEAN') {
+      return String(setting.value).trim().toLowerCase() === 'true';
+    }
     return setting.value;
   } catch (e) {
     return defaultValue;
@@ -848,7 +938,9 @@ export const getDayWorkMultiplier = async (
   date: Date,
   cachedParams?: { satMode?: string; satAnchor?: string; satMultiplier?: number }
 ): Promise<number> => {
-  const dow = date.getDay();
+  const vn = getVnNowParts(date);
+  const targetUtc = Date.UTC(vn.year, vn.month - 1, vn.day);
+  const dow = new Date(targetUtc).getUTCDay();
   if (dow === 0) return 0; // Chủ nhật nghỉ
   if (dow >= 1 && dow <= 5) return 1.0; // Thứ 2 -> Thứ 6: 1.0 công
 
@@ -872,7 +964,6 @@ export const getDayWorkMultiplier = async (
   const am = parts[1] || 11;
   const ad = parts[2] || 7;
   const anchorUtc = Date.UTC(ay, am - 1, ad);
-  const targetUtc = Date.UTC(date.getFullYear(), date.getMonth(), date.getDate());
 
   const diffDays = Math.round((targetUtc - anchorUtc) / (1000 * 60 * 60 * 24));
   const diffWeeks = Math.round(diffDays / 7);
@@ -901,15 +992,15 @@ export const calculateMonthlyStandardDays = async (
   const satMultiplier = Number(await getSettingValue('SATURDAY_WORK_MULTIPLIER', 2));
   const satAnchor = String(await getSettingValue('SATURDAY_ANCHOR_DATE', '2026-11-07')).trim();
 
-  const daysInMonth = new Date(year, month, 0).getDate();
+  const daysInMonth = new Date(Date.UTC(year, month, 0)).getUTCDate();
   let standardDays = 0;
   let weekdayCount = 0;
   const workingSaturdays: string[] = [];
   const offSaturdays: string[] = [];
 
   for (let d = 1; d <= daysInMonth; d++) {
-    const curDate = new Date(year, month - 1, d, 12, 0, 0);
-    const dow = curDate.getDay();
+    const curDate = toVnMiddayDate(year, month, d);
+    const dow = new Date(Date.UTC(year, month - 1, d)).getUTCDay();
     const mult = await getDayWorkMultiplier(curDate, { satMode, satAnchor, satMultiplier });
     standardDays += mult;
 
@@ -937,373 +1028,14 @@ export const calculateMonthlyStandardDays = async (
 };
 
 // ==========================================
-// 2. RBAC & PERMISSIONS (Quản lý Quyền hạn)
-// ==========================================
-
-const DEFAULT_PERMISSIONS = [
-  // Hồ sơ & Nhân sự
-  { action: 'EMP_VIEW', description: 'Xem danh sách & hồ sơ nhân viên' },
-  { action: 'EMP_EDIT', description: 'Thêm mới & Chỉnh sửa hồ sơ' },
-  { action: 'EMP_DECISION', description: 'Ban hành Quyết định nhân sự' },
-  { action: 'EMP_CONTRACT', description: 'Quản lý Hợp đồng lao động' },
-
-  // Tiền lương & Đãi ngộ
-  { action: 'PAY_VIEW', description: 'Xem bảng lương toàn công ty' },
-  { action: 'PAY_CALC', description: 'Chạy động cơ tính lương tự động' },
-  { action: 'PAY_LOCK', description: 'Khóa sổ / Mở khóa sổ kỳ lương' },
-  { action: 'PAY_EXPORT', description: 'Xuất dữ liệu bảng lương (Excel/CSV)' },
-
-  // Chấm công & Nghỉ phép
-  { action: 'ATT_VIEW', description: 'Xem bảng công & lịch sử chấm công' },
-  { action: 'ATT_ADJUST', description: 'Điều chỉnh công & Giải trình' },
-  { action: 'LEAVE_APPROVE', description: 'Phê duyệt đơn xin nghỉ phép' },
-
-  // Tuyển dụng & KPI
-  { action: 'REC_MANAGE', description: 'Quản lý Tin tuyển dụng & Ứng viên' },
-  { action: 'REC_OFFER', description: 'Gửi Thư mời nhận việc (Offer)' },
-  { action: 'KPI_REVIEW', description: 'Đánh giá & Chấm điểm KPI' },
-
-  // Quản trị & Bảo mật
-  { action: 'SYS_AUDIT', description: 'Xem Nhật ký kiểm toán (Audit Trail)' },
-  { action: 'SYS_RBAC', description: 'Cấu hình Phân quyền & Vai trò (RBAC)' },
-  { action: 'SYS_NOTIF', description: 'Cấu hình Thông báo tự động' },
-];
-
-export const seedDefaultPermissionsAndRoles = async () => {
-  // 1. Seed permissions
-  for (const p of DEFAULT_PERMISSIONS) {
-    await prisma.permission.upsert({
-      where: { action: p.action },
-      update: { description: p.description },
-      create: { action: p.action, description: p.description }
-    });
-  }
-
-  const allPerms = await prisma.permission.findMany();
-  const permMap = new Map(allPerms.map(p => [p.action, p.id]));
-
-  // 2. Seed standard roles
-  const rolesToEnsure = [
-    {
-      name: 'ADMIN',
-      description: 'Quản trị viên toàn quyền hệ thống (Super Administrator)',
-      perms: DEFAULT_PERMISSIONS.map(p => p.action)
-    },
-    {
-      name: 'HR_MANAGER',
-      description: 'Quản lý Nhân sự, Tiền lương và Tuyển dụng',
-      perms: [
-        'EMP_VIEW', 'EMP_EDIT', 'EMP_DECISION', 'EMP_CONTRACT',
-        'PAY_VIEW', 'PAY_CALC', 'PAY_EXPORT',
-        'ATT_VIEW', 'ATT_ADJUST', 'LEAVE_APPROVE',
-        'REC_MANAGE', 'REC_OFFER', 'KPI_REVIEW',
-        'SYS_AUDIT'
-      ]
-    },
-    {
-      name: 'MANAGER',
-      description: 'Trưởng phòng ban chuyên môn',
-      perms: ['EMP_VIEW', 'ATT_VIEW', 'LEAVE_APPROVE', 'REC_MANAGE', 'KPI_REVIEW']
-    },
-    {
-      name: 'EMPLOYEE',
-      description: 'Nhân viên cổng tự phục vụ (Self-service)',
-      perms: ['EMP_VIEW', 'ATT_VIEW']
-    }
-  ];
-
-  for (const roleDef of rolesToEnsure) {
-    let role = await prisma.role.findUnique({ where: { name: roleDef.name } });
-    if (!role) {
-      role = await prisma.role.create({
-        data: {
-          name: roleDef.name,
-          description: roleDef.description
-        }
-      });
-    }
-
-    // Check if role has permissions assigned
-    const assignedCount = await prisma.rolePermission.count({ where: { roleId: role.id } });
-    if (assignedCount === 0) {
-      for (const action of roleDef.perms) {
-        const permId = permMap.get(action);
-        if (permId) {
-          await prisma.rolePermission.upsert({
-            where: { roleId_permissionId: { roleId: role.id, permissionId: permId } },
-            update: {},
-            create: { roleId: role.id, permissionId: permId }
-          });
-        }
-      }
-    }
-  }
-};
-
-// GET /api/settings/permissions - Lấy danh mục quyền hạn
-router.get('/permissions', authenticateToken, hrOrAdmin, async (req: Request, res: Response) => {
-  try {
-    await seedDefaultPermissionsAndRoles();
-    const permissions = await prisma.permission.findMany({
-      orderBy: { action: 'asc' }
-    });
-    res.json(permissions);
-  } catch (error: any) {
-    console.error('Error fetching permissions:', error);
-    res.status(500).json({ error: 'Lỗi khi tải danh mục quyền hạn' });
-  }
-});
-
-// GET /api/settings/roles - Lấy danh sách vai trò và quyền hạn
-router.get('/roles', authenticateToken, hrOrAdmin, async (req: Request, res: Response) => {
-  try {
-    await seedDefaultPermissionsAndRoles();
-    const roles = await prisma.role.findMany({
-      include: {
-        accounts: { select: { id: true } },
-        permissions: {
-          include: { permission: true }
-        }
-      },
-      orderBy: { name: 'asc' }
-    });
-
-    const formatted = roles.map(r => ({
-      id: r.id,
-      name: r.name,
-      description: r.description,
-      usersCount: r.accounts.length,
-      isSystem: ['ADMIN', 'SUPER_ADMIN', 'EMPLOYEE'].includes(r.name.toUpperCase()),
-      permissions: r.permissions.map(p => p.permission.action)
-    }));
-
-    res.json(formatted);
-  } catch (error: any) {
-    console.error('Error fetching roles:', error);
-    res.status(500).json({ error: error.message });
-  }
-});
-
-// POST /api/settings/roles - Tạo vai trò mới (Admin Only)
-router.post('/roles', authenticateToken, adminOnly, async (req: any, res: Response): Promise<any> => {
-  try {
-    const { name, description, cloneFromRoleId, permissions } = req.body;
-    if (!name || !name.trim()) {
-      return res.status(400).json({ error: 'Tên vai trò không được để trống' });
-    }
-
-    const formattedName = name.trim().toUpperCase().replace(/\s+/g, '_');
-    const existing = await prisma.role.findUnique({ where: { name: formattedName } });
-    if (existing) {
-      return res.status(400).json({ error: `Vai trò "${formattedName}" đã tồn tại` });
-    }
-
-    let permActionsToAssign: string[] = Array.isArray(permissions) ? permissions : [];
-
-    // Clone from role if provided and perms not explicitly specified
-    if (cloneFromRoleId && permActionsToAssign.length === 0) {
-      const source = await prisma.role.findUnique({
-        where: { id: cloneFromRoleId },
-        include: { permissions: { include: { permission: true } } }
-      });
-      if (source) {
-        permActionsToAssign = source.permissions.map(p => p.permission.action);
-      }
-    }
-
-    const newRole = await prisma.role.create({
-      data: {
-        name: formattedName,
-        description: description?.trim() || null
-      }
-    });
-
-    if (permActionsToAssign.length > 0) {
-      const dbPerms = await prisma.permission.findMany({
-        where: { action: { in: permActionsToAssign } }
-      });
-      for (const p of dbPerms) {
-        await prisma.rolePermission.create({
-          data: { roleId: newRole.id, permissionId: p.id }
-        });
-      }
-    }
-
-    await createAuditLog({
-      action: 'CREATE_ROLE',
-      tableName: 'Role',
-      recordId: newRole.id,
-      accountId: req.user?.accountId,
-      details: `Khởi tạo vai trò mới: ${formattedName} với ${permActionsToAssign.length} quyền.`
-    });
-
-    res.status(201).json({
-      message: 'Khởi tạo vai trò thành công',
-      role: {
-        id: newRole.id,
-        name: newRole.name,
-        description: newRole.description,
-        usersCount: 0,
-        isSystem: false,
-        permissions: permActionsToAssign
-      }
-    });
-  } catch (error: any) {
-    console.error('Error creating role:', error);
-    res.status(500).json({ error: error.message });
-  }
-});
-
-// PUT /api/settings/roles/:id - Cập nhật thông tin vai trò (Admin Only)
-router.put('/roles/:id', authenticateToken, adminOnly, async (req: any, res: Response): Promise<any> => {
-  try {
-    const { id } = req.params;
-    const { description } = req.body;
-
-    const role = await prisma.role.findUnique({ where: { id } });
-    if (!role) {
-      return res.status(404).json({ error: 'Không tìm thấy vai trò' });
-    }
-
-    const updated = await prisma.role.update({
-      where: { id },
-      data: {
-        ...(description !== undefined && { description: description?.trim() || null })
-      }
-    });
-
-    await createAuditLog({
-      action: 'UPDATE_ROLE',
-      tableName: 'Role',
-      recordId: id,
-      accountId: req.user?.accountId,
-      details: `Cập nhật thông tin vai trò: ${role.name}`
-    });
-
-    res.json({ message: 'Cập nhật vai trò thành công', role: updated });
-  } catch (error: any) {
-    console.error('Error updating role:', error);
-    res.status(500).json({ error: error.message });
-  }
-});
-
-// PUT /api/settings/roles/:id/permissions - Cập nhật ma trận quyền hạn cho vai trò (Admin Only)
-router.put('/roles/:id/permissions', authenticateToken, adminOnly, async (req: any, res: Response): Promise<any> => {
-  try {
-    const { id } = req.params;
-    const { permissions } = req.body; // Array of permission strings (actions)
-
-    if (!Array.isArray(permissions)) {
-      return res.status(400).json({ error: 'Danh sách quyền không hợp lệ' });
-    }
-
-    const role = await prisma.role.findUnique({ where: { id } });
-    if (!role) {
-      return res.status(404).json({ error: 'Không tìm thấy vai trò' });
-    }
-
-    // Bảo vệ quyền Super Admin cốt lõi
-    const upperRoleName = role.name.toUpperCase();
-    if (upperRoleName === 'ADMIN' || upperRoleName === 'SUPER_ADMIN') {
-      if (!permissions.includes('SYS_RBAC') || !permissions.includes('SYS_AUDIT')) {
-        return res.status(400).json({ error: 'Không thể tước quyền Quản trị hệ thống của Quản trị viên!' });
-      }
-    }
-
-    // Tra cứu danh sách ID quyền
-    const dbPerms = await prisma.permission.findMany({
-      where: { action: { in: permissions } }
-    });
-
-    // Thực hiện cập nhật trong Transaction
-    await prisma.$transaction(async (tx) => {
-      // Xóa toàn bộ liên kết quyền cũ
-      await tx.rolePermission.deleteMany({
-        where: { roleId: id }
-      });
-
-      // Tạo liên kết quyền mới
-      for (const p of dbPerms) {
-        await tx.rolePermission.create({
-          data: {
-            roleId: id,
-            permissionId: p.id
-          }
-        });
-      }
-    });
-
-    await createAuditLog({
-      action: 'UPDATE_ROLE_PERMISSIONS',
-      tableName: 'RolePermission',
-      recordId: id,
-      accountId: req.user?.accountId,
-      details: `Cập nhật quyền hạn vai trò [${role.name}]: cấp ${dbPerms.length} quyền.`
-    });
-
-    res.json({
-      message: `Cập nhật phân quyền cho vai trò ${role.name} thành công`,
-      permissions: dbPerms.map(p => p.action)
-    });
-  } catch (error: any) {
-    console.error('Error updating role permissions:', error);
-    res.status(500).json({ error: error.message });
-  }
-});
-
-// DELETE /api/settings/roles/:id - Xóa vai trò (Admin Only)
-router.delete('/roles/:id', authenticateToken, adminOnly, async (req: any, res: Response): Promise<any> => {
-  try {
-    const { id } = req.params;
-
-    const role = await prisma.role.findUnique({
-      where: { id },
-      include: { accounts: true }
-    });
-
-    if (!role) {
-      return res.status(404).json({ error: 'Không tìm thấy vai trò' });
-    }
-
-    if (['ADMIN', 'SUPER_ADMIN', 'EMPLOYEE'].includes(role.name.toUpperCase())) {
-      return res.status(400).json({ error: 'Không thể xóa vai trò mặc định của hệ thống' });
-    }
-
-    if (role.accounts.length > 0) {
-      return res.status(400).json({
-        error: `Không thể xóa vai trò này vì đang có ${role.accounts.length} tài khoản sử dụng`
-      });
-    }
-
-    await prisma.$transaction(async (tx) => {
-      await tx.rolePermission.deleteMany({ where: { roleId: id } });
-      await tx.role.delete({ where: { id } });
-    });
-
-    await createAuditLog({
-      action: 'DELETE_ROLE',
-      tableName: 'Role',
-      recordId: id,
-      accountId: req.user?.accountId,
-      details: `Đã xóa vai trò tùy chỉnh: ${role.name}`
-    });
-
-    res.json({ message: `Đã xóa vai trò ${role.name} thành công` });
-  } catch (error: any) {
-    console.error('Error deleting role:', error);
-    res.status(500).json({ error: error.message });
-  }
-});
-
-// ==========================================
-// 3. AUDIT LOGS (Nhật ký Kiểm toán Hệ thống)
+// 2. AUDIT LOGS (Nhật ký Kiểm toán Hệ thống)
 // ==========================================
 
 const MODULE_TABLE_MAP: Record<string, string[]> = {
-  SECURITY: ['Account', 'Role', 'RolePermission', 'SystemSetting', 'MANUAL_ENTRY'],
+  SECURITY: ['Account', 'Role', 'SystemSetting', 'MANUAL_ENTRY'],
   HR: ['Employee', 'Contract', 'Department', 'Position', 'Decision'],
   ATTENDANCE: ['Attendance', 'AttendanceAdjustment', 'Shift', 'Holiday', 'OTRequest'],
-  LEAVE: ['LeaveRequest', 'LeavePolicy', 'LeaveTypeConfig'],
+  LEAVE: ['LeaveRequest', 'LeaveTypeConfig'],
   PAYROLL: ['PayrollPeriod', 'Payslip'],
   KPI: ['KPI', 'KPITemplate', 'PerformanceReview', 'ReviewCycle'],
   RECRUITMENT: ['JobPosting', 'Candidate', 'InterviewRound', 'JobOffer', 'PreOnboardingProfile'],
@@ -1512,7 +1244,7 @@ router.get('/audit-logs', authenticateToken, hrOrAdmin, async (req: Request, res
     });
   } catch (error: any) {
     console.error('Error fetching audit logs:', error);
-    res.status(500).json({ error: error.message });
+    res.status(500).json({ error: 'Lỗi khi tải nhật ký kiểm toán hệ thống' });
   }
 });
 

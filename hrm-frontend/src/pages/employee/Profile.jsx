@@ -36,8 +36,7 @@ const EMPTY_FALLBACK = {
   assetAssignments: [],
   decisions: [],
   employmentHistories: [],
-  profileChangeRequests: [],
-  trainings: []
+  profileChangeRequests: []
 };
 
 const ReadOnlyInfoItem = ({ label, value, highlight = false, badge = null }) => (
@@ -740,7 +739,7 @@ export const EmployeeProfile = () => {
           <div style={{ fontSize: '0.8rem', color: '#475569', display: 'flex', flexDirection: 'column', gap: '0.35rem', paddingBottom: '0.9rem', borderBottom: '1px solid #F1F5F9' }}>
             <div><strong>Chức danh:</strong> {data.position?.title || 'Chưa phân công'}</div>
             <div><strong>Phòng ban:</strong> {data.department?.name || 'Chưa phân công'}</div>
-            <div><strong>Email công vụ:</strong> {data.workEmail || data.companyEmail || 'Chưa cấp'}</div>
+            <div><strong>Email công vụ:</strong> {data.email || data.workEmail || data.companyEmail || 'Chưa cấp'}</div>
             <div><strong>Số điện thoại:</strong> {data.phone || 'Chưa cập nhật'}</div>
           </div>
 
@@ -1515,10 +1514,10 @@ export const EmployeeProfile = () => {
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1.25rem', flexWrap: 'wrap', gap: '10px' }}>
               <div>
                 <h3 style={{ margin: 0, fontSize: '1.15rem', fontWeight: 700, color: '#0F172A' }}>
-                  Người thân & Người phụ thuộc
+                  Thông tin Người thân & Gia đình
                 </h3>
                 <p style={{ margin: '4px 0 0 0', fontSize: '0.825rem', color: '#64748B' }}>
-                  Khai báo người phụ thuộc để tính giảm trừ gia cảnh thuế TNCN theo quy định
+                  Khai báo và tự quản lý thông tin người thân gia đình để phục vụ hồ sơ nhân sự và liên hệ khẩn cấp
                 </p>
               </div>
               <button
@@ -1550,7 +1549,7 @@ export const EmployeeProfile = () => {
                   Chưa có thông tin thân nhân hoặc người phụ thuộc
                 </p>
                 <p style={{ margin: '4px 0 1rem 0', fontSize: '0.8rem', color: '#94A3B8' }}>
-                  Bạn có thể khai báo con cái, vợ/chồng hoặc người phụ thuộc để đăng ký giảm trừ gia cảnh
+                  Bạn có thể tự khai báo thông tin bố/mẹ, vợ/chồng, con cái hoặc người thân để cập nhật hồ sơ gia đình
                 </p>
                 <button
                   type="button"
@@ -1579,7 +1578,7 @@ export const EmployeeProfile = () => {
                       <th style={{ padding: '12px 16px' }}>Ngày sinh</th>
                       <th style={{ padding: '12px 16px' }}>Số CCCD / Mã ĐD</th>
                       <th style={{ padding: '12px 16px' }}>Mã số thuế</th>
-                      <th style={{ padding: '12px 16px' }}>Giảm trừ gia cảnh</th>
+                      <th style={{ padding: '12px 16px' }}>Phụ thuộc gia đình</th>
                       <th style={{ padding: '12px 16px', textAlign: 'right' }}>Thao tác</th>
                     </tr>
                   </thead>
@@ -1851,34 +1850,6 @@ export const EmployeeProfile = () => {
                 badge={{ text: '🟢 Lưu ngay', color: '#16A34A', bg: '#DCFCE7' }}
                 placeholder="Mô tả các công ty, chức vụ và dự án đã từng làm việc trước khi gia nhập doanh nghiệp..."
               />
-            </div>
-
-            {/* Đào tạo nội bộ */}
-            <div style={{ borderTop: '1px solid #E2E8F0', paddingTop: '1.5rem' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '1rem' }}>
-                <GraduationCap size={18} color="#2563EB" />
-                <h4 style={{ margin: 0, fontSize: '1rem', fontWeight: 700, color: '#0F172A' }}>
-                  Quá trình đào tạo nội bộ
-                </h4>
-              </div>
-              {(!data.trainings || data.trainings.length === 0) ? (
-                <div style={{ padding: '1.5rem', textAlign: 'center', backgroundColor: '#F8FAFC', borderRadius: '0.5rem', border: '1px dashed #CBD5E1', color: '#94A3B8', fontSize: '0.85rem' }}>
-                  Chưa có khóa đào tạo nội bộ nào được ghi nhận cho hồ sơ này.
-                </div>
-              ) : (
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-                  {data.trainings.map((t, idx) => (
-                    <div key={t.id || idx} style={{ padding: '1rem', border: '1px solid #E2E8F0', borderRadius: '0.75rem', backgroundColor: '#F8FAFC' }}>
-                      <div style={{ fontWeight: 700, color: '#0F172A' }}>{t.courseName}</div>
-                      <div style={{ fontSize: '0.8rem', color: '#64748B', marginTop: '4px' }}>
-                        {formatDateVN(t.startDate)} ➔ {formatDateVN(t.endDate)}
-                        {t.decisionNumber ? ` • Quyết định: ${t.decisionNumber}` : ''}
-                        {t.result ? ` • Kết quả: ${t.result}` : ''}
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              )}
             </div>
           </div>
         )}
@@ -2481,7 +2452,7 @@ export const EmployeeProfile = () => {
                   onChange={(e) => setRelativeForm({ ...relativeForm, isDependent: e.target.checked })}
                 />
                 <label htmlFor="isDepCheck" style={{ fontSize: '0.875rem', fontWeight: 600, color: '#334155', cursor: 'pointer' }}>
-                  Đăng ký tính người phụ thuộc giảm trừ gia cảnh thuế TNCN
+                  Đánh dấu là người phụ thuộc trong gia đình
                 </label>
               </div>
 

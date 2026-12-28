@@ -11,6 +11,7 @@ import { TablePagination, usePagination } from '../../../components/common/Table
 import { DateInput } from '../../../components/common/DateInput';
 import { formatDate, toISODateString } from '../../../utils/dateUtils';
 import { PageHeader } from '../../../components/common/PageHeader';
+import { escapeCsvCell } from '../../../utils/securityUtils';
 
 export const Performance = () => {
   const [evaluations, setEvaluations] = useState([]);
@@ -65,15 +66,20 @@ export const Performance = () => {
     if (review.employeeId) {
       setLoadingEmpKpis(true);
       try {
-        const res = await axios.get(`/api/kpi/employee/${review.employeeId}`);
+        const cycleQuery = review.cycleId ? `?reviewCycleId=${encodeURIComponent(review.cycleId)}` : '';
+        const res = await axios.get(`/api/kpi/employee/${review.employeeId}${cycleQuery}`);
         if (res.data?.kpis) {
           setEmpKpis(res.data.kpis);
         }
-        if (res.data?.weightedScore !== null && res.data?.weightedScore !== undefined) {
-          const w100 = Math.round(Number(res.data.weightedScore) * 10);
-          setEmpWeightedScore(w100);
-          if (review.managerScore === null || review.managerScore === undefined) {
-            const autoFinal = Math.min(100, Math.round((w100 * (kW / 100)) + (compVal * (cW / 100))));
+        const exactAutoKpi = res.data?.autoKpiScore !== undefined && res.data?.autoKpiScore !== null
+          ? Number(res.data.autoKpiScore)
+          : (res.data?.weightedScore !== null && res.data?.weightedScore !== undefined
+              ? Math.round(Number(res.data.weightedScore) * 10)
+              : null);
+        if (exactAutoKpi !== null) {
+          setEmpWeightedScore(exactAutoKpi);
+          if (review.status !== 'COMPLETED') {
+            const autoFinal = Math.min(100, Math.round((exactAutoKpi * (kW / 100)) + (compVal * (cW / 100))));
             setScore(autoFinal);
           }
         }
@@ -172,13 +178,13 @@ export const Performance = () => {
 
     const headers = ["Mã NV", "Họ và tên", "Phòng ban", "Tự đánh giá", "Quản lý đánh giá", "Xếp loại (Curve)", "Nhận xét của Quản lý"];
     const rows = filteredEvaluations.map(e => [
-      `"${e.empId || ''}"`,
-      `"${e.name || ''}"`,
-      `"${e.department || ''}"`,
+      escapeCsvCell(e.empId || ''),
+      escapeCsvCell(e.name || ''),
+      escapeCsvCell(e.department || ''),
       e.selfScore ?? 0,
       e.managerScore ?? 0,
-      `"${e.finalGrade || 'Chưa xếp loại'}"`,
-      `"${(e.note || '').replace(/"/g, '""')}"`
+      escapeCsvCell(e.finalGrade || 'Chưa xếp loại'),
+      escapeCsvCell(e.note || '')
     ]);
 
     const csvContent = "\uFEFF" + [headers.join(","), ...rows.map(r => r.join(","))].join("\n");
@@ -548,9 +554,9 @@ export const Performance = () => {
                               backgroundColor: '#F0FDF4'
                             }}
                             onClick={() => handleOpenReview(kpi)}
-                            title="Xem chi tiết hoặc điều chỉnh lại điểm đánh giá"
+                            title="Xem chi tiết kết quả đã chốt"
                           >
-                            <Award size={14} /> Xem / Sửa ({kpi.managerScore ?? 0}đ)
+                            <Award size={14} /> Xem kết quả ({kpi.managerScore ?? 0}đ)
                           </button>
                         )}
                       </div>
@@ -693,6 +699,7 @@ export const Performance = () => {
                       type="number"
                       min="0"
                       max="100"
+                      disabled={selectedReview.status === 'COMPLETED'}
                       className="form-input"
                       style={{ width: '80px', height: '32px', fontSize: '1rem', fontWeight: 800, color: '#059669' }}
                       value={competencyScore}
@@ -717,6 +724,7 @@ export const Performance = () => {
                 <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
                   <input 
                     type="number" 
+                    disabled={selectedReview.status === 'COMPLETED'}
                     className="form-input" 
                     value={score} 
                     onChange={e => setScore(e.target.value)} 
@@ -742,6 +750,7 @@ export const Performance = () => {
                   Nhận xét chi tiết của Quản lý trực tiếp
                 </label>
                 <textarea 
+                  disabled={selectedReview.status === 'COMPLETED'}
                   className="form-input" 
                   style={{ minHeight: '100px', resize: 'vertical' }} 
                   value={comments} 
@@ -755,10 +764,14 @@ export const Performance = () => {
               padding: '1rem 1.5rem', backgroundColor: '#F8FAFC', borderTop: '1px solid #E2E8F0',
               display: 'flex', justifyContent: 'flex-end', gap: '0.75rem'
             }}>
-              <button onClick={() => setIsReviewModalOpen(false)} className="btn btn-outline" style={{ fontSize: '0.85rem' }}>Hủy bỏ</button>
-              <button onClick={handleSubmitReview} disabled={submittingReview} className="btn btn-primary" style={{ fontSize: '0.85rem', padding: '6px 20px', fontWeight: 700, opacity: submittingReview ? 0.7 : 1 }}>
-                {submittingReview ? 'Đang lưu...' : 'Lưu kết quả chấm'}
+              <button onClick={() => setIsReviewModalOpen(false)} className="btn btn-outline" style={{ fontSize: '0.85rem' }}>
+                {selectedReview.status === 'COMPLETED' ? 'Đóng' : 'Hủy bỏ'}
               </button>
+              {selectedReview.status !== 'COMPLETED' && (
+                <button onClick={handleSubmitReview} disabled={submittingReview} className="btn btn-primary" style={{ fontSize: '0.85rem', padding: '6px 20px', fontWeight: 700, opacity: submittingReview ? 0.7 : 1 }}>
+                  {submittingReview ? 'Đang lưu...' : 'Lưu kết quả chấm'}
+                </button>
+              )}
             </div>
           </div>
         </div>,

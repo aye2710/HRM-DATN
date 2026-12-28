@@ -1,4 +1,6 @@
 import axios from 'axios';
+import toast from 'react-hot-toast';
+import { clearInternalAuthStorage } from '../utils/securityUtils';
 
 const envApiUrl = import.meta.env.VITE_API_URL ? String(import.meta.env.VITE_API_URL).trim() : '';
 const isProdBrowser =
@@ -31,13 +33,17 @@ export function authFileUrl(rawUrl) {
 
 /**
  * Xin signed URL ngắn hạn (5 phút) từ GET /api/files/sign rồi mở tệp ở tab mới,
- * tránh lộ JWT chính trên thanh địa chỉ / lịch sử trình duyệt.
+ * tuyệt đối KHÔNG fallback lộ JWT chính trên thanh địa chỉ / lịch sử trình duyệt.
  */
 export async function openSignedFile(rawUrl, preferredToken = null) {
   if (!rawUrl) return;
   const urlStr = String(rawUrl).trim();
   if (!urlStr.startsWith('/uploads/')) {
-    window.open(urlStr, '_blank', 'noopener,noreferrer');
+    if (/^https?:\/\//i.test(urlStr)) {
+      window.open(urlStr, '_blank', 'noopener,noreferrer');
+    } else {
+      toast.error('Đường dẫn tệp không hợp lệ.');
+    }
     return;
   }
   const token = preferredToken || localStorage.getItem('token') || localStorage.getItem('candidateToken') || '';
@@ -50,10 +56,10 @@ export async function openSignedFile(rawUrl, preferredToken = null) {
       window.open(apiUrl(res.data.signedUrl), '_blank', 'noopener,noreferrer');
       return;
     }
+    toast.error('Không thể cấp đường dẫn bảo mật cho tệp này.');
   } catch (err) {
-    console.warn('Signed URL fallback:', err?.response?.data?.error || err.message);
+    toast.error(err?.response?.data?.error || 'Bạn không có quyền xem tệp này hoặc phiên đã hết hạn.');
   }
-  window.open(authFileUrl(urlStr), '_blank', 'noopener,noreferrer');
 }
 
 function attachInterceptors(instance) {
@@ -74,11 +80,14 @@ function attachInterceptors(instance) {
         const isInternalPath =
           window.location.pathname.startsWith('/internal') || isEmployeePath;
         if (!isLoginRequest && isInternalPath && localStorage.getItem('token')) {
-          ['token', 'role', 'fullName', 'employeeCode', 'employeeId', 'username', 'mustChangePassword'].forEach(k =>
-            localStorage.removeItem(k)
-          );
+          delete axios.defaults.headers.common['Authorization'];
+          clearInternalAuthStorage();
           window.location.href = isEmployeePath ? '/employee/login' : '/admin';
         }
+      }
+      if (error.response && error.response.status === 403 && error.response.data?.code === 'MUST_CHANGE_PASSWORD') {
+        localStorage.setItem('mustChangePassword', 'true');
+        window.dispatchEvent(new Event('hrm:must-change-password'));
       }
       return Promise.reject(error);
     }

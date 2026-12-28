@@ -97,8 +97,16 @@ export const Shifts = () => {
   const handleSaveShift = async (e) => {
     e.preventDefault();
     if (submitting) return;
-    if (!formData.name || !formData.startTime || !formData.endTime) {
+    if (!formData.name?.trim() || !formData.startTime || !formData.endTime) {
       return toast.error('Vui lòng điền đủ thông tin ca làm việc');
+    }
+    const hhmmRegex = /^([01]\d|2[0-3]):[0-5]\d$/;
+    if (!hhmmRegex.test(formData.startTime) || !hhmmRegex.test(formData.endTime)) {
+      return toast.error('Giờ bắt đầu và giờ kết thúc phải đúng định dạng HH:mm (00:00 - 23:59).');
+    }
+    const hrs = Number(formData.workHours);
+    if (!Number.isFinite(hrs) || hrs <= 0 || hrs > 24) {
+      return toast.error('Định mức giờ công phải nằm trong khoảng 0.5 đến 24 giờ.');
     }
 
     setSubmitting(true);
@@ -156,7 +164,12 @@ export const Shifts = () => {
     resetPage();
   }, [searchTerm, resetPage]);
 
-  const primaryShift = shifts.find(s => s.isActive) || shifts[0];
+  // Khớp chính xác thứ tự ưu tiên getDefaultActiveShift() ở Backend
+  const primaryShift =
+    shifts.find(s => s.isActive && s.name?.toLowerCase().includes('hành chính')) ||
+    shifts.find(s => s.isActive && s.startTime === '08:00') ||
+    shifts.find(s => s.isActive) ||
+    shifts[0];
   const sampleStart = primaryShift?.startTime || '08:00';
   const sampleGraceEnd = addMinutesToTime(sampleStart, policyConfig.graceMinutes);
   const formattedPenalty = `${new Intl.NumberFormat('vi-VN').format(policyConfig.latePenaltyAmount)} đ`;
@@ -293,8 +306,17 @@ export const Shifts = () => {
                             <Clock size={14} />
                           </div>
                           <div>
-                            <div style={{ fontWeight: 700, color: '#0F172A' }}>{shift.name}</div>
-                            <div style={{ fontSize: '0.72rem', color: '#64748B' }}>Áp dụng đồng bộ Máy chấm công</div>
+                            <div style={{ fontWeight: 700, color: '#0F172A', display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+                              <span>{shift.name}</span>
+                              {primaryShift && shift.id === primaryShift.id && (
+                                <span style={{ fontSize: '0.68rem', fontWeight: 700, padding: '1px 6px', borderRadius: '999px', backgroundColor: '#DBEAFE', color: '#1D4ED8' }}>
+                                  Ca mặc định
+                                </span>
+                              )}
+                            </div>
+                            <div style={{ fontSize: '0.72rem', color: '#64748B' }}>
+                              {primaryShift && shift.id === primaryShift.id ? 'Đang dùng để đối soát Máy chấm công' : 'Ca tham khảo'}
+                            </div>
                           </div>
                         </div>
                       </td>

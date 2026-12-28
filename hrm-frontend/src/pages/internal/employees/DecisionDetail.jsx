@@ -10,6 +10,7 @@ import axios from 'axios';
 import toast from 'react-hot-toast';
 import Swal from 'sweetalert2';
 import { PageHeader } from '../../../components/common/PageHeader';
+import { escHtml } from '../../../utils/securityUtils';
 
 export const DecisionDetail = () => {
   const { id } = useParams();
@@ -21,6 +22,7 @@ export const DecisionDetail = () => {
   const [loading, setLoading] = useState(true);
   const [previewScan, setPreviewScan] = useState(false);
   const [uploadingScan, setUploadingScan] = useState(false);
+  const [actionSubmitting, setActionSubmitting] = useState(false);
 
   const fetchDecisionData = async () => {
     setLoading(true);
@@ -48,9 +50,10 @@ export const DecisionDetail = () => {
 
   // Phê duyệt & Ban hành
   const handleApprove = async () => {
+    if (actionSubmitting) return;
     const result = await Swal.fire({
       title: 'Phê duyệt & Ban hành?',
-      html: `Bạn đang phê duyệt quyết định <b>${decision.decisionNumber}</b>.<br/><br/>
+      html: `Bạn đang phê duyệt quyết định <b>${escHtml(decision.decisionNumber)}</b>.<br/><br/>
              <span style="font-size: 0.85rem; color: #64748b;">
              Hệ thống sẽ <b>tự động đồng bộ</b> biến động lương, chức vụ, đơn vị công tác vào Hồ sơ nhân sự và Hợp đồng lao động.
              </span>`,
@@ -62,6 +65,7 @@ export const DecisionDetail = () => {
     });
 
     if (result.isConfirmed) {
+      setActionSubmitting(true);
       try {
         const res = await axios.put(`/api/decisions/${decision.id}/approve`, {});
         Swal.fire({
@@ -73,12 +77,15 @@ export const DecisionDetail = () => {
         fetchDecisionData();
       } catch (error) {
         toast.error(error.response?.data?.error || 'Lỗi khi phê duyệt quyết định');
+      } finally {
+        setActionSubmitting(false);
       }
     }
   };
 
   // Từ chối phê duyệt
   const handleReject = async () => {
+    if (actionSubmitting) return;
     const { value: reason } = await Swal.fire({
       title: 'Từ chối quyết định',
       input: 'textarea',
@@ -91,21 +98,25 @@ export const DecisionDetail = () => {
     });
 
     if (reason !== undefined) {
+      setActionSubmitting(true);
       try {
         await axios.put(`/api/decisions/${decision.id}/reject`, { reason });
         toast.success('Đã từ chối quyết định');
         fetchDecisionData();
       } catch (error) {
         toast.error(error.response?.data?.error || 'Lỗi khi từ chối quyết định');
+      } finally {
+        setActionSubmitting(false);
       }
     }
   };
 
   // Thu hồi quyết định đang chờ phê duyệt (PENDING -> CANCELLED)
   const handleRevoke = async () => {
+    if (actionSubmitting) return;
     const { value: reason } = await Swal.fire({
       title: 'Thu hồi quyết định?',
-      html: `Bạn đang thu hồi quyết định <b>${decision.decisionNumber}</b> đang chờ phê duyệt.<br/><br/>
+      html: `Bạn đang thu hồi quyết định <b>${escHtml(decision.decisionNumber)}</b> đang chờ phê duyệt.<br/><br/>
              <span style="font-size: 0.85rem; color: #dc2626; font-weight: 600;">
              Sau khi thu hồi, quyết định sẽ chuyển sang trạng thái Đã thu hồi và không thể chỉnh sửa hoặc phê duyệt nữa.
              </span>`,
@@ -124,6 +135,7 @@ export const DecisionDetail = () => {
     });
 
     if (reason) {
+      setActionSubmitting(true);
       try {
         const res = await axios.put(`/api/decisions/${decision.id}/revoke`, { revokeReason: reason });
         Swal.fire({
@@ -135,12 +147,15 @@ export const DecisionDetail = () => {
         fetchDecisionData();
       } catch (error) {
         toast.error(error.response?.data?.error || 'Lỗi khi thu hồi quyết định');
+      } finally {
+        setActionSubmitting(false);
       }
     }
   };
 
   // Xóa bản nháp / từ chối
   const handleDelete = async () => {
+    if (actionSubmitting) return;
     const result = await Swal.fire({
       title: 'Xóa quyết định?',
       text: `Bạn có chắc muốn xóa văn bản ${decision.decisionNumber}? Thao tác này không thể hoàn tác.`,
@@ -152,12 +167,15 @@ export const DecisionDetail = () => {
     });
 
     if (result.isConfirmed) {
+      setActionSubmitting(true);
       try {
         await axios.delete(`/api/decisions/${decision.id}`);
         toast.success('Đã xóa quyết định');
         navigate(-1);
       } catch (error) {
         toast.error(error.response?.data?.error || 'Lỗi xóa quyết định');
+      } finally {
+        setActionSubmitting(false);
       }
     }
   };
@@ -625,7 +643,7 @@ export const DecisionDetail = () => {
                     Thi hành kỷ luật lao động bằng hình thức <strong style={{ color: '#dc2626' }}>{decision.disciplineForm || 'Khiển trách'}</strong> đối với Ông/Bà <strong>{decision.employee?.fullName}</strong> (Mã nhân viên: <strong>{decision.employee?.code}</strong>).
                     {decision.disciplineForm === 'Khiển trách' && <span> Thời hiệu xóa kỷ luật là: <strong>03 tháng</strong> theo Điều 126 BLLĐ 2019 nếu không tái phạm.</span>}
                     {decision.disciplineForm?.includes('Kéo dài') && decision.disciplineDuration && <span> Thời hạn hoãn nâng lương là: <strong>{decision.disciplineDuration}</strong> kể từ ngày quyết định có hiệu lực.</span>}
-                    {decision.disciplineForm === 'Cách chức' && decision.newPosition && <span> Bố trí đảm nhiệm chức danh mới: <strong>{decision.newPosition.title}</strong> (Thu hồi chức danh quản lý {decision.oldPosition?.title || decision.employee?.position?.title || 'hiện tại'}).</span>}
+                    {decision.disciplineForm === 'Cách chức' && decision.newPosition && <span> Bố trí đảm nhiệm chức danh mới: <strong>{decision.newPosition.title}</strong> (Thu hồi chức danh quản lý {oldPosObj?.title || decision.employee?.position?.title || 'hiện tại'}).</span>}
                     {decision.disciplineForm?.includes('Sa thải') && <span style={{ color: '#dc2626' }}> Chấm dứt Hợp đồng lao động, bàn giao tài sản và giải quyết thôi việc theo Điều 125 BLLĐ 2019.</span>}
                   </span>
                 )}

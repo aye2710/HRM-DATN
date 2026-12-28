@@ -10,8 +10,6 @@ import { PageHeader } from '../../components/common/PageHeader';
 
 const PERIOD_STATUS_META = {
   LOCKED: { label: 'Đã chốt sổ', bg: 'rgba(255,255,255,0.22)', badgeBg: '#ECFDF5', badgeColor: '#059669' },
-  PAID: { label: 'Đã chi trả', bg: 'rgba(255,255,255,0.22)', badgeBg: '#ECFDF5', badgeColor: '#059669' },
-  CLOSED: { label: 'Đã chốt sổ', bg: 'rgba(255,255,255,0.22)', badgeBg: '#ECFDF5', badgeColor: '#059669' },
   DRAFT: { label: 'Bản nháp (Chưa chốt)', bg: 'rgba(255,255,255,0.2)', badgeBg: '#FEF3C7', badgeColor: '#B45309' }
 };
 

@@ -104,6 +104,25 @@ async function dedupBeforeConstraints() {
     }
     if (dupTask.length > 0) console.log(`  ✓ Đã dọn ${dupTask.length} nhóm OnboardingTask trùng.`);
 
+    // 6. PerformanceReview: giữ 1 bản ghi theo (employeeId, reviewCycleId), ưu tiên COMPLETED / điểm cao nhất
+    const dupReviews: any[] = await prisma.$queryRawUnsafe(`
+      SELECT "employeeId", "reviewCycleId", COUNT(*)::int AS cnt
+      FROM "PerformanceReview"
+      GROUP BY "employeeId", "reviewCycleId"
+      HAVING COUNT(*) > 1
+    `);
+    for (const row of dupReviews) {
+      const items = await prisma.performanceReview.findMany({
+        where: { employeeId: row.employeeId, reviewCycleId: row.reviewCycleId },
+        orderBy: [{ status: 'asc' }, { score: 'desc' }, { createdAt: 'desc' }]
+      });
+      const delIds = items.slice(1).map(i => i.id);
+      if (delIds.length > 0) {
+        await prisma.performanceReview.deleteMany({ where: { id: { in: delIds } } });
+      }
+    }
+    if (dupReviews.length > 0) console.log(`  ✓ Đã dọn ${dupReviews.length} nhóm PerformanceReview trùng.`);
+
     console.log('[DEDUP] Hoàn tất kiểm tra dữ liệu trùng!');
   } catch (err: any) {
     // Nếu DB mới tinh chưa có bảng thì bỏ qua an toàn

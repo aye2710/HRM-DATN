@@ -252,13 +252,6 @@ Cung cấp đầy đủ RESTful API cho 3 cổng tương tác:
         responses: { 200: { description: 'Chi tiết hồ sơ nhân sự' } },
       },
     },
-    '/api/contracts': {
-      get: {
-        tags: ['5. Hồ sơ Nhân sự & Hợp đồng (Core HR)'],
-        summary: 'Lấy danh sách hợp đồng lao động & cảnh báo hết hạn',
-        responses: { 200: { description: 'Danh sách hợp đồng' } },
-      },
-    },
     '/api/decisions': {
       get: {
         tags: ['5. Hồ sơ Nhân sự & Hợp đồng (Core HR)'],
@@ -277,21 +270,7 @@ Cung cấp đầy đủ RESTful API cho 3 cổng tương tác:
         responses: { 200: { description: 'Dữ liệu chấm công chi tiết theo ngày' } },
       },
     },
-    '/api/attendance/check-in': {
-      post: {
-        tags: ['6. Chấm công & Ca kíp (Time & Attendance)'],
-        summary: 'Chấm công Vào ca (Check-in)',
-        responses: { 200: { description: 'Ghi nhận giờ vào thành công' } },
-      },
-    },
-    '/api/attendance/check-out': {
-      post: {
-        tags: ['6. Chấm công & Ca kíp (Time & Attendance)'],
-        summary: 'Chấm công Ra ca (Check-out)',
-        responses: { 200: { description: 'Ghi nhận giờ ra & tính số giờ làm việc' } },
-      },
-    },
-    '/api/attendance/explanations': {
+    '/api/attendance/adjustments': {
       get: {
         tags: ['6. Chấm công & Ca kíp (Time & Attendance)'],
         summary: 'Lấy danh sách đơn giải trình chấm công',
@@ -358,7 +337,7 @@ Cung cấp đầy đủ RESTful API cho 3 cổng tương tác:
     '/api/payroll/periods': {
       get: {
         tags: ['9. Tiền lương & Thuế TNCN (Payroll & Tax)'],
-        summary: 'Lấy danh sách các kỳ tính lương tháng (DRAFT, APPROVED, LOCKED)',
+        summary: 'Lấy danh sách các kỳ tính lương tháng (DRAFT, LOCKED)',
         responses: { 200: { description: 'Danh sách kỳ lương' } },
       },
     },
@@ -423,7 +402,7 @@ Cung cấp đầy đủ RESTful API cho 3 cổng tương tác:
     // ----------------------------------------------------
     // DOMAIN 12: REPORTS & DASHBOARD
     // ----------------------------------------------------
-    '/api/dashboard/stats': {
+    '/api/dashboard/overview': {
       get: {
         tags: ['12. Báo cáo & Thống kê (Reports & Dashboard)'],
         summary: 'Lấy số liệu thống kê tổng quan (Admin Dashboard)',

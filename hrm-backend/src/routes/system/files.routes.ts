@@ -2,15 +2,112 @@ import { Router, Request, Response, NextFunction } from 'express';
 import jwt from 'jsonwebtoken';
 import path from 'path';
 import { prisma } from '../../db';
-import { authenticateToken } from '../../middlewares/auth.middleware';
+import { isAdminRole } from '../../middlewares/auth.middleware';
 import { getJwtSecret } from '../../utils/jwt';
 
 const router = Router();
 
+const safeDecodePath = (raw: string): string | null => {
+  try {
+    const decoded = decodeURIComponent(raw);
+    const normalized = path.posix.normalize(decoded);
+    if (!normalized.startsWith('/uploads/') || normalized.includes('..') || normalized.includes('\0')) {
+      return null;
+    }
+    return normalized;
+  } catch {
+    return null;
+  }
+};
+
+const verifyCandidateOwnsCv = async (email: string, normalizedPath: string): Promise<boolean> => {
+  if (!email || !normalizedPath.startsWith('/uploads/cvs/')) return false;
+  const ownCandidate = await prisma.candidate.findFirst({
+    where: {
+      email: { equals: email.trim(), mode: 'insensitive' },
+      cvUrl: normalizedPath
+    },
+    select: { id: true }
+  });
+  return Boolean(ownCandidate);
+};
+
+const verifyEmployeeOwnsFile = async (employeeId: string | null, normalizedPath: string): Promise<boolean> => {
+  if (!employeeId) return false;
+  // Nhân viên thường tuyệt đối không được xem CV ứng viên trong /uploads/cvs/
+  if (normalizedPath.startsWith('/uploads/cvs/')) return false;
+
+  const [emp, contract, degree, cert, decision, changeReq, leaveReq] = await Promise.all([
+    prisma.employee.findUnique({ where: { id: employeeId }, select: { attachedFiles: true } }),
+    prisma.contract.findFirst({
+      where: { employeeId, fileUrl: { contains: normalizedPath } },
+      select: { id: true }
+    }),
+    prisma.degree.findFirst({
+      where: { employeeId, fileUrl: normalizedPath },
+      select: { id: true }
+    }),
+    prisma.certificate.findFirst({
+      where: { employeeId, fileUrl: normalizedPath },
+      select: { id: true }
+    }),
+    prisma.decision.findFirst({
+      where: { employeeId, status: 'APPROVED', fileUrl: { contains: normalizedPath } },
+      select: { id: true }
+    }),
+    prisma.profileChangeRequest.findFirst({
+      where: { employeeId, attachmentUrl: normalizedPath },
+      select: { id: true }
+    }),
+    prisma.leaveRequest.findFirst({
+      where: { employeeId, attachmentUrl: normalizedPath },
+      select: { id: true }
+    })
+  ]);
+
+  if (contract || degree || cert || decision || changeReq || leaveReq) return true;
+  if (emp?.attachedFiles && emp.attachedFiles.includes(normalizedPath)) return true;
+  return false;
+};
+
+const authorizeInternalFileAccess = async (decoded: any, normalizedPath: string): Promise<{ ok: boolean; status?: number; error?: string }> => {
+  const account = await prisma.account.findUnique({
+    where: { id: String(decoded.accountId) },
+    select: {
+      isActive: true,
+      mustChangePassword: true,
+      tokenVersion: true,
+      employeeId: true,
+      employee: { select: { status: true } },
+      role: { select: { name: true } }
+    }
+  });
+  if (!account || !account.isActive || account.employee?.status === 'RESIGNED') {
+    return { ok: false, status: 401, error: 'Tài khoản không tồn tại hoặc đã bị vô hiệu hóa.' };
+  }
+  if (typeof decoded.tokenVersion !== 'number' || decoded.tokenVersion !== account.tokenVersion) {
+    return { ok: false, status: 401, error: 'Phiên đăng nhập đã hết hiệu lực sau khi đổi mật khẩu.' };
+  }
+  if (account.mustChangePassword) {
+    return { ok: false, status: 403, error: 'Vui lòng đổi mật khẩu lần đầu trước khi truy cập tài liệu.' };
+  }
+
+  // ADMIN được xem toàn bộ tệp nghiệp vụ
+  if (isAdminRole(account.role?.name)) {
+    return { ok: true };
+  }
+
+  // Nhân viên (EMPLOYEE) chỉ được xem tệp gắn với chính hồ sơ của mình (tuyệt đối chặn CV ứng viên)
+  const ownsFile = await verifyEmployeeOwnsFile(account.employeeId, normalizedPath);
+  if (!ownsFile) {
+    return { ok: false, status: 403, error: 'Bạn không có quyền truy cập tệp tài liệu này.' };
+  }
+  return { ok: true };
+};
+
 /**
  * Ký token ngắn hạn (5 phút) để mở xem file đính kèm (CV, Hợp đồng, ảnh) trong <img> / tab mới
- * mà vẫn đảm bảo người ngoài không đăng nhập bị chặn 401.
- * Hỗ trợ cả JWT nội bộ (INTERNAL) và JWT ứng viên (CANDIDATE — chỉ được ký CV của chính mình).
+ * mà vẫn đảm bảo kiểm soát quyền chặt chẽ (chống IDOR theo Luật 91/2025/QH15).
  */
 router.get('/sign', async (req: Request, res: Response): Promise<any> => {
   try {
@@ -28,38 +125,20 @@ router.get('/sign', async (req: Request, res: Response): Promise<any> => {
     }
 
     const rawPath = String(req.query.path || '').trim();
-    if (!rawPath || !rawPath.startsWith('/uploads/')) {
-      return res.status(400).json({ error: 'Đường dẫn tệp không hợp lệ.' });
-    }
-    const normalized = path.posix.normalize(rawPath);
-    if (!normalized.startsWith('/uploads/') || normalized.includes('..')) {
-      return res.status(400).json({ error: 'Đường dẫn tệp không được phép truy cập.' });
+    const normalized = safeDecodePath(rawPath);
+    if (!normalized) {
+      return res.status(400).json({ error: 'Đường dẫn tệp không hợp lệ hoặc không được phép truy cập.' });
     }
 
     if (decoded.role === 'CANDIDATE') {
-      if (!decoded.email || !normalized.startsWith('/uploads/cvs/')) {
-        return res.status(403).json({ error: 'Ứng viên chỉ được phép truy cập CV của chính mình.' });
-      }
-      const ownCandidate = await prisma.candidate.findFirst({
-        where: {
-          email: String(decoded.email).toLowerCase(),
-          cvUrl: { contains: path.posix.basename(normalized) }
-        },
-        select: { id: true }
-      });
-      if (!ownCandidate) {
+      const ownsCv = await verifyCandidateOwnsCv(String(decoded.email || ''), normalized);
+      if (!ownsCv) {
         return res.status(403).json({ error: 'Bạn chỉ được phép xem CV thuộc hồ sơ của chính mình.' });
       }
     } else if (decoded.tokenType === 'INTERNAL' && decoded.accountId) {
-      const account = await prisma.account.findUnique({
-        where: { id: String(decoded.accountId) },
-        select: { isActive: true, tokenVersion: true, employee: { select: { status: true } } }
-      });
-      if (!account || !account.isActive || account.employee?.status === 'RESIGNED') {
-        return res.status(401).json({ error: 'Tài khoản không tồn tại hoặc đã bị vô hiệu hóa.' });
-      }
-      if (decoded.tokenVersion !== undefined && decoded.tokenVersion !== account.tokenVersion) {
-        return res.status(401).json({ error: 'Phiên đăng nhập đã hết hiệu lực sau khi đổi mật khẩu.' });
+      const check = await authorizeInternalFileAccess(decoded, normalized);
+      if (!check.ok) {
+        return res.status(check.status || 403).json({ error: check.error });
       }
     } else {
       return res.status(403).json({ error: 'Token không hợp lệ.' });
@@ -87,8 +166,7 @@ router.get('/sign', async (req: Request, res: Response): Promise<any> => {
 });
 
 /**
- * Middleware bảo vệ toàn bộ thư mục /uploads khỏi truy cập công khai không đăng nhập
- * (tuân thủ Luật Bảo vệ dữ liệu cá nhân 91/2025/QH15).
+ * Middleware bảo vệ toàn bộ thư mục /uploads khỏi truy cập công khai & IDOR
  */
 export const authenticateUploadAccess = async (req: Request, res: Response, next: NextFunction): Promise<any> => {
   try {
@@ -102,12 +180,12 @@ export const authenticateUploadAccess = async (req: Request, res: Response, next
     }
 
     const decoded: any = jwt.verify(token, getJwtSecret(), { algorithms: ['HS256'] });
-    const reqNormalized = path.posix.normalize(`/uploads${req.path}`);
-    if (reqNormalized.includes('..')) {
+    const reqNormalized = safeDecodePath(`/uploads${req.path}`);
+    if (!reqNormalized) {
       return res.status(400).json({ error: 'Đường dẫn tệp không hợp lệ.' });
     }
 
-    // 1. Signed file token (5 phút)
+    // 1. Signed file token ngắn hạn (5 phút)
     if (decoded.tokenType === 'FILE_ACCESS') {
       if (decoded.path !== reqNormalized) {
         return res.status(403).json({ error: 'Token truy cập tệp không khớp đường dẫn yêu cầu.' });
@@ -117,26 +195,17 @@ export const authenticateUploadAccess = async (req: Request, res: Response, next
 
     // 2. Internal account JWT
     if (decoded.tokenType === 'INTERNAL' && decoded.accountId) {
-      const account = await prisma.account.findUnique({
-        where: { id: String(decoded.accountId) },
-        select: { isActive: true, tokenVersion: true, employee: { select: { status: true } } }
-      });
-      if (!account || !account.isActive || account.employee?.status === 'RESIGNED') {
-        return res.status(401).json({ error: 'Phiên đăng nhập không hợp lệ hoặc đã bị khóa.' });
-      }
-      if (decoded.tokenVersion !== undefined && decoded.tokenVersion !== account.tokenVersion) {
-        return res.status(401).json({ error: 'Phiên đăng nhập đã hết hiệu lực sau khi đổi mật khẩu.' });
+      const check = await authorizeInternalFileAccess(decoded, reqNormalized);
+      if (!check.ok) {
+        return res.status(check.status || 403).json({ error: check.error });
       }
       return next();
     }
 
-    // 3. Candidate portal JWT (chỉ được xem CV trong /uploads/cvs/)
-    if (decoded.role === 'CANDIDATE' && decoded.email && reqNormalized.startsWith('/uploads/cvs/')) {
-      const ownCandidate = await prisma.candidate.findFirst({
-        where: { email: String(decoded.email).toLowerCase(), cvUrl: { contains: path.posix.basename(reqNormalized) } },
-        select: { id: true }
-      });
-      if (!ownCandidate) {
+    // 3. Candidate portal JWT (chỉ được xem CV của chính mình)
+    if (decoded.role === 'CANDIDATE') {
+      const ownsCv = await verifyCandidateOwnsCv(String(decoded.email || ''), reqNormalized);
+      if (!ownsCv) {
         return res.status(403).json({ error: 'Bạn chỉ được phép xem CV thuộc hồ sơ của chính mình.' });
       }
       return next();

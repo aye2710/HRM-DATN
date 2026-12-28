@@ -6,6 +6,7 @@ import {
 } from 'lucide-react';
 import axios from 'axios';
 import toast from 'react-hot-toast';
+import { clearInternalAuthStorage } from '../../utils/securityUtils';
 
 export const EmployeeLogin = () => {
   const navigate = useNavigate();
@@ -36,14 +37,9 @@ export const EmployeeLogin = () => {
     };
   }, []);
 
-  const clearAuthStorage = () => {
-    ['token', 'role', 'fullName', 'employeeCode', 'employeeId', 'username', 'mustChangePassword'].forEach(k =>
-      localStorage.removeItem(k)
-    );
-  };
-
   const handleLogoutCurrent = () => {
-    clearAuthStorage();
+    delete axios.defaults.headers.common['Authorization'];
+    clearInternalAuthStorage();
     toast.success('Đã đăng xuất tài khoản hiện tại.');
     window.location.reload();
   };
@@ -77,7 +73,8 @@ export const EmployeeLogin = () => {
       }
       
       // Xóa sạch phiên cũ trước khi lưu phiên của nhân viên hiện tại (tách bạch từng nhân viên)
-      clearAuthStorage();
+      delete axios.defaults.headers.common['Authorization'];
+      clearInternalAuthStorage();
 
       localStorage.setItem('token', token);
       localStorage.setItem('role', user.role);

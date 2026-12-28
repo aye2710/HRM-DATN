@@ -201,21 +201,8 @@ export const EmployeeDetail = () => {
     }
   };
 
-  // State Khóa đào tạo (Training) mô phỏng chính xác giao diện ảnh mẫu
-  const [trainings, setTrainings] = useState([]);
-  const [isAddingTraining, setIsAddingTraining] = useState(false);
-  const [newTrainingForm, setNewTrainingForm] = useState({
-    courseName: '',
-    startDate: new Date().toLocaleDateString('en-CA'),
-    endDate: '',
-    decisionNumber: '',
-    fileName: '',
-    result: 'Đạt'
-  });
-
   // Modal Hợp đồng
   const [showAddContractModal, setShowAddContractModal] = useState(false);
-  const [viewingContractFile, setViewingContractFile] = useState(null);
   const [isSavingProfile, setIsSavingProfile] = useState(false);
   const [newContractForm, setNewContractForm] = useState({
     contractNumber: '',
@@ -266,16 +253,6 @@ export const EmployeeDetail = () => {
     issueDate: new Date().toISOString().split('T')[0],
     expiryDate: '',
     fileUrl: ''
-  });
-
-  // Modal Kinh nghiệm làm việc
-  const [showAddExpModal, setShowAddExpModal] = useState(false);
-  const [expForm, setExpForm] = useState({
-    company: '',
-    position: '',
-    startDate: '',
-    endDate: '',
-    description: ''
   });
 
   // Hồ sơ đính kèm
@@ -377,7 +354,22 @@ export const EmployeeDetail = () => {
   const handleSave = async () => {
     setIsSavingProfile(true);
     try {
-      await axios.put(`/api/employees/${id}`, employee);
+      const {
+        contracts: _c,
+        decisions: _d,
+        assetAssignments: _a,
+        relatives: _r,
+        degrees: _deg,
+        certificates: _cert,
+        employmentHistories: _eh,
+        profileChangeRequests: _pcr,
+        account: _acc,
+        department: _dept,
+        position: _pos,
+        manager: _mgr,
+        ...editablePayload
+      } = employee || {};
+      await axios.put(`/api/employees/${id}`, editablePayload);
       toast.success('Đã cập nhật hồ sơ thành công!');
       setIsEditMode(false);
       fetchData();
@@ -396,31 +388,6 @@ export const EmployeeDetail = () => {
     if (years === 0 && months === 0) return 'Mới gia nhập';
     if (years === 0) return `${months} tháng`;
     return `${years} năm ${months} tháng`;
-  };
-
-  // Handlers cho Đào tạo
-  const handleSaveTraining = () => {
-    if (!newTrainingForm.courseName) return toast.error('Vui lòng nhập Tên khóa đào tạo');
-    const newCourse = {
-      id: `train-${Date.now()}`,
-      ...newTrainingForm
-    };
-    setTrainings([...trainings, newCourse]);
-    setIsAddingTraining(false);
-    setNewTrainingForm({
-      courseName: '',
-      startDate: new Date().toLocaleDateString('en-CA'),
-      endDate: '',
-      decisionNumber: '',
-      fileName: '',
-      result: 'Đạt'
-    });
-    toast.success('Đã thêm khóa đào tạo thành công!');
-  };
-
-  const handleDeleteTraining = (trainId) => {
-    setTrainings(trainings.filter(t => t.id !== trainId));
-    toast.success('Đã xóa khóa đào tạo');
   };
 
   const [editingRelativeId, setEditingRelativeId] = useState(null);
@@ -611,8 +578,7 @@ export const EmployeeDetail = () => {
     { id: 'work', label: 'Phân công công việc', icon: <Briefcase size={16} /> },
     { id: 'residence', label: 'Cư trú', icon: <MapPin size={16} /> },
     { id: 'finance', label: 'Ngân hàng, thuế & BHXH', icon: <CreditCard size={16} /> },
-    { id: 'relatives', label: 'Người thân & Người phụ thuộc', icon: <Users size={16} /> },
-    { id: 'training', label: 'Đào tạo', icon: <GraduationCap size={16} /> },
+    { id: 'relatives', label: 'Người thân & Gia đình', icon: <Users size={16} /> },
     { id: 'degrees', label: 'Bằng cấp', icon: <Award size={16} /> },
     { id: 'certificates', label: 'Chứng chỉ', icon: <FileCheck size={16} /> },
     { id: 'experience', label: 'Kinh nghiệm làm việc', icon: <Building2 size={16} /> },
@@ -1091,7 +1057,7 @@ export const EmployeeDetail = () => {
             >
               <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
                 <Users size={18} color="#2563EB" />
-                <h3 style={{ margin: 0, fontSize: '0.95rem', fontWeight: 700, color: '#0F172A' }}>Người thân & Người phụ thuộc</h3>
+                <h3 style={{ margin: 0, fontSize: '0.95rem', fontWeight: 700, color: '#0F172A' }}>Thông tin Người thân & Gia đình</h3>
               </div>
               <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                 <button
@@ -1129,7 +1095,7 @@ export const EmployeeDetail = () => {
                         )}
                         {rel.isDependent && (
                           <span className="badge" style={{ marginTop: '6px', backgroundColor: '#DCFCE7', color: '#166534', border: '1px solid #BBF7D0', fontSize: '0.7rem' }}>
-                            Giảm trừ gia cảnh
+                            Người phụ thuộc
                           </span>
                         )}
                         <div style={{ position: 'absolute', top: '10px', right: '10px', display: 'flex', gap: '4px' }}>
@@ -1162,204 +1128,7 @@ export const EmployeeDetail = () => {
             )}
           </div>
 
-          {/* CARD 7: ĐÀO TẠO (MÔ PHỎNG CHÍNH XÁC GIAO DIỆN MẪU CỦA USER) */}
-          <div id="section-training" style={{ backgroundColor: '#FFFFFF', borderRadius: '12px', border: '1px solid #E2E8F0', overflow: 'hidden', boxShadow: '0 1px 3px rgba(0,0,0,0.03)' }}>
-            <div 
-              onClick={() => toggleSection('training')}
-              style={{ padding: '1rem 1.25rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center', cursor: 'pointer', backgroundColor: '#FFFFFF' }}
-            >
-              <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                <GraduationCap size={18} color="#2563EB" />
-                <h3 style={{ margin: 0, fontSize: '0.95rem', fontWeight: 700, color: '#0F172A' }}>Đào tạo</h3>
-              </div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                <button
-                  type="button"
-                  onClick={(e) => { e.stopPropagation(); setIsAddingTraining(true); }}
-                  className="btn btn-outline"
-                  style={{ padding: '4px 12px', fontSize: '0.78rem', height: '28px', color: '#2563EB', borderColor: '#BFDBFE', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '4px' }}
-                >
-                  <Plus size={14} /> Thêm khóa
-                </button>
-                {openSections.training ? <ChevronUp size={18} color="#64748B" /> : <ChevronDown size={18} color="#64748B" />}
-              </div>
-            </div>
-
-            {openSections.training && (
-              <div style={{ padding: '1.25rem', borderTop: '1px solid #F1F5F9', display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-                
-                {/* Form Thêm mới Khóa Đào tạo khi ấn nút "+ Thêm khóa" */}
-                {isAddingTraining && (
-                  <div style={{ border: '2px dashed #93C5FD', borderRadius: '10px', padding: '1.25rem', backgroundColor: '#F8FAFC', display: 'flex', flexDirection: 'column', gap: '12px' }}>
-                    <div style={{ fontWeight: 700, fontSize: '0.9rem', color: '#1E40AF' }}>Khởi tạo khóa đào tạo mới</div>
-                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '12px' }}>
-                      <div>
-                        <label style={{ fontSize: '0.78rem', fontWeight: 600, color: '#475569' }}>Tên khóa đào tạo *</label>
-                        <input
-                          type="text"
-                          className="form-input"
-                          placeholder="VD: Khóa đào tạo nghiệp vụ nhân sự..."
-                          value={newTrainingForm.courseName}
-                          onChange={(e) => setNewTrainingForm({ ...newTrainingForm, courseName: e.target.value })}
-                        />
-                      </div>
-                      <div>
-                        <label style={{ fontSize: '0.78rem', fontWeight: 600, color: '#475569' }}>Quyết định liên quan</label>
-                        <input
-                          type="text"
-                          className="form-input"
-                          placeholder="VD: 23523 hoặc QĐ-2026/001"
-                          value={newTrainingForm.decisionNumber}
-                          onChange={(e) => setNewTrainingForm({ ...newTrainingForm, decisionNumber: e.target.value })}
-                        />
-                      </div>
-                      <div>
-                        <label style={{ fontSize: '0.78rem', fontWeight: 600, color: '#475569' }}>Ngày bắt đầu</label>
-                        <DateInput
-                          className="form-input"
-                          value={newTrainingForm.startDate}
-                          onChange={(e) => setNewTrainingForm({ ...newTrainingForm, startDate: e.target.value })}
-                        />
-                      </div>
-                      <div>
-                        <label style={{ fontSize: '0.78rem', fontWeight: 600, color: '#475569' }}>Ngày kết thúc</label>
-                        <DateInput
-                          className="form-input"
-                          value={newTrainingForm.endDate}
-                          onChange={(e) => setNewTrainingForm({ ...newTrainingForm, endDate: e.target.value })}
-                        />
-                      </div>
-                    </div>
-
-                    <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px', marginTop: '6px' }}>
-                      <button type="button" onClick={() => setIsAddingTraining(false)} className="btn btn-outline" style={{ fontSize: '0.8rem', padding: '4px 12px' }}>
-                        Hủy
-                      </button>
-                      <button type="button" onClick={handleSaveTraining} className="btn btn-primary" style={{ fontSize: '0.8rem', padding: '4px 16px' }}>
-                        Lưu khóa học
-                      </button>
-                    </div>
-                  </div>
-                )}
-
-                {/* Danh sách các Thẻ Khóa đào tạo đã học (Giống ảnh mẫu 100%) */}
-                {trainings.map(t => (
-                  <div 
-                    key={t.id} 
-                    style={{ 
-                      border: '1px solid #E2E8F0', 
-                      borderRadius: '10px', 
-                      padding: '1.25rem', 
-                      backgroundColor: '#FFFFFF', 
-                      position: 'relative',
-                      display: 'flex',
-                      flexDirection: 'column',
-                      gap: '12px'
-                    }}
-                  >
-                    {/* Header Thẻ con: Tên khóa học + Thùng rác xóa */}
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-                      <div style={{ fontWeight: 700, fontSize: '0.925rem', color: '#0F172A' }}>
-                        {t.courseName}
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => handleDeleteTraining(t.id)}
-                        style={{ border: 'none', background: 'transparent', color: '#EF4444', cursor: 'pointer', padding: '2px' }}
-                        title="Xóa khóa đào tạo này"
-                      >
-                        <Trash2 size={16} />
-                      </button>
-                    </div>
-
-                    {/* Dòng 1: Tên khóa */}
-                    <div>
-                      <div style={{ fontSize: '0.75rem', color: '#64748B', marginBottom: '3px' }}>Tên khóa</div>
-                      <input 
-                        type="text" 
-                        className="form-input" 
-                        value={t.courseName} 
-                        readOnly 
-                        style={{ backgroundColor: '#F8FAFC', fontWeight: 600, color: '#1E293B' }} 
-                      />
-                    </div>
-
-                    {/* Dòng 2: Ngày bắt đầu - Ngày kết thúc */}
-                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
-                      <div>
-                        <div style={{ fontSize: '0.75rem', color: '#64748B', marginBottom: '3px' }}>Ngày bắt đầu</div>
-                        <div style={{ padding: '6px 10px', backgroundColor: '#F8FAFC', borderRadius: '6px', border: '1px solid #E2E8F0', fontSize: '0.85rem' }}>
-                          {formatDate(t.startDate)}
-                        </div>
-                      </div>
-                      <div>
-                        <div style={{ fontSize: '0.75rem', color: '#64748B', marginBottom: '3px' }}>Ngày kết thúc</div>
-                        <div style={{ padding: '6px 10px', backgroundColor: '#F8FAFC', borderRadius: '6px', border: '1px solid #E2E8F0', fontSize: '0.85rem' }}>
-                          {formatDate(t.endDate)}
-                        </div>
-                      </div>
-                    </div>
-
-                    {/* Dòng 3: Quyết định liên quan */}
-                    <div>
-                      <div style={{ fontSize: '0.75rem', color: '#64748B', marginBottom: '3px' }}>Quyết định liên quan</div>
-                      <input 
-                        type="text" 
-                        className="form-input" 
-                        value={t.decisionNumber} 
-                        readOnly 
-                        style={{ backgroundColor: '#F8FAFC', color: '#2563EB', fontWeight: 600 }} 
-                      />
-                    </div>
-
-                    {/* Dòng 4: Tài liệu đính kèm (hộp nét đứt giống hệt ảnh) */}
-                    <div>
-                      <div style={{ fontSize: '0.75rem', color: '#64748B', marginBottom: '4px' }}>Tài liệu đính kèm</div>
-                      <div style={{
-                        border: '2px dashed #E2E8F0',
-                        borderRadius: '8px',
-                        padding: '1.25rem',
-                        display: 'flex',
-                        flexDirection: 'column',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        gap: '6px',
-                        backgroundColor: '#F8FAFC'
-                      }}>
-                        <div style={{
-                          padding: '8px',
-                          borderRadius: '8px',
-                          backgroundColor: '#EFF6FF',
-                          color: '#2563EB',
-                          display: 'flex',
-                          alignItems: 'center',
-                          gap: '6px'
-                        }}>
-                          <FileText size={20} />
-                        </div>
-                        <span style={{ fontSize: '0.82rem', fontWeight: 600, color: '#334155' }}>{t.fileName || 'sample-document.docx'}</span>
-                      </div>
-                    </div>
-
-                    {/* Dòng 5: Kết quả / Ghi chú */}
-                    <div>
-                      <div style={{ fontSize: '0.75rem', color: '#64748B', marginBottom: '3px' }}>Kết quả / Ghi chú</div>
-                      <input 
-                        type="text" 
-                        className="form-input" 
-                        value={t.result} 
-                        readOnly 
-                        style={{ backgroundColor: '#F8FAFC', color: '#166534', fontWeight: 700 }} 
-                      />
-                    </div>
-                  </div>
-                ))}
-
-              </div>
-            )}
-          </div>
-
-          {/* CARD 8: BẰNG CẤP */}
+          {/* CARD 7: BẰNG CẤP */}
           <div id="section-degrees" style={{ backgroundColor: '#FFFFFF', borderRadius: '12px', border: '1px solid #E2E8F0', overflow: 'hidden', boxShadow: '0 1px 3px rgba(0,0,0,0.03)' }}>
             <div 
               onClick={() => toggleSection('degrees')}
@@ -2247,7 +2016,7 @@ export const EmployeeDetail = () => {
               <div>
                 <label style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '0.85rem', cursor: 'pointer' }}>
                   <input type="checkbox" checked={relativeForm.isDependent} onChange={(e) => setRelativeForm({ ...relativeForm, isDependent: e.target.checked })} />
-                  <span>Là người phụ thuộc giảm trừ gia cảnh (Thuế TNCN)</span>
+                  <span>Đánh dấu là người phụ thuộc trong gia đình</span>
                 </label>
               </div>
               <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px', marginTop: '10px' }}>

@@ -8,7 +8,6 @@ import { UniversalImportModal } from '../../../components/common/UniversalImport
 import { TableCheckbox, BulkSelectionBar, useTableSelection, runBatchDelete } from '../../../components/common/TableSelection';
 import { TablePagination, usePagination } from '../../../components/common/TablePagination';
 import { PageHeader } from '../../../components/common/PageHeader';
-import { API_BASE_URL } from '../../../services/api';
 
 // Hàm loại bỏ dấu tiếng Việt
 const removeVietnameseTones = (str) => {
@@ -239,7 +238,7 @@ export const Departments = () => {
           headcount: headcount,
           fillRate: `${fillRate}%`,
           positionsCount: d._count?.positions || 0,
-          status: d.status === 'ACTIVE' || d.status === 'Hoạt động' ? 'Hoạt động' : 'Tạm khóa',
+          status: d.status === 'ACTIVE' ? 'Hoạt động' : 'Tạm khóa',
           hierarchyType: stats.hasChildren ? `Tổ chức mẹ (Tổng ${stats.childCount} đơn vị con)` : 'Đơn vị trực tiếp'
         };
       });
@@ -272,22 +271,13 @@ export const Departments = () => {
 
   // Xác nhận nạp danh sách phòng ban từ Excel
   const handleConfirmImportDepartments = async (validRows) => {
-    const token = localStorage.getItem('token');
-    const headers = {
-      'Content-Type': 'application/json',
-      ...(token ? { Authorization: `Bearer ${token}` } : {})
-    };
-    const res = await fetch(`${API_BASE_URL}/api/departments/bulk-import`, {
-      method: 'POST',
-      headers,
-      body: JSON.stringify({ departments: validRows })
-    });
-    if (!res.ok) {
-      const err = await res.json().catch(() => ({}));
-      throw new Error(err.error || 'Lỗi khi nạp danh sách phòng ban');
+    try {
+      const res = await axios.post('/api/departments/bulk-import', { departments: validRows });
+      fetchDepartments();
+      return res.data;
+    } catch (err) {
+      throw new Error(err.response?.data?.error || 'Lỗi khi nạp danh sách phòng ban');
     }
-    fetchDepartments();
-    return res.json();
   };
 
   useEffect(() => {
@@ -399,7 +389,7 @@ export const Departments = () => {
 
   const handleConfirmToggleStatus = () => {
     if (!lockTarget || isSubmitting) return;
-    const isCurrentlyActive = lockTarget.status === 'ACTIVE' || lockTarget.status === 'Hoạt động';
+    const isCurrentlyActive = lockTarget.status === 'ACTIVE';
     const newStatus = isCurrentlyActive ? 'INACTIVE' : 'ACTIVE';
     setIsSubmitting(true);
     axios.put(`/api/departments/${lockTarget.id}`, { status: newStatus })
@@ -619,7 +609,7 @@ export const Departments = () => {
                   };
                   const currentHeadcount = stats.directHeadcount;
                   const quota = stats.directQuota;
-                  const status = dept.status || 'Hoạt động';
+                  const status = dept.status || 'ACTIVE';
                   const isChecked = selectedSet.has(dept.id);
 
                   return (
@@ -736,8 +726,8 @@ export const Departments = () => {
                         })()}
                       </td>
                       <td>
-                        <span className={`badge ${status === 'ACTIVE' || status === 'Hoạt động' ? 'badge-success' : 'badge-error'}`}>
-                          {status === 'ACTIVE' || status === 'Hoạt động' ? 'Hoạt động' : 'Ngưng hoạt động'}
+                        <span className={`badge ${status === 'ACTIVE' ? 'badge-success' : 'badge-error'}`}>
+                          {status === 'ACTIVE' ? 'Hoạt động' : 'Ngưng hoạt động'}
                         </span>
                       </td>
                       <td className="text-center">
@@ -747,15 +737,15 @@ export const Departments = () => {
                             style={{
                               height: 28, width: 28, padding: 0,
                               borderRadius: '6px',
-                              backgroundColor: (status === 'ACTIVE' || status === 'Hoạt động') ? '#F0FDF4' : '#FEF3C7',
-                              border: `1px solid ${(status === 'ACTIVE' || status === 'Hoạt động') ? '#BBF7D0' : '#FDE68A'}`,
+                              backgroundColor: status === 'ACTIVE' ? '#F0FDF4' : '#FEF3C7',
+                              border: `1px solid ${status === 'ACTIVE' ? '#BBF7D0' : '#FDE68A'}`,
                               display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
                               cursor: 'pointer',
                               transition: 'all 0.15s ease'
                             }}
-                            title={status === 'ACTIVE' || status === 'Hoạt động' ? 'Khóa (Ngưng hoạt động)' : 'Mở khóa (Hoạt động)'}
+                            title={status === 'ACTIVE' ? 'Khóa (Ngưng hoạt động)' : 'Mở khóa (Hoạt động)'}
                           >
-                            {status === 'ACTIVE' || status === 'Hoạt động' ? <Unlock size={14} color="#16A34A" /> : <Lock size={14} color="#D97706" />}
+                            {status === 'ACTIVE' ? <Unlock size={14} color="#16A34A" /> : <Lock size={14} color="#D97706" />}
                           </button>
                           
                           <button 
@@ -942,18 +932,18 @@ export const Departments = () => {
       {lockTarget && createPortal(
         <div className="flex items-center justify-center animate-fade-in" style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, zIndex: 9999, backgroundColor: 'rgba(67, 89, 113, 0.5)', backdropFilter: 'blur(4px)' }}>
           <div className="card glass flex-col items-center justify-center text-center gap-4" style={{ width: '420px', padding: '1.5rem', animation: 'zoomIn 0.2s ease-out' }}>
-            <div className="flex items-center justify-center mb-2" style={{ width: '4rem', height: '4rem', borderRadius: '50%', backgroundColor: (lockTarget.status === 'ACTIVE' || lockTarget.status === 'Hoạt động') ? 'rgba(245, 158, 11, 0.15)' : 'rgba(16, 185, 129, 0.15)' }}>
-              {(lockTarget.status === 'ACTIVE' || lockTarget.status === 'Hoạt động') ? (
+            <div className="flex items-center justify-center mb-2" style={{ width: '4rem', height: '4rem', borderRadius: '50%', backgroundColor: lockTarget.status === 'ACTIVE' ? 'rgba(245, 158, 11, 0.15)' : 'rgba(16, 185, 129, 0.15)' }}>
+              {lockTarget.status === 'ACTIVE' ? (
                 <Lock size={32} color="#F59E0B" />
               ) : (
                 <Unlock size={32} color="#10B981" />
               )}
             </div>
             <h3 className="text-xl font-bold text-[var(--text-main)]">
-              {(lockTarget.status === 'ACTIVE' || lockTarget.status === 'Hoạt động') ? 'Xác nhận khóa phòng ban?' : 'Xác nhận mở khóa phòng ban?'}
+              {lockTarget.status === 'ACTIVE' ? 'Xác nhận khóa phòng ban?' : 'Xác nhận mở khóa phòng ban?'}
             </h3>
             <p className="text-[var(--text-muted)] text-sm mb-4">
-              {(lockTarget.status === 'ACTIVE' || lockTarget.status === 'Hoạt động') ? (
+              {lockTarget.status === 'ACTIVE' ? (
                 <>Phòng ban <strong>{lockTarget.name}</strong> ({lockTarget.code}) sẽ chuyển sang trạng thái <strong>Ngưng hoạt động</strong>. Bạn có chắc chắn muốn khóa?</>
               ) : (
                 <>Phòng ban <strong>{lockTarget.name}</strong> ({lockTarget.code}) sẽ được mở khóa và chuyển sang trạng thái <strong>Hoạt động</strong>.</>
@@ -968,12 +958,12 @@ export const Departments = () => {
                 disabled={isSubmitting}
                 style={{ 
                   flex: 1, 
-                  backgroundColor: (lockTarget.status === 'ACTIVE' || lockTarget.status === 'Hoạt động') ? '#F59E0B' : '#10B981', 
+                  backgroundColor: lockTarget.status === 'ACTIVE' ? '#F59E0B' : '#10B981', 
                   color: 'white',
                   border: 'none'
                 }}
               >
-                {isSubmitting ? 'Đang xử lý...' : ((lockTarget.status === 'ACTIVE' || lockTarget.status === 'Hoạt động') ? 'Xác nhận khóa' : 'Xác nhận mở khóa')}
+                {isSubmitting ? 'Đang xử lý...' : (lockTarget.status === 'ACTIVE' ? 'Xác nhận khóa' : 'Xác nhận mở khóa')}
               </button>
             </div>
           </div>

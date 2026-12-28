@@ -85,25 +85,7 @@ export const AttendanceMgmt = () => {
         graceMinutes: Number(graceSetting?.value ?? 5)
       });
 
-      let attList = attRes.data || [];
-      const todayIso = toISODateString(new Date());
-      const pastWorkingSats = (schedData.workingSaturdays || []).filter(s => s <= todayIso);
-      const missingWorkingSat = pastWorkingSats.some(satStr => !attList.some(a => a.date && a.date.startsWith(satStr)));
-
-      if ((autoSyncIfEmpty && attList.length === 0 && activeEmps.length > 0) || (autoSyncIfEmpty && missingWorkingSat && activeEmps.length > 0)) {
-        // Tự động đồng bộ dữ liệu máy chấm công mẫu (bao gồm Thứ 7 đi làm cách tuần x2 công)
-        try {
-          await axios.post('/api/attendance/sync-month', {
-            month: selectedMonth,
-            year: selectedYear
-          });
-          const reloadAtt = await axios.get(`/api/attendance?month=${monthStr}`);
-          attList = reloadAtt.data || [];
-        } catch (syncErr) {
-          console.error('Auto sync skipped:', syncErr);
-        }
-      }
-      setAttendances(attList);
+      setAttendances(attRes.data || []);
     } catch (error) {
       console.error(error);
       toast.error('Lỗi khi tải dữ liệu chấm công');
@@ -248,33 +230,12 @@ export const AttendanceMgmt = () => {
       const matchSearch = searchTerm === '' || 
         (att.employee?.fullName?.toLowerCase().includes(searchTerm.toLowerCase())) ||
         (att.employee?.code?.toLowerCase().includes(searchTerm.toLowerCase()));
-      const matchDept = selectedDept === 'ALL' || att.employee?.departmentId === selectedDept;
+      const matchDept = selectedDept === 'ALL' || (att.employee?.departmentId || att.employee?.department?.id) === selectedDept;
       const matchStatus = selectedStatus === 'ALL' || att.status === selectedStatus;
 
       return matchDate && matchSearch && matchDept && matchStatus;
     });
   }, [attendances, selectedDate, searchTerm, selectedDept, selectedStatus]);
-
-  // WFM Remote / WFH Guardrail Check
-  const wfhAlertDepartments = useMemo(() => {
-    const recordsOnDay = attendances.filter(att => (att.date && att.date.split('T')[0]) === selectedDate);
-    const alerts = [];
-    departments.forEach(dept => {
-      const deptEmployees = employees.filter(e => e.departmentId === dept.id);
-      if (deptEmployees.length === 0) return;
-      const deptWfh = recordsOnDay.filter(r => r.status === 'WFH' && r.employee?.departmentId === dept.id).length;
-      const rate = deptWfh / deptEmployees.length;
-      if (rate > 0.30) {
-        alerts.push({
-          deptName: dept.name,
-          wfhCount: deptWfh,
-          total: deptEmployees.length,
-          ratePercent: Math.round(rate * 100)
-        });
-      }
-    });
-    return alerts;
-  }, [attendances, employees, departments, selectedDate]);
 
   // Monthly Aggregated Summary per Employee
   const monthlySummary = useMemo(() => {
@@ -290,7 +251,6 @@ export const AttendanceMgmt = () => {
       const onLeaveCount = empRecords.filter(r => r.status === 'ON_LEAVE').length;
       const holidayCount = empRecords.filter(r => r.status === 'HOLIDAY').length;
       const absentCount = empRecords.filter(r => r.status === 'ABSENT').length;
-      const wfhCount = empRecords.filter(r => r.status === 'WFH').length;
       const standardDays = Number(monthSchedule.standardDays || 26);
       const completionRate = standardDays > 0 ? Math.min(100, Math.round((totalActualDays / standardDays) * 100)) : 0;
 
@@ -303,7 +263,6 @@ export const AttendanceMgmt = () => {
         onLeaveCount,
         holidayCount,
         absentCount,
-        wfhCount,
         completionRate
       };
     }).filter(item => {
@@ -385,16 +344,8 @@ export const AttendanceMgmt = () => {
       const checkInISO = manualForm.checkInTime ? `${manualForm.date}T${manualForm.checkInTime}:00` : null;
       const checkOutISO = manualForm.checkOutTime ? `${manualForm.date}T${manualForm.checkOutTime}:00` : null;
 
-      let finalStatus = manualForm.status;
-      let finalWorkingDay = Number(manualForm.workingDay ?? 1.0);
-
-      if (manualForm.status === 'ON_LEAVE_HALF') {
-        finalStatus = 'ON_LEAVE';
-        finalWorkingDay = 0.5;
-      } else if (manualForm.status === 'UNPAID_LEAVE') {
-        finalStatus = 'ON_LEAVE';
-        finalWorkingDay = 0.0;
-      }
+      const finalStatus = manualForm.status;
+      const finalWorkingDay = Number(manualForm.workingDay ?? 1.0);
 
       const res = await axios.post('/api/attendance/manual', {
         employeeId: manualForm.employeeId,
@@ -439,7 +390,6 @@ export const AttendanceMgmt = () => {
     if (currentStatus === 'UNPAID_LEAVE') return { work: 0.0, status: 'UNPAID_LEAVE', hint: 'Nghỉ không hưởng lương (0 công)' };
     if (currentStatus === 'HOLIDAY') return { work: 1.0, status: 'HOLIDAY', hint: 'Nghỉ lễ tết theo quy định BLLĐ (1.0 công)' };
     if (currentStatus === 'ABSENT') return { work: 0.0, status: 'ABSENT', hint: 'Vắng không phép (0 công)' };
-    if (currentStatus === 'WFH') return { work: 1.0, status: 'WFH', hint: 'Làm việc từ xa (1.0 công)' };
 
     if (!inTime || !outTime) {
       if (inTime && !outTime) {
@@ -468,7 +418,7 @@ export const AttendanceMgmt = () => {
       if (parts.length === 3) {
         const dObj = new Date(parts[0], parts[1] - 1, parts[2], 12, 0, 0);
         if (dObj.getDay() === 6) {
-          const isWorkingSat = monthSchedule?.workingSaturdays?.includes(dateStr) || (monthSchedule?.satMultiplier > 1);
+          const isWorkingSat = Boolean(monthSchedule?.workingSaturdays?.includes(dateStr));
           if (isWorkingSat) {
             dayMult = Number(monthSchedule?.satMultiplier || 2.0);
           }
@@ -670,7 +620,6 @@ export const AttendanceMgmt = () => {
       EARLY_LEAVE: 'Thiếu giờ / Về sớm',
       ON_LEAVE: 'Nghỉ phép',
       HOLIDAY: 'Ngày Lễ',
-      WFH: 'Làm từ xa (WFH)',
       ABSENT: 'Vắng mặt'
     };
     if (activeTab === 'daily') {
@@ -732,16 +681,6 @@ export const AttendanceMgmt = () => {
         subtitle="Click trực tiếp vào từng ô ngày trên bảng ma trận để điều chỉnh hoặc bổ sung giờ Vào / Ra."
         actions={
           <>
-            <button
-              type="button"
-              onClick={() => {}}
-              className="btn btn-outline"
-              style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', padding: '0.4rem 0.75rem', fontSize: '0.8rem', height: 34, borderColor: '#BFDBFE', backgroundColor: '#EFF6FF', color: '#1D4ED8', fontWeight: 600 }}
-              title="Đồng bộ dữ liệu qua API Gateway (ADMS) từ máy chấm công"
-            >
-              <Zap size={14} /> {`Đồng bộ máy chấm công T${selectedMonth}`}
-            </button>
-
             <label
               className="btn btn-outline"
               style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', padding: '0.4rem 0.75rem', fontSize: '0.8rem', height: 34, borderColor: '#CBD5E1', color: '#334155', fontWeight: 600, cursor: 'pointer', margin: 0 }}
@@ -778,29 +717,6 @@ export const AttendanceMgmt = () => {
           </>
         }
       />
-
-      {/* WFM Guardrail Alerts */}
-      {wfhAlertDepartments.length > 0 && (
-        <div style={{
-          backgroundColor: '#FFFBEB',
-          border: '1px solid #FCD34D',
-          borderRadius: '0.75rem',
-          padding: '0.65rem 1rem',
-          display: 'flex',
-          alignItems: 'center',
-          gap: '0.75rem'
-        }}>
-          <ShieldAlert size={18} color="#D97706" />
-          <div style={{ fontSize: '0.8rem', color: '#92400E' }}>
-            <strong>Cảnh báo WFH (&gt;30% quân số):</strong>{' '}
-            {wfhAlertDepartments.map((a, idx) => (
-              <span key={idx} style={{ marginRight: '0.75rem' }}>
-                {a.deptName} ({a.wfhCount}/{a.total} - {a.ratePercent}%)
-              </span>
-            ))}
-          </div>
-        </div>
-      )}
 
       {/* 2. Tab Bar & Single-Line Filter Controls */}
       <div style={{
@@ -957,7 +873,6 @@ export const AttendanceMgmt = () => {
               <option value="EARLY_LEAVE">Về sớm</option>
               <option value="ON_LEAVE">Nghỉ phép</option>
               <option value="HOLIDAY">Ngày Lễ</option>
-              <option value="WFH">Làm việc từ xa (WFH)</option>
               <option value="ABSENT">Vắng mặt</option>
             </select>
           )}
@@ -1028,10 +943,6 @@ export const AttendanceMgmt = () => {
                 <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
                   <span style={{ width: 12, height: 12, borderRadius: 3, backgroundColor: '#FEF2F2', border: '1px solid #FECACA', display: 'inline-block' }} />
                   <span><strong style={{ color: '#DC2626' }}>KP</strong>: Không phép</span>
-                </span>
-                <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
-                  <span style={{ width: 12, height: 12, borderRadius: 3, backgroundColor: '#ECFEFF', border: '1px solid #A5F3FC', display: 'inline-block' }} />
-                  <span><strong style={{ color: '#0E7490' }}>WFH</strong>: Làm từ xa</span>
                 </span>
                 <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
                   <span style={{ width: 12, height: 12, borderRadius: 3, backgroundColor: '#FAFAFA', border: '1px solid #E2E8F0', display: 'inline-block' }} />
@@ -1153,7 +1064,6 @@ export const AttendanceMgmt = () => {
 
                           // Xác định trạng thái phân loại chi tiết các loại nghỉ và ký hiệu chuẩn
                           const isHoliday = att?.status === 'HOLIDAY';
-                          const isWfh = att?.status === 'WFH';
                           const isAbsent = att?.status === 'ABSENT';
                           const isLeave = att?.status === 'ON_LEAVE';
                           const workDayVal = att?.workingDay !== undefined ? Number(att.workingDay) : null;
@@ -1174,7 +1084,6 @@ export const AttendanceMgmt = () => {
                           else if (isUnpaidLeave) cellBg = '#F1F5F9'; // Xám nhạt cho KL (0 công)
                           else if (isHoliday) cellBg = '#FAF5FF'; // Tím nhạt cho Lễ
                           else if (isAbsent) cellBg = '#FEF2F2'; // Đỏ nhạt cho KP
-                          else if (isWfh) cellBg = '#ECFEFF';
                           else if (isLateOrEarly) cellBg = '#FFF8DB'; // Vàng cam nhạt cảnh báo ⚠
                           else if (isNormalFull) cellBg = '#EBFBEE'; // Xanh lá nhạt đủ công
 
@@ -1215,11 +1124,6 @@ export const AttendanceMgmt = () => {
                                 <div style={{ color: '#9333EA', fontSize: '0.78rem', fontWeight: 700 }} title="Nghỉ lễ tết theo quy định BLLĐ (Hưởng nguyên lương)">Lễ</div>
                               ) : isAbsent ? (
                                 <div style={{ color: '#DC2626', fontSize: '0.78rem', fontWeight: 700 }} title="Nghỉ không phép (Trừ công)">KP</div>
-                              ) : isWfh ? (
-                                <div style={{ display: 'flex', flexDirection: 'column', gap: '2px', fontSize: '0.76rem', color: '#0E7490', fontWeight: 600 }}>
-                                  <span>{checkInStr || 'WFH'}</span>
-                                  <span>{checkOutStr || '17:30'}</span>
-                                </div>
                               ) : isLateOrEarly ? (
                                 <div style={{ display: 'flex', flexDirection: 'column', gap: '2px', fontSize: '0.78rem', lineHeight: 1.25 }}>
                                   <div style={{ color: '#854D0E', fontWeight: 600, whiteSpace: 'nowrap' }}>
@@ -1348,7 +1252,6 @@ export const AttendanceMgmt = () => {
                           {att.status === 'EARLY_LEAVE' && <span className="badge badge-warning">Thiếu giờ / Về sớm</span>}
                           {att.status === 'ON_LEAVE' && <span className="badge badge-info">Nghỉ phép (P)</span>}
                           {att.status === 'HOLIDAY' && <span className="badge badge-warning">Ngày Lễ</span>}
-                          {att.status === 'WFH' && <span className="badge badge-info">WFH</span>}
                           {att.status === 'ABSENT' && <span className="badge badge-error">Vắng mặt</span>}
                         </td>
                         <td style={{ padding: '0.65rem 1rem', textAlign: 'center', fontWeight: 700 }}>
@@ -1556,7 +1459,6 @@ export const AttendanceMgmt = () => {
                     <option value="ON_LEAVE_HALF">Nửa ngày phép có lương (Chữ P/2 - 0.5 công)</option>
                     <option value="UNPAID_LEAVE">Nghỉ không hưởng lương (Chữ KL - 0 công)</option>
                     <option value="HOLIDAY">Ngày Lễ tết BLLĐ (Chữ Lễ - Hưởng 100% lương)</option>
-                    <option value="WFH">Làm việc từ xa (Lưu dạng Đúng giờ - 1.0 công)</option>
                     <option value="ABSENT">Vắng không phép (Chữ KP - 0 công)</option>
                   </select>
                 </div>

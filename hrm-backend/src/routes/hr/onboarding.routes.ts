@@ -1,15 +1,16 @@
 import { Router, Request, Response } from 'express';
+import crypto from 'crypto';
 import bcrypt from 'bcryptjs';
 import { prisma } from '../../db';
-import { authenticateToken, requireRole } from '../../middlewares/auth.middleware';
+import { authenticateToken, adminOnly } from '../../middlewares/auth.middleware';
 import { createAuditLog } from '../../utils/audit';
 import { getSettingValue } from '../system/setting.routes';
 import { generateUniqueUsername } from '../../utils/recruitment.helper';
 
 const router = Router();
 router.use(authenticateToken);
-const hrOnlyOnboarding = requireRole('ADMIN', 'SUPER_ADMIN', 'HR_MANAGER', 'HR_STAFF');
-router.use(requireRole('ADMIN', 'SUPER_ADMIN', 'HR_MANAGER', 'HR_STAFF', 'IT_SUPPORT'));
+router.use(adminOnly);
+const hrOnlyOnboarding = adminOnly;
 
 // 1. Lấy danh sách nhân viên đang Onboarding (Kèm hạn nộp hồ sơ cứng theo ONBOARDING_CHECKLIST_DEADLINE)
 router.get('/newbies', async (req: Request, res: Response) => {
@@ -136,34 +137,6 @@ router.post('/pre-onboarding/:candidateId/request-revision', hrOnlyOnboarding, a
   }
 });
 
-// 1c. Giám sát Tuân thủ Hồ sơ & Khóa chi trả (Hồ sơ nhân sự & BOD Logs)
-router.get('/compliance-overview', async (req: Request, res: Response) => {
-  try {
-    const deadlineDays = Number(await getSettingValue('ONBOARDING_CHECKLIST_DEADLINE', 7)) || 7;
-    const newbies = await prisma.employee.findMany({
-      where: { status: 'ONBOARDING' },
-      include: {
-        department: true,
-        position: true,
-        onboardingTasks: {
-          where: {
-            category: { notIn: ['OFFBOARDING_WORK', 'OFFBOARDING_IT', 'OFFBOARDING_ADMIN', 'OFFBOARDING_HR'] }
-          }
-        }
-      },
-      orderBy: { joinDate: 'desc' }
-    });
-    const auditLogs = await prisma.auditLog.findMany({
-      where: { action: 'BOD_OVERRIDE_ONBOARDING_PAYROLL_LOCK' },
-      orderBy: { createdAt: 'desc' },
-      take: 20
-    });
-    res.json({ newbies, auditLogs, checklistDeadlineDays: deadlineDays });
-  } catch (error) {
-    res.status(500).json({ error: 'Lỗi khi lấy dữ liệu giám sát hồ sơ và khóa lương' });
-  }
-});
-
 // 2. Chuyển đổi trạng thái (Check/Uncheck) của 1 task
 router.post('/task/toggle', authenticateToken, async (req: Request, res: Response): Promise<any> => {
   try {
@@ -201,7 +174,7 @@ router.post('/task/toggle', authenticateToken, async (req: Request, res: Respons
 // 3. Hoàn tất Hội nhập -> Chuyển sang PROBATION / INTERNSHIP / ACTIVE theo Hợp đồng & Tự động kích hoạt tài khoản
 router.post('/complete', authenticateToken, hrOnlyOnboarding, async (req: any, res: Response): Promise<any> => {
   try {
-    const { employeeId } = req.body;
+    const { employeeId, allowIncomplete } = req.body;
     if (!employeeId) {
       return res.status(400).json({ error: 'Thiếu mã nhân viên (employeeId).' });
     }
@@ -212,7 +185,12 @@ router.post('/complete', authenticateToken, hrOnlyOnboarding, async (req: any, r
         include: {
           position: true,
           account: true,
-          contracts: { where: { status: 'ACTIVE' }, orderBy: { startDate: 'desc' } }
+          contracts: { where: { status: 'ACTIVE' }, orderBy: { startDate: 'desc' } },
+          onboardingTasks: {
+            where: {
+              category: { notIn: ['OFFBOARDING_WORK', 'OFFBOARDING_IT', 'OFFBOARDING_ADMIN', 'OFFBOARDING_HR'] }
+            }
+          }
         }
       });
 
@@ -222,6 +200,11 @@ router.post('/complete', authenticateToken, hrOnlyOnboarding, async (req: any, r
       }
       if (employee.status !== 'ONBOARDING') {
         throw new Error(`Nhân viên đang ở trạng thái ${employee.status}, không nằm trong lộ trình Onboarding.`);
+      }
+
+      const incompleteOnboardingTasks = employee.onboardingTasks.filter(t => !t.isCompleted).length;
+      if (incompleteOnboardingTasks > 0 && !allowIncomplete) {
+        throw new Error(`Nhân sự vẫn còn ${incompleteOnboardingTasks} đầu việc hội nhập chưa hoàn thành. Vui lòng hoàn tất checklist trước khi tốt nghiệp Onboarding.`);
       }
 
       const activeContractType = employee.contracts?.[0]?.contractType;
@@ -237,8 +220,9 @@ router.post('/complete', authenticateToken, hrOnlyOnboarding, async (req: any, r
         data: { status: nextStatus }
       });
 
-      // Nếu nhân viên chưa có Account truy cập cổng ESS, tự động tạo Account
+      // Nếu nhân viên chưa có Account truy cập cổng ESS, tự động tạo Account với mật khẩu tạm ngẫu nhiên an toàn
       let account = employee.account;
+      let temporaryPassword: string | null = null;
       if (!account) {
         let employeeRole = await tx.role.findUnique({ where: { name: 'EMPLOYEE' } });
         if (!employeeRole) {
@@ -248,7 +232,8 @@ router.post('/complete', authenticateToken, hrOnlyOnboarding, async (req: any, r
         }
 
         const username = await generateUniqueUsername(tx, employee.code.toLowerCase());
-        const hashedPassword = await bcrypt.hash('123456', 10);
+        temporaryPassword = `LLA@${crypto.randomBytes(4).toString('hex')}`;
+        const hashedPassword = await bcrypt.hash(temporaryPassword, 10);
 
         account = await tx.account.create({
           data: {
@@ -267,7 +252,7 @@ router.post('/complete', authenticateToken, hrOnlyOnboarding, async (req: any, r
         });
       }
 
-      return { updatedEmployee, accountCreated: !employee.account };
+      return { updatedEmployee, accountCreated: !employee.account, username: account.username, temporaryPassword };
     });
 
     await createAuditLog({
@@ -280,70 +265,12 @@ router.post('/complete', authenticateToken, hrOnlyOnboarding, async (req: any, r
 
     res.json({
       message: 'Hoàn tất hội nhập nhân viên thành công!',
-      employee: result.updatedEmployee
+      employee: result.updatedEmployee,
+      ...(result.accountCreated ? { account: { username: result.username, temporaryPassword: result.temporaryPassword } } : {})
     });
   } catch (error: any) {
     console.error('Error completing onboarding:', error);
     res.status(400).json({ error: error.message || 'Lỗi khi hoàn tất hội nhập' });
-  }
-});
-
-// 4. Phê duyệt ngoại lệ mở khóa lương từ Ban Giám đốc (FE-G06 - BOD Override & Audit Trail)
-router.post('/bod-override', authenticateToken, requireRole('ADMIN', 'SUPER_ADMIN', 'HR_MANAGER'), async (req: any, res: any) => {
-  try {
-    const { employeeId, reason } = req.body;
-    if (!reason || !reason.trim()) {
-      return res.status(400).json({ error: 'Bắt buộc nhập lý do ngoại lệ theo chuẩn kiểm toán' });
-    }
-
-    const employee = await prisma.employee.findUnique({
-      where: { id: employeeId }
-    });
-    if (!employee) {
-      return res.status(404).json({ error: 'Không tìm thấy nhân viên' });
-    }
-
-    // Ghi nhận Audit Log bất biến & mở khóa các phiếu lương đang tạm giữ của nhân sự này
-    const log = await createAuditLog({
-      action: 'BOD_OVERRIDE_ONBOARDING_PAYROLL_LOCK',
-      tableName: 'Employee',
-      recordId: employeeId,
-      accountId: req.user?.accountId || 'BOD_ADMIN',
-      details: `Ban Giám đốc phê duyệt mở khóa chi trả lương ngoại lệ cho ${employee.fullName} (${employee.code}). Lý do: ${reason}`
-    });
-
-    const empPayslips = await prisma.payslip.findMany({
-      where: {
-        employeeId,
-        payrollPeriod: { status: { not: 'LOCKED' } }
-      },
-      include: { details: true }
-    });
-    for (const ps of empPayslips) {
-      await prisma.payslipDetail.deleteMany({
-        where: { payslipId: ps.id, type: 'PAYMENT_HOLD' }
-      });
-      const alreadyUnlocked = ps.details.some((d: any) => d.type === 'PAYMENT_UNLOCKED');
-      if (!alreadyUnlocked) {
-        await prisma.payslipDetail.create({
-          data: {
-            payslipId: ps.id,
-            type: 'PAYMENT_UNLOCKED',
-            amount: 0,
-            description: `BGĐ phê duyệt mở khóa ngoại lệ: ${String(reason).trim()}`
-          }
-        });
-      }
-    }
-
-    res.json({
-      success: true,
-      message: 'Phê duyệt ngoại lệ thành công và đã lưu vết Audit Trail',
-      log
-    });
-  } catch (error: any) {
-    console.error('Error processing BOD override:', error);
-    res.status(500).json({ error: error.message || 'Lỗi khi phê duyệt ngoại lệ' });
   }
 });
 

@@ -1,6 +1,6 @@
 import { Router, Request, Response } from 'express';
 import { prisma } from '../../db';
-import { authenticateToken, requireRole } from '../../middlewares/auth.middleware';
+import { authenticateToken, adminOnly } from '../../middlewares/auth.middleware';
 import { createAuditLog } from '../../utils/audit';
 import { parseCalendarDateToUtc } from '../../utils/date';
 import { isPayrollPeriodLocked } from './leave.routes';
@@ -10,7 +10,7 @@ const router = Router();
 // Áp dụng xác thực cho toàn bộ phân hệ Ngày lễ
 router.use(authenticateToken);
 
-const hrOnly = requireRole('ADMIN', 'SUPER_ADMIN', 'HR_MANAGER', 'HR_STAFF');
+const hrOnly = adminOnly;
 
 // 1. Lấy danh sách ngày lễ (Toàn bộ nhân viên xem được để theo dõi lịch nghỉ)
 router.get('/', async (req: Request, res: Response) => {
@@ -44,11 +44,12 @@ router.post('/', hrOnly, async (req: any, res: Response): Promise<any> => {
       });
     }
 
+    const nextUtc = new Date(holidayDate.getTime() + 86400000);
     const existing = await prisma.holiday.findFirst({
-      where: { date: holidayDate }
+      where: { date: { gte: holidayDate, lt: nextUtc } }
     });
     if (existing) {
-      return res.status(400).json({ error: `Đã tồn tại ngày nghỉ lễ "${existing.name}" vào ngày này.` });
+      return res.status(400).json({ error: `Đã tồn tại ngày nghỉ lễ "${existing.name}" vào ngày ${parsedDate.dateStr}.` });
     }
 
     const holiday = await prisma.holiday.create({
@@ -64,7 +65,10 @@ router.post('/', hrOnly, async (req: any, res: Response): Promise<any> => {
     });
 
     return res.status(201).json(holiday);
-  } catch (error) {
+  } catch (error: any) {
+    if (error?.code === 'P2002') {
+      return res.status(400).json({ error: 'Ngày nghỉ lễ này đã tồn tại trong hệ thống.' });
+    }
     return res.status(400).json({ error: 'Lỗi thêm ngày lễ' });
   }
 });

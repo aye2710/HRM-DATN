@@ -1,13 +1,49 @@
 import { Router, Request, Response } from 'express';
 import { prisma } from '../../db';
-import { authenticateToken, requireRole } from '../../middlewares/auth.middleware';
+import { authenticateToken, adminOnly, isAdminRole, requireSelfEmployeeId } from '../../middlewares/auth.middleware';
 import { createAuditLog } from '../../utils/audit';
 import { getSettingValue } from '../system/setting.routes';
+import { getVnNowParts, parseCalendarDateToUtc } from '../../utils/date';
 
 const router = Router();
 
-const hrOnly = requireRole('ADMIN', 'SUPER_ADMIN', 'HR_MANAGER');
-const managerOrHr = requireRole('ADMIN', 'SUPER_ADMIN', 'HR_MANAGER', 'DEPARTMENT_HEAD', 'MANAGER');
+const hrOnly = adminOnly;
+const managerOrHr = adminOnly;
+
+async function getOrCreateCurrentQuarterCycle(dbClient: any = prisma) {
+  let activeCycle = await dbClient.reviewCycle.findFirst({
+    where: { status: 'ACTIVE' },
+    orderBy: { startDate: 'desc' }
+  });
+  if (!activeCycle) {
+    const vnNow = getVnNowParts();
+    const q = Math.floor((vnNow.month - 1) / 3) + 1;
+    const startMonth = (q - 1) * 3 + 1;
+    const endMonth = q * 3;
+    activeCycle = await dbClient.reviewCycle.create({
+      data: {
+        name: `Kỳ Đánh Giá Hiệu Suất Quý ${q} - ${vnNow.year}`,
+        startDate: new Date(Date.UTC(vnNow.year, startMonth - 1, 1)),
+        endDate: new Date(Date.UTC(vnNow.year, endMonth, 0)),
+        status: 'ACTIVE'
+      }
+    });
+  }
+  return activeCycle;
+}
+
+function formatCyclePeriodFallback(cycle?: { startDate?: Date; endDate?: Date } | null): string {
+  if (cycle?.startDate && cycle?.endDate) {
+    const s = parseCalendarDateToUtc(cycle.startDate);
+    const e = parseCalendarDateToUtc(cycle.endDate);
+    if (s && e) {
+      return `${String(s.day).padStart(2, '0')}/${String(s.month).padStart(2, '0')}/${s.year} - ${String(e.day).padStart(2, '0')}/${String(e.month).padStart(2, '0')}/${e.year}`;
+    }
+  }
+  const vnNow = getVnNowParts();
+  const q = Math.floor((vnNow.month - 1) / 3) + 1;
+  return `Q${q}-${vnNow.year}`;
+}
 
 // ==========================================
 // HÀM TIỆN ÍCH TÍNH TIẾN ĐỘ & ĐIỂM KPI CHUẨN
@@ -68,17 +104,15 @@ export function calculateKpiProgress(
 // 1. ĐÁNH GIÁ HIỆU SUẤT (PERFORMANCE REVIEW)
 // ==========================================
 
-// Lấy danh sách phiếu đánh giá (HR/Quản lý xem toàn bộ; Nhân viên chỉ xem của mình)
+// Lấy danh sách phiếu đánh giá (Chỉ ADMIN xem toàn bộ; Nhân viên chỉ xem của mình)
 router.get('/reviews', authenticateToken, async (req: any, res: Response): Promise<any> => {
   try {
-    const userRole = req.user?.role?.toUpperCase();
     const where: any = {};
 
-    if (userRole === 'EMPLOYEE') {
-      if (!req.user?.employeeId) {
-        return res.status(403).json({ error: 'Tài khoản chưa liên kết hồ sơ nhân sự.' });
-      }
-      where.employeeId = req.user.employeeId;
+    if (!isAdminRole(req.user?.role)) {
+      const selfEmpId = requireSelfEmployeeId(req, res);
+      if (!selfEmpId) return;
+      where.employeeId = selfEmpId;
     }
 
     const reviews = await prisma.performanceReview.findMany({
@@ -137,19 +171,26 @@ router.get('/reviews', authenticateToken, async (req: any, res: Response): Promi
   }
 });
 
-// Lấy danh sách KPI & Đánh giá của 1 nhân viên cụ thể (Cổng ESS - Chặn IDOR)
+// Lấy danh sách KPI & Đánh giá của 1 nhân viên cụ thể (Cổng ESS - Chặn IDOR, hỗ trợ lọc ?reviewCycleId=)
 router.get('/employee/:employeeId', authenticateToken, async (req: any, res: Response): Promise<any> => {
   try {
     const { employeeId } = req.params;
-    const userRole = req.user?.role?.toUpperCase();
+    const reviewCycleId = req.query.reviewCycleId as string | undefined;
 
-    if (userRole === 'EMPLOYEE' && req.user?.employeeId !== employeeId) {
-      return res.status(403).json({ error: 'Bạn không có quyền xem thông tin đánh giá KPI của nhân viên khác.' });
+    if (!isAdminRole(req.user?.role)) {
+      const selfEmpId = requireSelfEmployeeId(req, res);
+      if (!selfEmpId) return;
+      if (selfEmpId !== employeeId) {
+        return res.status(403).json({ error: 'Bạn không có quyền xem thông tin đánh giá KPI của nhân viên khác.' });
+      }
     }
 
     const [kpis, reviews] = await Promise.all([
       prisma.kPI.findMany({
-        where: { employeeId },
+        where: {
+          employeeId,
+          ...(reviewCycleId ? { reviewCycleId } : {})
+        },
         include: { reviewCycle: true },
         orderBy: { id: 'desc' }
       }),
@@ -184,8 +225,10 @@ router.get('/employee/:employeeId', authenticateToken, async (req: any, res: Res
         maxScoreCap: maxCap,
         minScoreFloor: minFloor,
         category: k.category || 'OUTPUT',
-        period: k.period || (k.reviewCycle?.name ?? 'Q3-2026'),
+        period: k.period || (k.reviewCycle?.name ?? formatCyclePeriodFallback(k.reviewCycle)),
         reviewCycleId: k.reviewCycleId,
+        cycleName: k.reviewCycle?.name || null,
+        kpiStatus: k.status || 'IN_PROGRESS',
         progress,
         selfScore,
         status: progress >= 90 ? 'EXCELLENT' : (progress >= 70 ? 'ON_TRACK' : 'NEEDS_ATTENTION'),
@@ -195,13 +238,22 @@ router.get('/employee/:employeeId', authenticateToken, async (req: any, res: Res
     });
 
     const totalWeight = formattedKpis.reduce((acc, curr) => acc + curr.weight, 0);
-    const weightedScore = formattedKpis.length > 0 
-      ? formattedKpis.reduce((acc, curr) => acc + (Number(curr.selfScore) * curr.weight / (totalWeight || 100)), 0).toFixed(1)
+    const autoKpiScore = formattedKpis.length > 0 && totalWeight > 0
+      ? Math.round(formattedKpis.reduce((acc, curr) => acc + (curr.progress * curr.weight), 0) / totalWeight)
+      : 0;
+    const weightedScore = formattedKpis.length > 0 && totalWeight > 0
+      ? (autoKpiScore / 10).toFixed(1)
       : '0.0';
+
+    const mappedReviews = reviews.map(r => ({
+      ...r,
+      managerScore: r.score !== null && r.score !== undefined ? Number(r.score) : 0
+    }));
 
     return res.json({
       kpis: formattedKpis,
-      reviews,
+      reviews: mappedReviews,
+      autoKpiScore,
       weightedScore,
       totalWeight
     });
@@ -211,7 +263,7 @@ router.get('/employee/:employeeId', authenticateToken, async (req: any, res: Res
   }
 });
 
-// Nhân viên tự đánh giá bản thân (Self-Review - Quy trình 2 chiều)
+// Nhân viên tự đánh giá bản thân (Self-Review - Mọi vai trò chỉ được tự đánh giá phiếu của chính mình)
 router.put('/reviews/:id/self-review', authenticateToken, async (req: any, res: Response): Promise<any> => {
   try {
     const id = req.params.id as string;
@@ -226,7 +278,7 @@ router.put('/reviews/:id/self-review', authenticateToken, async (req: any, res: 
       return res.status(404).json({ error: 'Không tìm thấy phiếu đánh giá.' });
     }
 
-    if (req.user?.role?.toUpperCase() === 'EMPLOYEE' && review.employeeId !== req.user?.employeeId) {
+    if (!req.user?.employeeId || review.employeeId !== req.user.employeeId) {
       return res.status(403).json({ error: 'Bạn chỉ có thể tự đánh giá trên phiếu của chính mình.' });
     }
 
@@ -234,10 +286,13 @@ router.put('/reviews/:id/self-review', authenticateToken, async (req: any, res: 
       return res.status(400).json({ error: 'Phiếu đánh giá này đã được Quản lý chốt điểm hoàn tất, không thể chỉnh sửa tự đánh giá.' });
     }
 
-    const today = new Date();
-    const endDate = new Date(review.reviewCycle.endDate);
-    endDate.setHours(23, 59, 59, 999);
-    if (today > endDate) {
+    if (review.reviewCycle.status !== 'ACTIVE') {
+      return res.status(400).json({ error: 'Kỳ đánh giá này đã đóng, không thể gửi tự đánh giá.' });
+    }
+
+    const vnToday = getVnNowParts();
+    const cycleEndParsed = parseCalendarDateToUtc(review.reviewCycle.endDate);
+    if (cycleEndParsed && vnToday.dateStr > cycleEndParsed.dateStr) {
       return res.status(400).json({ error: 'Đã quá hạn chót của kỳ đánh giá.' });
     }
 
@@ -301,12 +356,14 @@ router.put('/reviews/:id', authenticateToken, managerOrHr, async (req: any, res:
       return res.status(403).json({ error: 'Quản lý không thể tự chấm điểm đánh giá hiệu suất của chính mình.' });
     }
 
-    // Kiểm tra thời hạn chấm điểm (tính đến 23:59:59 VN của ngày kết thúc kỳ)
-    const today = new Date();
-    const endDateIso = new Date(review.reviewCycle.endDate).toISOString().split('T')[0];
-    const endDate = new Date(`${endDateIso}T23:59:59+07:00`);
+    if (review.reviewCycle.status !== 'ACTIVE') {
+      return res.status(400).json({ error: 'Kỳ đánh giá này đã đóng, không thể chấm điểm.' });
+    }
 
-    if (today > endDate) {
+    // Kiểm tra thời hạn chấm điểm theo ngày lịch VN (UTC+7)
+    const vnToday = getVnNowParts();
+    const cycleEndParsed = parseCalendarDateToUtc(review.reviewCycle.endDate);
+    if (cycleEndParsed && vnToday.dateStr > cycleEndParsed.dateStr) {
       return res.status(400).json({ 
         error: 'Đã quá hạn chót để chấm điểm cho kỳ đánh giá này.' 
       });
@@ -374,27 +431,34 @@ router.put('/reviews/:id', authenticateToken, managerOrHr, async (req: any, res:
     else if (finalScore >= gradeBMin) finalGrade = 'B';
     else if (finalScore >= gradeCMin) finalGrade = 'C';
 
-    const updatedReview = await prisma.performanceReview.update({
-      where: { id },
-      data: {
-        score: finalScore,
-        kpiScore: autoKpiScore,
-        competencyScore: compScoreNum,
-        kpiWeight: kW,
-        competencyWeight: cW,
-        comments: comments ? String(comments).trim() : null,
-        finalGrade,
-        status: 'COMPLETED'
-      }
-    });
-
-    // Đồng bộ trạng thái các KPI thuộc chu kỳ sang COMPLETED để Báo cáo kpiCompletionRate chính xác
-    if (employeeKpis.length > 0) {
-      await prisma.kPI.updateMany({
-        where: { id: { in: employeeKpis.map(k => k.id) } },
-        data: { status: 'COMPLETED' }
+    const updatedReview = await prisma.$transaction(async (tx) => {
+      const claimed = await tx.performanceReview.updateMany({
+        where: { id, status: { not: 'COMPLETED' } },
+        data: {
+          score: finalScore,
+          kpiScore: autoKpiScore,
+          competencyScore: compScoreNum,
+          kpiWeight: kW,
+          competencyWeight: cW,
+          comments: comments ? String(comments).trim() : null,
+          finalGrade,
+          status: 'COMPLETED'
+        }
       });
-    }
+      if (claimed.count === 0) {
+        throw new Error('Phiếu đánh giá này đã hoàn tất (COMPLETED), không thể chấm điểm đè!');
+      }
+
+      // Đồng bộ trạng thái các KPI thuộc chu kỳ sang COMPLETED trong cùng transaction
+      if (employeeKpis.length > 0) {
+        await tx.kPI.updateMany({
+          where: { id: { in: employeeKpis.map(k => k.id) } },
+          data: { status: 'COMPLETED' }
+        });
+      }
+
+      return tx.performanceReview.findUniqueOrThrow({ where: { id } });
+    });
 
     await createAuditLog({
       action: 'UPDATE_PERFORMANCE_REVIEW',
@@ -412,112 +476,7 @@ router.put('/reviews/:id', authenticateToken, managerOrHr, async (req: any, res:
 });
 
 // ==========================================
-// 2. KỲ ĐÁNH GIÁ (REVIEW CYCLES)
-// ==========================================
-
-// Lấy danh sách kỳ đánh giá
-router.get('/cycles', authenticateToken, async (req: Request, res: Response): Promise<any> => {
-  try {
-    const cycles = await prisma.reviewCycle.findMany({
-      include: {
-        _count: { select: { reviews: true, kpis: true } }
-      },
-      orderBy: { startDate: 'desc' }
-    });
-    return res.json(cycles);
-  } catch (error) {
-    return res.status(500).json({ error: 'Lỗi khi lấy danh sách kỳ đánh giá' });
-  }
-});
-
-// Tạo kỳ đánh giá mới (HR Manager Only) - Có lọc thông minh nhân sự hợp lệ
-router.post('/cycles', authenticateToken, hrOnly, async (req: any, res: Response): Promise<any> => {
-  try {
-    const { name, startDate, endDate } = req.body;
-    if (!name?.trim() || !startDate || !endDate) {
-      return res.status(400).json({ error: 'Vui lòng nhập tên kỳ và ngày bắt đầu/kết thúc' });
-    }
-
-    const start = new Date(startDate);
-    const end = new Date(endDate);
-    if (isNaN(start.getTime()) || isNaN(end.getTime())) {
-      return res.status(400).json({ error: 'Định dạng ngày bắt đầu hoặc ngày kết thúc kỳ đánh giá không hợp lệ.' });
-    }
-    if (start > end) {
-      return res.status(400).json({ error: 'Ngày bắt đầu kỳ đánh giá không thể sau ngày kết thúc.' });
-    }
-
-    // Lọc thông minh: Loại bỏ nhân viên nghỉ thai sản, nghỉ không lương dài hạn, tạm hoãn hoặc đã thôi việc
-    const activeEmployees = await prisma.employee.findMany({
-      where: {
-        status: {
-          notIn: ['MATERNITY_LEAVE', 'UNPAID_LEAVE', 'SUSPENDED', 'RESIGNED']
-        }
-      },
-      select: { id: true, fullName: true, status: true, joinDate: true }
-    });
-
-    // Đối với thử việc / nhân viên mới: Phải có thời gian làm việc ít nhất 30 ngày trong kỳ
-    const eligibleEmployees = activeEmployees.filter(emp => {
-      if (emp.status === 'PROBATION' && emp.joinDate) {
-        const daysWorked = Math.floor((end.getTime() - new Date(emp.joinDate).getTime()) / (1000 * 60 * 60 * 24));
-        return daysWorked >= 30;
-      }
-      return true;
-    });
-
-    const cycle = await prisma.$transaction(async (tx) => {
-      const createdCycle = await tx.reviewCycle.create({
-        data: {
-          name: String(name).trim(),
-          startDate: start,
-          endDate: end,
-          status: 'ACTIVE'
-        }
-      });
-
-      if (eligibleEmployees.length > 0) {
-        await tx.performanceReview.createMany({
-          data: eligibleEmployees.map(emp => ({
-            employeeId: emp.id,
-            reviewCycleId: createdCycle.id,
-            score: 0,
-            selfScore: 0,
-            kpiScore: 0,
-            competencyScore: 80,
-            kpiWeight: 70,
-            competencyWeight: 30,
-            finalGrade: 'B',
-            status: 'PENDING',
-            comments: 'Đang đánh giá...'
-          }))
-        });
-      }
-
-      return createdCycle;
-    });
-
-    await createAuditLog({
-      action: 'CREATE_REVIEW_CYCLE',
-      tableName: 'ReviewCycle',
-      recordId: cycle.id,
-      accountId: req.user?.accountId,
-      details: `Mở kỳ đánh giá mới: "${cycle.name}" cho ${eligibleEmployees.length} nhân sự đủ điều kiện (loại trừ ${activeEmployees.length - eligibleEmployees.length} nhân sự thử việc ngắn/nghỉ dài hạn).`
-    });
-    
-    return res.status(201).json({
-      message: `Đã mở kỳ đánh giá mới và khởi tạo phiếu cho ${eligibleEmployees.length} nhân sự đủ điều kiện!`,
-      cycle,
-      eligibleCount: eligibleEmployees.length,
-      excludedCount: activeEmployees.length - eligibleEmployees.length
-    });
-  } catch (error) {
-    return res.status(500).json({ error: 'Lỗi tạo kỳ đánh giá' });
-  }
-});
-
-// ==========================================
-// 3. MẪU ĐÁNH GIÁ (KPI TEMPLATES)
+// 2. MẪU ĐÁNH GIÁ (KPI TEMPLATES)
 // ==========================================
 
 // Lấy danh sách mẫu KPI (bao gồm thông tin chức danh position)
@@ -698,17 +657,15 @@ router.delete('/templates/:id', authenticateToken, hrOnly, async (req: any, res:
 // 4. QUẢN LÝ MỤC TIÊU CÁ NHÂN (KPI ASSIGNMENTS)
 // ==========================================
 
-// Lấy danh sách KPI (HR / Quản lý xem toàn bộ; Nhân viên chỉ xem KPI của mình)
+// Lấy danh sách KPI (Chỉ ADMIN xem toàn bộ; Nhân viên chỉ xem KPI của mình)
 router.get('/kpi', authenticateToken, async (req: any, res: Response): Promise<any> => {
   try {
-    const userRole = req.user?.role?.toUpperCase();
     const where: any = {};
 
-    if (userRole === 'EMPLOYEE') {
-      if (!req.user?.employeeId) {
-        return res.status(403).json({ error: 'Tài khoản chưa liên kết hồ sơ nhân sự.' });
-      }
-      where.employeeId = req.user.employeeId;
+    if (!isAdminRole(req.user?.role)) {
+      const selfEmpId = requireSelfEmployeeId(req, res);
+      if (!selfEmpId) return;
+      where.employeeId = selfEmpId;
     }
 
     const kpis = await prisma.kPI.findMany({
@@ -810,126 +767,121 @@ router.post('/assign-template', authenticateToken, managerOrHr, async (req: any,
       return res.status(400).json({ error: `Tổng trọng số bộ chỉ tiêu phải bằng 100% (Hiện tại là ${totalWeight}%).` });
     }
 
-    // Tự động quản lý chu kỳ đánh giá ngầm (người dùng không cần thao tác tạo kỳ)
-    let targetCycleId = reviewCycleId;
-    if (!targetCycleId) {
-      let activeCycle = await prisma.reviewCycle.findFirst({
-        where: { status: 'ACTIVE' },
-        orderBy: { startDate: 'desc' }
-      });
-      if (!activeCycle) {
-        activeCycle = await prisma.reviewCycle.create({
-          data: {
-            name: 'Kỳ Đánh Giá Hiệu Suất Quý 4 - 2026',
-            startDate: new Date('2026-10-01'),
-            endDate: new Date('2026-12-31'),
-            status: 'ACTIVE'
-          }
-        });
+    // Tự động quản lý chu kỳ đánh giá theo quý VN hiện tại (không hardcode năm 2026)
+    let activeCycle = reviewCycleId
+      ? await prisma.reviewCycle.findUnique({ where: { id: reviewCycleId } })
+      : await getOrCreateCurrentQuarterCycle(prisma);
+    if (!activeCycle) {
+      return res.status(400).json({ error: 'Không tìm thấy chu kỳ đánh giá hợp lệ.' });
+    }
+    const targetCycleId = activeCycle.id;
+    const defaultPeriodStr = formatCyclePeriodFallback(activeCycle);
+
+    // Thực thi giao KPI + khởi tạo PerformanceReview nguyên tử trong transaction
+    const txOut = await prisma.$transaction(async (tx) => {
+      const [existingReviews, existingKpis] = await Promise.all([
+        tx.performanceReview.findMany({
+          where: { employeeId: { in: targetEmployeeIds }, reviewCycleId: targetCycleId }
+        }),
+        tx.kPI.findMany({
+          where: { employeeId: { in: targetEmployeeIds }, reviewCycleId: targetCycleId },
+          select: { employeeId: true, description: true }
+        })
+      ]);
+
+      const completedSet = new Set(existingReviews.filter(r => r.status === 'COMPLETED').map(r => r.employeeId));
+      const reviewExistsSet = new Set(existingReviews.map(r => r.employeeId));
+      const existingKpiKeySet = new Set(
+        existingKpis.map(k => `${k.employeeId}_${k.description.trim().toLowerCase()}`)
+      );
+
+      const eligibleTargetIds = targetEmployeeIds.filter(empId => !completedSet.has(empId));
+      if (eligibleTargetIds.length === 0) {
+        throw new Error('Các nhân sự đã chọn đều đã chốt đánh giá (COMPLETED) trong kỳ này, không thể giao thêm KPI.');
       }
-      targetCycleId = activeCycle.id;
-    }
 
-    // Kiểm tra phiếu đánh giá đã chốt (COMPLETED) hoặc đã có KPI trùng trong kỳ
-    const [existingReviews, existingKpis] = await Promise.all([
-      prisma.performanceReview.findMany({
-        where: { employeeId: { in: targetEmployeeIds }, reviewCycleId: targetCycleId }
-      }),
-      prisma.kPI.findMany({
-        where: { employeeId: { in: targetEmployeeIds }, reviewCycleId: targetCycleId },
-        select: { employeeId: true, description: true }
-      })
-    ]);
+      let totalCreated = 0;
+      let assignedEmployeesCount = 0;
+      for (const empId of eligibleTargetIds) {
+        let empAdded = 0;
+        for (const item of itemsToAssign) {
+          const desc = String(item.title || item.description || '').trim();
+          if (!desc) continue;
+          const dupKey = `${empId}_${desc.toLowerCase()}`;
+          if (existingKpiKeySet.has(dupKey)) continue;
+          existingKpiKeySet.add(dupKey);
 
-    const completedSet = new Set(existingReviews.filter(r => r.status === 'COMPLETED').map(r => r.employeeId));
-    const reviewExistsSet = new Set(existingReviews.map(r => r.employeeId));
-    const existingKpiKeySet = new Set(
-      existingKpis.map(k => `${k.employeeId}_${k.description.trim().toLowerCase()}`)
-    );
+          const targetVal = item.target !== null && item.target !== undefined ? Number(item.target) : 100;
+          const achievedVal = item.achieved !== null && item.achieved !== undefined ? Number(item.achieved) : 0;
+          const weightVal = item.weight !== null && item.weight !== undefined ? Number(item.weight) : 25;
+          const maxCapVal = item.maxScoreCap !== null && item.maxScoreCap !== undefined ? Number(item.maxScoreCap) : 120;
+          const minFloorVal = item.minScoreFloor !== null && item.minScoreFloor !== undefined ? Number(item.minScoreFloor) : 0;
 
-    const eligibleTargetIds = targetEmployeeIds.filter(empId => !completedSet.has(empId));
-    if (eligibleTargetIds.length === 0) {
-      return res.status(400).json({ error: 'Các nhân sự đã chọn đều đã chốt đánh giá (COMPLETED) trong kỳ này, không thể giao thêm KPI.' });
-    }
+          await tx.kPI.create({
+            data: {
+              employeeId: empId,
+              reviewCycleId: targetCycleId,
+              description: desc,
+              target: targetVal,
+              achieved: achievedVal,
+              unit: item.unit || '%',
+              weight: weightVal,
+              direction: item.direction || 'HIGHER_IS_BETTER',
+              maxScoreCap: maxCapVal,
+              minScoreFloor: minFloorVal,
+              category: item.category || 'OUTPUT',
+              period: period || (startDate && endDate ? `${startDate} - ${endDate}` : defaultPeriodStr),
+              status: 'IN_PROGRESS'
+            }
+          });
+          totalCreated++;
+          empAdded++;
+        }
+        if (empAdded > 0) assignedEmployeesCount++;
 
-    let totalCreated = 0;
-    let assignedEmployeesCount = 0;
-    for (const empId of eligibleTargetIds) {
-      let empAdded = 0;
-      for (const item of itemsToAssign) {
-        const desc = String(item.title || item.description || '').trim();
-        if (!desc) continue;
-        const dupKey = `${empId}_${desc.toLowerCase()}`;
-        if (existingKpiKeySet.has(dupKey)) continue;
-        existingKpiKeySet.add(dupKey);
-
-        const targetVal = item.target !== null && item.target !== undefined ? Number(item.target) : 100;
-        const achievedVal = item.achieved !== null && item.achieved !== undefined ? Number(item.achieved) : 0;
-        const weightVal = item.weight !== null && item.weight !== undefined ? Number(item.weight) : 25;
-        const maxCapVal = item.maxScoreCap !== null && item.maxScoreCap !== undefined ? Number(item.maxScoreCap) : 120;
-        const minFloorVal = item.minScoreFloor !== null && item.minScoreFloor !== undefined ? Number(item.minScoreFloor) : 0;
-
-        await prisma.kPI.create({
-          data: {
-            employeeId: empId,
-            reviewCycleId: targetCycleId || null,
-            description: desc,
-            target: targetVal,
-            achieved: achievedVal,
-            unit: item.unit || '%',
-            weight: weightVal,
-            direction: item.direction || 'HIGHER_IS_BETTER',
-            maxScoreCap: maxCapVal,
-            minScoreFloor: minFloorVal,
-            category: item.category || 'OUTPUT',
-            period: period || (startDate && endDate ? `${startDate} - ${endDate}` : '01/10/2026 - 31/12/2026'),
-            status: 'IN_PROGRESS'
-          }
-        });
-        totalCreated++;
-        empAdded++;
+        if (targetCycleId && !reviewExistsSet.has(empId)) {
+          await tx.performanceReview.upsert({
+            where: { employeeId_reviewCycleId: { employeeId: empId, reviewCycleId: targetCycleId } },
+            create: {
+              employeeId: empId,
+              reviewCycleId: targetCycleId,
+              score: 0,
+              kpiScore: 0,
+              competencyScore: 80,
+              kpiWeight: 70,
+              competencyWeight: 30,
+              finalGrade: null,
+              status: 'PENDING',
+              comments: 'Đang đánh giá...'
+            },
+            update: {}
+          });
+        }
       }
-      if (empAdded > 0) assignedEmployeesCount++;
 
-      // Tự động liên kết phiếu đánh giá cho nhân sự (để quản lý có thể chấm điểm ngay)
-      if (targetCycleId && !reviewExistsSet.has(empId)) {
-        await prisma.performanceReview.create({
-          data: {
-            employeeId: empId,
-            reviewCycleId: targetCycleId,
-            score: 0,
-            kpiScore: 0,
-            competencyScore: 80,
-            kpiWeight: 70,
-            competencyWeight: 30,
-            finalGrade: 'B',
-            status: 'PENDING',
-            comments: 'Đang đánh giá...'
-          }
-        });
+      if (totalCreated === 0) {
+        throw new Error('Các chỉ tiêu KPI trong mẫu đã được giao cho nhân sự ở kỳ đánh giá này trước đó.');
       }
-    }
 
-    if (totalCreated === 0) {
-      return res.status(400).json({ error: 'Các chỉ tiêu KPI trong mẫu đã được giao cho nhân sự ở kỳ đánh giá này trước đó.' });
-    }
+      return { totalCreated, assignedEmployeesCount, firstEmpId: eligibleTargetIds[0] };
+    });
 
     await createAuditLog({
       action: 'ASSIGN_KPI_TEMPLATE',
       tableName: 'KPI',
-      recordId: eligibleTargetIds[0],
+      recordId: txOut.firstEmpId,
       accountId: req.user?.accountId,
-      details: `Giao bộ ${itemsToAssign.length} chỉ tiêu KPI chuẩn cho ${assignedEmployeesCount} nhân sự (Tổng ${totalCreated} bản ghi).`
+      details: `Giao bộ ${itemsToAssign.length} chỉ tiêu KPI chuẩn cho ${txOut.assignedEmployeesCount} nhân sự (Tổng ${txOut.totalCreated} bản ghi).`
     });
 
     return res.status(201).json({
-      message: `Đã giao thành công ${totalCreated} chỉ tiêu KPI chuẩn cho ${assignedEmployeesCount} nhân sự!`,
-      totalCreated,
-      employeeCount: assignedEmployeesCount
+      message: `Đã giao thành công ${txOut.totalCreated} chỉ tiêu KPI chuẩn cho ${txOut.assignedEmployeesCount} nhân sự!`,
+      totalCreated: txOut.totalCreated,
+      employeeCount: txOut.assignedEmployeesCount
     });
   } catch (error: any) {
     console.error('Error assigning template:', error);
-    return res.status(500).json({ error: error.message || 'Lỗi khi giao mẫu KPI' });
+    return res.status(400).json({ error: error.message || 'Lỗi khi giao mẫu KPI' });
   }
 });
 
@@ -991,105 +943,107 @@ router.post('/kpi', authenticateToken, managerOrHr, async (req: any, res: Respon
       return res.status(400).json({ error: 'Trọng số KPI phải là số > 0 và <= 100%.' });
     }
 
-    let targetCycleId = reviewCycleId;
-    if (!targetCycleId) {
-      let activeCycle = await prisma.reviewCycle.findFirst({
-        where: { status: 'ACTIVE' },
-        orderBy: { startDate: 'desc' }
-      });
-      if (!activeCycle) {
-        activeCycle = await prisma.reviewCycle.create({
-          data: {
-            name: 'Kỳ Đánh Giá Hiệu Suất Quý 4 - 2026',
-            startDate: new Date('2026-10-01'),
-            endDate: new Date('2026-12-31'),
-            status: 'ACTIVE'
-          }
-        });
-      }
-      targetCycleId = activeCycle.id;
+    const activeCycle = reviewCycleId
+      ? await prisma.reviewCycle.findUnique({ where: { id: reviewCycleId } })
+      : await getOrCreateCurrentQuarterCycle(prisma);
+    if (!activeCycle) {
+      return res.status(400).json({ error: 'Không tìm thấy chu kỳ đánh giá hợp lệ.' });
     }
-
-    const existingReviews = await prisma.performanceReview.findMany({
-      where: { employeeId: { in: targetEmployeeIds }, reviewCycleId: targetCycleId }
-    });
-    const completedSet = new Set(existingReviews.filter(r => r.status === 'COMPLETED').map(r => r.employeeId));
-    const reviewExistsSet = new Set(existingReviews.map(r => r.employeeId));
-
-    const eligibleIds = targetEmployeeIds.filter(empId => !completedSet.has(empId));
-    if (eligibleIds.length === 0) {
-      return res.status(400).json({ error: 'Nhân sự đã chốt đánh giá (COMPLETED) trong kỳ này, không thể gán thêm KPI.' });
-    }
-
+    const targetCycleId = activeCycle.id;
+    const defaultPeriodStr = formatCyclePeriodFallback(activeCycle);
     const cleanDesc = String(description).trim();
-    let createdCount = 0;
-    for (const empId of eligibleIds) {
-      await prisma.kPI.create({
-        data: {
-          employeeId: empId,
-          reviewCycleId: targetCycleId || null,
-          description: cleanDesc,
-          target: parsedTarget,
-          achieved: parsedAchieved,
-          unit: unit || '%',
-          weight: newWeight,
-          direction: direction || 'HIGHER_IS_BETTER',
-          maxScoreCap: parsedMaxCap,
-          minScoreFloor: parsedMinFloor,
-          category: category || 'OUTPUT',
-          period: period || (startDate && endDate ? `${startDate} - ${endDate}` : '01/10/2026 - 31/12/2026'),
-          status: 'IN_PROGRESS'
-        }
-      });
-      createdCount++;
 
-      // Tự động đảm bảo có phiếu đánh giá cho nhân sự
-      if (targetCycleId && !reviewExistsSet.has(empId)) {
-        await prisma.performanceReview.create({
+    const txOut = await prisma.$transaction(async (tx) => {
+      const existingReviews = await tx.performanceReview.findMany({
+        where: { employeeId: { in: targetEmployeeIds }, reviewCycleId: targetCycleId }
+      });
+      const completedSet = new Set(existingReviews.filter(r => r.status === 'COMPLETED').map(r => r.employeeId));
+      const reviewExistsSet = new Set(existingReviews.map(r => r.employeeId));
+
+      const eligibleIds = targetEmployeeIds.filter(empId => !completedSet.has(empId));
+      if (eligibleIds.length === 0) {
+        throw new Error('Nhân sự đã chốt đánh giá (COMPLETED) trong kỳ này, không thể gán thêm KPI.');
+      }
+
+      let createdCount = 0;
+      for (const empId of eligibleIds) {
+        await tx.kPI.create({
           data: {
             employeeId: empId,
             reviewCycleId: targetCycleId,
-            score: 0,
-            kpiScore: 0,
-            competencyScore: 80,
-            kpiWeight: 70,
-            competencyWeight: 30,
-            finalGrade: 'B',
-            status: 'PENDING',
-            comments: 'Đang đánh giá...'
+            description: cleanDesc,
+            target: parsedTarget,
+            achieved: parsedAchieved,
+            unit: unit || '%',
+            weight: newWeight,
+            direction: direction || 'HIGHER_IS_BETTER',
+            maxScoreCap: parsedMaxCap,
+            minScoreFloor: parsedMinFloor,
+            category: category || 'OUTPUT',
+            period: period || (startDate && endDate ? `${startDate} - ${endDate}` : defaultPeriodStr),
+            status: 'IN_PROGRESS'
           }
         });
+        createdCount++;
+
+        if (targetCycleId && !reviewExistsSet.has(empId)) {
+          await tx.performanceReview.upsert({
+            where: { employeeId_reviewCycleId: { employeeId: empId, reviewCycleId: targetCycleId } },
+            create: {
+              employeeId: empId,
+              reviewCycleId: targetCycleId,
+              score: 0,
+              kpiScore: 0,
+              competencyScore: 80,
+              kpiWeight: 70,
+              competencyWeight: 30,
+              finalGrade: null,
+              status: 'PENDING',
+              comments: 'Đang đánh giá...'
+            },
+            update: {}
+          });
+        }
       }
-    }
+
+      return { eligibleIds, createdCount };
+    });
 
     await createAuditLog({
       action: 'ASSIGN_KPI',
       tableName: 'KPI',
-      recordId: eligibleIds[0],
+      recordId: txOut.eligibleIds[0],
       accountId: req.user?.accountId,
-      details: `Gán KPI "${cleanDesc}" (Chỉ tiêu: ${parsedTarget} ${unit || '%'}, trọng số ${newWeight}%) cho ${eligibleIds.length} nhân viên.`
+      details: `Gán KPI "${cleanDesc}" (Chỉ tiêu: ${parsedTarget} ${unit || '%'}, trọng số ${newWeight}%) cho ${txOut.eligibleIds.length} nhân viên.`
     });
 
     return res.status(201).json({
-      message: `Đã gán KPI thành công cho ${eligibleIds.length} nhân sự!`,
-      employeeCount: eligibleIds.length,
-      createdCount
+      message: `Đã gán KPI thành công cho ${txOut.eligibleIds.length} nhân sự!`,
+      employeeCount: txOut.eligibleIds.length,
+      createdCount: txOut.createdCount
     });
-  } catch (error) {
-    return res.status(400).json({ error: 'Lỗi khi gán KPI mới' });
+  } catch (error: any) {
+    return res.status(400).json({ error: error.message || 'Lỗi khi gán KPI mới' });
   }
 });
 
-// Cập nhật tiến độ KPI (achieved) hoặc cấu hình
+// Cập nhật tiến độ KPI (achieved) hoặc cấu hình (Chặn nhân viên sửa các trường ngoài achieved & evidenceUrl)
 router.put('/kpi/:id', authenticateToken, async (req: any, res: Response): Promise<any> => {
   try {
     const id = req.params.id as string;
     const { achieved, description, target, unit, weight, category, period, reviewCycleId, direction, maxScoreCap, minScoreFloor, evidenceUrl, status } = req.body;
-    const userRole = req.user?.role?.toUpperCase();
+    const adminUser = isAdminRole(req.user?.role);
 
-    const existingKpi = await prisma.kPI.findUnique({ where: { id } });
+    const existingKpi = await prisma.kPI.findUnique({
+      where: { id },
+      include: { reviewCycle: true }
+    });
     if (!existingKpi) {
       return res.status(404).json({ error: 'Không tìm thấy mục tiêu KPI.' });
+    }
+
+    if (existingKpi.reviewCycle && existingKpi.reviewCycle.status !== 'ACTIVE') {
+      return res.status(400).json({ error: 'Kỳ đánh giá này đã đóng, không thể chỉnh sửa KPI.' });
     }
 
     if (existingKpi.reviewCycleId) {
@@ -1101,13 +1055,27 @@ router.put('/kpi/:id', authenticateToken, async (req: any, res: Response): Promi
       }
     }
 
-    // Nếu là nhân viên: Chỉ được cập nhật tiến độ (achieved) và link minh chứng (evidenceUrl)
-    if (userRole === 'EMPLOYEE') {
-      if (existingKpi.employeeId !== req.user?.employeeId) {
+    // Nếu không phải ADMIN: Chỉ được cập nhật tiến độ (achieved) và link minh chứng (evidenceUrl) cho KPI của chính mình
+    if (!adminUser) {
+      const selfEmpId = requireSelfEmployeeId(req, res);
+      if (!selfEmpId) return;
+      if (existingKpi.employeeId !== selfEmpId) {
         return res.status(403).json({ error: 'Bạn không có quyền cập nhật tiến độ KPI của người khác.' });
       }
-      if (description !== undefined || target !== undefined || weight !== undefined || direction !== undefined || status !== undefined) {
-        return res.status(403).json({ error: 'Chỉ Quản lý hoặc HR mới có quyền điều chỉnh chỉ tiêu hoặc trạng thái KPI.' });
+      if (
+        description !== undefined ||
+        target !== undefined ||
+        unit !== undefined ||
+        weight !== undefined ||
+        direction !== undefined ||
+        maxScoreCap !== undefined ||
+        minScoreFloor !== undefined ||
+        category !== undefined ||
+        period !== undefined ||
+        reviewCycleId !== undefined ||
+        status !== undefined
+      ) {
+        return res.status(403).json({ error: 'Nhân viên chỉ được phép cập nhật kết quả thực tế (achieved) và đường dẫn minh chứng.' });
       }
     }
 
@@ -1117,13 +1085,13 @@ router.put('/kpi/:id', authenticateToken, async (req: any, res: Response): Promi
         return res.status(400).json({ error: 'Kết quả đạt được phải là số >= 0.' });
       }
     }
-    if (userRole !== 'EMPLOYEE' && target !== undefined) {
+    if (adminUser && target !== undefined) {
       const nTar = Number(target);
       if (!Number.isFinite(nTar) || nTar < 0) {
         return res.status(400).json({ error: 'Chỉ tiêu mục tiêu KPI phải là số >= 0.' });
       }
     }
-    if (userRole !== 'EMPLOYEE' && weight !== undefined) {
+    if (adminUser && weight !== undefined) {
       const nW = Number(weight);
       if (!Number.isFinite(nW) || nW <= 0 || nW > 100) {
         return res.status(400).json({ error: 'Trọng số KPI phải là số > 0 và <= 100%.' });
@@ -1135,17 +1103,17 @@ router.put('/kpi/:id', authenticateToken, async (req: any, res: Response): Promi
       data: {
         ...(achieved !== undefined && { achieved: Number(achieved) }),
         ...(evidenceUrl !== undefined && { evidenceUrl: String(evidenceUrl).trim() }),
-        ...(userRole !== 'EMPLOYEE' && description !== undefined && { description: String(description).trim() }),
-        ...(userRole !== 'EMPLOYEE' && target !== undefined && { target: Number(target) }),
-        ...(userRole !== 'EMPLOYEE' && unit !== undefined && { unit }),
-        ...(userRole !== 'EMPLOYEE' && weight !== undefined && { weight: Number(weight) }),
-        ...(userRole !== 'EMPLOYEE' && direction !== undefined && { direction }),
-        ...(userRole !== 'EMPLOYEE' && maxScoreCap !== undefined && { maxScoreCap: Number(maxScoreCap) }),
-        ...(userRole !== 'EMPLOYEE' && minScoreFloor !== undefined && { minScoreFloor: Number(minScoreFloor) }),
-        ...(userRole !== 'EMPLOYEE' && category !== undefined && { category }),
-        ...(userRole !== 'EMPLOYEE' && period !== undefined && { period }),
-        ...(userRole !== 'EMPLOYEE' && reviewCycleId !== undefined && { reviewCycleId }),
-        ...(userRole !== 'EMPLOYEE' && status !== undefined && { status })
+        ...(adminUser && description !== undefined && { description: String(description).trim() }),
+        ...(adminUser && target !== undefined && { target: Number(target) }),
+        ...(adminUser && unit !== undefined && { unit }),
+        ...(adminUser && weight !== undefined && { weight: Number(weight) }),
+        ...(adminUser && direction !== undefined && { direction }),
+        ...(adminUser && maxScoreCap !== undefined && { maxScoreCap: Number(maxScoreCap) }),
+        ...(adminUser && minScoreFloor !== undefined && { minScoreFloor: Number(minScoreFloor) }),
+        ...(adminUser && category !== undefined && { category }),
+        ...(adminUser && period !== undefined && { period }),
+        ...(adminUser && reviewCycleId !== undefined && { reviewCycleId }),
+        ...(adminUser && status !== undefined && { status })
       }
     });
 
@@ -1163,16 +1131,20 @@ router.put('/kpi/:id', authenticateToken, async (req: any, res: Response): Promi
   }
 });
 
-// Xóa KPI (Quản lý / HR Only)
+// Xóa KPI (Chỉ ADMIN)
 router.delete('/kpi/:id', authenticateToken, managerOrHr, async (req: any, res: Response): Promise<any> => {
   try {
-    if (req.user?.role?.toUpperCase() === 'EMPLOYEE') {
-      return res.status(403).json({ error: 'Nhân viên không có quyền xóa chỉ tiêu KPI.' });
-    }
     const id = req.params.id as string;
-    const existingKpi = await prisma.kPI.findUnique({ where: { id } });
+    const existingKpi = await prisma.kPI.findUnique({
+      where: { id },
+      include: { reviewCycle: true }
+    });
     if (!existingKpi) {
       return res.status(404).json({ error: 'Không tìm thấy mục tiêu KPI để xóa.' });
+    }
+
+    if (existingKpi.reviewCycle && existingKpi.reviewCycle.status !== 'ACTIVE') {
+      return res.status(400).json({ error: 'Kỳ đánh giá này đã đóng, không thể xóa KPI.' });
     }
 
     if (existingKpi.reviewCycleId) {

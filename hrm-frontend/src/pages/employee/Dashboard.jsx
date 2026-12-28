@@ -1,8 +1,9 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import {
-  Clock, CalendarRange, Award, DollarSign, FileText, Target, Laptop, Eye, EyeOff, ChevronRight
+  Clock, CalendarRange, Award, DollarSign, FileText, Target, Laptop, Eye, EyeOff, ChevronRight, AlertTriangle, RefreshCw
 } from 'lucide-react';
 import axios from 'axios';
+import toast from 'react-hot-toast';
 import { useNavigate } from 'react-router-dom';
 
 export const EmployeeDashboard = () => {
@@ -23,78 +24,94 @@ export const EmployeeDashboard = () => {
   const [kpis, setKpis] = useState([]);
   const [activeAssets, setActiveAssets] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [loadErrors, setLoadErrors] = useState([]);
 
   const fullName = localStorage.getItem('fullName') || 'Nhân viên';
   const employeeCode = localStorage.getItem('employeeCode') || '';
   const employeeId = localStorage.getItem('employeeId');
-  const token = localStorage.getItem('token');
+
+  const fetchOverview = useCallback(async () => {
+    if (!employeeId) {
+      setLoading(false);
+      return;
+    }
+    setLoading(true);
+    setLoadErrors([]);
+    const curNow = new Date();
+    const monthQueryStr = `${curNow.getFullYear()}-${String(curNow.getMonth() + 1).padStart(2, '0')}`;
+
+    const failedSources = [];
+    const safeGet = (url, label, fallback) =>
+      axios.get(url).catch((err) => {
+        console.error(`EmployeeDashboard fetch failed [${label}]:`, err);
+        failedSources.push(label);
+        return { data: fallback };
+      });
+
+    try {
+      const [attRes, adjRes, leaveRes, otRes, payRes, kpiRes, empRes] = await Promise.all([
+        safeGet(`/api/attendance/employee/${employeeId}`, 'Chấm công', []),
+        safeGet('/api/attendance/adjustments', 'Giải trình công', []),
+        safeGet(`/api/leaves/employee/${employeeId}`, 'Nghỉ phép', null),
+        safeGet(`/api/ot/employee/${employeeId}?month=${monthQueryStr}`, 'Tăng ca OT', null),
+        safeGet(`/api/payroll/employee/${employeeId}`, 'Phiếu lương', []),
+        safeGet(`/api/kpi/employee/${employeeId}`, 'KPI', []),
+        safeGet(`/api/employees/${employeeId}`, 'Hồ sơ & Tài sản', null)
+      ]);
+
+      if (failedSources.length > 0) {
+        setLoadErrors(failedSources);
+        toast.error(`Không thể tải một số dữ liệu: ${failedSources.join(', ')}.`);
+      }
+
+      const recordsList = Array.isArray(attRes.data) ? attRes.data : (attRes.data?.records || []);
+      setAttendanceRecords(recordsList);
+      if (attRes.data?.summary?.standardWorkingDays !== undefined) {
+        setStandardWorkingDays(attRes.data.summary.standardWorkingDays);
+      }
+      if (Array.isArray(adjRes.data)) {
+        setMyAdjustments(adjRes.data.filter(a => !a.employeeId || a.employeeId === employeeId));
+      }
+      if (leaveRes.data?.balance) setLeaveBalance(leaveRes.data.balance);
+      if (Array.isArray(leaveRes.data?.requests)) setMyLeaves(leaveRes.data.requests);
+      if (otRes.data) {
+        setOtData({
+          requests: Array.isArray(otRes.data.requests) ? otRes.data.requests : [],
+          summary: {
+            monthHours: Number(otRes.data.totalApprovedHours ?? otRes.data.summary?.monthHours ?? 0),
+            yearHours: Number(otRes.data.totalYearApprovedHours ?? otRes.data.summary?.yearHours ?? 0),
+            monthCap: Number(otRes.data.monthCap ?? 40),
+            yearCap: Number(otRes.data.yearCap ?? 200)
+          }
+        });
+      }
+      const payslips = Array.isArray(payRes.data) ? payRes.data : (payRes.data?.payslips || []);
+      const sortedPayslipsDesc = [...payslips].sort((a, b) => {
+        const [mA, yA] = String(a.payrollPeriod?.monthYear || '0-0').split('-').map(Number);
+        const [mB, yB] = String(b.payrollPeriod?.monthYear || '0-0').split('-').map(Number);
+        return (yB * 100 + mB) - (yA * 100 + mA);
+      });
+      setPayslipsList(sortedPayslipsDesc);
+      const latestClosed = sortedPayslipsDesc.find(p => p.payrollPeriod?.status !== 'DRAFT');
+      if (sortedPayslipsDesc.length > 0) setLatestPayslip(latestClosed || sortedPayslipsDesc[0]);
+      const kpiList = Array.isArray(kpiRes.data) ? kpiRes.data : (Array.isArray(kpiRes.data?.kpis) ? kpiRes.data.kpis : []);
+      setKpis(kpiList);
+      const empAssets = Array.isArray(empRes.data?.assetAssignments)
+        ? empRes.data.assetAssignments.filter(a => a.status === 'ACTIVE')
+        : [];
+      setActiveAssets(empAssets);
+    } catch (e) {
+      console.error(e);
+      setLoadErrors(['Hệ thống']);
+      toast.error('Lỗi khi tải dữ liệu tổng quan nhân viên.');
+    } finally {
+      setLoading(false);
+    }
+  }, [employeeId]);
 
   useEffect(() => {
-    const fetchOverview = async () => {
-      if (!employeeId) {
-        setLoading(false);
-        return;
-      }
-      setLoading(true);
-      const headers = token ? { Authorization: `Bearer ${token}` } : {};
-      const curNow = new Date();
-      const monthQueryStr = `${curNow.getFullYear()}-${String(curNow.getMonth() + 1).padStart(2, '0')}`;
-
-      try {
-        const [attRes, adjRes, leaveRes, otRes, payRes, kpiRes, empRes] = await Promise.all([
-          axios.get(`/api/attendance/employee/${employeeId}`, { headers }).catch(() => ({ data: [] })),
-          axios.get('/api/attendance/adjustments', { headers }).catch(() => ({ data: [] })),
-          axios.get(`/api/leaves/employee/${employeeId}`, { headers }).catch(() => ({ data: null })),
-          axios.get(`/api/ot/employee/${employeeId}?month=${monthQueryStr}`, { headers }).catch(() => ({ data: null })),
-          axios.get(`/api/payroll/employee/${employeeId}`, { headers }).catch(() => ({ data: [] })),
-          axios.get(`/api/kpi/employee/${employeeId}`, { headers }).catch(() => ({ data: [] })),
-          axios.get(`/api/employees/${employeeId}`, { headers }).catch(() => ({ data: null }))
-        ]);
-
-        const recordsList = Array.isArray(attRes.data) ? attRes.data : (attRes.data?.records || []);
-        setAttendanceRecords(recordsList);
-        if (attRes.data?.summary?.standardWorkingDays !== undefined) {
-          setStandardWorkingDays(attRes.data.summary.standardWorkingDays);
-        }
-        if (Array.isArray(adjRes.data)) {
-          setMyAdjustments(adjRes.data.filter(a => !a.employeeId || a.employeeId === employeeId));
-        }
-        if (leaveRes.data?.balance) setLeaveBalance(leaveRes.data.balance);
-        if (Array.isArray(leaveRes.data?.requests)) setMyLeaves(leaveRes.data.requests);
-        if (otRes.data) {
-          setOtData({
-            requests: Array.isArray(otRes.data.requests) ? otRes.data.requests : [],
-            summary: {
-              monthHours: Number(otRes.data.totalApprovedHours ?? otRes.data.summary?.monthHours ?? 0),
-              yearHours: Number(otRes.data.totalYearApprovedHours ?? otRes.data.summary?.yearHours ?? 0),
-              monthCap: Number(otRes.data.monthCap ?? 40),
-              yearCap: Number(otRes.data.yearCap ?? 200)
-            }
-          });
-        }
-        const payslips = Array.isArray(payRes.data) ? payRes.data : (payRes.data?.payslips || []);
-        const sortedPayslipsDesc = [...payslips].sort((a, b) => {
-          const [mA, yA] = String(a.payrollPeriod?.monthYear || '0-0').split('-').map(Number);
-          const [mB, yB] = String(b.payrollPeriod?.monthYear || '0-0').split('-').map(Number);
-          return (yB * 100 + mB) - (yA * 100 + mA);
-        });
-        setPayslipsList(sortedPayslipsDesc);
-        const latestClosed = sortedPayslipsDesc.find(p => p.payrollPeriod?.status !== 'DRAFT');
-        if (sortedPayslipsDesc.length > 0) setLatestPayslip(latestClosed || sortedPayslipsDesc[0]);
-        const kpiList = Array.isArray(kpiRes.data) ? kpiRes.data : (Array.isArray(kpiRes.data?.kpis) ? kpiRes.data.kpis : []);
-        setKpis(kpiList);
-        const empAssets = Array.isArray(empRes.data?.assetAssignments)
-          ? empRes.data.assetAssignments.filter(a => a.status === 'ACTIVE')
-          : [];
-        setActiveAssets(empAssets);
-      } catch (e) {
-        console.error(e);
-      } finally {
-        setLoading(false);
-      }
-    };
     fetchOverview();
-  }, [employeeId, token]);
+  }, [fetchOverview]);
 
   const actualWorkingDays = Number(attendanceRecords.reduce((acc, r) => acc + Number(r.workingDay || 0), 0).toFixed(1));
   const now = new Date();
@@ -328,6 +345,37 @@ export const EmployeeDashboard = () => {
           </button>
         </div>
       </div>
+
+      {/* Cảnh báo nếu một số API gặp sự cố */}
+      {loadErrors.length > 0 && (
+        <div style={{
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          gap: '0.75rem',
+          padding: '0.75rem 1rem',
+          borderRadius: '0.65rem',
+          backgroundColor: '#FFFBEB',
+          border: '1px solid #FDE68A',
+          color: '#92400E',
+          fontSize: '0.82rem'
+        }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+            <AlertTriangle size={16} color="#D97706" style={{ flexShrink: 0 }} />
+            <span>
+              Không tải được một số dữ liệu (<strong>{loadErrors.join(', ')}</strong>). Số liệu hiển thị có thể chưa đầy đủ.
+            </span>
+          </div>
+          <button
+            type="button"
+            onClick={fetchOverview}
+            className="btn btn-outline"
+            style={{ height: 30, fontSize: '0.75rem', padding: '0 0.7rem', borderColor: '#F59E0B', color: '#92400E', backgroundColor: '#FFFFFF', flexShrink: 0 }}
+          >
+            <RefreshCw size={13} /> Thử lại
+          </button>
+        </div>
+      )}
 
       {/* 2. 4 Thẻ Chỉ số Tổng quan Cá nhân */}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', gap: '0.9rem' }}>

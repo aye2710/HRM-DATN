@@ -10,6 +10,7 @@ import toast from 'react-hot-toast';
 import { TablePagination, usePagination } from '../../../components/common/TablePagination';
 import { PageHeader } from '../../../components/common/PageHeader';
 import { openSignedFile } from '../../../services/api';
+import { escapeCsvCell } from '../../../utils/securityUtils';
 
 export const RecruitmentATS = () => {
   const [candidates, setCandidates] = useState([]);
@@ -25,12 +26,12 @@ export const RecruitmentATS = () => {
   const [filterStatus, setFilterStatus] = useState('');
 
   // Modals state
-  const [showJobModal, setShowJobModal] = useState(false);
   const [showCandidateModal, setShowCandidateModal] = useState(false);
   const [pendingDrop, setPendingDrop] = useState(null);
+  const [creatingCandidate, setCreatingCandidate] = useState(false);
+  const [confirmingDrop, setConfirmingDrop] = useState(false);
   
   // Forms data
-  const [jobForm, setJobForm] = useState({ title: '', description: '', status: 'OPEN' });
   const [candidateForm, setCandidateForm] = useState({ name: '', email: '', phone: '', cvUrl: '', jobPostingId: '' });
 
   const fetchJobsAndCandidates = () => {
@@ -56,19 +57,6 @@ export const RecruitmentATS = () => {
     fetchJobsAndCandidates();
   }, []);
 
-  // --- Handlers for Forms ---
-  const handleCreateJob = () => {
-    if (!jobForm.title.trim()) return toast.error("Vui lòng nhập tiêu đề vị trí tuyển dụng");
-    axios.post('/api/job-postings', jobForm)
-      .then(() => {
-        fetchJobsAndCandidates();
-        setShowJobModal(false);
-        setJobForm({ title: '', description: '', status: 'OPEN' });
-        toast.success("Tạo tin tuyển dụng thành công!");
-      })
-      .catch(() => toast.error("Lỗi khi tạo tin tuyển dụng"));
-  };
-
   const getJobPositionLabel = (job, includeCampaign = false) => {
     if (!job) return 'Chưa gán vị trí';
     const posTitle = job.position?.title || job.title || 'Chưa gán vị trí';
@@ -85,9 +73,11 @@ export const RecruitmentATS = () => {
   );
 
   const handleCreateCandidate = () => {
+    if (creatingCandidate) return;
     if (!candidateForm.name.trim() || !candidateForm.email.trim() || !candidateForm.jobPostingId) {
       return toast.error("Vui lòng nhập Tên, Email và Chọn Vị trí tuyển dụng");
     }
+    setCreatingCandidate(true);
     axios.post('/api/candidates', candidateForm)
       .then(() => {
         fetchJobsAndCandidates();
@@ -95,7 +85,8 @@ export const RecruitmentATS = () => {
         setCandidateForm({ name: '', email: '', phone: '', cvUrl: '', jobPostingId: '' });
         toast.success("Đã thêm ứng viên vào hệ thống!");
       })
-      .catch(err => toast.error(err.response?.data?.error || "Lỗi khi thêm ứng viên"));
+      .catch(err => toast.error(err.response?.data?.error || "Lỗi khi thêm ứng viên"))
+      .finally(() => setCreatingCandidate(false));
   };
 
   // --- Business Workflow Logic ---
@@ -156,9 +147,10 @@ export const RecruitmentATS = () => {
   };
 
   const confirmDrop = () => {
-    if (!pendingDrop) return;
+    if (!pendingDrop || confirmingDrop) return;
     const { candidateId, newStatus } = pendingDrop;
 
+    setConfirmingDrop(true);
     setCandidates(prev => prev.map(c => c.id === candidateId ? { ...c, status: newStatus } : c));
     setPendingDrop(null);
 
@@ -168,7 +160,8 @@ export const RecruitmentATS = () => {
         console.error("Lỗi khi chuyển trạng thái", err);
         toast.error(err.response?.data?.error || "Lỗi khi lưu trạng thái. Đang làm mới...");
         fetchJobsAndCandidates();
-      });
+      })
+      .finally(() => setConfirmingDrop(false));
   };
 
   const cancelDrop = () => {
@@ -242,14 +235,14 @@ export const RecruitmentATS = () => {
     
     const headers = ["Mã Ứng Viên", "Họ và tên", "Email", "Số điện thoại", "Vị trí ứng tuyển", "Phòng ban", "Trạng thái", "Link CV"];
     const rows = processedCandidates.map(c => [
-      `"APP-${c.id.substring(0, 6).toUpperCase()}"`,
-      `"${c.name}"`,
-      `"${c.email}"`,
-      `"${c.phone || ''}"`,
-      `"${c.jobPosting?.title || ''}"`,
-      `"${c.jobPosting?.department?.name || ''}"`,
-      `"${c.status === 'APPLIED' ? 'Ứng tuyển trực tuyến' : (statuses.find(s => s.id === c.status)?.title || c.status)}"`,
-      `"${c.cvUrl || ''}"`
+      escapeCsvCell(`LLA-${c.id.substring(0, 8).toUpperCase()}`),
+      escapeCsvCell(c.name),
+      escapeCsvCell(c.email),
+      escapeCsvCell(c.phone || ''),
+      escapeCsvCell(c.jobPosting?.title || ''),
+      escapeCsvCell(c.jobPosting?.department?.name || ''),
+      escapeCsvCell(c.status === 'APPLIED' ? 'Ứng tuyển trực tuyến' : (statuses.find(s => s.id === c.status)?.title || c.status)),
+      escapeCsvCell(c.cvUrl || '')
     ]);
 
     const csvContent = "\uFEFF" + [headers.join(","), ...rows.map(r => r.join(","))].join("\n");
@@ -881,71 +874,7 @@ export const RecruitmentATS = () => {
         </div>
       )}
 
-      {/* MODAL 1: Create Job Posting */}
-      {showJobModal && createPortal(
-        <div style={{
-          position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, zIndex: 9999,
-          backgroundColor: 'rgba(15, 23, 42, 0.5)', backdropFilter: 'blur(4px)',
-          display: 'flex', alignItems: 'center', justifyContent: 'center'
-        }}>
-          <div style={{
-            backgroundColor: '#FFFFFF', borderRadius: '16px', width: '520px', maxWidth: '95vw',
-            border: '1px solid var(--border)', boxShadow: '0 20px 25px -5px rgba(0,0,0,0.1)',
-            overflow: 'hidden', display: 'flex', flexDirection: 'column'
-          }}>
-            <div style={{
-              padding: '1.25rem 1.5rem', borderBottom: '1px solid var(--border)',
-              display: 'flex', justifyContent: 'space-between', alignItems: 'center'
-            }}>
-              <h3 style={{ fontSize: '1.15rem', fontWeight: 800, color: 'var(--text-heading)', margin: 0 }}>
-                Tạo Vị trí Tuyển dụng Mới
-              </h3>
-              <button onClick={() => setShowJobModal(false)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text-muted)' }}>
-                <X size={20} />
-              </button>
-            </div>
-
-            <div style={{ padding: '1.5rem', display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-              <div>
-                <label style={{ fontSize: '0.85rem', fontWeight: 600, color: 'var(--text-heading)', display: 'block', marginBottom: '6px' }}>
-                  Tiêu đề vị trí tuyển dụng <span style={{ color: '#EF4444' }}>*</span>
-                </label>
-                <input 
-                  type="text" 
-                  className="form-input" 
-                  value={jobForm.title} 
-                  onChange={e => setJobForm({...jobForm, title: e.target.value})} 
-                  placeholder="VD: Senior Backend Engineer (NodeJS/PostgreSQL)" 
-                />
-              </div>
-
-              <div>
-                <label style={{ fontSize: '0.85rem', fontWeight: 600, color: 'var(--text-heading)', display: 'block', marginBottom: '6px' }}>
-                  Mô tả yêu cầu và phúc lợi
-                </label>
-                <textarea 
-                  className="form-input" 
-                  style={{ minHeight: '100px', resize: 'vertical' }} 
-                  value={jobForm.description} 
-                  onChange={e => setJobForm({...jobForm, description: e.target.value})} 
-                  placeholder="Yêu cầu từ 2 năm kinh nghiệm, chế độ đãi ngộ hấp dẫn..." 
-                />
-              </div>
-            </div>
-
-            <div style={{
-              padding: '1rem 1.5rem', backgroundColor: '#F8FAFC', borderTop: '1px solid var(--border)',
-              display: 'flex', justifyContent: 'flex-end', gap: '0.75rem'
-            }}>
-              <button onClick={() => setShowJobModal(false)} className="btn btn-outline">Hủy bỏ</button>
-              <button onClick={handleCreateJob} className="btn btn-primary">Lưu & Đăng tuyển</button>
-            </div>
-          </div>
-        </div>,
-        document.body
-      )}
-
-      {/* MODAL 2: Add Candidate */}
+      {/* MODAL: Add Candidate */}
       {showCandidateModal && createPortal(
         <div style={{
           position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, zIndex: 9999,
@@ -1054,8 +983,8 @@ export const RecruitmentATS = () => {
               padding: '1rem 1.5rem', backgroundColor: '#F8FAFC', borderTop: '1px solid var(--border)',
               display: 'flex', justifyContent: 'flex-end', gap: '0.75rem'
             }}>
-              <button onClick={() => setShowCandidateModal(false)} className="btn btn-outline">Hủy bỏ</button>
-              <button onClick={handleCreateCandidate} className="btn btn-primary">Xác nhận Thêm</button>
+              <button onClick={() => setShowCandidateModal(false)} className="btn btn-outline" disabled={creatingCandidate}>Hủy bỏ</button>
+              <button onClick={handleCreateCandidate} className="btn btn-primary" disabled={creatingCandidate}>{creatingCandidate ? 'Đang lưu...' : 'Xác nhận Thêm'}</button>
             </div>
           </div>
         </div>,
@@ -1095,8 +1024,8 @@ export const RecruitmentATS = () => {
             </p>
 
             <div style={{ display: 'flex', gap: '0.75rem', width: '100%' }}>
-              <button onClick={cancelDrop} className="btn btn-outline" style={{ flex: 1 }}>Hủy bỏ</button>
-              <button onClick={confirmDrop} className="btn btn-primary" style={{ flex: 1 }}>Xác nhận chuyển</button>
+              <button onClick={cancelDrop} className="btn btn-outline" style={{ flex: 1 }} disabled={confirmingDrop}>Hủy bỏ</button>
+              <button onClick={confirmDrop} className="btn btn-primary" style={{ flex: 1 }} disabled={confirmingDrop}>{confirmingDrop ? 'Đang chuyển...' : 'Xác nhận chuyển'}</button>
             </div>
           </div>
         </div>,

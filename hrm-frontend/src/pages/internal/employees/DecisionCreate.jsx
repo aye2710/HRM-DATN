@@ -110,6 +110,18 @@ const DECISION_CONFIG = {
     defaultReason: 'Căn cứ vào biên bản họp xét kỷ luật của Hội đồng Kỷ luật Công ty về hành vi vi phạm nội quy lao động.',
     backUrl: '/internal/decisions/discipline',
     icon: <ShieldAlert size={16} />
+  },
+  RECRUITMENT: {
+    name: 'Tiếp nhận chính thức',
+    pageTitle: 'Soạn Thảo Quyết Định Tiếp Nhận Nhân Sự Chính Thức',
+    subDesc: 'Công nhận hoàn thành thử việc và tiếp nhận nhân sự chính thức vào biên chế Công ty',
+    badgeColor: '#2563eb',
+    badgeBg: 'rgba(37, 99, 235, 0.1)',
+    badgeBorder: 'rgba(37, 99, 235, 0.25)',
+    defaultTitle: 'Quyết định tiếp nhận nhân sự chính thức',
+    defaultReason: 'Căn cứ vào kết quả đánh giá đạt yêu cầu sau thời gian thử việc và đề xuất của Trưởng bộ phận.',
+    backUrl: '/internal/decisions/all',
+    icon: <UserCheck size={16} />
   }
 };
 
@@ -307,11 +319,18 @@ export const DecisionCreate = () => {
   };
 
   const handleSave = async (statusTarget = 'PENDING') => {
+    if (submitting) return;
     if (!formData.employeeId) return toast.error('Vui lòng chọn nhân sự áp dụng');
     if (!formData.title?.trim()) return toast.error('Vui lòng nhập trích yếu quyết định');
 
     if (formData.type === 'SALARY_ADJUSTMENT' && (!formData.newSalary || Number(formData.newSalary) <= 0)) {
-      return toast.error('Vui lòng nhập mức lương mới hợp lệ');
+      return toast.error('Vui lòng nhập mức lương mới hợp lệ (> 0)');
+    }
+    if (formData.newSalary !== '' && formData.newSalary !== null && Number(formData.newSalary) <= 0) {
+      return toast.error('Mức lương mới phải lớn hơn 0');
+    }
+    if (formData.type === 'REWARD' && (!formData.rewardAmount || Number(formData.rewardAmount) <= 0)) {
+      return toast.error('Vui lòng nhập số tiền khen thưởng hợp lệ (> 0)');
     }
     if ((formData.type === 'PROMOTION' || formData.type === 'DEMOTION') && !formData.newPositionId) {
       return toast.error('Vui lòng chọn chức vụ / vị trí mới');
@@ -446,6 +465,7 @@ export const DecisionCreate = () => {
                   <option value="SALARY_ADJUSTMENT">Điều chỉnh mức lương</option>
                   <option value="REWARD">Khen thưởng thành tích</option>
                   <option value="DISCIPLINE">Thi hành kỷ luật</option>
+                  <option value="RECRUITMENT">Tiếp nhận nhân sự chính thức</option>
                 </select>
               )}
             </div>
@@ -801,18 +821,70 @@ export const DecisionCreate = () => {
                   <Award size={16} /> Hình thức & Tiền thưởng Khen thưởng
                 </div>
                 <div>
-                  <label className="form-label" style={{ fontSize: '0.75rem', fontWeight: 600 }}>Số tiền thưởng bằng tiền mặt (VNĐ - Tùy chọn)</label>
+                  <label className="form-label" style={{ fontSize: '0.75rem', fontWeight: 600 }}>Số tiền thưởng bằng tiền mặt (VNĐ) *</label>
                   <input
                     type="number"
+                    min="1"
                     className="form-input"
                     placeholder="VD: 5000000"
                     value={formData.rewardAmount}
                     onChange={(e) => setFormData({ ...formData, rewardAmount: e.target.value })}
                     style={{ fontWeight: 700 }}
+                    required
                   />
                   <span style={{ fontSize: '0.72rem', color: '#64748B' }}>
                     (Tiền thưởng sẽ được tự động cộng vào kỳ tính lương tương ứng)
                   </span>
+                </div>
+              </div>
+            )}
+
+            {/* 7. TIẾP NHẬN NHÂN SỰ CHÍNH THỨC */}
+            {formData.type === 'RECRUITMENT' && (
+              <div style={{ padding: '1rem', borderRadius: '8px', backgroundColor: '#EFF6FF', border: '1px dashed #2563EB', display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                <div style={{ fontSize: '0.85rem', fontWeight: 700, color: '#1D4ED8', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                  <UserCheck size={16} /> Thông tin tiếp nhận chính thức (Chuyển ACTIVE)
+                </div>
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
+                  <div>
+                    <label className="form-label" style={{ fontSize: '0.75rem', fontWeight: 600 }}>Phòng ban tiếp nhận</label>
+                    <select
+                      className="form-select"
+                      value={formData.newDepartmentId}
+                      onChange={(e) => setFormData({ ...formData, newDepartmentId: e.target.value })}
+                    >
+                      <option value="">-- Giữ nguyên phòng ban hiện tại --</option>
+                      {departments.map(d => (
+                        <option key={d.id} value={d.id}>{d.name}</option>
+                      ))}
+                    </select>
+                  </div>
+                  <div>
+                    <label className="form-label" style={{ fontSize: '0.75rem', fontWeight: 600 }}>Chức danh chính thức</label>
+                    <select
+                      className="form-select"
+                      value={formData.newPositionId}
+                      onChange={(e) => setFormData({ ...formData, newPositionId: e.target.value })}
+                    >
+                      <option value="">-- Giữ nguyên chức danh hiện tại --</option>
+                      {positions.map(p => (
+                        <option key={p.id} value={p.id}>{p.title} ({p.department?.name || 'Toàn công ty'})</option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+                <div>
+                  <label className="form-label" style={{ fontSize: '0.75rem', fontWeight: 600 }}>Mức lương chính thức (VNĐ - Tùy chọn)</label>
+                  <input
+                    type="number"
+                    min="1"
+                    step="100000"
+                    className="form-input"
+                    placeholder="Để trống nếu giữ nguyên mức lương trên HĐ hiện tại"
+                    value={formData.newSalary}
+                    onChange={(e) => setFormData({ ...formData, newSalary: e.target.value })}
+                    style={{ fontWeight: 700 }}
+                  />
                 </div>
               </div>
             )}
@@ -1120,6 +1192,7 @@ export const DecisionCreate = () => {
                 formData.type === 'SALARY_ADJUSTMENT' ? 'điều chỉnh mức lương cơ bản đối với' :
                 formData.type === 'TERMINATION' ? 'chấm dứt Hợp đồng lao động và giải quyết thôi việc đối với' :
                 formData.type === 'REWARD' ? 'khen thưởng thành tích xuất sắc đối với' :
+                formData.type === 'RECRUITMENT' ? 'công nhận hoàn thành thử việc và tiếp nhận chính thức đối với' :
                 formData.type === 'DISCIPLINE' ? (
                   formData.disciplineForm === 'Cách chức' ? 'thi hành kỷ luật cách chức đối với' :
                   formData.disciplineForm?.includes('Sa thải') ? 'thi hành kỷ luật sa thải và chấm dứt HĐLĐ đối với' :
@@ -1135,7 +1208,7 @@ export const DecisionCreate = () => {
               <strong>Điều 2.</strong> Nội dung chi tiết và chế độ áp dụng kể từ ngày{' '}
               <strong>{formData.effectiveDate ? formatDate(formData.effectiveDate) : '.../.../2026'}</strong>:
               <div style={{ paddingLeft: '0.75rem', marginTop: '4px', display: 'flex', flexDirection: 'column', gap: '2px' }}>
-                {(formData.type === 'PROMOTION' || formData.type === 'DEMOTION' || formData.type === 'TRANSFER') && (
+                {(formData.type === 'PROMOTION' || formData.type === 'DEMOTION' || formData.type === 'TRANSFER' || formData.type === 'RECRUITMENT') && (
                   <>
                     <div>• Đơn vị công tác mới: <strong>{departments.find(d => d.id === formData.newDepartmentId)?.name || selectedEmp?.department?.name || 'Giữ nguyên đơn vị hiện tại'}</strong></div>
                     <div>• Chức danh đảm nhiệm mới: <strong>{positions.find(p => p.id === formData.newPositionId)?.title || selectedEmp?.position?.title || 'Theo phân công'}</strong></div>

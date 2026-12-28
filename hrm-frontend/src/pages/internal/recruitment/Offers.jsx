@@ -79,6 +79,7 @@ export const Offers = () => {
   const [showSendOfferModal, setShowSendOfferModal] = useState(false);
   const [selectedCandidate, setSelectedCandidate] = useState(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [rejectingId, setRejectingId] = useState(null);
   const [offerForm, setOfferForm] = useState({
     candidateId: '',
     baseSalary: '15000000',
@@ -103,58 +104,6 @@ export const Offers = () => {
   useEffect(() => {
     fetchOffers();
   }, []);
-
-  // Tiếp nhận nhân sự khi ứng viên đến nhận việc
-  const handleOpenOnboard = async (candidate) => {
-    if (candidate.status === 'HIRED') {
-      toast.error('Ứng viên này đã được tiếp nhận thành nhân viên chính thức trước đó!');
-      return;
-    }
-
-    const isIntern =
-      candidate.jobPosting?.position?.level?.toLowerCase() === 'intern' ||
-      candidate.offer?.contractType === 'INTERNSHIP';
-    const contractLabel = isIntern ? 'Hợp đồng Thực tập sinh' : 'Hợp đồng Thử việc (85%)';
-
-    const result = await Swal.fire({
-      title: 'Tiếp nhận Nhân sự Mới',
-      html: `
-        <div style="text-align: left; font-size: 0.9rem; line-height: 1.6; color: #334155;">
-          <p style="margin-bottom: 8px;">Xác nhận tiếp nhận ứng viên <strong>${candidate.name}</strong> vào làm việc tại công ty?</p>
-          <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 12px; margin: 12px 0;">
-            <div>• Vị trí: <strong>${candidate.jobPosting?.title || 'Chưa rõ'}</strong></div>
-            <div>• Phòng ban: <strong>${candidate.jobPosting?.department?.name || 'Chưa rõ'}</strong></div>
-            <div>• Lương thỏa thuận: <strong>${candidate.offer ? Number(candidate.offer.baseSalary).toLocaleString('vi-VN') + ' ₫' : 'Chưa có'}</strong></div>
-            <div>• Loại hợp đồng: <strong>${contractLabel}</strong></div>
-          </div>
-          <p style="font-size: 0.8rem; color: #64748b; margin: 0;">
-            Hệ thống sẽ tự động cấp Mã nhân sự mới, đồng bộ hồ sơ nhân thân đã khai và chuyển ngay vào phân hệ <strong>Hội nhập (Onboarding)</strong>.
-          </p>
-        </div>
-      `,
-      icon: 'question',
-      showCancelButton: true,
-      confirmButtonText: 'Tiếp nhận & Bắt đầu Onboarding',
-      cancelButtonText: 'Hủy',
-      confirmButtonColor: '#0F172A',
-      cancelButtonColor: '#94A3B8'
-    });
-
-    if (result.isConfirmed) {
-      const loadingToast = toast.loading('Đang khởi tạo hồ sơ nhân sự...');
-      try {
-        await axios.post('/api/offers/accept', {
-          candidateId: candidate.id
-        });
-        toast.dismiss(loadingToast);
-        toast.success(`Tiếp nhận nhân sự ${candidate.name} thành công! Đã chuyển sang phân hệ Hội nhập.`);
-        fetchOffers();
-      } catch (err) {
-        toast.dismiss(loadingToast);
-        toast.error(err.response?.data?.error || 'Có lỗi xảy ra khi tiếp nhận nhân sự.');
-      }
-    }
-  };
 
   // Mở modal xem hồ sơ ứng viên tự khai
   const handleViewProfile = (candidate) => {
@@ -181,8 +130,9 @@ export const Offers = () => {
   // Submit gửi Offer
   const handleSendOfferSubmit = (e) => {
     e.preventDefault();
-    if (!offerForm.baseSalary || !offerForm.startDate) {
-      return toast.error('Vui lòng điền Lương thỏa thuận và Ngày nhận việc.');
+    if (isSubmitting) return;
+    if (!offerForm.baseSalary || Number(offerForm.baseSalary) <= 0 || !offerForm.startDate) {
+      return toast.error('Vui lòng điền Lương thỏa thuận (> 0) và Ngày nhận việc.');
     }
 
     setIsSubmitting(true);
@@ -200,6 +150,7 @@ export const Offers = () => {
   };
 
   const handleReject = async (candidateId) => {
+    if (rejectingId) return;
     const result = await Swal.fire({
       title: 'Hủy Offer',
       text: 'Bạn có chắc chắn muốn Hủy Offer của ứng viên này? Trạng thái sẽ chuyển về REJECTED.',
@@ -211,13 +162,15 @@ export const Offers = () => {
     });
     if (!result.isConfirmed) return;
 
+    setRejectingId(candidateId);
     axios
       .post(`/api/offers/${candidateId}/reject`)
       .then(() => {
         toast.success('Đã hủy Offer.');
         fetchOffers();
       })
-      .catch((err) => toast.error(err.response?.data?.error || 'Lỗi khi từ chối Offer'));
+      .catch((err) => toast.error(err.response?.data?.error || 'Lỗi khi từ chối Offer'))
+      .finally(() => setRejectingId(null));
   };
 
   // --- KPIs Thống kê ---
@@ -430,7 +383,9 @@ export const Offers = () => {
                   const isPending = offer?.status === 'PENDING';
 
                   const expiresAt = offer?.expiresAt ? new Date(offer.expiresAt) : null;
-                  const remainingHours = expiresAt ? Math.max(0, Math.floor((expiresAt.getTime() - Date.now()) / (3600 * 1000))) : null;
+                  const diffMs = expiresAt ? expiresAt.getTime() - Date.now() : null;
+                  const isExpiredPending = isPending && diffMs !== null && diffMs <= 0;
+                  const remainingHours = diffMs !== null && diffMs > 0 ? Math.ceil(diffMs / (3600 * 1000)) : null;
                   const avatar = getAvatarStyle(c.name);
                   const initials = getInitials(c.name);
 
@@ -578,10 +533,10 @@ export const Offers = () => {
                             </div>
                             <div style={{
                               fontSize: '0.72rem', marginTop: '3px', paddingLeft: '2px',
-                              color: remainingHours !== null && remainingHours <= 6 ? '#DC2626' : '#92400E',
+                              color: isExpiredPending || (remainingHours !== null && remainingHours <= 6) ? '#DC2626' : '#92400E',
                               fontWeight: 600
                             }}>
-                              {remainingHours !== null ? `Còn ${remainingHours}h phản hồi` : 'Đang trong hạn'}
+                              {isExpiredPending ? 'Đã hết hạn' : remainingHours !== null ? `Còn ${remainingHours}h phản hồi` : 'Đang trong hạn'}
                             </div>
                           </div>
                         ) : isRejected ? (
@@ -620,18 +575,30 @@ export const Offers = () => {
                               </span>
                             )
                           ) : isAccepted ? (
-                            <button
-                              onClick={() => navigate('/internal/onboarding/pre-onboarding')}
-                              className="btn btn-primary"
-                              style={{
-                                height: 28, width: 28, padding: 0,
-                                display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
-                                boxShadow: '0 1px 2px rgba(37,99,235,0.2)'
-                              }}
-                              title="Bàn giao sang phân hệ Hội nhập (Pre-onboarding)"
-                            >
-                              <ArrowRight size={14} />
-                            </button>
+                            <>
+                              {po && (
+                                <button
+                                  onClick={() => handleViewProfile(c)}
+                                  className="btn btn-outline"
+                                  style={{ height: 28, width: 28, padding: 0, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', borderColor: '#CBD5E1', color: '#334155' }}
+                                  title="Xem hồ sơ Pre-Onboarding đã khai báo"
+                                >
+                                  <FileText size={14} />
+                                </button>
+                              )}
+                              <button
+                                onClick={() => navigate('/internal/onboarding/pre-onboarding')}
+                                className="btn btn-primary"
+                                style={{
+                                  height: 28, width: 28, padding: 0,
+                                  display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
+                                  boxShadow: '0 1px 2px rgba(37,99,235,0.2)'
+                                }}
+                                title="Bàn giao sang phân hệ Hội nhập (Pre-onboarding)"
+                              >
+                                <ArrowRight size={14} />
+                              </button>
+                            </>
                           ) : (
                             <>
                               <button
@@ -645,6 +612,7 @@ export const Offers = () => {
                               {offer && !isRejected && (
                                 <button
                                   onClick={() => handleReject(c.id)}
+                                  disabled={rejectingId === c.id}
                                   title="Từ chối / Hủy Offer"
                                   style={{
                                     height: 28, width: 28, display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
@@ -840,7 +808,7 @@ export const Offers = () => {
                     <input
                       type="number"
                       required
-                      min="0"
+                      min="1"
                       step="100000"
                       className="form-input"
                       value={offerForm.baseSalary}

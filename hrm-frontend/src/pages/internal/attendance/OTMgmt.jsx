@@ -11,6 +11,7 @@ import { TablePagination, usePagination } from '../../../components/common/Table
 import { DateInput } from '../../../components/common/DateInput';
 import { PageHeader } from '../../../components/common/PageHeader';
 import { toISODateString, formatDate } from '../../../utils/dateUtils';
+import { escapeCsvCell } from '../../../utils/securityUtils';
 
 export const OTMgmt = () => {
   const now = new Date();
@@ -80,11 +81,32 @@ export const OTMgmt = () => {
     [holidays]
   );
 
-  const getOtMultiplierInfo = (rawDate) => {
+  const activeEmployees = useMemo(
+    () => employees.filter(e => e.status !== 'RESIGNED'),
+    [employees]
+  );
+
+  const yearOptions = useMemo(() => {
+    const y = new Date().getFullYear();
+    return [y - 1, y, y + 1];
+  }, []);
+
+  const getOtMultiplierInfo = (otOrDate) => {
+    const rawDate = otOrDate && typeof otOrDate === 'object' && !(otOrDate instanceof Date) ? otOrDate.date : otOrDate;
     const dStr = toISODateString(rawDate);
-    if (!dStr) return { isHoliday: false, isWeekend: false, label: 'Ngày thường (150%)', csvLabel: '150% (Ngày thường)' };
+    if (!dStr) return { isHoliday: false, isWeekend: false, label: 'Ngày thường (150%)', csvLabel: '150% (Ngày thường)', bg: '#EFF6FF', color: '#1D4ED8', localMidday: null };
     const [y, m, d] = dStr.split('-').map(Number);
     const localMidday = new Date(y, m - 1, d, 12, 0, 0);
+
+    // Ưu tiên hệ số chuẩn từ backend (đã tính Thứ 7 đi làm cách tuần = 150%)
+    if (otOrDate && typeof otOrDate === 'object' && otOrDate.otRate) {
+      const rate = Number(otOrDate.otRate);
+      const label = otOrDate.dayTypeLabel || (rate === 300 ? 'Ngày Lễ (300%)' : rate === 200 ? 'Ngày nghỉ tuần (200%)' : 'Ngày thường (150%)');
+      if (rate >= 300) return { isHoliday: true, isWeekend: false, label, csvLabel: label, bg: '#FEF2F2', color: '#DC2626', localMidday };
+      if (rate >= 200) return { isHoliday: false, isWeekend: true, label, csvLabel: label, bg: '#FFFBEB', color: '#B45309', localMidday };
+      return { isHoliday: false, isWeekend: false, label, csvLabel: label, bg: '#EFF6FF', color: '#1D4ED8', localMidday };
+    }
+
     const isHoliday = holidaySet.has(dStr);
     const isWeekend = localMidday.getDay() === 0 || localMidday.getDay() === 6;
     if (isHoliday) return { isHoliday: true, isWeekend, label: 'Ngày Lễ (300%)', csvLabel: '300% (Ngày Lễ)', bg: '#FEF2F2', color: '#DC2626', localMidday };
@@ -206,8 +228,8 @@ export const OTMgmt = () => {
     if (!createForm.employeeId || !createForm.date || !createForm.requestHours) {
       return toast.error('Vui lòng điền đủ nhân viên, ngày làm và số giờ OT!');
     }
-    if (Number(createForm.requestHours) <= 0 || Number(createForm.requestHours) > 4) {
-      return toast.error('Số giờ làm thêm phải từ 0.5h đến 4.0h/ngày (Điều 107 BLLĐ 2019)!');
+    if (Number(createForm.requestHours) <= 0 || Number(createForm.requestHours) > 12) {
+      return toast.error('Số giờ làm thêm phải từ 0.5h đến 4h (ngày thường) hoặc tối đa 12h (ngày nghỉ tuần / lễ theo Điều 107 BLLĐ 2019)!');
     }
 
     setSubmittingCreate(true);
@@ -266,17 +288,17 @@ export const OTMgmt = () => {
     if (filteredRequests.length === 0) return toast.error('Không có dữ liệu OT để xuất');
     const csvHeaders = ['Mã NV', 'Họ tên', 'Phòng ban', 'Ngày làm thêm', 'Hệ số', 'Giờ đăng ký', 'Giờ duyệt thực tế', 'Lý do', 'Trạng thái'];
     const rows = filteredRequests.map(r => {
-      const mult = getOtMultiplierInfo(r.date);
+      const mult = getOtMultiplierInfo(r);
       return [
-        `"${r.employee?.code || ''}"`,
-        `"${r.employee?.fullName || ''}"`,
-        `"${r.employee?.department?.name || ''}"`,
-        `"${formatDate(r.date)}"`,
-        `"${mult.csvLabel}"`,
+        escapeCsvCell(r.employee?.code || ''),
+        escapeCsvCell(r.employee?.fullName || ''),
+        escapeCsvCell(r.employee?.department?.name || ''),
+        escapeCsvCell(formatDate(r.date)),
+        escapeCsvCell(mult.csvLabel),
         Number(r.requestHours).toFixed(1),
         Number(r.actualHours ?? 0).toFixed(1),
-        `"${r.reason || ''}"`,
-        `"${r.status === 'APPROVED' ? 'Đã duyệt' : r.status === 'REJECTED' ? 'Từ chối' : 'Chờ duyệt'}"`
+        escapeCsvCell(r.reason || ''),
+        escapeCsvCell(r.status === 'APPROVED' ? 'Đã duyệt' : r.status === 'REJECTED' ? 'Từ chối' : 'Chờ duyệt')
       ];
     });
 
@@ -415,7 +437,7 @@ export const OTMgmt = () => {
                 onChange={e => setSelectedYear(Number(e.target.value))}
                 style={{ border: 'none', backgroundColor: 'transparent', fontSize: '0.8rem', fontWeight: 700, color: '#1E293B', outline: 'none', cursor: 'pointer' }}
               >
-                {[2025, 2026, 2027].map(y => (
+                {yearOptions.map(y => (
                   <option key={y} value={y}>{y}</option>
                 ))}
               </select>
@@ -519,7 +541,7 @@ export const OTMgmt = () => {
                 </tr>
               ) : (
                 paginatedRequests.map(r => {
-                  const mult = getOtMultiplierInfo(r.date);
+                  const mult = getOtMultiplierInfo(r);
 
                   return (
                     <tr key={r.id} style={{ borderBottom: '1px solid #F1F5F9' }}>
@@ -628,18 +650,20 @@ export const OTMgmt = () => {
                             <Eye size={16} />
                           </button>
 
-                          <button
-                            onClick={() => handleOpenDeleteConfirm(r)}
-                            style={{
-                              width: 32, height: 32, borderRadius: 6,
-                              display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
-                              backgroundColor: '#F8FAFC', color: '#94A3B8', border: '1px solid #E2E8F0',
-                              cursor: 'pointer', transition: 'all 0.15s ease'
-                            }}
-                            title="Xóa đơn làm thêm này"
-                          >
-                            <Trash2 size={15} />
-                          </button>
+                          {r.status === 'PENDING' && (
+                            <button
+                              onClick={() => handleOpenDeleteConfirm(r)}
+                              style={{
+                                width: 32, height: 32, borderRadius: 6,
+                                display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
+                                backgroundColor: '#F8FAFC', color: '#94A3B8', border: '1px solid #E2E8F0',
+                                cursor: 'pointer', transition: 'all 0.15s ease'
+                              }}
+                              title="Xóa đơn chờ duyệt này"
+                            >
+                              <Trash2 size={15} />
+                            </button>
+                          )}
                         </div>
                       </td>
                     </tr>
@@ -862,7 +886,7 @@ export const OTMgmt = () => {
                       type="number"
                       step="0.5"
                       min="0"
-                      max="4"
+                      max={selectedRequest.maxDayCap || 12}
                       className="form-input w-full"
                       value={actualHoursInput}
                       onChange={e => setActualHoursInput(e.target.value)}
@@ -973,7 +997,7 @@ export const OTMgmt = () => {
                 backgroundColor: '#F8FAFC', border: '1px solid #E2E8F0', borderRadius: '0.5rem',
                 padding: '0.65rem 0.85rem', fontSize: '0.74rem', color: '#334155', lineHeight: 1.45
               }}>
-                <strong>Chính sách OT Công ty LLA:</strong> Tối đa <strong>4h/ngày</strong>, <strong>40h/tháng</strong> (Cảnh báo tại 80% = 32h), <strong>200h/năm</strong> (Mốc 300h cần phê duyệt riêng từ HR/Legal).
+                <strong>Chính sách OT (Điều 107 BLLĐ 2019):</strong> Tối đa <strong>4h/ngày thường</strong>, <strong>12h/ngày nghỉ tuần hoặc lễ</strong>, <strong>40h/tháng</strong> và <strong>200h/năm</strong>.
               </div>
 
               <div>
@@ -987,7 +1011,7 @@ export const OTMgmt = () => {
                   required
                 >
                   <option value="">-- Chọn nhân viên làm thêm --</option>
-                  {employees.map(emp => (
+                  {activeEmployees.map(emp => (
                     <option key={emp.id} value={emp.id}>
                       {emp.fullName} ({emp.code}) - {emp.department?.name || 'Chưa phân PB'}
                     </option>
@@ -1009,13 +1033,13 @@ export const OTMgmt = () => {
 
               <div>
                 <label className="form-label" style={{ fontWeight: 600, fontSize: '0.8rem', color: '#334155', marginBottom: '0.25rem', display: 'block' }}>
-                  Số giờ làm thêm (tối đa 4h/ngày) <span style={{ color: '#EF4444' }}>*</span>
+                  Số giờ làm thêm (tối đa 4h ngày thường, 12h nghỉ tuần/lễ) <span style={{ color: '#EF4444' }}>*</span>
                 </label>
                 <input
                   type="number"
                   step="0.5"
                   min="0.5"
-                  max="4"
+                  max="12"
                   className="form-input w-full"
                   value={createForm.requestHours}
                   onChange={e => setCreateForm({ ...createForm, requestHours: e.target.value })}

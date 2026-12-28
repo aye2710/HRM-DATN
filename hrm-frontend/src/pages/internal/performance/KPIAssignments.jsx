@@ -11,16 +11,28 @@ import { PageHeader } from '../../../components/common/PageHeader';
 import { DateInput } from '../../../components/common/DateInput';
 import { formatDate } from '../../../utils/dateUtils';
 
+const getCurrentQuarterBounds = () => {
+  const now = new Date();
+  const y = now.getFullYear();
+  const q = Math.floor(now.getMonth() / 3);
+  const startMonth = q * 3 + 1;
+  const endMonth = startMonth + 2;
+  const endDay = new Date(y, endMonth, 0).getDate();
+  return {
+    start: `${y}-${String(startMonth).padStart(2, '0')}-01`,
+    end: `${y}-${String(endMonth).padStart(2, '0')}-${String(endDay).padStart(2, '0')}`
+  };
+};
+
 export const KPIAssignments = () => {
+  const defaultQuarter = useMemo(() => getCurrentQuarterBounds(), []);
   const [kpis, setKpis] = useState([]);
   const [employees, setEmployees] = useState([]);
   const [templates, setTemplates] = useState([]);
-  const [cycles, setCycles] = useState([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
   const [filterDept, setFilterDept] = useState('ALL');
   // Modal Giao KPI (Chọn Mẫu -> Chọn Phòng Ban -> Danh Sách Checkbox Nhân Sự)
-  const [positions, setPositions] = useState([]);
   const [isAssignModalOpen, setIsAssignModalOpen] = useState(false);
   const [assignMode, setAssignMode] = useState('TEMPLATE'); // 'TEMPLATE' | 'MANUAL'
   const [assignTargetScope, setAssignTargetScope] = useState('DEPARTMENT'); // 'DEPARTMENT' | 'INDIVIDUAL'
@@ -30,8 +42,8 @@ export const KPIAssignments = () => {
   const [templateItems, setTemplateItems] = useState([]);
   const [selectedEmployeeIds, setSelectedEmployeeIds] = useState([]);
   const [empSearchTerm, setEmpSearchTerm] = useState('');
-  const [assignStartDate, setAssignStartDate] = useState('2026-10-01');
-  const [assignEndDate, setAssignEndDate] = useState('2026-12-31');
+  const [assignStartDate, setAssignStartDate] = useState(defaultQuarter.start);
+  const [assignEndDate, setAssignEndDate] = useState(defaultQuarter.end);
   const [assignSubmitting, setAssignSubmitting] = useState(false);
 
   // Form tự tạo chỉ tiêu lẻ
@@ -72,18 +84,16 @@ export const KPIAssignments = () => {
   const fetchData = async () => {
     setLoading(true);
     try {
-      const [kpiRes, empRes, tplRes, posRes] = await Promise.all([
+      const [kpiRes, empRes, tplRes] = await Promise.all([
         axios.get('/api/kpi/kpi'),
         axios.get('/api/employees'),
-        axios.get('/api/kpi/templates'),
-        axios.get('/api/positions').catch(() => ({ data: [] }))
+        axios.get('/api/kpi/templates')
       ]);
       setKpis(kpiRes.data || []);
-      const emps = (empRes.data || []).filter(e => !['RESIGNED', 'SUSPENDED'].includes(e.workStatus));
+      const emps = (empRes.data || []).filter(e => !['RESIGNED', 'SUSPENDED'].includes(e.status));
       setEmployees(emps);
       const tpls = tplRes.data || [];
       setTemplates(tpls);
-      setPositions(posRes.data || []);
       if (emps.length > 0 && !manualForm.employeeId) {
         setManualForm(prev => ({ ...prev, employeeId: emps[0].id }));
       }

@@ -1,7 +1,7 @@
 import { Router, Request, Response } from 'express';
 import jwt from 'jsonwebtoken';
 import { prisma } from '../../db';
-import { authenticateToken, requireRole } from '../../middlewares/auth.middleware';
+import { authenticateToken, adminOnly } from '../../middlewares/auth.middleware';
 import { sendInterviewInvitationEmail } from '../../utils/mailer';
 import { createAuditLog } from '../../utils/audit';
 import { getJwtSecret } from '../../utils/jwt';
@@ -9,7 +9,7 @@ import { parseVnDateTime } from '../../utils/date';
 
 const router = Router();
 router.use(authenticateToken);
-router.use(requireRole('ADMIN', 'SUPER_ADMIN', 'HR_MANAGER', 'RECRUITER', 'INTERVIEWER', 'LINE_MANAGER'));
+router.use(adminOnly);
 
 // Hàm tiện ích: Tự động kiểm tra và hủy các lịch hẹn phỏng vấn quá 24h mà ứng viên chưa xác nhận
 export const checkAndExpireInterviews = async () => {
@@ -91,20 +91,25 @@ router.post('/', async (req: Request, res: Response): Promise<any> => {
       return res.status(400).json({ error: 'Vui lòng điền đầy đủ Ứng viên, Người phỏng vấn và Thời gian phỏng vấn.' });
     }
 
+    const now = new Date();
     const parsedScheduledAt = parseVnDateTime(scheduledAt);
     if (isNaN(parsedScheduledAt.getTime())) {
       return res.status(400).json({ error: 'Thời gian phỏng vấn không hợp lệ.' });
+    }
+    if (parsedScheduledAt.getTime() < now.getTime() - 5 * 60 * 1000) {
+      return res.status(400).json({ error: 'Không thể lên lịch phỏng vấn cho thời điểm trong quá khứ.' });
     }
 
     const candidate = await prisma.candidate.findUnique({ where: { id: candidateId } });
     if (!candidate) {
       return res.status(404).json({ error: 'Không tìm thấy thông tin ứng viên.' });
     }
-    if (candidate.status === 'HIRED' || candidate.status === 'REJECTED') {
-      return res.status(400).json({ error: `Không thể lên lịch phỏng vấn cho ứng viên đang ở trạng thái ${candidate.status}.` });
+    if (!['SCREENING', 'INTERVIEWING'].includes(candidate.status)) {
+      return res.status(400).json({
+        error: `Chỉ có thể lên lịch phỏng vấn cho ứng viên đang ở vòng Sơ loại (SCREENING) hoặc Phỏng vấn (INTERVIEWING). Trạng thái hiện tại: ${candidate.status}.`
+      });
     }
 
-    const now = new Date();
     const expiresAt = new Date(now.getTime() + 24 * 60 * 60 * 1000); // 24 giờ kể từ thời điểm tạo
     const cleanRoundName = (roundName as string)?.trim() || 'Phỏng vấn';
 
@@ -151,8 +156,8 @@ router.post('/', async (req: Request, res: Response): Promise<any> => {
         }
       });
 
-      // Cập nhật trạng thái candidate sang INTERVIEWING nếu đang ở trạng thái trước đó
-      if (['SOURCED', 'APPLIED', 'SCREENING'].includes(candidate.status)) {
+      // Cập nhật trạng thái candidate sang INTERVIEWING nếu đang ở vòng SCREENING
+      if (candidate.status === 'SCREENING') {
         await tx.candidate.update({
           where: { id: candidateId },
           data: { status: 'INTERVIEWING' }
@@ -172,7 +177,8 @@ router.post('/', async (req: Request, res: Response): Promise<any> => {
             type: 'INTERVIEW',
             targetId: newInterview.id,
             candidateId: candidate.id,
-            email: candidate.email
+            email: candidate.email,
+            expEpoch: expiresAt.getTime()
           },
           JWT_SECRET,
           { expiresIn: '24h' }
@@ -305,24 +311,34 @@ router.put('/:id', async (req: Request, res: Response): Promise<any> => {
       return res.status(400).json({ error: 'Buổi phỏng vấn đã hoàn thành đánh giá, không thể dời lịch lại.' });
     }
 
+    const now = new Date();
     let parsedScheduledAt: Date | undefined;
     if (scheduledAt) {
       parsedScheduledAt = parseVnDateTime(scheduledAt);
       if (isNaN(parsedScheduledAt.getTime())) {
         return res.status(400).json({ error: 'Thời gian phỏng vấn không hợp lệ.' });
       }
+      if (parsedScheduledAt.getTime() < now.getTime() - 5 * 60 * 1000) {
+        return res.status(400).json({ error: 'Không thể dời lịch phỏng vấn về thời điểm trong quá khứ.' });
+      }
     }
 
-    const now = new Date();
+    const allowedEditStatuses = ['PENDING_CONFIRMATION', 'CONFIRMED', 'DECLINED', 'CANCELLED'];
+    const nextStatus = status ? String(status).toUpperCase() : 'PENDING_CONFIRMATION';
+    if (!allowedEditStatuses.includes(nextStatus)) {
+      return res.status(400).json({ error: 'Trạng thái lịch phỏng vấn không hợp lệ.' });
+    }
+
+    const newExpiresAt = new Date(now.getTime() + 24 * 60 * 60 * 1000);
     const updated = await prisma.interviewRound.update({
       where: { id },
       data: {
         interviewerId,
         roundName,
         location,
-        status: status || 'PENDING_CONFIRMATION',
+        status: nextStatus as any,
         scheduledAt: parsedScheduledAt,
-        expiresAt: new Date(now.getTime() + 24 * 60 * 60 * 1000),
+        expiresAt: newExpiresAt,
         candidateResponse: null,
         respondedAt: null
       },
@@ -342,7 +358,8 @@ router.put('/:id', async (req: Request, res: Response): Promise<any> => {
             type: 'INTERVIEW',
             targetId: updated.id,
             candidateId: updated.candidate.id,
-            email: updated.candidate.email
+            email: updated.candidate.email,
+            expEpoch: newExpiresAt.getTime()
           },
           JWT_SECRET,
           { expiresIn: '24h' }
@@ -386,6 +403,9 @@ router.delete('/:id', async (req: Request, res: Response): Promise<any> => {
     const existing = await prisma.interviewRound.findUnique({ where: { id } });
     if (!existing) {
       return res.status(404).json({ error: 'Không tìm thấy lịch phỏng vấn cần xóa.' });
+    }
+    if (existing.status === 'COMPLETED') {
+      return res.status(400).json({ error: 'Không thể xóa buổi phỏng vấn đã hoàn thành đánh giá.' });
     }
 
     await prisma.$transaction(async (tx) => {

@@ -11,9 +11,13 @@ export interface AuthenticatedRequest extends Express.Request {
     employeeId: string | null;
     username: string;
     role: string;
-    permissions: string[];
   };
 }
+
+export const isAdminRole = (role?: string | null): boolean => {
+  const normalized = String(role || '').trim().toUpperCase();
+  return normalized === 'ADMIN' || normalized === 'SUPER_ADMIN';
+};
 
 // Middleware xác thực JWT Token cho tài khoản nội bộ (Admin, HR, Manager, Employee)
 export const authenticateToken = async (req: any, res: Response, next: NextFunction): Promise<any> => {
@@ -49,8 +53,7 @@ export const authenticateToken = async (req: any, res: Response, next: NextFunct
         employee: { select: { status: true } },
         role: {
           select: {
-            name: true,
-            permissions: { select: { permission: { select: { action: true } } } }
+            name: true
           }
         }
       }
@@ -59,7 +62,7 @@ export const authenticateToken = async (req: any, res: Response, next: NextFunct
     if (!account || !account.isActive) {
       return res.status(401).json({ error: 'Tài khoản không tồn tại hoặc đã bị vô hiệu hóa.' });
     }
-    if (decoded.tokenVersion !== undefined && decoded.tokenVersion !== account.tokenVersion) {
+    if (typeof decoded.tokenVersion !== 'number' || decoded.tokenVersion !== account.tokenVersion) {
       return res.status(401).json({ error: 'Phiên đăng nhập đã hết hiệu lực do mật khẩu vừa được thay đổi. Vui lòng đăng nhập lại.' });
     }
     if (account.employee?.status === 'RESIGNED') {
@@ -84,8 +87,7 @@ export const authenticateToken = async (req: any, res: Response, next: NextFunct
       accountId: account.id,
       employeeId: account.employeeId,
       username: account.username,
-      role: account.role?.name || decoded.role,
-      permissions: account.role?.permissions?.map((p) => p.permission.action) || decoded.permissions || []
+      role: account.role?.name || decoded.role
     };
 
     return next();
@@ -109,20 +111,21 @@ export const requireRole = (...allowedRoles: string[]) => {
   };
 };
 
-// Middleware kiểm tra Permission hành động cụ thể
-export const requirePermission = (...requiredPermissions: string[]) => {
-  return (req: any, res: Response, next: NextFunction): any => {
-    if (!req.user) {
-      return res.status(401).json({ error: 'Vui lòng đăng nhập để thực hiện chức năng này.' });
-    }
-    const userRole = String(req.user.role || '').toUpperCase();
-    if (userRole === 'ADMIN' || userRole === 'SUPER_ADMIN') {
-      return next();
-    }
-    const perms: string[] = Array.isArray(req.user.permissions) ? req.user.permissions : [];
-    if (perms.includes('*') || requiredPermissions.every(p => perms.includes(p))) {
-      return next();
-    }
-    return res.status(403).json({ error: 'Tài khoản không được cấp quyền cho chức năng này.' });
-  };
+// Middleware kiểm tra quyền Quản trị viên (ADMIN)
+export const adminOnly = requireRole('ADMIN', 'SUPER_ADMIN');
+
+// Helper: Xác định employeeId hợp lệ cho người dùng không phải ADMIN (chống IDOR & chống null employeeId bypass)
+export const requireSelfEmployeeId = (req: any, res: Response): string | null => {
+  const empId = req.user?.employeeId ? String(req.user.employeeId).trim() : '';
+  if (!empId) {
+    res.status(403).json({ error: 'Tài khoản chưa được liên kết hồ sơ nhân sự hợp lệ.' });
+    return null;
+  }
+  return empId;
+};
+
+// Helper: Kiểm tra quyền ADMIN hoặc chính chủ hồ sơ nhân sự
+export const canAccessEmployee = (req: any, targetEmployeeId: string): boolean => {
+  if (isAdminRole(req.user?.role)) return true;
+  return Boolean(req.user?.employeeId && req.user.employeeId === targetEmployeeId);
 };

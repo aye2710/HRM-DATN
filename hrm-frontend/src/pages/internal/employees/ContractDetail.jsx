@@ -10,7 +10,7 @@ import { createPortal } from 'react-dom';
 import axios from 'axios';
 import toast from 'react-hot-toast';
 import { DateInput } from '../../../components/common/DateInput';
-import { formatDate } from '../../../utils/dateUtils';
+import { formatDate, toISODateString } from '../../../utils/dateUtils';
 import { PageHeader } from '../../../components/common/PageHeader';
 
 const normalizeContractFiles = (raw) => {
@@ -83,7 +83,7 @@ export const ContractDetail = () => {
     startDate: '',
     endDate: '',
     signBy: 'Ban Giám Đốc',
-    signDate: new Date().toISOString().split('T')[0],
+    signDate: toISODateString(new Date()),
     workLocation: 'Trụ sở chính',
     appendixNote: '',
     evaluationResult: 'NONE', // 'PASSED', 'FAILED', 'NONE'
@@ -323,7 +323,7 @@ export const ContractDetail = () => {
         await axios.post('/api/contracts', {
           employeeId: employee.id,
           evaluationResult: 'FAILED',
-          endDate: formData.endDate || new Date().toISOString().split('T')[0],
+          endDate: formData.endDate || toISODateString(new Date()),
           appendixNote: formData.appendixNote || 'Không đạt đánh giá thử việc (Điều 27 BLLĐ 2019)'
         });
         toast.dismiss(t);
@@ -1272,12 +1272,17 @@ export const ContractDetail = () => {
 
                   <div>
                     <label className="form-label" style={{ fontSize: '0.82rem', fontWeight: 600, color: '#334155' }}>
-                      Mức lương cơ bản (VNĐ): <span className="text-red-500">*</span>
+                      {formData.contractType === 'INTERNSHIP'
+                        ? `Mức hỗ trợ Thực tập (VNĐ — gợi ý ${formatCurrency(policyConfig.internMonth1Stipend)}):`
+                        : formData.contractType === 'PROBATION'
+                          ? `Mức lương cơ bản chính thức 100% (VNĐ — Bảng lương tự áp ${policyConfig.probationSalaryPercent}%):`
+                          : 'Mức lương cơ bản (VNĐ):'}{' '}
+                      <span className="text-red-500">*</span>
                     </label>
                     <input 
                       type="number" 
                       required 
-                      min="0" 
+                      min="1" 
                       step="100000" 
                       className="form-input w-full" 
                       value={formData.baseSalary} 

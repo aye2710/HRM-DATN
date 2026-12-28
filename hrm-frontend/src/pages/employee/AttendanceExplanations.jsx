@@ -545,8 +545,8 @@ export const EmployeeExplanations = () => {
             >
               <option value="ALL">Tất cả loại đơn</option>
               <option value="CONFIRM_ATTENDANCE">Xác nhận chấm công</option>
-              <option value="LATE_ARRIVAL">Xin đi muộn</option>
-              <option value="EARLY_LEAVE">Xin về sớm</option>
+              <option value="LATE_PERMISSION">Xin đi muộn</option>
+              <option value="EARLY_LEAVE_PERMISSION">Xin về sớm</option>
             </select>
             <select
               className="form-input"

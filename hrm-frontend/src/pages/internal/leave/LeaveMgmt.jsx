@@ -12,13 +12,18 @@ import { TablePagination, usePagination } from '../../../components/common/Table
 import { DateInput } from '../../../components/common/DateInput';
 import { formatDate, toISODateString } from '../../../utils/dateUtils';
 import { PageHeader } from '../../../components/common/PageHeader';
+import { escHtml } from '../../../utils/securityUtils';
 
 export const LeaveMgmt = () => {
   const todayStr = toISODateString(new Date());
   const [leaves, setLeaves] = useState([]);
   const [employees, setEmployees] = useState([]);
   const [holidays, setHolidays] = useState([]);
-  const [satConfig, setSatConfig] = useState({ mode: 'ALTERNATING', anchor: '2026-11-07' });
+  const [satConfig, setSatConfig] = useState({ mode: 'ALTERNATING', anchor: '2026-11-07', multiplier: 2 });
+  const yearOptions = useMemo(() => {
+    const y = new Date().getFullYear();
+    return [String(y - 1), String(y), String(y + 1)];
+  }, []);
   const [loading, setLoading] = useState(true);
   const [processingId, setProcessingId] = useState(null);
 
@@ -44,6 +49,7 @@ export const LeaveMgmt = () => {
     startDate: todayStr,
     endDate: todayStr,
     handoverPerson: '',
+    attachmentUrl: '',
     reason: ''
   });
 
@@ -84,7 +90,8 @@ export const LeaveMgmt = () => {
       const sMap = Object.fromEntries(settingList.map(s => [s.key, s.value]));
       setSatConfig({
         mode: String(sMap.SATURDAY_WORK_MODE || 'ALTERNATING').toUpperCase().trim(),
-        anchor: String(sMap.SATURDAY_ANCHOR_DATE || '2026-11-07').trim()
+        anchor: String(sMap.SATURDAY_ANCHOR_DATE || '2026-11-07').trim(),
+        multiplier: Number(sMap.SATURDAY_WORK_MULTIPLIER || 2)
       });
 
       if (activeEmps.length > 0 && !createForm.employeeId) {
@@ -115,7 +122,7 @@ export const LeaveMgmt = () => {
     
     const result = await Swal.fire({
       title: `Xác nhận ${actionText} đơn?`,
-      html: `Bạn có chắc muốn <b>${actionText.toLowerCase()}</b> đơn xin nghỉ của <b>${empName || 'nhân viên này'}</b>?<br/><span style="font-size:0.85rem;color:#64748B;">${isApprove ? 'Nếu duyệt, hệ thống sẽ tự động trừ quỹ phép năm và ghi nhận ngày công sang Bảng chấm công.' : 'Nếu từ chối, số ngày phép tạm khóa sẽ được hoàn trả về quỹ phép của nhân viên.'}</span>`,
+      html: `Bạn có chắc muốn <b>${actionText.toLowerCase()}</b> đơn xin nghỉ của <b>${escHtml(empName || 'nhân viên này')}</b>?<br/><span style="font-size:0.85rem;color:#64748B;">${isApprove ? 'Nếu duyệt, hệ thống sẽ ghi nhận trạng thái nghỉ phép (ON_LEAVE) sang Bảng chấm công (số ngày phép năm đã được tạm giữ khi nộp đơn).' : 'Nếu từ chối, số ngày phép tạm giữ sẽ được hoàn trả về quỹ phép của nhân viên.'}</span>`,
       icon: isApprove ? 'question' : 'warning',
       showCancelButton: true,
       confirmButtonText: isApprove ? 'Xác nhận duyệt' : 'Từ chối đơn',
@@ -142,7 +149,7 @@ export const LeaveMgmt = () => {
     if (processingId) return;
     const result = await Swal.fire({
       title: 'Thu hồi đơn nghỉ phép đã duyệt?',
-      html: `Bạn có chắc muốn <b>thu hồi</b> đơn nghỉ phép đã duyệt của <b>${empName || 'nhân viên này'}</b>?<br/><span style="font-size:0.85rem;color:#DC2626;">Hệ thống sẽ tự động hoàn trả số ngày phép về quỹ phép và rollback trạng thái ON_LEAVE trên Bảng chấm công.</span>`,
+      html: `Bạn có chắc muốn <b>thu hồi</b> đơn nghỉ phép đã duyệt của <b>${escHtml(empName || 'nhân viên này')}</b>?<br/><span style="font-size:0.85rem;color:#DC2626;">Hệ thống sẽ tự động hoàn trả số ngày phép về quỹ phép và rollback trạng thái ON_LEAVE trên Bảng chấm công.</span>`,
       icon: 'warning',
       showCancelButton: true,
       confirmButtonText: 'Xác nhận thu hồi',
@@ -194,6 +201,7 @@ export const LeaveMgmt = () => {
         startDate: currentToday,
         endDate: currentToday,
         handoverPerson: '',
+        attachmentUrl: '',
         reason: ''
       });
       fetchLeaves();
@@ -294,13 +302,11 @@ export const LeaveMgmt = () => {
     return Math.abs(Math.round(diffDays / 7)) % 2 === 0;
   };
 
-  // Helper tính số ngày làm việc thực tế (loại trừ Chủ nhật, T7 nghỉ và Ngày lễ)
+  // Helper tính số ngày công thực tế (loại trừ Chủ nhật, T7 nghỉ và Ngày lễ; Thứ 7 đi làm cách tuần nhân hệ số x2)
   const formatLeaveDays = (startDate, endDate, session, startSession = 'MORNING', endSession = 'AFTERNOON') => {
     const sStr = toISODateString(startDate);
     const eStr = toISODateString(endDate);
     if (!sStr || !eStr) return '0 ngày';
-    if (sStr === eStr && session === 'MORNING') return '0.5 công (Sáng)';
-    if (sStr === eStr && session === 'AFTERNOON') return '0.5 công (Chiều)';
 
     const [sy, sm, sd] = sStr.split('-').map(Number);
     const [ey, em, ed] = eStr.split('-').map(Number);
@@ -319,15 +325,20 @@ export const LeaveMgmt = () => {
         let f = 1.0;
         const isFirst = cur.getTime() === Date.UTC(sy, sm - 1, sd);
         const isLast = cur.getTime() === endUtc.getTime();
-        if (!isFirst || !isLast) {
+        if (isFirst && isLast) {
+          if (session === 'MORNING' || session === 'AFTERNOON') f = 0.5;
+        } else {
           if (isFirst && startSession === 'AFTERNOON') f = 0.5;
           else if (isLast && endSession === 'MORNING') f = 0.5;
         }
-        days += f;
+        const dayMult = dow === 6 ? Number(satConfig.multiplier || 2) : 1.0;
+        days = Number((days + f * dayMult).toFixed(2));
       }
       cur.setUTCDate(cur.getUTCDate() + 1);
     }
-    return `${days} ngày làm việc`;
+    if (sStr === eStr && session === 'MORNING') return `${days} công (Sáng)`;
+    if (sStr === eStr && session === 'AFTERNOON') return `${days} công (Chiều)`;
+    return `${days} ngày công`;
   };
 
   const handleDeletePendingLeave = async (leaveId, employeeName) => {
@@ -353,20 +364,20 @@ export const LeaveMgmt = () => {
     }
   };
 
-  // Helper tách tag bàn giao và BGĐ khỏi lý do
-  const parseReason = (rawReason) => {
-    if (!rawReason) return { handover: null, bgd: false, cleanText: '---' };
+  // Helper đọc trường DB chuyên biệt (handoverPerson, requiresDirectorApproval) & tương thích dữ liệu cũ
+  const parseReason = (lr) => {
+    const rawReason = typeof lr === 'string' ? lr : (lr?.reason || '');
     let text = rawReason;
-    let handover = null;
-    let bgd = false;
+    let handover = typeof lr === 'object' ? (lr?.handoverPerson || null) : null;
+    let bgd = typeof lr === 'object' ? Boolean(lr?.requiresDirectorApproval) : false;
 
     const handoverMatch = text.match(/\[Bàn giao:\s*([^\]]+)\]/i);
     if (handoverMatch) {
-      handover = handoverMatch[1].trim();
+      if (!handover) handover = handoverMatch[1].trim();
       text = text.replace(handoverMatch[0], '').trim();
     }
 
-    if (text.includes('[Cấp duyệt: BGĐ') || text.includes('BGĐ')) {
+    if (text.includes('[Cấp duyệt: BGĐ')) {
       bgd = true;
       text = text.replace(/\[Cấp duyệt:\s*BGĐ[^\]]*\]/gi, '').trim();
     }
@@ -520,9 +531,9 @@ export const LeaveMgmt = () => {
             onChange={(e) => { setSelectedYear(e.target.value); setCurrentPage(1); }}
             style={{ background: 'transparent', border: 'none', fontSize: '0.8125rem', fontWeight: 600, color: '#334155', cursor: 'pointer', outline: 'none' }}
           >
-            <option value="2025">2025</option>
-            <option value="2026">2026</option>
-            <option value="2027">2027</option>
+            {yearOptions.map(y => (
+              <option key={y} value={y}>{y}</option>
+            ))}
           </select>
         </div>
 
@@ -613,7 +624,7 @@ export const LeaveMgmt = () => {
               ) : (
                 currentLeaves.map(lr => {
                   const emp = lr.employee;
-                  const { handover, bgd, cleanText } = parseReason(lr.reason);
+                  const { handover, bgd, cleanText } = parseReason(lr);
                   const isPaid = lr.leaveType === 'PAID';
                   const startDateStr = formatDate(lr.startDate);
                   const endDateStr = formatDate(lr.endDate);
@@ -699,7 +710,7 @@ export const LeaveMgmt = () => {
                           backgroundColor: '#F1F5F9',
                           color: '#475569'
                         }}>
-                          {formatLeaveDays(lr.startDate, lr.endDate, lr.session)}
+                          {formatLeaveDays(lr.startDate, lr.endDate, lr.session, lr.startSession, lr.endSession)}
                         </span>
                       </td>
 
@@ -737,6 +748,16 @@ export const LeaveMgmt = () => {
                           <div style={{ fontSize: '0.8125rem', color: '#334155', lineHeight: 1.4 }} title={lr.reason}>
                             {cleanText}
                           </div>
+                          {lr.attachmentUrl && /^(\/uploads\/|https?:\/\/)/i.test(lr.attachmentUrl) && (
+                            <a
+                              href={lr.attachmentUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              style={{ fontSize: '0.72rem', color: '#2563EB', fontWeight: 600, textDecoration: 'underline', width: 'fit-content' }}
+                            >
+                              📎 Xem minh chứng đính kèm
+                            </a>
+                          )}
                         </div>
                       </td>
 
@@ -1072,6 +1093,27 @@ export const LeaveMgmt = () => {
                   onChange={(e) => setCreateForm({ ...createForm, handoverPerson: e.target.value })}
                 />
               </div>
+
+              {(() => {
+                const currentType = leaveTypes.find(t => t.id === createForm.leaveTypeId);
+                if (!currentType?.requiresAttachment) return null;
+                return (
+                  <div>
+                    <label style={{ display: 'block', fontSize: '0.8125rem', fontWeight: 600, color: '#334155', marginBottom: '0.35rem' }}>
+                      Liên kết tài liệu minh chứng (Bắt buộc) *
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      className="form-input"
+                      placeholder="https://... hoặc /uploads/..."
+                      style={{ width: '100%' }}
+                      value={createForm.attachmentUrl}
+                      onChange={(e) => setCreateForm({ ...createForm, attachmentUrl: e.target.value })}
+                    />
+                  </div>
+                );
+              })()}
 
               <div>
                 <label style={{ display: 'block', fontSize: '0.8125rem', fontWeight: 600, color: '#334155', marginBottom: '0.35rem' }}>

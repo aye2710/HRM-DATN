@@ -1,77 +1,112 @@
 import { Router, Request, Response } from 'express';
 import bcrypt from 'bcryptjs';
 import { prisma } from '../../db';
-import { authenticateToken, requireRole } from '../../middlewares/auth.middleware';
+import { authenticateToken, adminOnly, isAdminRole, requireSelfEmployeeId, canAccessEmployee } from '../../middlewares/auth.middleware';
 import { createAuditLog } from '../../utils/audit';
-import { getSettingValue } from '../system/setting.routes';
+import { expireOverdueContracts } from '../../services/contract.service';
 
 const router = Router();
 
 // Áp dụng xác thực cho toàn bộ phân hệ quản trị nhân sự Core HR
 router.use(authenticateToken);
 
-// Phân quyền cho cán bộ phụ trách nhân sự
-const hrOnly = requireRole('ADMIN', 'SUPER_ADMIN', 'HR_MANAGER', 'HR_STAFF', 'CB_SPECIALIST');
+// Phân quyền 3 vai trò: chỉ ADMIN được quản trị nhân sự toàn công ty
+const hrOnly = adminOnly;
 
-// Helper: Cho phép HR quản trị HOẶC chính nhân sự tự thao tác hồ sơ cá nhân qua ESS (Chống IDOR)
+// Helper: Cho phép ADMIN HOẶC chính nhân sự tự thao tác hồ sơ cá nhân qua ESS (Chống IDOR)
 const canManageOrSelf = (req: any, targetEmployeeId: string): boolean => {
-  const role = req.user?.role?.toUpperCase();
-  if (['SUPER_ADMIN', 'ADMIN', 'HR_MANAGER', 'HR_STAFF', 'CB_SPECIALIST'].includes(role)) {
-    return true;
-  }
-  return req.user?.employeeId === targetEmployeeId;
+  return canAccessEmployee(req, targetEmployeeId);
 };
 
 // 1. Get all employees
-router.get('/', async (req: Request, res: Response) => {
+router.get('/', async (req: Request, res: Response): Promise<any> => {
   try {
-    // Tự động chuyển các hợp đồng đã qua endDate sang EXPIRED
-    await prisma.contract.updateMany({
-      where: {
-        status: 'ACTIVE',
-        endDate: {
-          lt: new Date()
-        }
-      },
-      data: {
-        status: 'EXPIRED'
-      }
-    });
+    // Tự động chuyển các hợp đồng đã thực sự qua ngày kết thúc (theo giờ VN UTC+7) sang EXPIRED
+    await expireOverdueContracts();
 
-    const userRole = (req as any).user?.role?.toUpperCase();
-    const userEmpId = (req as any).user?.employeeId;
+    let whereClause: any = undefined;
+    if (!isAdminRole((req as any).user?.role)) {
+      const selfEmpId = requireSelfEmployeeId(req, res);
+      if (!selfEmpId) return;
+      whereClause = { id: selfEmpId };
+    }
 
     const employees = await prisma.employee.findMany({
-      where: userRole === 'EMPLOYEE' && userEmpId ? { id: userEmpId } : undefined,
-      include: {
+      where: whereClause,
+      select: {
+        id: true,
+        code: true,
+        fullName: true,
+        cccd: true,
+        email: true,
+        personalEmail: true,
+        phone: true,
+        gender: true,
+        dateOfBirth: true,
+        address: true,
+        permanentAddress: true,
+        currentAddress: true,
+        nationality: true,
+        maritalStatus: true,
+        taxCode: true,
+        bankName: true,
+        bankAccount: true,
+        socialInsurance: true,
+        highestEducation: true,
+        status: true,
+        managementRole: true,
+        managerId: true,
+        workLocation: true,
+        employmentType: true,
+        probationStartDate: true,
+        probationEndDate: true,
+        officialJoinDate: true,
+        resignationDate: true,
+        resignationReason: true,
+        joinDate: true,
+        departmentId: true,
+        positionId: true,
         department: true,
         position: true,
         manager: { select: { id: true, fullName: true, code: true } },
-        contracts: { orderBy: { startDate: 'desc' }, include: { appendices: { orderBy: { effectiveDate: 'desc' } } } }
+        contracts: {
+          orderBy: { startDate: 'desc' },
+          select: {
+            id: true,
+            contractNumber: true,
+            contractType: true,
+            baseSalary: true,
+            allowance: true,
+            insuranceSalary: true,
+            paymentMethod: true,
+            startDate: true,
+            endDate: true,
+            signBy: true,
+            signDate: true,
+            workLocation: true,
+            appendixNote: true,
+            status: true,
+            appendices: {
+              orderBy: { effectiveDate: 'desc' },
+              select: {
+                id: true,
+                appendixNumber: true,
+                title: true,
+                changeType: true,
+                oldSalary: true,
+                newSalary: true,
+                effectiveDate: true
+              }
+            }
+          }
+        }
       },
       orderBy: { joinDate: 'desc' }
     });
-    res.json(employees);
+    return res.json(employees);
   } catch (error) {
     console.error('Error in GET /api/employees:', error);
-    res.status(500).json({ error: 'Lỗi khi lấy danh sách nhân viên' });
-  }
-});
-
-// 1.5 Get employment history
-router.get('/history', async (req: Request, res: Response) => {
-  try {
-    const history = await prisma.employmentHistory.findMany({
-      include: {
-        employee: true,
-        department: true,
-        position: true
-      },
-      orderBy: { effectiveDate: 'desc' }
-    });
-    res.json(history);
-  } catch (error) {
-    res.status(500).json({ error: 'Lỗi khi lấy lịch sử việc làm' });
+    return res.status(500).json({ error: 'Lỗi khi lấy danh sách nhân viên' });
   }
 });
 
@@ -89,7 +124,6 @@ router.post('/', hrOnly, async (req: Request, res: Response): Promise<any> => {
       probationStartDate, probationEndDate, officialJoinDate, resignationDate, resignationReason,
       joinDate, departmentId, positionId 
     } = req.body;
-    const effectiveSocialInsurance = socialInsurance !== undefined ? socialInsurance : req.body.socialInsuranceNo;
     
     if (!code?.trim() || !fullName?.trim() || !joinDate) {
       return res.status(400).json({ error: 'Mã nhân viên, Họ và tên và Ngày vào làm không được để trống.' });
@@ -103,19 +137,6 @@ router.post('/', hrOnly, async (req: Request, res: Response): Promise<any> => {
 
     if (cleanCccd && !/^\d{9}(\d{3})?$/.test(cleanCccd)) {
       return res.status(400).json({ error: 'Số CCCD không hợp lệ (yêu cầu 9 hoặc 12 chữ số).' });
-    }
-
-    // Kiểm tra định biên phòng ban
-    if (departmentId) {
-      const dept = await prisma.department.findUnique({
-        where: { id: departmentId },
-        include: { _count: { select: { employees: { where: { status: { not: 'RESIGNED' } } } } } }
-      });
-      if (dept && dept.quota && dept._count.employees >= dept.quota) {
-        return res.status(400).json({
-          error: `Phòng ban "${dept.name}" đã đủ định biên nhân sự (${dept._count.employees}/${dept.quota}). Không thể tuyển thêm!`
-        });
-      }
     }
 
     // Kiểm tra trùng lặp đa trường (Code, CCCD, Email, Phone, MST)
@@ -138,6 +159,34 @@ router.post('/', hrOnly, async (req: Request, res: Response): Promise<any> => {
     }
 
     const newEmployee = await prisma.$transaction(async (tx) => {
+      // Kiểm tra phòng ban ACTIVE & định biên nhân sự trong transaction kèm khóa chống race condition
+      if (departmentId) {
+        await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${'dept:' + departmentId}))`;
+        const dept = await tx.department.findUnique({
+          where: { id: departmentId },
+          include: { _count: { select: { employees: { where: { status: { not: 'RESIGNED' } } } } } }
+        });
+        if (!dept) {
+          throw Object.assign(new Error('Phòng ban đã chọn không tồn tại.'), { statusCode: 400 });
+        }
+        if (dept.status !== 'ACTIVE') {
+          throw Object.assign(new Error(`Phòng ban "${dept.name}" đang tạm khóa (INACTIVE), không thể tiếp nhận nhân sự mới.`), { statusCode: 400 });
+        }
+        if (dept.quota && dept._count.employees >= dept.quota) {
+          throw Object.assign(
+            new Error(`Phòng ban "${dept.name}" đã đủ định biên nhân sự (${dept._count.employees}/${dept.quota}). Không thể tuyển thêm!`),
+            { statusCode: 400 }
+          );
+        }
+      }
+
+      if (managerId) {
+        const mgr = await tx.employee.findUnique({ where: { id: managerId }, select: { id: true, status: true } });
+        if (!mgr || mgr.status === 'RESIGNED') {
+          throw Object.assign(new Error('Người quản lý trực tiếp không tồn tại hoặc đã nghỉ việc.'), { statusCode: 400 });
+        }
+      }
+
       const emp = await tx.employee.create({
         data: {
           code: cleanCode,
@@ -218,6 +267,9 @@ router.post('/', hrOnly, async (req: Request, res: Response): Promise<any> => {
     
     return res.status(201).json(newEmployee);
   } catch (error: any) {
+    if (error?.statusCode === 400) {
+      return res.status(400).json({ error: error.message });
+    }
     console.error('Error adding employee:', error);
     if (error.code === 'P2002') {
       return res.status(400).json({ error: 'Mã nhân viên, CCCD, Email, SĐT hoặc MST đã tồn tại.' });
@@ -234,12 +286,25 @@ router.post('/bulk-import', hrOnly, async (req: Request, res: Response): Promise
       return res.status(400).json({ error: 'Danh sách nhân sự không hợp lệ hoặc rỗng.' });
     }
 
-    // Lấy toàn bộ phòng ban và chức vụ để ánh xạ thông minh
+    // Lấy toàn bộ phòng ban (kèm status & quota) và chức vụ để ánh xạ thông minh
     const [departments, positions, existingEmps] = await Promise.all([
-      prisma.department.findMany({ select: { id: true, code: true, name: true } }),
+      prisma.department.findMany({
+        select: {
+          id: true,
+          code: true,
+          name: true,
+          status: true,
+          quota: true,
+          _count: { select: { employees: { where: { status: { not: 'RESIGNED' } } } } }
+        }
+      }),
       prisma.position.findMany({ select: { id: true, title: true } }),
       prisma.employee.findMany({ select: { code: true, cccd: true, phone: true, email: true } })
     ]);
+    const deptHeadcountMap = new Map<string, number>(
+      departments.map(d => [d.id, d._count.employees])
+    );
+    const deptByIdMap = new Map(departments.map(d => [d.id, d]));
 
     const existingCodes = new Set(existingEmps.map(e => e.code?.toLowerCase()));
     const existingCccds = new Set(existingEmps.map(e => e.cccd).filter(Boolean));
@@ -309,7 +374,7 @@ router.post('/bulk-import', hrOnly, async (req: Request, res: Response): Promise
         continue;
       }
 
-      // Ánh xạ Phòng ban
+      // Ánh xạ Phòng ban + kiểm tra status ACTIVE & định biên quota
       let departmentId = row.departmentId || null;
       if (!departmentId && row.departmentName) {
         const foundDept = departments.find(d => 
@@ -317,6 +382,25 @@ router.post('/bulk-import', hrOnly, async (req: Request, res: Response): Promise
           d.code.toLowerCase() === String(row.departmentName).toLowerCase().trim()
         );
         if (foundDept) departmentId = foundDept.id;
+      }
+      if (departmentId) {
+        const targetDept = deptByIdMap.get(departmentId);
+        if (!targetDept) {
+          results.skippedCount++;
+          results.errors.push(`Dòng ${i + 1} (${fullName}): Phòng ban không tồn tại.`);
+          continue;
+        }
+        if (targetDept.status !== 'ACTIVE') {
+          results.skippedCount++;
+          results.errors.push(`Dòng ${i + 1} (${fullName}): Phòng ban "${targetDept.name}" đang tạm khóa (INACTIVE).`);
+          continue;
+        }
+        const curCount = deptHeadcountMap.get(departmentId) || 0;
+        if (targetDept.quota && curCount >= targetDept.quota) {
+          results.skippedCount++;
+          results.errors.push(`Dòng ${i + 1} (${fullName}): Phòng ban "${targetDept.name}" đã đủ định biên (${curCount}/${targetDept.quota}).`);
+          continue;
+        }
       }
 
       // Ánh xạ Chức vụ
@@ -326,9 +410,13 @@ router.post('/bulk-import', hrOnly, async (req: Request, res: Response): Promise
         if (foundPos) positionId = foundPos.id;
       }
 
-      // Format ngày tháng
+      // Format ngày tháng (hỗ trợ cả Excel serial number lẫn DD/MM/YYYY và YYYY-MM-DD)
       const parseDate = (val: any) => {
         if (!val) return null;
+        if (typeof val === 'number' && Number.isFinite(val)) {
+          const d = new Date(Math.round((val - 25569) * 86400 * 1000));
+          return isNaN(d.getTime()) ? null : d;
+        }
         if (typeof val === 'string' && val.includes('/')) {
           const parts = val.split('/');
           if (parts.length === 3) {
@@ -383,6 +471,7 @@ router.post('/bulk-import', hrOnly, async (req: Request, res: Response): Promise
         existingCodes.add(code.toLowerCase());
         if (cccd) existingCccds.add(cccd);
         if (cleanImportEmail) existingEmails.add(cleanImportEmail);
+        if (departmentId) deptHeadcountMap.set(departmentId, (deptHeadcountMap.get(departmentId) || 0) + 1);
         results.successCount++;
       } catch (err: any) {
         results.skippedCount++;
@@ -573,24 +662,6 @@ router.put('/change-requests/:requestId/reject', hrOnly, async (req: any, res: R
   }
 });
 
-// 2.4 Get change requests for a specific employee
-router.get('/:id/change-requests', async (req: any, res: Response): Promise<any> => {
-  try {
-    const { id } = req.params;
-    if (!canManageOrSelf(req, id)) {
-      return res.status(403).json({ error: 'Không có quyền xem yêu cầu này.' });
-    }
-
-    const requests = await prisma.profileChangeRequest.findMany({
-      where: { employeeId: id },
-      orderBy: { createdAt: 'desc' }
-    });
-    res.json(requests);
-  } catch (error) {
-    res.status(500).json({ error: 'Lỗi khi lấy lịch sử yêu cầu của nhân viên' });
-  }
-});
-
 // 2.5 Get employee details
 router.get('/:id', async (req: Request, res: Response) => {
   try {
@@ -599,19 +670,10 @@ router.get('/:id', async (req: Request, res: Response) => {
       return res.status(403).json({ error: 'Bạn không có quyền xem thông tin hồ sơ nhân sự này.' });
     }
     
-    // Tự động chuyển các hợp đồng đã qua endDate sang EXPIRED
-    await prisma.contract.updateMany({
-      where: {
-        employeeId: id,
-        status: 'ACTIVE',
-        endDate: {
-          lt: new Date()
-        }
-      },
-      data: {
-        status: 'EXPIRED'
-      }
-    });
+    // Tự động chuyển các hợp đồng đã thực sự qua ngày kết thúc (giờ VN UTC+7) sang EXPIRED
+    await expireOverdueContracts(id);
+
+    const isAdmin = isAdminRole((req as any).user?.role);
 
     const employee = await prisma.employee.findUnique({
       where: { id },
@@ -637,6 +699,7 @@ router.get('/:id', async (req: Request, res: Response) => {
           orderBy: { assignedDate: 'desc' }
         },
         decisions: {
+          where: isAdmin ? undefined : { status: 'APPROVED' },
           include: {
             newDepartment: { select: { name: true } },
             newPosition: { select: { title: true } }
@@ -668,8 +731,7 @@ router.put('/:id', async (req: any, res: Response): Promise<any> => {
       return res.status(403).json({ error: 'Bạn không có quyền chỉnh sửa hồ sơ nhân sự này.' });
     }
 
-    const userRole = req.user?.role?.toUpperCase();
-    const isHR = ['SUPER_ADMIN', 'ADMIN', 'HR_MANAGER', 'HR_STAFF', 'CB_SPECIALIST'].includes(userRole);
+    const isHR = isAdminRole(req.user?.role);
     const { 
       code, fullName, cccd, cccdIssueDate, cccdIssuePlace, cccdExpiryDate,
       birthPlace, hometown, ethnicity, religion, dataConsent, dataConsentDate,
@@ -793,7 +855,7 @@ router.put('/:id', async (req: any, res: Response): Promise<any> => {
     }
 
     // NẾU LÀ ADMIN / HR QUẢN TRỊ: Cập nhật trực tiếp toàn quyền
-    const existingEmp = await prisma.employee.findUnique({ where: { id }, select: { id: true, status: true } });
+    const existingEmp = await prisma.employee.findUnique({ where: { id }, select: { id: true, status: true, departmentId: true } });
     if (!existingEmp) {
       return res.status(404).json({ error: 'Không tìm thấy nhân viên' });
     }
@@ -801,6 +863,51 @@ router.put('/:id', async (req: any, res: Response): Promise<any> => {
       return res.status(400).json({
         error: 'Không thể đổi trực tiếp trạng thái RESIGNED qua chỉnh sửa hồ sơ. Vui lòng dùng quy trình Thôi việc & Bàn giao (BM-02).'
       });
+    }
+
+    // Chống vòng lặp người quản lý trực tiếp (managerId)
+    if (managerId !== undefined && managerId) {
+      if (managerId === id) {
+        return res.status(400).json({ error: 'Nhân viên không thể tự làm quản lý trực tiếp của chính mình.' });
+      }
+      const visited = new Set<string>([id]);
+      let curMgrId: string | null = String(managerId);
+      while (curMgrId) {
+        if (visited.has(curMgrId)) {
+          return res.status(400).json({ error: 'Phát hiện vòng lặp trong chuỗi quản lý trực tiếp (managerId).' });
+        }
+        visited.add(curMgrId);
+        const mgrRow: { id: string; managerId: string | null; status: string } | null = await prisma.employee.findUnique({
+          where: { id: curMgrId },
+          select: { id: true, managerId: true, status: true }
+        });
+        if (!mgrRow) {
+          return res.status(400).json({ error: 'Người quản lý trực tiếp không tồn tại.' });
+        }
+        if (curMgrId === String(managerId) && mgrRow.status === 'RESIGNED') {
+          return res.status(400).json({ error: 'Không thể chọn nhân sự đã nghỉ việc làm quản lý trực tiếp.' });
+        }
+        curMgrId = mgrRow.managerId || null;
+      }
+    }
+
+    // Kiểm tra phòng ban đích ACTIVE & quota khi đổi phòng ban
+    if (departmentId !== undefined && departmentId && departmentId !== existingEmp.departmentId) {
+      const destDept = await prisma.department.findUnique({
+        where: { id: departmentId },
+        include: { _count: { select: { employees: { where: { status: { not: 'RESIGNED' } } } } } }
+      });
+      if (!destDept) {
+        return res.status(400).json({ error: 'Phòng ban đích không tồn tại.' });
+      }
+      if (destDept.status !== 'ACTIVE') {
+        return res.status(400).json({ error: `Phòng ban "${destDept.name}" đang tạm khóa (INACTIVE), không thể chuyển nhân sự vào.` });
+      }
+      if (destDept.quota && destDept._count.employees >= destDept.quota) {
+        return res.status(400).json({
+          error: `Phòng ban "${destDept.name}" đã đủ định biên nhân sự (${destDept._count.employees}/${destDept.quota}).`
+        });
+      }
     }
 
     const orConditions: any[] = [];
@@ -925,7 +1032,7 @@ router.put('/:id', async (req: any, res: Response): Promise<any> => {
   }
 });
 
-// 4. Delete employee (HR Only + Delete Constraint BR-CHR-01-03)
+// 4. Delete employee (HR Only + Delete Constraint BR-CHR-01-03 - kiểm tra đầy đủ tất cả khóa ngoại)
 router.delete('/:id', hrOnly, async (req: Request, res: Response): Promise<any> => {
   try {
     const id = req.params.id as string;
@@ -937,9 +1044,15 @@ router.delete('/:id', hrOnly, async (req: Request, res: Response): Promise<any> 
           select: {
             contracts: true,
             attendances: true,
+            attendanceAdjustments: true,
             leaveRequests: true,
             otRequests: true,
-            payslips: true
+            payslips: true,
+            decisions: true,
+            kpis: true,
+            reviews: true,
+            assetAssignments: true,
+            subordinates: true
           }
         }
       }
@@ -950,15 +1063,26 @@ router.delete('/:id', hrOnly, async (req: Request, res: Response): Promise<any> 
     }
 
     const counts = emp._count;
-    if (counts.contracts > 0 || counts.attendances > 0 || counts.leaveRequests > 0 || counts.otRequests > 0 || counts.payslips > 0) {
+    if (counts.subordinates > 0) {
       return res.status(400).json({
-        error: 'Không thể xóa hồ sơ nhân viên đã phát sinh dữ liệu giao dịch (Hợp đồng, Chấm công, Nghỉ phép hoặc Bảng lương). Hãy thực hiện thủ tục Thôi việc (Offboarding) để bảo lưu dữ liệu theo luật lao động!'
+        error: `Nhân sự này đang là quản lý trực tiếp của ${counts.subordinates} nhân viên khác. Vui lòng chuyển quản lý cho các nhân viên đó trước khi xóa.`
       });
     }
-
-    const activeAssets = await prisma.assetAssignment.count({ where: { employeeId: id } });
-    if (activeAssets > 0) {
-      return res.status(400).json({ error: 'Không thể xóa nhân viên đang có dữ liệu tài sản/thiết bị chưa giải quyết.' });
+    if (
+      counts.contracts > 0 ||
+      counts.attendances > 0 ||
+      counts.attendanceAdjustments > 0 ||
+      counts.leaveRequests > 0 ||
+      counts.otRequests > 0 ||
+      counts.payslips > 0 ||
+      counts.decisions > 0 ||
+      counts.kpis > 0 ||
+      counts.reviews > 0 ||
+      counts.assetAssignments > 0
+    ) {
+      return res.status(400).json({
+        error: 'Không thể xóa hồ sơ nhân viên đã phát sinh dữ liệu nghiệp vụ (Hợp đồng, Chấm công, Giải trình, Nghỉ phép, OT, Lương, Quyết định, KPI hoặc Tài sản). Hãy thực hiện thủ tục Thôi việc (Offboarding) để bảo lưu dữ liệu theo luật lao động!'
+      });
     }
 
     await prisma.$transaction(async (tx) => {
@@ -967,6 +1091,8 @@ router.delete('/:id', hrOnly, async (req: Request, res: Response): Promise<any> 
       await tx.degree.deleteMany({ where: { employeeId: id } });
       await tx.certificate.deleteMany({ where: { employeeId: id } });
       await tx.onboardingTask.deleteMany({ where: { employeeId: id } });
+      await tx.leaveBalance.deleteMany({ where: { employeeId: id } });
+      await tx.profileChangeRequest.deleteMany({ where: { employeeId: id } });
       await tx.account.deleteMany({ where: { employeeId: id } });
       await tx.employee.delete({ where: { id } });
     });
@@ -987,26 +1113,8 @@ router.delete('/:id', hrOnly, async (req: Request, res: Response): Promise<any> 
 });
 
 // ==========================================
-// 7. QUẢN LÝ NGƯỜI PHỤ THUỘC (RELATIVES / DEPENDENTS - THUẾ TNCN)
+// 7. QUẢN LÝ NGƯỜI THÂN (RELATIVES)
 // ==========================================
-
-// GET /api/employees/:id/relatives
-router.get('/:id/relatives', async (req: any, res: Response): Promise<any> => {
-  try {
-    const employeeId = req.params.id as string;
-    if (!canManageOrSelf(req, employeeId)) {
-      return res.status(403).json({ error: 'Bạn không có quyền xem thông tin người thân của nhân viên này.' });
-    }
-
-    const relatives = await prisma.relative.findMany({
-      where: { employeeId },
-      orderBy: { fullName: 'asc' }
-    });
-    return res.json(relatives);
-  } catch (error) {
-    return res.status(500).json({ error: 'Lỗi lấy danh sách người thân/người phụ thuộc' });
-  }
-});
 
 // POST /api/employees/:id/relatives
 router.post('/:id/relatives', async (req: any, res: Response): Promise<any> => {
@@ -1102,24 +1210,6 @@ router.delete('/:id/relatives/:relativeId', async (req: any, res: Response): Pro
 // 8. QUẢN LÝ BẰNG CẤP & HỌC VẤN (DEGREES)
 // ==========================================
 
-// GET /api/employees/:id/degrees
-router.get('/:id/degrees', async (req: any, res: Response): Promise<any> => {
-  try {
-    const employeeId = req.params.id as string;
-    if (!canManageOrSelf(req, employeeId)) {
-      return res.status(403).json({ error: 'Bạn không có quyền xem bằng cấp của nhân viên này.' });
-    }
-
-    const degrees = await prisma.degree.findMany({
-      where: { employeeId },
-      orderBy: { gradYear: 'desc' }
-    });
-    return res.json(degrees);
-  } catch (error) {
-    return res.status(500).json({ error: 'Lỗi lấy danh sách bằng cấp' });
-  }
-});
-
 // POST /api/employees/:id/degrees
 router.post('/:id/degrees', async (req: any, res: Response): Promise<any> => {
   try {
@@ -1173,24 +1263,6 @@ router.delete('/:id/degrees/:degreeId', async (req: any, res: Response): Promise
 // ==========================================
 // 9. QUẢN LÝ CHỨNG CHỈ NGHỀ NGHIỆP (CERTIFICATES)
 // ==========================================
-
-// GET /api/employees/:id/certificates
-router.get('/:id/certificates', async (req: any, res: Response): Promise<any> => {
-  try {
-    const employeeId = req.params.id as string;
-    if (!canManageOrSelf(req, employeeId)) {
-      return res.status(403).json({ error: 'Bạn không có quyền xem chứng chỉ của nhân viên này.' });
-    }
-
-    const certificates = await prisma.certificate.findMany({
-      where: { employeeId },
-      orderBy: { issueDate: 'desc' }
-    });
-    return res.json(certificates);
-  } catch (error) {
-    return res.status(500).json({ error: 'Lỗi lấy danh sách chứng chỉ' });
-  }
-});
 
 // POST /api/employees/:id/certificates
 router.post('/:id/certificates', async (req: any, res: Response): Promise<any> => {

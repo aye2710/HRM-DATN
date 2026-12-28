@@ -75,10 +75,7 @@ async function cleanDatabase() {
     // 8. Đảm bảo Role & tài khoản admin luôn tồn tại
     console.log('8. Kiểm tra và bảo toàn tài khoản Quản trị tối cao (admin)...');
     const roles = [
-      { name: 'ADMIN', description: 'Quản trị viên tối cao hệ thống' },
-      { name: 'HR_MANAGER', description: 'Trưởng phòng / Quản lý Nhân sự' },
-      { name: 'DEPT_MANAGER', description: 'Trưởng bộ phận / Quản lý phòng ban' },
-      { name: 'ACCOUNTANT', description: 'Kế toán viên / Kế toán tiền lương' },
+      { name: 'ADMIN', description: 'Quản trị viên hệ thống' },
       { name: 'EMPLOYEE', description: 'Nhân viên công ty' },
     ];
     for (const r of roles) {

@@ -35,9 +35,7 @@ async function runSystemHealthCheck() {
     { domain: 'Tổ chức & Nhân sự', name: 'Cơ cấu phòng ban (Departments)', method: 'GET', path: '/api/departments' },
     { domain: 'Tổ chức & Nhân sự', name: 'Vị trí & Chức danh (Positions)', method: 'GET', path: '/api/positions' },
     { domain: 'Tổ chức & Nhân sự', name: 'Danh sách nhân viên (Employees)', method: 'GET', path: '/api/employees' },
-    { domain: 'Tổ chức & Nhân sự', name: 'Lịch sử công tác (History)', method: 'GET', path: '/api/employees/history' },
     { domain: 'Tổ chức & Nhân sự', name: `Chi tiết nhân sự [${sampleEmp?.code}]`, method: 'GET', path: `/api/employees/${sampleEmp?.id}` },
-    { domain: 'Tổ chức & Nhân sự', name: 'Hợp đồng lao động (Contracts)', method: 'GET', path: '/api/contracts' },
     { domain: 'Tổ chức & Nhân sự', name: 'Nhân sự Onboarding (Newbies)', method: 'GET', path: '/api/onboarding/newbies' },
     { domain: 'Tổ chức & Nhân sự', name: 'Ứng viên tiền Onboarding (Pre)', method: 'GET', path: '/api/onboarding/pre-onboarding' },
     { domain: 'Tổ chức & Nhân sự', name: 'Tổng quan thôi việc (Offboarding)', method: 'GET', path: '/api/offboarding/overview' },
@@ -46,7 +44,6 @@ async function runSystemHealthCheck() {
     { domain: 'Chấm công & Nghỉ phép', name: 'Bảng chấm công (Attendance)', method: 'GET', path: '/api/attendance' },
     { domain: 'Chấm công & Nghỉ phép', name: 'Đơn nghỉ phép (Leaves)', method: 'GET', path: '/api/leaves' },
     { domain: 'Chấm công & Nghỉ phép', name: 'Cấu hình loại phép (Leave Types)', method: 'GET', path: '/api/leave-config/types' },
-    { domain: 'Chấm công & Nghỉ phép', name: 'Chính sách thâm niên phép (Policies)', method: 'GET', path: '/api/leave-config/policies' },
     { domain: 'Chấm công & Nghỉ phép', name: 'Lịch nghỉ lễ tết (Holidays)', method: 'GET', path: '/api/holidays' },
     { domain: 'Chấm công & Nghỉ phép', name: 'Đăng ký làm thêm giờ (OT)', method: 'GET', path: '/api/ot' },
 
@@ -54,7 +51,6 @@ async function runSystemHealthCheck() {
     { domain: 'Lương & KPI', name: 'Bảng tính lương (Payroll)', method: 'GET', path: '/api/payroll' },
     { domain: 'Lương & KPI', name: 'Kỳ trả lương (Payroll Periods)', method: 'GET', path: '/api/payroll/periods' },
     { domain: 'Lương & KPI', name: 'Đánh giá KPI (Reviews)', method: 'GET', path: '/api/kpi/reviews' },
-    { domain: 'Lương & KPI', name: 'Chu kỳ đánh giá KPI (Cycles)', method: 'GET', path: '/api/kpi/cycles' },
 
     // 6. Phân hệ Hành chính & Tài sản (Administrative)
     { domain: 'Hành chính & Tài sản', name: 'Kho quản lý tài sản (Assets)', method: 'GET', path: '/api/assets' },
@@ -65,7 +61,7 @@ async function runSystemHealthCheck() {
     { domain: 'Hệ thống & Báo cáo', name: 'Tham số hệ thống (Settings)', method: 'GET', path: '/api/settings' },
     { domain: 'Hệ thống & Báo cáo', name: 'Nhật ký kiểm toán (Audit Logs)', method: 'GET', path: '/api/settings/audit-logs' },
     { domain: 'Hệ thống & Báo cáo', name: 'Báo cáo tổng hợp HR Analytics', method: 'GET', path: '/api/reports/overview' },
-    { domain: 'Hệ thống & Báo cáo', name: 'Dashboard thống kê điều hành', method: 'GET', path: '/api/dashboard/stats' }
+    { domain: 'Hệ thống & Báo cáo', name: 'Dashboard tổng quan điều hành', method: 'GET', path: '/api/dashboard/overview' }
   ];
 
   let adminToken = '';

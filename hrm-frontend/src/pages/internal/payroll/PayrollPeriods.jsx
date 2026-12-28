@@ -70,6 +70,11 @@ export const PayrollPeriods = () => {
   // Tạo Kỳ Lương Mới
   const handleCreatePeriod = async (e) => {
     e.preventDefault();
+    if (submitting) return;
+    const stdDays = Number(standardWorkingDays);
+    if (!Number.isFinite(stdDays) || stdDays < 1 || stdDays > 31) {
+      return toast.error('Số ngày công chuẩn phải nằm trong khoảng từ 1 đến 31.');
+    }
     setSubmitting(true);
     try {
       await axios.post('/api/payroll/periods', {
@@ -627,9 +632,12 @@ export const PayrollPeriods = () => {
                     onChange={e => setNewYear(Number(e.target.value))}
                     required
                   >
-                    <option value={2026}>2026</option>
-                    <option value={2025}>2025</option>
-                    <option value={2027}>2027</option>
+                    {(() => {
+                      const curY = new Date().getFullYear();
+                      return [curY - 1, curY, curY + 1].map(y => (
+                        <option key={y} value={y}>{y}</option>
+                      ));
+                    })()}
                   </select>
                 </div>
               </div>

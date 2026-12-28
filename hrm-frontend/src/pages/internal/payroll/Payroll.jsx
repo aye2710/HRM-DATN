@@ -13,6 +13,10 @@ import Swal from 'sweetalert2';
 import * as XLSX from 'xlsx';
 import { TablePagination, usePagination } from '../../../components/common/TablePagination';
 import { PageHeader } from '../../../components/common/PageHeader';
+import { sanitizeExcelCell } from '../../../utils/securityUtils';
+
+const safeAoaToSheet = (rows) =>
+  XLSX.utils.aoa_to_sheet(rows.map(row => row.map(cell => sanitizeExcelCell(cell))));
 
 export const PayrollMgmt = () => {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -156,7 +160,7 @@ export const PayrollMgmt = () => {
     }];
   };
 
-  const fetchData = async (autoGenerateIfEmpty = true) => {
+  const fetchData = async () => {
     setLoading(true);
     try {
       const [payrollRes, periodRes] = await Promise.all([
@@ -165,15 +169,7 @@ export const PayrollMgmt = () => {
       ]);
       const pInfo = periodRes.data || { status: 'DRAFT', standardWorkingDays: 26 };
       setPeriodInfo(pInfo);
-
-      const list = payrollRes.data || [];
-      if (list.length === 0 && autoGenerateIfEmpty && pInfo.status !== 'LOCKED') {
-        await axios.post('/api/payroll/generate', { month, year });
-        const refreshed = await axios.get(`/api/payroll?month=${month}&year=${year}`);
-        setPayrolls(refreshed.data || []);
-      } else {
-        setPayrolls(list);
-      }
+      setPayrolls(payrollRes.data || []);
     } catch (error) {
       console.error(error);
       toast.error('Lỗi khi tải bảng lương');
@@ -206,7 +202,7 @@ export const PayrollMgmt = () => {
   useEffect(() => {
     setSearchParams({ month: String(month), year: String(year) });
     setCurrentPage(1);
-    fetchData(true);
+    fetchData();
   }, [month, year]);
 
   useEffect(() => {
@@ -421,12 +417,12 @@ export const PayrollMgmt = () => {
           r.transferNote
         ])
       ];
-      const ws = XLSX.utils.aoa_to_sheet(rows);
+      const ws = safeAoaToSheet(rows);
       ws['!cols'] = [{ wch: 5 }, { wch: 10 }, { wch: 24 }, { wch: 20 }, { wch: 24 }, { wch: 20 }, { wch: 18 }, { wch: 18 }, { wch: 18 }, { wch: 42 }];
       const wb = XLSX.utils.book_new();
       XLSX.utils.book_append_sheet(wb, ws, 'ChuyenKhoanLuong');
       if (excludedLockedRows.length > 0) {
-        const wsEx = XLSX.utils.aoa_to_sheet([
+        const wsEx = safeAoaToSheet([
           ['DANH SÁCH NHÂN SỰ BỊ LOẠI TRỪ DO TẠM KHÓA CHI TRẢ'],
           ['STT', 'Mã NV', 'Họ và tên', 'Số tiền tạm giữ (VNĐ)', 'Lý do khóa'],
           ...excludedLockedRows.map((r, i) => [i + 1, r.employeeCode, r.fullName, r.netSalary, r.reason])
@@ -465,7 +461,7 @@ export const PayrollMgmt = () => {
           r.note
         ])
       ];
-      const ws = XLSX.utils.aoa_to_sheet(rows);
+      const ws = safeAoaToSheet(rows);
       ws['!cols'] = [{ wch: 5 }, { wch: 26 }, { wch: 10 }, { wch: 24 }, { wch: 18 }, { wch: 16 }, { wch: 20 }, { wch: 20 }, { wch: 22 }, { wch: 36 }];
       const wb = XLSX.utils.book_new();
       XLSX.utils.book_append_sheet(wb, ws, 'BaoTangGiam_D02LT');
@@ -565,7 +561,7 @@ export const PayrollMgmt = () => {
       }
     });
 
-    const ws = XLSX.utils.aoa_to_sheet(sheetRows);
+    const ws = safeAoaToSheet(sheetRows);
     ws["!merges"] = merges;
     ws["!cols"] = [
       { wch: 6 }, { wch: 24 }, { wch: 14 }, { wch: 14 }, { wch: 14 },
@@ -682,7 +678,7 @@ export const PayrollMgmt = () => {
         }
         subtitle={
           <>
-            Công chuẩn động Tháng {String(month).padStart(2, '0')}/{year}: <strong style={{ color: 'var(--primary)' }}>{periodInfo.standardWorkingDays || 26} ngày công</strong> ({periodInfo.weekdayCount ?? 22} ngày T2–T6 × 1.0 + {periodInfo.workingSaturdays?.length ?? 0} ngày Thứ 7 đi làm cách tuần × {periodInfo.satMultiplier ?? 2} công)
+            Công chuẩn cố định tính lương: <strong style={{ color: 'var(--primary)' }}>{periodInfo.standardWorkingDays || 26} ngày công</strong> • Lịch thực tế T{String(month).padStart(2, '0')}/{year}: {periodInfo.calendarWorkingDays ?? periodInfo.standardWorkingDays ?? 26} công ({periodInfo.weekdayCount ?? 22} T2–T6 + {periodInfo.workingSaturdays?.length ?? 0} T7 × {periodInfo.satMultiplier ?? 2})
           </>
         }
         actions={
@@ -705,9 +701,9 @@ export const PayrollMgmt = () => {
                 value={year} 
                 onChange={e => setYear(Number(e.target.value))}
               >
-                <option value={2026}>2026</option>
-                <option value={2025}>2025</option>
-                <option value={2027}>2027</option>
+                {[new Date().getFullYear() - 1, new Date().getFullYear(), new Date().getFullYear() + 1].map(y => (
+                  <option key={y} value={y}>{y}</option>
+                ))}
               </select>
             </div>
 
@@ -800,9 +796,9 @@ export const PayrollMgmt = () => {
           <div className="flex items-center gap-2.5 flex-wrap" style={{ fontSize: '0.82rem', color: '#1E3A8A' }}>
             <Calendar size={17} color="#2563EB" />
             <span>
-              <strong>Lịch công chuẩn Tháng {String(month).padStart(2, '0')}/{year}: {periodInfo.standardWorkingDays || 26} ngày công</strong>
-              {' '}— Gồm <strong>{periodInfo.weekdayCount || 22}</strong> ngày thường (T2–T6 = 1.0 công) và{' '}
-              <strong>{periodInfo.workingSaturdays?.length || 0}</strong> ngày Thứ 7 đi làm cách tuần (nhân hệ số <strong>x{periodInfo.satMultiplier || 2} công</strong> = {((periodInfo.workingSaturdays?.length || 0) * (periodInfo.satMultiplier || 2))} công):
+              <strong>Mẫu số tính lương: {periodInfo.standardWorkingDays || 26} công chuẩn</strong>{' '}
+              (Lịch làm việc T{String(month).padStart(2, '0')}/{year}: <strong>{periodInfo.calendarWorkingDays ?? periodInfo.standardWorkingDays ?? 26} công</strong> gồm <strong>{periodInfo.weekdayCount || 22}</strong> ngày thường T2–T6 và{' '}
+              <strong>{periodInfo.workingSaturdays?.length || 0}</strong> Thứ 7 cách tuần × <strong>{periodInfo.satMultiplier || 2}</strong>):
             </span>
             {periodInfo.workingSaturdays?.map(sat => (
               <span key={sat} className="badge badge-info font-bold" style={{ fontSize: '0.74rem', backgroundColor: '#DBEAFE', color: '#1D4ED8' }}>
@@ -1449,7 +1445,7 @@ export const PayrollMgmt = () => {
                       ...editForm,
                       insuranceBaseSalary: insBase,
                       insuranceDeduction: autoDed,
-                      _insDirty: true
+                      _insDirty: false
                     });
                   }}
                 />

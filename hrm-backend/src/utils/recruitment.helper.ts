@@ -98,19 +98,20 @@ export async function generateUniqueUsername(tx: PrismaLike, base: string): Prom
   return candidate;
 }
 
-export function buildInitialContractEndDate(contractType: string, startDate: Date, probationDays = 60, internDays = 90): Date | null {
+export function buildInitialContractEndDate(contractType: string, startDate: Date, probationDays = 60, internDays = 93): Date | null {
   if (contractType === 'INDEFINITE') return null;
   const end = new Date(startDate);
   if (contractType === 'PROBATION') {
-    end.setDate(end.getDate() + probationDays);
+    end.setDate(end.getDate() + Math.max(0, probationDays - 1));
     return end;
   }
   if (contractType === 'INTERNSHIP') {
-    end.setDate(end.getDate() + internDays);
+    end.setDate(end.getDate() + Math.max(0, internDays - 1));
     return end;
   }
-  // OFFICIAL_1Y or others
+  // OFFICIAL_1Y or others: tròn 1 năm dương lịch (tính inclusive, VD 01/01 -> 31/12)
   end.setFullYear(end.getFullYear() + 1);
+  end.setDate(end.getDate() - 1);
   return end;
 }
 

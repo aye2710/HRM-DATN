@@ -45,7 +45,6 @@ export const PreOnboardingHub = () => {
   const [selectedCandidate, setSelectedCandidate] = useState(null);
   const [showAcceptModal, setShowAcceptModal] = useState(false);
   const [acceptingCandidate, setAcceptingCandidate] = useState(null);
-  const [empCode, setEmpCode] = useState('');
   const [manualCccd, setManualCccd] = useState('');
   const [startDate, setStartDate] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -121,7 +120,6 @@ export const PreOnboardingHub = () => {
       }
     }
     setStartDate(offerDate);
-    setEmpCode('');
     setManualCccd(candidate?.preOnboarding?.cccd || '');
     setShowAcceptModal(true);
   };
@@ -163,9 +161,6 @@ export const PreOnboardingHub = () => {
       fetchPreOnboarding();
     } catch (err) {
       toast.error(err.response?.data?.error || 'Lỗi khi từ chối Offer');
-      setShowRevokeModal(false);
-      setSelectedCandidate(null);
-      fetchPreOnboarding();
     } finally {
       setIsSubmitting(false);
     }
@@ -174,14 +169,13 @@ export const PreOnboardingHub = () => {
   const executeAcceptCandidate = async () => {
     if (!acceptingCandidate) return;
     const effectiveCccd = (acceptingCandidate.preOnboarding?.cccd || manualCccd || '').trim();
-    if (!/^\d{12}$/.test(effectiveCccd)) {
-      return toast.error('Vui lòng nhập số CCCD gắn chip đủ 12 chữ số trước khi tiếp nhận.');
+    if (!/^\d{9}(\d{3})?$/.test(effectiveCccd)) {
+      return toast.error('Vui lòng nhập số CCCD/CMND hợp lệ (9 hoặc 12 chữ số) trước khi tiếp nhận.');
     }
     setIsSubmitting(true);
     try {
       const payload = {
         candidateId: acceptingCandidate.id,
-        employeeCode: empCode.trim() || undefined,
         cccd: effectiveCccd,
         joinDate: startDate,
         departmentId: acceptingCandidate.jobPosting?.departmentId,

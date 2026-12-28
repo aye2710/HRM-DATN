@@ -1,16 +1,17 @@
 import { Router, Request, Response } from 'express';
 import { prisma } from '../../db';
-import { authenticateToken, requireRole } from '../../middlewares/auth.middleware';
+import { authenticateToken, adminOnly } from '../../middlewares/auth.middleware';
 import { createAuditLog } from '../../utils/audit';
-import { getSettingValue, calculateMonthlyStandardDays } from '../system/setting.routes';
-import { calculateDynamicLeaveQuota, calculateResignationLeaveSettlement } from '../attendance/leave.routes';
+import { getSettingValue } from '../system/setting.routes';
+import { calculateResignationLeaveSettlement } from '../attendance/leave.routes';
+import { getVnNowParts, parseCalendarDateToUtc } from '../../utils/date';
 
 const router = Router();
 router.use(authenticateToken);
+router.use(adminOnly);
 
-// Phân quyền cho cán bộ nhân sự và quản trị (không cho phép IT_SUPPORT khởi tạo/chốt thôi việc)
-const hrOnly = requireRole('ADMIN', 'SUPER_ADMIN', 'HR_MANAGER', 'HR_STAFF');
-const hrOrIt = requireRole('ADMIN', 'SUPER_ADMIN', 'HR_MANAGER', 'HR_STAFF', 'IT_SUPPORT');
+const hrOnly = adminOnly;
+const hrOrIt = adminOnly;
 
 // Danh mục các đầu việc bàn giao chuẩn 4 khối (Offboarding Checklist Standards)
 export const DEFAULT_OFFBOARDING_TASKS = [
@@ -63,7 +64,14 @@ export const ensureOffboardingChecklist = async (client: any, employeeId: string
 
 // Helper quét khóa an ninh tài khoản đến hạn thôi việc (dùng chung cho API thủ công & lịch tự động 18:00)
 export const runDailySecurityCutoff = async (accountId?: string) => {
-  const now = new Date();
+  const autoLockSetting = await getSettingValue('AUTO_LOCK_RESIGNED_ACCOUNTS', true);
+  if (autoLockSetting === false || String(autoLockSetting).toLowerCase() === 'false') {
+    return { lockedCount: 0, skipped: true };
+  }
+
+  const vnNow = getVnNowParts();
+  // Trước 18:00 giờ VN chỉ khóa nhân sự đã qua ngày nghỉ việc (< hôm nay); từ 18:00 trở đi khóa cả ngày hôm nay (<= hôm nay)
+  const dateFilter = vnNow.hour >= 18 ? { lte: vnNow.utcDate } : { lt: vnNow.utcDate };
   const candidates = await prisma.employee.findMany({
     where: {
       OR: [
@@ -71,7 +79,7 @@ export const runDailySecurityCutoff = async (accountId?: string) => {
         {
           resignationDate: {
             not: null,
-            lte: now
+            ...dateFilter
           }
         }
       ]
@@ -231,10 +239,10 @@ router.get('/:employeeId/detail', hrOnly, async (req: Request, res: Response): P
     const baseSalary = activeContract?.baseSalary ? Number(activeContract.baseSalary) : 0;
     const standardWorkDays = Math.max(1, Number(await getSettingValue('STANDARD_WORKING_DAYS', 26)) || 26);
 
-    const hasApprovedTerm = ((employee as any).decisions || []).some((d: any) => d.type === 'TERMINATION' && d.status === 'APPROVED');
     const settlementCalc = await calculateResignationLeaveSettlement({
       employee: {
-        status: employee.status === 'RESIGNED' ? 'RESIGNED' : (hasApprovedTerm ? 'RESIGNED' : 'RESIGNED'), // màn hình offboarding luôn ước tính cho ngày nghỉ việc dự kiến
+        id: employee.id,
+        status: 'RESIGNED', // màn hình offboarding luôn ước tính cho ngày nghỉ việc dự kiến
         joinDate: employee.joinDate,
         officialJoinDate: employee.officialJoinDate,
         resignationDate: refResignDate
@@ -250,11 +258,13 @@ router.get('/:employeeId/detail', hrOnly, async (req: Request, res: Response): P
     const remainingLeaveDays = settlementCalc.remainingLeaveDays;
     const estimatedLeavePay = settlementCalc.settlementPay;
 
-    // Kiểm tra thời hạn báo trước theo Điều 35 Bộ luật Lao động 2019
+    // Kiểm tra thời hạn báo trước theo Điều 35 Bộ luật Lao động 2019 (tính theo ngày lịch VN)
     const contractType = activeContract?.contractType || 'OFFICIAL_1Y';
     const requiredNoticeDays = contractType === 'INDEFINITE' ? 45 : (contractType === 'OFFICIAL_1Y' ? 30 : 3);
-    const noticeCreatedAt = (employee as any).decisions?.[0]?.createdAt ? new Date((employee as any).decisions[0].createdAt) : new Date();
-    const actualNoticeDays = Math.max(0, Math.ceil((refResignDate.getTime() - noticeCreatedAt.getTime()) / (1000 * 60 * 60 * 24)));
+    const noticeCreatedRaw = (employee as any).decisions?.[0]?.createdAt || new Date();
+    const resignParsed = parseCalendarDateToUtc(refResignDate) || getVnNowParts();
+    const noticeParsed = getVnNowParts(new Date(noticeCreatedRaw));
+    const actualNoticeDays = Math.max(0, Math.round((resignParsed.utcDate.getTime() - noticeParsed.utcDate.getTime()) / (1000 * 60 * 60 * 24)));
 
     const activeAssets = ((employee as any).assetAssignments || []).filter((a: any) => a.status === 'ACTIVE');
 
@@ -295,8 +305,15 @@ router.post('/initiate', hrOnly, async (req: any, res: Response): Promise<any> =
     if (!employee) {
       return res.status(404).json({ error: 'Không tìm thấy nhân viên' });
     }
+    if (employee.status === 'RESIGNED') {
+      return res.status(400).json({ error: 'Nhân viên này đã hoàn tất thủ tục thôi việc (RESIGNED), không thể khởi tạo lại.' });
+    }
 
-    const targetDate = resignationDate ? new Date(resignationDate) : new Date();
+    const parsedTarget = resignationDate ? parseCalendarDateToUtc(resignationDate) : getVnNowParts();
+    if (!parsedTarget) {
+      return res.status(400).json({ error: 'Ngày dự kiến nghỉ việc không hợp lệ.' });
+    }
+    const targetDate = parsedTarget.utcDate;
 
     await prisma.$transaction(async (tx) => {
       // 1. Cập nhật ngày dự kiến nghỉ và lý do trên Employee
@@ -449,8 +466,8 @@ router.post('/finalize', hrOnly, async (req: any, res: Response): Promise<any> =
       return res.status(400).json({ error: 'Thiếu mã nhân viên cần thôi việc' });
     }
 
-    const effDate = effectiveDate ? new Date(effectiveDate) : new Date();
-    if (isNaN(effDate.getTime())) {
+    const explicitEffDate = effectiveDate ? (parseCalendarDateToUtc(effectiveDate)?.utcDate || null) : null;
+    if (effectiveDate && !explicitEffDate) {
       return res.status(400).json({ error: 'Ngày hiệu lực thôi việc không hợp lệ.' });
     }
     const autoLock = await getSettingValue('AUTO_LOCK_RESIGNED_ACCOUNTS', true);
@@ -488,6 +505,9 @@ router.post('/finalize', hrOnly, async (req: any, res: Response): Promise<any> =
       if (currentEmp.status === 'RESIGNED') {
         throw Object.assign(new Error('Nhân viên này đã hoàn tất thủ tục nghỉ việc (RESIGNED) trước đó.'), { statusCode: 400 });
       }
+
+      // Giữ nguyên resignationDate dự kiến đã lưu trên hồ sơ nếu không truyền effectiveDate mới
+      const effDate = explicitEffDate || (currentEmp.resignationDate ? new Date(currentEmp.resignationDate) : getVnNowParts().utcDate);
 
       // Đổi status sang RESIGNED có điều kiện nguyên tử chống double-finalize
       const claimed = await tx.employee.updateMany({

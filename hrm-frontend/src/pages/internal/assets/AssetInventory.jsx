@@ -17,14 +17,18 @@ import { TablePagination, usePagination } from '../../../components/common/Table
 import { DateInput } from '../../../components/common/DateInput';
 import { formatDate, toISODateString } from '../../../utils/dateUtils';
 import { PageHeader } from '../../../components/common/PageHeader';
-import { API_BASE_URL } from '../../../services/api';
+import { escHtml } from '../../../utils/securityUtils';
 
-const escHtml = (str) => String(str ?? '')
-  .replace(/&/g, '&amp;')
-  .replace(/</g, '&lt;')
-  .replace(/>/g, '&gt;')
-  .replace(/"/g, '&quot;')
-  .replace(/'/g, '&#39;');
+const ASSET_CATEGORY_LABELS = {
+  LAPTOP: 'Laptop',
+  DESKTOP: 'Máy tính để bàn (PC)',
+  MONITOR: 'Màn hình',
+  PHONE: 'Điện thoại',
+  ACCESS_CARD: 'Thẻ ra vào',
+  OFFICE_EQUIPMENT: 'Thiết bị văn phòng',
+  VEHICLE: 'Phương tiện / Xe',
+  OTHER: 'Thiết bị khác'
+};
 
 const isArmAsset = (a) =>
   a.status === 'AVAILABLE' &&
@@ -47,16 +51,18 @@ export const AssetInventory = () => {
 
   // Filters & Search
   const [searchTerm, setSearchTerm] = useState('');
-  const [selectedCategory, setSelectedCategory] = useState('ALL');
-  const [selectedStatus, setSelectedStatus] = useState('ALL');
   const [isBatchDeleting, setIsBatchDeleting] = useState(false);
 
   // Modals
   const [showAddModal, setShowAddModal] = useState(false);
   const [editingAsset, setEditingAsset] = useState(null);
 
-  // Modal Bàn giao thiết bị nhanh
+  // Modal Bàn giao thiết bị nhanh (hỗ trợ cả Combo Workstation lẫn mọi loại AssetCategory khác)
   const [showBatchAssignModal, setShowBatchAssignModal] = useState(false);
+  const [extraAssetSearch, setExtraAssetSearch] = useState('');
+  const [savingAsset, setSavingAsset] = useState(false);
+  const [assignSubmitting, setAssignSubmitting] = useState(false);
+  const [returnSubmitting, setReturnSubmitting] = useState(false);
   const [batchAssignForm, setBatchAssignForm] = useState({
     employeeId: '',
     assignedDate: toISODateString(new Date()),
@@ -70,7 +76,8 @@ export const AssetInventory = () => {
     includeArm: true,
     armAssetId: '',
     includeKeyboard: true,
-    keyboardAssetId: ''
+    keyboardAssetId: '',
+    extraAssetIds: []
   });
 
   // Modal Thu hồi thiết bị nhanh
@@ -101,15 +108,6 @@ export const AssetInventory = () => {
     condition: 'Mới 100%',
     notes: '',
     quantity: 1
-  });
-
-  const [assignForm, setAssignForm] = useState({
-    assetId: '',
-    employeeId: '',
-    assignedDate: toISODateString(new Date()),
-    conditionOnAssign: 'Hoạt động tốt, nguyên tem bảo hành, đầy đủ phụ kiện',
-    handoverDocCode: '',
-    notes: ''
   });
 
   // Modal Nhập dữ liệu dùng chung
@@ -198,22 +196,13 @@ export const AssetInventory = () => {
 
   // Xác nhận nạp lô thiết bị
   const handleConfirmImportAssets = async (validRows) => {
-    const token = localStorage.getItem('token');
-    const headers = {
-      'Content-Type': 'application/json',
-      ...(token ? { Authorization: `Bearer ${token}` } : {})
-    };
-    const res = await fetch(`${API_BASE_URL}/api/assets/bulk-import`, {
-      method: 'POST',
-      headers,
-      body: JSON.stringify({ assets: validRows })
-    });
-    if (!res.ok) {
-      const err = await res.json().catch(() => ({}));
-      throw new Error(err.error || 'Lỗi khi nạp tài sản vào kho');
+    try {
+      const res = await axios.post('/api/assets/bulk-import', { assets: validRows });
+      fetchData();
+      return res.data;
+    } catch (err) {
+      throw new Error(err.response?.data?.error || 'Lỗi khi nạp tài sản vào kho');
     }
-    fetchData();
-    return res.json();
   };
 
   useEffect(() => {
@@ -223,65 +212,39 @@ export const AssetInventory = () => {
   const fetchData = async () => {
     try {
       setLoading(true);
-      const token = localStorage.getItem('token');
-      const headers = token ? { Authorization: `Bearer ${token}` } : {};
-
       const [assetsRes, empsRes] = await Promise.all([
-        fetch(`${API_BASE_URL}/api/assets`, { headers }),
-        fetch(`${API_BASE_URL}/api/employees`, { headers })
+        axios.get('/api/assets'),
+        axios.get('/api/employees')
       ]);
-
-      if (assetsRes.ok) {
-        const data = await assetsRes.json();
-        setAssets(data);
-      } else {
-        const err = await assetsRes.json().catch(() => ({}));
-        console.error('Lỗi API assets:', err);
-        toast.error(err.error || 'Lỗi khi tải dữ liệu tài sản');
-      }
-
-      if (empsRes.ok) {
-        setEmployees(await empsRes.json());
-      }
+      setAssets(assetsRes.data || []);
+      setEmployees(empsRes.data || []);
     } catch (err) {
       console.error('Lỗi khi tải dữ liệu kho tài sản:', err);
-      toast.error('Lỗi kết nối máy chủ');
+      toast.error(err.response?.data?.error || 'Lỗi khi tải dữ liệu kho tài sản');
     } finally {
       setLoading(false);
     }
   };
 
-  // Gom nhóm danh mục sản phẩm từ danh sách tài sản trong kho
+  // Gom nhóm danh mục sản phẩm theo đúng (chủng loại + tên dòng thiết bị) — không gom nhầm khác cấu hình/model
   const products = useMemo(() => {
     const map = new Map();
+    const prefixCounter = new Map();
 
     for (const a of assets) {
-      let productCode = '';
-      let productName = a.name;
+      const normalizedName = (a.name || 'Thiết bị chưa đặt tên').trim();
+      const groupKey = `${a.category || 'OTHER'}::${normalizedName.toLowerCase()}`;
 
-      if (a.code?.startsWith('TS-PC-')) {
-        productCode = 'SP-PC-XEON';
-        productName = 'Bộ máy tính Xeon E5-2680v4 (Main X99, RAM 32GB ECC, SSD 500GB, VGA M4000 8GB)';
-      } else if (a.code?.startsWith('TS-MON-')) {
-        productCode = 'SP-MON-EDRA27';
-        productName = 'Màn hình E-Dra 27" (IPS - FHD - 120Hz)';
-      } else if (a.code?.startsWith('TS-ARM-')) {
-        productCode = 'SP-ARM-F160';
-        productName = 'Giá đỡ 2 màn hình North Bayou F160';
-      } else if (a.code?.startsWith('TS-KB-')) {
-        productCode = 'SP-KB-EDRA';
-        productName = 'Bàn phím chuột + lót EDRA';
-      } else {
+      if (!map.has(groupKey)) {
         const match = a.code?.match(/^(TS-[A-Z0-9]+)-/);
-        const prefix = match ? match[1].replace('TS-', '') : (a.category || 'GEN');
-        productCode = `SP-${prefix}`;
-        productName = a.name;
-      }
+        const basePrefix = match ? match[1].replace('TS-', '') : (a.category || 'GEN');
+        const nextIdx = (prefixCounter.get(basePrefix) || 0) + 1;
+        prefixCounter.set(basePrefix, nextIdx);
+        const productCode = nextIdx === 1 ? `SP-${basePrefix}` : `SP-${basePrefix}-${nextIdx}`;
 
-      if (!map.has(productCode)) {
-        map.set(productCode, {
+        map.set(groupKey, {
           productCode,
-          name: productName,
+          name: normalizedName,
           category: a.category,
           price: Number(a.price || 0),
           supplier: a.supplier || 'Chưa có thông tin',
@@ -298,7 +261,7 @@ export const AssetInventory = () => {
         });
       }
 
-      const grp = map.get(productCode);
+      const grp = map.get(groupKey);
       if (a.supplier && (!grp.supplier || grp.supplier === 'Chưa có thông tin')) grp.supplier = a.supplier;
       if (a.condition) grp.condition = a.condition;
       if (a.purchaseDate && (!grp.purchaseDate || new Date(a.purchaseDate) > new Date(grp.purchaseDate))) {
@@ -329,17 +292,25 @@ export const AssetInventory = () => {
     return products.find(p => p.productCode === selectedProductCode) || null;
   }, [products, selectedProductCode]);
 
-  // Category Icon & Label
+  // Category Icon & Label (đủ 8 AssetCategory)
   const getCategoryInfo = (category) => {
     switch (category) {
+      case 'LAPTOP':
+        return { label: ASSET_CATEGORY_LABELS.LAPTOP, icon: <Laptop size={16} /> };
       case 'DESKTOP':
-        return { label: 'Máy tính để bàn', icon: <Box size={16} /> };
+        return { label: ASSET_CATEGORY_LABELS.DESKTOP, icon: <Box size={16} /> };
       case 'MONITOR':
-        return { label: 'Màn hình', icon: <Monitor size={16} /> };
+        return { label: ASSET_CATEGORY_LABELS.MONITOR, icon: <Monitor size={16} /> };
+      case 'PHONE':
+        return { label: ASSET_CATEGORY_LABELS.PHONE, icon: <Smartphone size={16} /> };
+      case 'ACCESS_CARD':
+        return { label: ASSET_CATEGORY_LABELS.ACCESS_CARD, icon: <Key size={16} /> };
+      case 'VEHICLE':
+        return { label: ASSET_CATEGORY_LABELS.VEHICLE, icon: <Shield size={16} /> };
       case 'OFFICE_EQUIPMENT':
-        return { label: 'Phụ kiện làm việc', icon: <Package size={16} /> };
+        return { label: ASSET_CATEGORY_LABELS.OFFICE_EQUIPMENT, icon: <Package size={16} /> };
       default:
-        return { label: 'Thiết bị IT', icon: <Box size={16} /> };
+        return { label: ASSET_CATEGORY_LABELS.OTHER, icon: <Box size={16} /> };
     }
   };
 
@@ -364,6 +335,11 @@ export const AssetInventory = () => {
   // Xử lý Lưu Thêm mới / Cập nhật tài sản
   const handleSaveAsset = async (e) => {
     e.preventDefault();
+    if (savingAsset) return;
+    if (formData.price !== '' && formData.price !== null && Number(formData.price) < 0) {
+      return toast.error('Nguyên giá tài sản không được là số âm.');
+    }
+    setSavingAsset(true);
     try {
       const url = editingAsset
         ? `/api/assets/${editingAsset.id}`
@@ -385,6 +361,8 @@ export const AssetInventory = () => {
       fetchData();
     } catch (err) {
       toast.error(err.response?.data?.error || err.message || 'Lỗi lưu thông tin');
+    } finally {
+      setSavingAsset(false);
     }
   };
 
@@ -466,8 +444,13 @@ export const AssetInventory = () => {
       confirmButtonText: '✓ Đưa về kho sẵn sàng',
       cancelButtonText: 'Hủy',
       preConfirm: () => {
+        const rawCost = Number(document.getElementById('swal-cost').value);
+        if (!Number.isFinite(rawCost) || rawCost < 0) {
+          Swal.showValidationMessage('Chi phí bảo trì phải là số không âm (>= 0).');
+          return false;
+        }
         return {
-          maintenanceCost: Number(document.getElementById('swal-cost').value) || 0,
+          maintenanceCost: rawCost,
           condition: document.getElementById('swal-cond').value
         };
       }
@@ -539,10 +522,9 @@ export const AssetInventory = () => {
         item.assignments?.[0]?.employee?.fullName?.toLowerCase().includes(term) ||
         item.assignments?.[0]?.employee?.code?.toLowerCase().includes(term)
       );
-      const matchesStatus = selectedStatus === 'ALL' || item.status === selectedStatus;
-      return matchesSearch && matchesStatus;
+      return matchesSearch;
     });
-  }, [assets, searchTerm, selectedStatus]);
+  }, [assets, searchTerm]);
 
   const productSelection = useTableSelection(filteredProducts, (p) => p.productCode);
   const unitSelection = useTableSelection(filteredAssets);
@@ -571,11 +553,11 @@ export const AssetInventory = () => {
 
   useEffect(() => {
     resetCatalogPage();
-  }, [searchTerm, selectedCategory, resetCatalogPage]);
+  }, [searchTerm, resetCatalogPage]);
 
   useEffect(() => {
     resetUnitPage();
-  }, [searchTerm, selectedCategory, selectedStatus, resetUnitPage]);
+  }, [searchTerm, resetUnitPage]);
 
   const handleBatchDeleteAssets = () => {
     runBatchDelete({
@@ -619,13 +601,16 @@ export const AssetInventory = () => {
     return { totalAssets, totalAvailable, totalAssigned, totalMaintenance, totalModels: products.length };
   }, [assets, products]);
 
-  // Tự động tính toán mã tài sản gợi ý tiếp theo theo chủng loại
+  // Tự động tính toán mã tài sản gợi ý tiếp theo theo chủng loại (đủ 8 AssetCategory)
   const getSuggestedCode = (category, currentAssets = assets) => {
-    let prefix = 'GEN';
+    let prefix = 'OTH';
     if (category === 'DESKTOP') prefix = 'PC';
     else if (category === 'MONITOR') prefix = 'MON';
-    else if (category === 'OFFICE_EQUIPMENT') prefix = 'EQ';
     else if (category === 'LAPTOP') prefix = 'LAP';
+    else if (category === 'PHONE') prefix = 'PHN';
+    else if (category === 'ACCESS_CARD') prefix = 'CRD';
+    else if (category === 'VEHICLE') prefix = 'VEH';
+    else if (category === 'OFFICE_EQUIPMENT') prefix = 'EQ';
 
     let maxNum = 0;
     (currentAssets || []).forEach(a => {
@@ -770,7 +755,7 @@ export const AssetInventory = () => {
     }
   };
 
-  // Mở modal bàn giao (có thể pre-select tài sản đang bấm)
+  // Mở modal bàn giao (có thể pre-select tài sản đang bấm — hỗ trợ mọi chủng loại)
   const handleOpenBatchAssignModal = (preselectedAsset = null) => {
     const availPcs = assets.filter(a => a.category === 'DESKTOP' && a.status === 'AVAILABLE');
     const availMonitors = assets.filter(a => a.category === 'MONITOR' && a.status === 'AVAILABLE');
@@ -785,123 +770,100 @@ export const AssetInventory = () => {
     let mon2Id = availMonitors[1]?.id || '';
     let armId = availArms[0]?.id || '';
     let kbId = availKbs[0]?.id || '';
+    let includePc = availPcs.length > 0;
+    let includeMonitor = availMonitors.length > 0;
+    let includeArm = availArms.length > 0;
+    let includeKeyboard = availKbs.length > 0;
+    let extraAssetIds = [];
 
     if (chosenAsset) {
-      if (chosenAsset.category === 'DESKTOP') pcId = chosenAsset.id;
-      else if (chosenAsset.category === 'MONITOR') {
+      if (chosenAsset.category === 'DESKTOP') {
+        pcId = chosenAsset.id;
+        includePc = true;
+      } else if (chosenAsset.category === 'MONITOR') {
         mon1Id = chosenAsset.id;
         mon2Id = availMonitors.find(m => m.id !== chosenAsset.id)?.id || '';
-      } else if (isArmAsset(chosenAsset)) armId = chosenAsset.id;
-      else if (isKeyboardAsset(chosenAsset)) kbId = chosenAsset.id;
+        includeMonitor = true;
+      } else if (isArmAsset(chosenAsset)) {
+        armId = chosenAsset.id;
+        includeArm = true;
+      } else if (isKeyboardAsset(chosenAsset)) {
+        kbId = chosenAsset.id;
+        includeKeyboard = true;
+      } else {
+        // Tài sản khác (Laptop, Điện thoại, Thẻ từ, Xe, Phụ kiện khác): chọn đúng tài sản đó, tắt combo PC mặc định
+        includePc = false;
+        includeMonitor = false;
+        includeArm = false;
+        includeKeyboard = false;
+        extraAssetIds = [chosenAsset.id];
+      }
     }
 
+    setExtraAssetSearch('');
     setBatchAssignForm({
       employeeId: firstActiveEmp?.id || '',
       assignedDate: toISODateString(new Date()),
       notes: '',
-      includePc: true,
+      includePc,
       pcAssetId: pcId,
-      includeMonitor: true,
-      monitorQty: 2,
+      includeMonitor,
+      monitorQty: availMonitors.length >= 2 ? 2 : 1,
       monitor1AssetId: mon1Id,
       monitor2AssetId: mon2Id,
-      includeArm: true,
+      includeArm,
       armAssetId: armId,
-      includeKeyboard: true,
-      keyboardAssetId: kbId
+      includeKeyboard,
+      keyboardAssetId: kbId,
+      extraAssetIds
     });
     setShowBatchAssignModal(true);
   };
 
-  // Submit bàn giao thiết bị nhanh
+  // Submit bàn giao thiết bị nhanh (hỗ trợ mọi chủng loại)
   const handleBatchAssignSubmit = async (e) => {
     e.preventDefault();
+    if (assignSubmitting) return;
     if (!batchAssignForm.employeeId) {
       toast.error('Vui lòng chọn nhân sự tiếp nhận bàn giao');
       return;
     }
 
     const itemsToAssign = [];
-    let mainAssetId = null;
+    const seenIds = new Set();
+    const pushAsset = (assetObj, defaultNote) => {
+      if (!assetObj || seenIds.has(assetObj.id)) return;
+      seenIds.add(assetObj.id);
+      itemsToAssign.push({
+        assetId: assetObj.id,
+        name: assetObj.name,
+        code: assetObj.code,
+        serial: assetObj.serialNumber || assetObj.code,
+        quantity: 1,
+        condition: assetObj.condition || 'Mới 100%',
+        notes: defaultNote || ASSET_CATEGORY_LABELS[assetObj.category] || 'Thiết bị làm việc'
+      });
+    };
 
     if (batchAssignForm.includePc && batchAssignForm.pcAssetId) {
-      const pc = assets.find(a => a.id === batchAssignForm.pcAssetId);
-      if (pc) {
-        mainAssetId = pc.id;
-        itemsToAssign.push({
-          assetId: pc.id,
-          name: pc.name,
-          code: pc.code,
-          serial: pc.serialNumber || pc.code,
-          quantity: 1,
-          condition: pc.condition || 'Mới 100%',
-          notes: 'Bộ máy tính PC Xeon'
-        });
-      }
+      pushAsset(assets.find(a => a.id === batchAssignForm.pcAssetId), 'Máy tính để bàn');
     }
-
     if (batchAssignForm.includeMonitor) {
       if (batchAssignForm.monitor1AssetId) {
-        const m1 = assets.find(a => a.id === batchAssignForm.monitor1AssetId);
-        if (m1) {
-          if (!mainAssetId) mainAssetId = m1.id;
-          itemsToAssign.push({
-            assetId: m1.id,
-            name: m1.name,
-            code: m1.code,
-            serial: m1.serialNumber || m1.code,
-            quantity: 1,
-            condition: m1.condition || 'Mới 100%',
-            notes: 'Màn hình 1'
-          });
-        }
+        pushAsset(assets.find(a => a.id === batchAssignForm.monitor1AssetId), 'Màn hình 1');
       }
       if (batchAssignForm.monitorQty === 2 && batchAssignForm.monitor2AssetId) {
-        const m2 = assets.find(a => a.id === batchAssignForm.monitor2AssetId);
-        if (m2) {
-          itemsToAssign.push({
-            assetId: m2.id,
-            name: m2.name,
-            code: m2.code,
-            serial: m2.serialNumber || m2.code,
-            quantity: 1,
-            condition: m2.condition || 'Mới 100%',
-            notes: 'Màn hình 2 (Dual)'
-          });
-        }
+        pushAsset(assets.find(a => a.id === batchAssignForm.monitor2AssetId), 'Màn hình 2');
       }
     }
-
     if (batchAssignForm.includeArm && batchAssignForm.armAssetId) {
-      const arm = assets.find(a => a.id === batchAssignForm.armAssetId);
-      if (arm) {
-        if (!mainAssetId) mainAssetId = arm.id;
-        itemsToAssign.push({
-          assetId: arm.id,
-          name: arm.name,
-          code: arm.code,
-          serial: arm.serialNumber || arm.code,
-          quantity: 1,
-          condition: arm.condition || 'Mới 100%',
-          notes: 'Giá đỡ 2 màn hình North Bayou'
-        });
-      }
+      pushAsset(assets.find(a => a.id === batchAssignForm.armAssetId), 'Giá đỡ màn hình');
     }
-
     if (batchAssignForm.includeKeyboard && batchAssignForm.keyboardAssetId) {
-      const kb = assets.find(a => a.id === batchAssignForm.keyboardAssetId);
-      if (kb) {
-        if (!mainAssetId) mainAssetId = kb.id;
-        itemsToAssign.push({
-          assetId: kb.id,
-          name: kb.name,
-          code: kb.code,
-          serial: kb.serialNumber || kb.code,
-          quantity: 1,
-          condition: kb.condition || 'Mới 100%',
-          notes: 'Bàn phím chuột EDRA'
-        });
-      }
+      pushAsset(assets.find(a => a.id === batchAssignForm.keyboardAssetId), 'Bàn phím chuột');
+    }
+    for (const extraId of batchAssignForm.extraAssetIds || []) {
+      pushAsset(assets.find(a => a.id === extraId));
     }
 
     if (itemsToAssign.length === 0) {
@@ -909,37 +871,25 @@ export const AssetInventory = () => {
       return;
     }
 
+    setAssignSubmitting(true);
     try {
-      const token = localStorage.getItem('token');
       const payload = {
-        assetId: mainAssetId,
         employeeId: batchAssignForm.employeeId,
         handoverDocCode: `BG-${Date.now().toString().slice(-6)}`,
         assignedDate: batchAssignForm.assignedDate,
         notes: batchAssignForm.notes || 'Bàn giao thiết bị làm việc',
         items: itemsToAssign,
-        conditionOnAssign: 'Mới 100%, hoạt động bình thường, đầy đủ phụ kiện'
+        conditionOnAssign: 'Hoạt động bình thường, đầy đủ phụ kiện'
       };
 
-      const res = await fetch(`${API_BASE_URL}/api/assets/assign`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          ...(token ? { Authorization: `Bearer ${token}` } : {})
-        },
-        body: JSON.stringify(payload)
-      });
-
-      if (!res.ok) {
-        const err = await res.json();
-        throw new Error(err.error || 'Lỗi khi bàn giao thiết bị');
-      }
-
+      await axios.post('/api/assets/assign', payload);
       toast.success(`Đã bàn giao thành công ${itemsToAssign.length} thiết bị cho nhân sự!`);
       setShowBatchAssignModal(false);
       fetchData();
     } catch (err) {
-      toast.error(err.message);
+      toast.error(err.response?.data?.error || err.message || 'Lỗi khi bàn giao thiết bị');
+    } finally {
+      setAssignSubmitting(false);
     }
   };
 
@@ -952,7 +902,7 @@ export const AssetInventory = () => {
     const initialEmpId = targetEmpId || activeEmployeesWithAssets[0]?.id || '';
     setBatchReturnEmpId(initialEmpId);
     setBatchReturnForm({
-      returnedDate: new Date().toISOString().split('T')[0],
+      returnedDate: toISODateString(new Date()),
       conditionOnReturn: 'Hoạt động bình thường, đầy đủ phụ kiện',
       notes: ''
     });
@@ -962,38 +912,27 @@ export const AssetInventory = () => {
   // Submit thu hồi thiết bị
   const handleBatchReturnSubmit = async (e) => {
     e.preventDefault();
+    if (returnSubmitting) return;
     if (!batchReturnEmpId) {
       toast.error('Vui lòng chọn nhân sự cần thu hồi thiết bị');
       return;
     }
 
+    setReturnSubmitting(true);
     try {
-      const token = localStorage.getItem('token');
-      const res = await fetch(`${API_BASE_URL}/api/assets/assignments/batch-return`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          ...(token ? { Authorization: `Bearer ${token}` } : {})
-        },
-        body: JSON.stringify({
-          employeeId: batchReturnEmpId,
-          returnedDate: batchReturnForm.returnedDate,
-          conditionOnReturn: batchReturnForm.conditionOnReturn,
-          notes: batchReturnForm.notes
-        })
+      const res = await axios.post('/api/assets/assignments/batch-return', {
+        employeeId: batchReturnEmpId,
+        returnedDate: batchReturnForm.returnedDate,
+        conditionOnReturn: batchReturnForm.conditionOnReturn,
+        notes: batchReturnForm.notes
       });
-
-      if (!res.ok) {
-        const err = await res.json();
-        throw new Error(err.error || 'Lỗi khi thu hồi thiết bị');
-      }
-
-      const data = await res.json();
-      toast.success(data.message || 'Đã thu hồi thành công toàn bộ thiết bị về kho!');
+      toast.success(res.data?.message || 'Đã thu hồi thành công toàn bộ thiết bị về kho!');
       setShowBatchReturnModal(false);
       fetchData();
     } catch (err) {
-      toast.error(err.message);
+      toast.error(err.response?.data?.error || err.message || 'Lỗi khi thu hồi thiết bị');
+    } finally {
+      setReturnSubmitting(false);
     }
   };
 
@@ -1878,6 +1817,9 @@ export const AssetInventory = () => {
                     <option value="DESKTOP">Máy tính để bàn (PC)</option>
                     <option value="MONITOR">Màn hình (Monitor)</option>
                     <option value="LAPTOP">Laptop</option>
+                    <option value="PHONE">Điện thoại</option>
+                    <option value="ACCESS_CARD">Thẻ ra vào / Thẻ từ</option>
+                    <option value="VEHICLE">Phương tiện / Xe</option>
                     <option value="OFFICE_EQUIPMENT">Phụ kiện / Thiết bị VP</option>
                     <option value="OTHER">Thiết bị khác</option>
                   </select>
@@ -1959,6 +1901,7 @@ export const AssetInventory = () => {
                   <label className="text-xs font-semibold text-muted mb-1 block">Nguyên giá mua (VNĐ)</label>
                   <input
                     type="number"
+                    min="0"
                     placeholder="VD: 14500000"
                     className="form-input"
                     value={formData.price}
@@ -2012,11 +1955,11 @@ export const AssetInventory = () => {
               </div>
 
               <div className="flex justify-end gap-3 pt-3 border-t" style={{ borderColor: 'var(--border)' }}>
-                <button type="button" className="btn btn-outline" onClick={() => setShowAddModal(false)}>
+                <button type="button" className="btn btn-outline" onClick={() => setShowAddModal(false)} disabled={savingAsset}>
                   Hủy
                 </button>
-                <button type="submit" className="btn btn-primary">
-                  {editingAsset ? 'Lưu thay đổi' : targetProduct ? 'Nhập thêm vào kho' : 'Thêm vào kho'}
+                <button type="submit" className="btn btn-primary" disabled={savingAsset}>
+                  {savingAsset ? 'Đang lưu...' : (editingAsset ? 'Lưu thay đổi' : targetProduct ? 'Nhập thêm vào kho' : 'Thêm vào kho')}
                 </button>
               </div>
             </form>
@@ -2290,6 +2233,79 @@ export const AssetInventory = () => {
                     </div>
                   );
                 })()}
+
+                {/* 5. Mọi chủng loại tài sản khả dụng khác trong kho (Laptop, Điện thoại, Thẻ từ, Xe, Khác...) */}
+                {(() => {
+                  const chosenComboIds = new Set([
+                    batchAssignForm.includePc ? batchAssignForm.pcAssetId : '',
+                    batchAssignForm.includeMonitor ? batchAssignForm.monitor1AssetId : '',
+                    batchAssignForm.includeMonitor && batchAssignForm.monitorQty === 2 ? batchAssignForm.monitor2AssetId : '',
+                    batchAssignForm.includeArm ? batchAssignForm.armAssetId : '',
+                    batchAssignForm.includeKeyboard ? batchAssignForm.keyboardAssetId : ''
+                  ].filter(Boolean));
+                  const q = extraAssetSearch.toLowerCase().trim();
+                  const otherAvailAssets = assets.filter(a =>
+                    a.status === 'AVAILABLE' &&
+                    !chosenComboIds.has(a.id) &&
+                    (!q || a.code?.toLowerCase().includes(q) || a.name?.toLowerCase().includes(q) || (ASSET_CATEGORY_LABELS[a.category] || '').toLowerCase().includes(q))
+                  );
+                  const selectedExtras = batchAssignForm.extraAssetIds || [];
+                  return (
+                    <div style={{ background: selectedExtras.length > 0 ? '#eff6ff' : '#f8fafc', padding: '0.75rem 1rem', borderRadius: 8, border: `1px solid ${selectedExtras.length > 0 ? '#bfdbfe' : '#e2e8f0'}` }}>
+                      <div className="flex items-center justify-between gap-2 mb-2">
+                        <span className="font-semibold text-xs text-slate-800">
+                          📦 Thiết bị khác trong kho (Laptop, Điện thoại, Thẻ từ, Xe, Phụ kiện...)
+                        </span>
+                        <span className="badge badge-info text-xs font-mono">
+                          Đã chọn {selectedExtras.length} / {otherAvailAssets.length} khả dụng
+                        </span>
+                      </div>
+                      <input
+                        type="text"
+                        placeholder="Lọc nhanh theo mã, tên hoặc loại (Laptop, Phone, Thẻ...)..."
+                        className="form-input text-xs mb-2"
+                        value={extraAssetSearch}
+                        onChange={(e) => setExtraAssetSearch(e.target.value)}
+                      />
+                      {otherAvailAssets.length === 0 ? (
+                        <div className="text-xs text-muted italic py-1">Không có thiết bị khả dụng nào khác khớp bộ lọc.</div>
+                      ) : (
+                        <div style={{ maxHeight: 150, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 4 }}>
+                          {otherAvailAssets.map(a => {
+                            const checked = selectedExtras.includes(a.id);
+                            return (
+                              <label
+                                key={a.id}
+                                className="flex items-center justify-between gap-2 text-xs px-2 py-1.5 rounded cursor-pointer"
+                                style={{ background: checked ? '#dbeafe' : '#fff', border: '1px solid #e2e8f0' }}
+                              >
+                                <span className="flex items-center gap-2 min-w-0">
+                                  <input
+                                    type="checkbox"
+                                    checked={checked}
+                                    onChange={() => {
+                                      setBatchAssignForm(prev => {
+                                        const cur = prev.extraAssetIds || [];
+                                        const next = cur.includes(a.id) ? cur.filter(x => x !== a.id) : [...cur, a.id];
+                                        return { ...prev, extraAssetIds: next };
+                                      });
+                                    }}
+                                    style={{ accentColor: 'var(--primary)' }}
+                                  />
+                                  <span className="font-mono font-bold text-blue-700">[{a.code}]</span>
+                                  <span className="truncate font-medium text-slate-800">{a.name}</span>
+                                </span>
+                                <span className="badge" style={{ fontSize: '0.68rem', background: '#f1f5f9', color: '#475569', flexShrink: 0 }}>
+                                  {ASSET_CATEGORY_LABELS[a.category] || a.category}
+                                </span>
+                              </label>
+                            );
+                          })}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })()}
               </div>
 
               {/* Ngày bàn giao */}
@@ -2317,11 +2333,11 @@ export const AssetInventory = () => {
               </div>
 
               <div className="flex justify-end gap-3 pt-3 border-t" style={{ borderColor: 'var(--border)' }}>
-                <button type="button" className="btn btn-outline" onClick={() => setShowBatchAssignModal(false)}>
+                <button type="button" className="btn btn-outline" onClick={() => setShowBatchAssignModal(false)} disabled={assignSubmitting}>
                   Hủy
                 </button>
-                <button type="submit" className="btn btn-primary" style={{ gap: 6 }}>
-                  <Check size={16} /> Xác nhận bàn giao thiết bị
+                <button type="submit" className="btn btn-primary" style={{ gap: 6 }} disabled={assignSubmitting}>
+                  <Check size={16} /> {assignSubmitting ? 'Đang bàn giao...' : 'Xác nhận bàn giao thiết bị'}
                 </button>
               </div>
             </form>
@@ -2459,11 +2475,11 @@ export const AssetInventory = () => {
               </div>
 
               <div className="flex justify-end gap-3 pt-3 border-t" style={{ borderColor: 'var(--border)' }}>
-                <button type="button" className="btn btn-outline" onClick={() => setShowBatchReturnModal(false)}>
+                <button type="button" className="btn btn-outline" onClick={() => setShowBatchReturnModal(false)} disabled={returnSubmitting}>
                   Hủy
                 </button>
-                <button type="submit" className="btn btn-primary" style={{ gap: 6, background: '#f59e0b', borderColor: '#f59e0b' }}>
-                  <RotateCcw size={16} /> Xác nhận thu hồi về kho
+                <button type="submit" className="btn btn-primary" style={{ gap: 6, background: '#f59e0b', borderColor: '#f59e0b' }} disabled={returnSubmitting}>
+                  <RotateCcw size={16} /> {returnSubmitting ? 'Đang thu hồi...' : 'Xác nhận thu hồi về kho'}
                 </button>
               </div>
             </form>

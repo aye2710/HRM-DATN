@@ -22,6 +22,19 @@ export const CandidateAuthModal = ({ isOpen, onClose, onAuthSuccess }) => {
   });
 
   useEffect(() => {
+    if (!isOpen) {
+      setTab('login');
+      setRegisterStep('form');
+      setOtp('');
+      setCountdown(0);
+      setLoading(false);
+      setSendingOtp(false);
+      setLoginData({ email: '', password: '' });
+      setRegisterData({ name: '', email: '', phone: '', password: '', confirmPassword: '' });
+    }
+  }, [isOpen]);
+
+  useEffect(() => {
     let timer;
     if (countdown > 0) {
       timer = setTimeout(() => setCountdown(c => c - 1), 1000);

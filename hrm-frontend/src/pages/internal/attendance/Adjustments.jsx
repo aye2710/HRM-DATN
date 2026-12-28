@@ -371,12 +371,9 @@ export const Adjustments = () => {
   const formatTypeBadge = formatExplanationTypeBadge;
 
   const formatProposedAction = (adj) => {
-    const isLate = String(adj.type || '').toLowerCase().includes('đi muộn');
-    if (isLate) {
-      if (String(adj.newTime || '').includes('Vượt hạn mức')) {
-        return 'Vượt hạn mức (Vẫn phạt)';
-      }
-      return 'Xin miễn phạt tiền (Lần 1/3)';
+    const lowerType = String(adj.type || '').toLowerCase();
+    if (lowerType.includes('đi muộn') || lowerType.includes('về sớm')) {
+      return adj.newTime || 'Tính công theo giờ thực tế';
     }
     if (String(adj.newTime || '').includes('08:00 - 17:30')) {
       return 'Bổ sung giờ ra & Đủ công';
