@@ -1,0 +1,235 @@
+<?xml version='1.0' encoding='utf-8'?>
+<mxfile host="app.diagrams.net" modified="2026-12-25T08:00:00.000Z" agent="Antigravity HRM UML 2.5 Class Generator" version="24.7.17" type="device">
+  <diagram id="cls_08_layered" name="CLS-08 Kien Truc Phan Tang">
+    <mxGraphModel dx="1422" dy="800" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1676" pageHeight="956" math="0" shadow="0" background="#FFFFFF">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="cls_frame" value="" style="rounded=1;arcSize=2;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#CBD5E1;strokeWidth=1.5;" vertex="1" parent="1">
+          <mxGeometry x="18" y="20" width="1640" height="918" as="geometry" />
+        </mxCell>
+        <mxCell id="cls_banner" value="&lt;b&gt;SƠ ĐỒ LỚP KIẾN TRÚC PHÂN TẦNG (CONTROLLERS — DOMAIN SERVICES — SECURITY &amp;amp; CRON JOBS)&lt;/b&gt;" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;fillColor=#0F172A;strokeColor=#0F172A;fontColor=#FFFFFF;fontFamily=Arial;fontSize=12.5;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="18" y="20" width="1640" height="44" as="geometry" />
+        </mxCell>
+        <mxCell id="cls_EmployeeRouteController" value="" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#1E293B;strokeWidth=1.5;container=1;collapsible=0;recursiveResize=0;" vertex="1" parent="1">
+          <mxGeometry x="58" y="116" width="318" height="198" as="geometry" />
+        </mxCell>
+        <mxCell id="cls_EmployeeRouteController_hdr" value="&lt;font style='font-size:9.0px;color:#E2E8F0'&gt;&amp;lt;&amp;lt;controller&amp;gt;&amp;gt;&lt;/font&gt;&lt;br/&gt;&lt;b&gt;EmployeeRouteController&lt;/b&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#1D4ED8;strokeColor=#1E293B;strokeWidth=1.2;fontFamily=Arial;fontSize=11.0;fontColor=#FFFFFF;align=center;verticalAlign=middle;" vertex="1" parent="cls_EmployeeRouteController" connectable="0">
+          <mxGeometry x="0" y="0" width="318" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="cls_EmployeeRouteController_attrs" value="- prisma: PrismaClient&lt;br/&gt;- roleScope: RolePolicy" style="rounded=0;whiteSpace=nowrap;html=1;fillColor=#FFFFFF;strokeColor=#1E293B;strokeWidth=1.0;fontFamily=Arial;fontSize=9.5;fontColor=#0F172A;align=left;verticalAlign=top;spacingLeft=7;spacingTop=4;spacingRight=6;" vertex="1" parent="cls_EmployeeRouteController" connectable="0">
+          <mxGeometry x="0" y="36" width="318" height="44" as="geometry" />
+        </mxCell>
+        <mxCell id="cls_EmployeeRouteController_meths" value="+ getEmployees(req, res)&lt;br/&gt;+ getEmployeeById(req, res)&lt;br/&gt;+ createEmployee(req, res)&lt;br/&gt;+ bulkImportEmployees(req, res)&lt;br/&gt;+ updateEmployeeWithChangeRequests(req, res)&lt;br/&gt;+ manageAccountAndResetPassword(req, res)" style="rounded=0;whiteSpace=nowrap;html=1;fillColor=#F8FAFC;strokeColor=#1E293B;strokeWidth=1.0;fontFamily=Arial;fontSize=9.5;fontColor=#1E293B;align=left;verticalAlign=top;spacingLeft=7;spacingTop=4;spacingRight=6;" vertex="1" parent="cls_EmployeeRouteController" connectable="0">
+          <mxGeometry x="0" y="80" width="318" height="116" as="geometry" />
+        </mxCell>
+        <mxCell id="cls_PayrollRouteController" value="" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#1E293B;strokeWidth=1.5;container=1;collapsible=0;recursiveResize=0;" vertex="1" parent="1">
+          <mxGeometry x="472" y="116" width="318" height="198" as="geometry" />
+        </mxCell>
+        <mxCell id="cls_PayrollRouteController_hdr" value="&lt;font style='font-size:9.0px;color:#E2E8F0'&gt;&amp;lt;&amp;lt;controller&amp;gt;&amp;gt;&lt;/font&gt;&lt;br/&gt;&lt;b&gt;PayrollRouteController&lt;/b&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#1D4ED8;strokeColor=#1E293B;strokeWidth=1.2;fontFamily=Arial;fontSize=11.0;fontColor=#FFFFFF;align=center;verticalAlign=middle;" vertex="1" parent="cls_PayrollRouteController" connectable="0">
+          <mxGeometry x="0" y="0" width="318" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="cls_PayrollRouteController_attrs" value="- prisma: PrismaClient&lt;br/&gt;- lockGuard: LockRule" style="rounded=0;whiteSpace=nowrap;html=1;fillColor=#FFFFFF;strokeColor=#1E293B;strokeWidth=1.0;fontFamily=Arial;fontSize=9.5;fontColor=#0F172A;align=left;verticalAlign=top;spacingLeft=7;spacingTop=4;spacingRight=6;" vertex="1" parent="cls_PayrollRouteController" connectable="0">
+          <mxGeometry x="0" y="36" width="318" height="44" as="geometry" />
+        </mxCell>
+        <mxCell id="cls_PayrollRouteController_meths" value="+ calculatePayrollPeriod(req, res)&lt;br/&gt;+ preLockCheck(req, res)&lt;br/&gt;+ togglePeriodLock(req, res)&lt;br/&gt;+ adjustPayslipLla(req, res)&lt;br/&gt;+ exportBankAndD02LT(req, res)&lt;br/&gt;+ getEmployeePayslips(req, res)" style="rounded=0;whiteSpace=nowrap;html=1;fillColor=#F8FAFC;strokeColor=#1E293B;strokeWidth=1.0;fontFamily=Arial;fontSize=9.5;fontColor=#1E293B;align=left;verticalAlign=top;spacingLeft=7;spacingTop=4;spacingRight=6;" vertex="1" parent="cls_PayrollRouteController" connectable="0">
+          <mxGeometry x="0" y="80" width="318" height="116" as="geometry" />
+        </mxCell>
+        <mxCell id="cls_OffboardingCutoffJob" value="" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#1E293B;strokeWidth=1.5;container=1;collapsible=0;recursiveResize=0;" vertex="1" parent="1">
+          <mxGeometry x="886" y="116" width="318" height="162" as="geometry" />
+        </mxCell>
+        <mxCell id="cls_OffboardingCutoffJob_hdr" value="&lt;font style='font-size:9.0px;color:#E2E8F0'&gt;&amp;lt;&amp;lt;scheduler&amp;gt;&amp;gt;&lt;/font&gt;&lt;br/&gt;&lt;b&gt;OffboardingCutoffJob&lt;/b&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#B45309;strokeColor=#1E293B;strokeWidth=1.2;fontFamily=Arial;fontSize=11.0;fontColor=#FFFFFF;align=center;verticalAlign=middle;" vertex="1" parent="cls_OffboardingCutoffJob" connectable="0">
+          <mxGeometry x="0" y="0" width="318" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="cls_OffboardingCutoffJob_attrs" value="- cronSchedule: &amp;quot;0 18 * * *&amp;quot;&lt;br/&gt;- timezone: &amp;quot;UTC+7&amp;quot;" style="rounded=0;whiteSpace=nowrap;html=1;fillColor=#FFFFFF;strokeColor=#1E293B;strokeWidth=1.0;fontFamily=Arial;fontSize=9.5;fontColor=#0F172A;align=left;verticalAlign=top;spacingLeft=7;spacingTop=4;spacingRight=6;" vertex="1" parent="cls_OffboardingCutoffJob" connectable="0">
+          <mxGeometry x="0" y="36" width="318" height="44" as="geometry" />
+        </mxCell>
+        <mxCell id="cls_OffboardingCutoffJob_meths" value="+ initiateOffboarding(empId, req)&lt;br/&gt;+ quickReturnAsset(assignmentId)&lt;br/&gt;+ finalizeOffboarding(...)&lt;br/&gt;+ runDailySecurityCutoff(source)" style="rounded=0;whiteSpace=nowrap;html=1;fillColor=#F8FAFC;strokeColor=#1E293B;strokeWidth=1.0;fontFamily=Arial;fontSize=9.5;fontColor=#1E293B;align=left;verticalAlign=top;spacingLeft=7;spacingTop=4;spacingRight=6;" vertex="1" parent="cls_OffboardingCutoffJob" connectable="0">
+          <mxGeometry x="0" y="80" width="318" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="cls_RecruitmentAutoExpireJob" value="" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#1E293B;strokeWidth=1.5;container=1;collapsible=0;recursiveResize=0;" vertex="1" parent="1">
+          <mxGeometry x="1300" y="116" width="318" height="126" as="geometry" />
+        </mxCell>
+        <mxCell id="cls_RecruitmentAutoExpireJob_hdr" value="&lt;font style='font-size:9.0px;color:#E2E8F0'&gt;&amp;lt;&amp;lt;scheduler&amp;gt;&amp;gt;&lt;/font&gt;&lt;br/&gt;&lt;b&gt;RecruitmentAutoExpireJob&lt;/b&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#B45309;strokeColor=#1E293B;strokeWidth=1.2;fontFamily=Arial;fontSize=11.0;fontColor=#FFFFFF;align=center;verticalAlign=middle;" vertex="1" parent="cls_RecruitmentAutoExpireJob" connectable="0">
+          <mxGeometry x="0" y="0" width="318" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="cls_RecruitmentAutoExpireJob_attrs" value="- intervalMs: 900000&lt;br/&gt;- interviewTtlHours: 24" style="rounded=0;whiteSpace=nowrap;html=1;fillColor=#FFFFFF;strokeColor=#1E293B;strokeWidth=1.0;fontFamily=Arial;fontSize=9.5;fontColor=#0F172A;align=left;verticalAlign=top;spacingLeft=7;spacingTop=4;spacingRight=6;" vertex="1" parent="cls_RecruitmentAutoExpireJob" connectable="0">
+          <mxGeometry x="0" y="36" width="318" height="44" as="geometry" />
+        </mxCell>
+        <mxCell id="cls_RecruitmentAutoExpireJob_meths" value="+ autoExpireInterviews24h()&lt;br/&gt;+ autoExpireOffers()" style="rounded=0;whiteSpace=nowrap;html=1;fillColor=#F8FAFC;strokeColor=#1E293B;strokeWidth=1.0;fontFamily=Arial;fontSize=9.5;fontColor=#1E293B;align=left;verticalAlign=top;spacingLeft=7;spacingTop=4;spacingRight=6;" vertex="1" parent="cls_RecruitmentAutoExpireJob" connectable="0">
+          <mxGeometry x="0" y="80" width="318" height="44" as="geometry" />
+        </mxCell>
+        <mxCell id="cls_FileSigningService" value="" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#1E293B;strokeWidth=1.5;container=1;collapsible=0;recursiveResize=0;" vertex="1" parent="1">
+          <mxGeometry x="58" y="406" width="318" height="126" as="geometry" />
+        </mxCell>
+        <mxCell id="cls_FileSigningService_hdr" value="&lt;font style='font-size:9.0px;color:#E2E8F0'&gt;&amp;lt;&amp;lt;service&amp;gt;&amp;gt;&lt;/font&gt;&lt;br/&gt;&lt;b&gt;FileSigningService&lt;/b&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#6D28D9;strokeColor=#1E293B;strokeWidth=1.2;fontFamily=Arial;fontSize=11.0;fontColor=#FFFFFF;align=center;verticalAlign=middle;" vertex="1" parent="cls_FileSigningService" connectable="0">
+          <mxGeometry x="0" y="0" width="318" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="cls_FileSigningService_attrs" value="- secretKey: String&lt;br/&gt;- defaultTtlSec: Int" style="rounded=0;whiteSpace=nowrap;html=1;fillColor=#FFFFFF;strokeColor=#1E293B;strokeWidth=1.0;fontFamily=Arial;fontSize=9.5;fontColor=#0F172A;align=left;verticalAlign=top;spacingLeft=7;spacingTop=4;spacingRight=6;" vertex="1" parent="cls_FileSigningService" connectable="0">
+          <mxGeometry x="0" y="36" width="318" height="44" as="geometry" />
+        </mxCell>
+        <mxCell id="cls_FileSigningService_meths" value="+ signFileUrl(filePath, reqUser)&lt;br/&gt;+ verifySignedToken(token)" style="rounded=0;whiteSpace=nowrap;html=1;fillColor=#F8FAFC;strokeColor=#1E293B;strokeWidth=1.0;fontFamily=Arial;fontSize=9.5;fontColor=#1E293B;align=left;verticalAlign=top;spacingLeft=7;spacingTop=4;spacingRight=6;" vertex="1" parent="cls_FileSigningService" connectable="0">
+          <mxGeometry x="0" y="80" width="318" height="44" as="geometry" />
+        </mxCell>
+        <mxCell id="cls_PayrollCompensationEngine" value="" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#1E293B;strokeWidth=1.5;container=1;collapsible=0;recursiveResize=0;" vertex="1" parent="1">
+          <mxGeometry x="472" y="406" width="318" height="198" as="geometry" />
+        </mxCell>
+        <mxCell id="cls_PayrollCompensationEngine_hdr" value="&lt;font style='font-size:9.0px;color:#E2E8F0'&gt;&amp;lt;&amp;lt;service&amp;gt;&amp;gt;&lt;/font&gt;&lt;br/&gt;&lt;b&gt;PayrollCompensationEngine&lt;/b&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#6D28D9;strokeColor=#1E293B;strokeWidth=1.2;fontFamily=Arial;fontSize=11.0;fontColor=#FFFFFF;align=center;verticalAlign=middle;" vertex="1" parent="cls_PayrollCompensationEngine" connectable="0">
+          <mxGeometry x="0" y="0" width="318" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="cls_PayrollCompensationEngine_attrs" value="- bhxhRate: 0.08&lt;br/&gt;- bhytRate: 0.015&lt;br/&gt;- bhtnCap: 106200000" style="rounded=0;whiteSpace=nowrap;html=1;fillColor=#FFFFFF;strokeColor=#1E293B;strokeWidth=1.0;fontFamily=Arial;fontSize=9.5;fontColor=#0F172A;align=left;verticalAlign=top;spacingLeft=7;spacingTop=4;spacingRight=6;" vertex="1" parent="cls_PayrollCompensationEngine" connectable="0">
+          <mxGeometry x="0" y="36" width="318" height="62" as="geometry" />
+        </mxCell>
+        <mxCell id="cls_PayrollCompensationEngine_meths" value="+ computeMonthlySplitCompensation(...)&lt;br/&gt;+ computeStageCompensation(stage)&lt;br/&gt;+ computeInsurance3Funds(...)&lt;br/&gt;+ calculateMonthlyStandardDays(year, month)&lt;br/&gt;+ extractLlaPayslipData(payslip)" style="rounded=0;whiteSpace=nowrap;html=1;fillColor=#F8FAFC;strokeColor=#1E293B;strokeWidth=1.0;fontFamily=Arial;fontSize=9.5;fontColor=#1E293B;align=left;verticalAlign=top;spacingLeft=7;spacingTop=4;spacingRight=6;" vertex="1" parent="cls_PayrollCompensationEngine" connectable="0">
+          <mxGeometry x="0" y="98" width="318" height="98" as="geometry" />
+        </mxCell>
+        <mxCell id="cls_AttendanceService" value="" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#1E293B;strokeWidth=1.5;container=1;collapsible=0;recursiveResize=0;" vertex="1" parent="1">
+          <mxGeometry x="886" y="406" width="318" height="162" as="geometry" />
+        </mxCell>
+        <mxCell id="cls_AttendanceService_hdr" value="&lt;font style='font-size:9.0px;color:#E2E8F0'&gt;&amp;lt;&amp;lt;service&amp;gt;&amp;gt;&lt;/font&gt;&lt;br/&gt;&lt;b&gt;AttendanceService&lt;/b&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#6D28D9;strokeColor=#1E293B;strokeWidth=1.2;fontFamily=Arial;fontSize=11.0;fontColor=#FFFFFF;align=center;verticalAlign=middle;" vertex="1" parent="cls_AttendanceService" connectable="0">
+          <mxGeometry x="0" y="0" width="318" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="cls_AttendanceService_attrs" value="- tzOffset: &amp;quot;UTC+7&amp;quot;&lt;br/&gt;- graceMinutes: Int" style="rounded=0;whiteSpace=nowrap;html=1;fillColor=#FFFFFF;strokeColor=#1E293B;strokeWidth=1.0;fontFamily=Arial;fontSize=9.5;fontColor=#0F172A;align=left;verticalAlign=top;spacingLeft=7;spacingTop=4;spacingRight=6;" vertex="1" parent="cls_AttendanceService" connectable="0">
+          <mxGeometry x="0" y="36" width="318" height="44" as="geometry" />
+        </mxCell>
+        <mxCell id="cls_AttendanceService_meths" value="+ importMachineAttendanceLogs(rows, tzUtc7)&lt;br/&gt;+ syncMonthAttendance(month)&lt;br/&gt;+ runDailySweep(date)&lt;br/&gt;+ manualAttendanceRecord(payload)" style="rounded=0;whiteSpace=nowrap;html=1;fillColor=#F8FAFC;strokeColor=#1E293B;strokeWidth=1.0;fontFamily=Arial;fontSize=9.5;fontColor=#1E293B;align=left;verticalAlign=top;spacingLeft=7;spacingTop=4;spacingRight=6;" vertex="1" parent="cls_AttendanceService" connectable="0">
+          <mxGeometry x="0" y="80" width="318" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="cls_ComplianceRadarService" value="" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#1E293B;strokeWidth=1.5;container=1;collapsible=0;recursiveResize=0;" vertex="1" parent="1">
+          <mxGeometry x="1300" y="406" width="318" height="162" as="geometry" />
+        </mxCell>
+        <mxCell id="cls_ComplianceRadarService_hdr" value="&lt;font style='font-size:9.0px;color:#E2E8F0'&gt;&amp;lt;&amp;lt;service&amp;gt;&amp;gt;&lt;/font&gt;&lt;br/&gt;&lt;b&gt;ComplianceRadarService&lt;/b&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#6D28D9;strokeColor=#1E293B;strokeWidth=1.2;fontFamily=Arial;fontSize=11.0;fontColor=#FFFFFF;align=center;verticalAlign=middle;" vertex="1" parent="cls_ComplianceRadarService" connectable="0">
+          <mxGeometry x="0" y="0" width="318" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="cls_ComplianceRadarService_attrs" value="- expiryWindowDays: 30&lt;br/&gt;- otYearlyCap: 200" style="rounded=0;whiteSpace=nowrap;html=1;fillColor=#FFFFFF;strokeColor=#1E293B;strokeWidth=1.0;fontFamily=Arial;fontSize=9.5;fontColor=#0F172A;align=left;verticalAlign=top;spacingLeft=7;spacingTop=4;spacingRight=6;" vertex="1" parent="cls_ComplianceRadarService" connectable="0">
+          <mxGeometry x="0" y="36" width="318" height="44" as="geometry" />
+        </mxCell>
+        <mxCell id="cls_ComplianceRadarService_meths" value="+ scanComplianceRadar2026()&lt;br/&gt;+ checkExpiringContracts30d()&lt;br/&gt;+ checkOvertimeCaps107()&lt;br/&gt;+ checkUnreturnedAssets()" style="rounded=0;whiteSpace=nowrap;html=1;fillColor=#F8FAFC;strokeColor=#1E293B;strokeWidth=1.0;fontFamily=Arial;fontSize=9.5;fontColor=#1E293B;align=left;verticalAlign=top;spacingLeft=7;spacingTop=4;spacingRight=6;" vertex="1" parent="cls_ComplianceRadarService" connectable="0">
+          <mxGeometry x="0" y="80" width="318" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="cls_SecurityGuard" value="" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#1E293B;strokeWidth=1.5;container=1;collapsible=0;recursiveResize=0;" vertex="1" parent="1">
+          <mxGeometry x="472" y="696" width="318" height="198" as="geometry" />
+        </mxCell>
+        <mxCell id="cls_SecurityGuard_hdr" value="&lt;font style='font-size:9.0px;color:#E2E8F0'&gt;&amp;lt;&amp;lt;middleware&amp;gt;&amp;gt;&lt;/font&gt;&lt;br/&gt;&lt;b&gt;SecurityGuard&lt;/b&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#0F172A;strokeColor=#1E293B;strokeWidth=1.2;fontFamily=Arial;fontSize=11.0;fontColor=#FFFFFF;align=center;verticalAlign=middle;" vertex="1" parent="cls_SecurityGuard" connectable="0">
+          <mxGeometry x="0" y="0" width="318" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="cls_SecurityGuard_attrs" value="- jwtSecret: String&lt;br/&gt;- portals: [ADMIN, EMPLOYEE]" style="rounded=0;whiteSpace=nowrap;html=1;fillColor=#FFFFFF;strokeColor=#1E293B;strokeWidth=1.0;fontFamily=Arial;fontSize=9.5;fontColor=#0F172A;align=left;verticalAlign=top;spacingLeft=7;spacingTop=4;spacingRight=6;" vertex="1" parent="cls_SecurityGuard" connectable="0">
+          <mxGeometry x="0" y="36" width="318" height="44" as="geometry" />
+        </mxCell>
+        <mxCell id="cls_SecurityGuard_meths" value="+ authenticateToken(req, res, next)&lt;br/&gt;+ authenticateCandidateToken(req, res, next)&lt;br/&gt;+ requireRole(roles)&lt;br/&gt;+ requirePermission(perm)&lt;br/&gt;+ enforcePortalLogin(portal, role)&lt;br/&gt;+ preventIdorAccess(reqUser, targetEmpId)" style="rounded=0;whiteSpace=nowrap;html=1;fillColor=#F8FAFC;strokeColor=#1E293B;strokeWidth=1.0;fontFamily=Arial;fontSize=9.5;fontColor=#1E293B;align=left;verticalAlign=top;spacingLeft=7;spacingTop=4;spacingRight=6;" vertex="1" parent="cls_SecurityGuard" connectable="0">
+          <mxGeometry x="0" y="80" width="318" height="116" as="geometry" />
+        </mxCell>
+        <mxCell id="cls_AuditLogger" value="" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#1E293B;strokeWidth=1.5;container=1;collapsible=0;recursiveResize=0;" vertex="1" parent="1">
+          <mxGeometry x="886" y="696" width="318" height="108" as="geometry" />
+        </mxCell>
+        <mxCell id="cls_AuditLogger_hdr" value="&lt;font style='font-size:9.0px;color:#E2E8F0'&gt;&amp;lt;&amp;lt;utility&amp;gt;&amp;gt;&lt;/font&gt;&lt;br/&gt;&lt;b&gt;AuditLogger&lt;/b&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#0F172A;strokeColor=#1E293B;strokeWidth=1.2;fontFamily=Arial;fontSize=11.0;fontColor=#FFFFFF;align=center;verticalAlign=middle;" vertex="1" parent="cls_AuditLogger" connectable="0">
+          <mxGeometry x="0" y="0" width="318" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="cls_AuditLogger_attrs" value="- modules: 9 Categories&lt;br/&gt;- immutableLog: Boolean" style="rounded=0;whiteSpace=nowrap;html=1;fillColor=#FFFFFF;strokeColor=#1E293B;strokeWidth=1.0;fontFamily=Arial;fontSize=9.5;fontColor=#0F172A;align=left;verticalAlign=top;spacingLeft=7;spacingTop=4;spacingRight=6;" vertex="1" parent="cls_AuditLogger" connectable="0">
+          <mxGeometry x="0" y="36" width="318" height="44" as="geometry" />
+        </mxCell>
+        <mxCell id="cls_AuditLogger_meths" value="+ createAuditLog(...)" style="rounded=0;whiteSpace=nowrap;html=1;fillColor=#F8FAFC;strokeColor=#1E293B;strokeWidth=1.0;fontFamily=Arial;fontSize=9.5;fontColor=#1E293B;align=left;verticalAlign=top;spacingLeft=7;spacingTop=4;spacingRight=6;" vertex="1" parent="cls_AuditLogger" connectable="0">
+          <mxGeometry x="0" y="80" width="318" height="26" as="geometry" />
+        </mxCell>
+        <mxCell id="rel_1_EmployeeRouteController_FileSigningService" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#334155;strokeWidth=1.35;dashed=1;dashPattern=6 4;startArrow=none;endArrow=open;endFill=0;endSize=9;exitX=0.18;exitY=1.0;exitDx=0;exitDy=0;entryX=0.5;entryY=0.0;entryDx=0;entryDy=0;" edge="1" parent="1" source="cls_EmployeeRouteController" target="cls_FileSigningService">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="115.2" y="360.0" />
+              <mxPoint x="217.0" y="360.0" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="rel_2_EmployeeRouteController_SecurityGuard" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#334155;strokeWidth=1.35;dashed=1;dashPattern=6 4;startArrow=none;endArrow=open;endFill=0;endSize=9;exitX=0.5;exitY=1.0;exitDx=0;exitDy=0;entryX=0.18;entryY=0.0;entryDx=0;entryDy=0;" edge="1" parent="1" source="cls_EmployeeRouteController" target="cls_SecurityGuard">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="217.0" y="360.0" />
+              <mxPoint x="424.0" y="360.0" />
+              <mxPoint x="424.0" y="650.0" />
+              <mxPoint x="529.2" y="650.0" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="rel_3_EmployeeRouteController_AuditLogger" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#334155;strokeWidth=1.35;dashed=1;dashPattern=6 4;startArrow=none;endArrow=open;endFill=0;endSize=9;exitX=0.82;exitY=1.0;exitDx=0;exitDy=0;entryX=0.18;entryY=0.0;entryDx=0;entryDy=0;" edge="1" parent="1" source="cls_EmployeeRouteController" target="cls_AuditLogger">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="318.8" y="368.0" />
+              <mxPoint x="838.0" y="368.0" />
+              <mxPoint x="838.0" y="658.0" />
+              <mxPoint x="943.2" y="658.0" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="rel_4_PayrollRouteController_PayrollCompensationEngine" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#334155;strokeWidth=1.35;dashed=1;dashPattern=6 4;startArrow=none;endArrow=open;endFill=0;endSize=9;exitX=0.18;exitY=1.0;exitDx=0;exitDy=0;entryX=0.5;entryY=0.0;entryDx=0;entryDy=0;" edge="1" parent="1" source="cls_PayrollRouteController" target="cls_PayrollCompensationEngine">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="529.2" y="360.0" />
+              <mxPoint x="631.0" y="360.0" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="rel_5_PayrollRouteController_SecurityGuard" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#334155;strokeWidth=1.35;dashed=1;dashPattern=6 4;startArrow=none;endArrow=open;endFill=0;endSize=9;exitX=1.0;exitY=0.5;exitDx=0;exitDy=0;entryX=1.0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="cls_PayrollRouteController" target="cls_SecurityGuard">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="847.0" y="215.0" />
+              <mxPoint x="847.0" y="795.0" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="rel_6_PayrollRouteController_AuditLogger" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#334155;strokeWidth=1.35;dashed=1;dashPattern=6 4;startArrow=none;endArrow=open;endFill=0;endSize=9;exitX=0.82;exitY=1.0;exitDx=0;exitDy=0;entryX=0.5;entryY=0.0;entryDx=0;entryDy=0;" edge="1" parent="1" source="cls_PayrollRouteController" target="cls_AuditLogger">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="732.8" y="352.0" />
+              <mxPoint x="830.0" y="352.0" />
+              <mxPoint x="830.0" y="642.0" />
+              <mxPoint x="1045.0" y="642.0" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="rel_7_PayrollCompensationEngine_AttendanceService" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#334155;strokeWidth=1.35;dashed=1;dashPattern=6 4;startArrow=none;endArrow=open;endFill=0;endSize=9;exitX=1.0;exitY=0.5;exitDx=0;exitDy=0;entryX=0.0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="cls_PayrollCompensationEngine" target="cls_AttendanceService">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="838.0" y="505.0" />
+              <mxPoint x="838.0" y="487.0" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="rel_8_OffboardingCutoffJob_SecurityGuard" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#334155;strokeWidth=1.35;dashed=1;dashPattern=6 4;startArrow=none;endArrow=open;endFill=0;endSize=9;exitX=0.5;exitY=1.0;exitDx=0;exitDy=0;entryX=0.5;entryY=0.0;entryDx=0;entryDy=0;" edge="1" parent="1" source="cls_OffboardingCutoffJob" target="cls_SecurityGuard">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1045.0" y="376.0" />
+              <mxPoint x="854.0" y="376.0" />
+              <mxPoint x="854.0" y="666.0" />
+              <mxPoint x="631.0" y="666.0" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="rel_9_OffboardingCutoffJob_AuditLogger" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#334155;strokeWidth=1.35;dashed=1;dashPattern=6 4;startArrow=none;endArrow=open;endFill=0;endSize=9;exitX=1.0;exitY=0.5;exitDx=0;exitDy=0;entryX=1.0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="cls_OffboardingCutoffJob" target="cls_AuditLogger">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1252.0" y="197.0" />
+              <mxPoint x="1252.0" y="750.0" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="rel_10_RecruitmentAutoExpireJob_AuditLogger" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#334155;strokeWidth=1.35;dashed=1;dashPattern=6 4;startArrow=none;endArrow=open;endFill=0;endSize=9;exitX=0.5;exitY=1.0;exitDx=0;exitDy=0;entryX=0.82;entryY=0.0;entryDx=0;entryDy=0;" edge="1" parent="1" source="cls_RecruitmentAutoExpireJob" target="cls_AuditLogger">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1459.0" y="344.0" />
+              <mxPoint x="1260.0" y="344.0" />
+              <mxPoint x="1260.0" y="634.0" />
+              <mxPoint x="1146.8" y="634.0" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="rel_11_ComplianceRadarService_SecurityGuard" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#334155;strokeWidth=1.35;dashed=1;dashPattern=6 4;startArrow=none;endArrow=open;endFill=0;endSize=9;exitX=0.5;exitY=1.0;exitDx=0;exitDy=0;entryX=0.82;entryY=0.0;entryDx=0;entryDy=0;" edge="1" parent="1" source="cls_ComplianceRadarService" target="cls_SecurityGuard">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1459.0" y="677.0" />
+              <mxPoint x="732.8" y="677.0" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

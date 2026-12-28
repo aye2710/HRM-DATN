@@ -1,39 +1,45 @@
 # Mẫu ĐATN-06: PHIẾU CHẤM BẢO VỆ ĐỒ ÁN TỐT NGHIỆP (THÀNH VIÊN HỘI ĐỒNG)
 
 **TRƯỜNG ĐẠI HỌC XÂY DỰNG HÀ NỘI**  
-**HỘI ĐỒNG ĐÁNH GIÁ ĐATN SỐ: HĐ-03**  
+**KHOA CÔNG NGHỆ THÔNG TIN**  
+**NHÓM CHUYÊN MÔN: CÔNG NGHỆ PHẦN MỀM**  
+
+*(Ban hành kèm theo Quy định số 483/QĐ-ĐHXDHN ngày 20 tháng 03 năm 2026 của Hiệu trưởng Trường Đại học Xây dựng Hà Nội)*
 
 ---
 
-- **Họ và tên SV**: Lê Hữu Trúc  
-- **Mã SV**: 661234  
-- **Lớp**: 66PM1  
-- **Tên đề tài**: Phân tích, thiết kế và xây dựng Hệ thống Quản trị Nguồn nhân lực (HRM)  
-- **Hội đồng số**: HĐ-03  
-- **Ngày bảo vệ**: 05/12/2026  
-- **Thành viên chấm**: PGS.TS. Phạm Văn C  
-- **Chức danh trong HĐ**: Chủ tịch Hội đồng  
-
----
-
-### I. Chấm theo CLO
-| CLO | Nội dung/tiêu chí đánh giá | Mức đánh giá (0-4) | Nhận xét minh chứng |
+| Thông tin | Nội dung | Thông tin | Nội dung |
 |---|---|---|---|
-| **CLO1** | Trình bày lý thuyết và kiến trúc hệ thống | 4 (Exemplary) | Báo cáo rõ ràng, mạch lạc. Sinh viên giải thích cặn kẽ về mô hình kiến trúc phân tầng, thiết kế cơ sở dữ liệu quan hệ, cũng như các thuật toán chống vòng lặp đệ quy trong cây tổ chức và bắt lỗi Unique Constraint. |
-| **CLO2** | Demo phần mềm HRM | 3 (Sufficient) | Ứng dụng chạy thực tế ổn định, các chức năng CRUD phòng ban, vị trí công tác, hiển thị sơ đồ cây phân cấp và chấm công hoạt động trơn tru. Hệ thống xử lý dữ liệu hợp lệ và bắt lỗi đầu vào chính xác. |
-| **CLO4** | Giao tiếp và trả lời câu hỏi | 3 (Sufficient) | Sinh viên tự tin, trả lời đúng trọng tâm các câu hỏi chuyên môn của Hội đồng về phương pháp xử lý bất đồng bộ trong Node.js và cơ chế mở rộng hệ thống trong tương lai. |
+| **Họ và tên SV** | Lê Hữu Trúc | **Mã SV** | 0106267 |
+| **Lớp** | 67PM2 | **Đợt ĐATN** | Đợt 1 năm học 2026 – 2027 (`DATN2026-1`) |
+| **Tên đề tài** | Phân tích, thiết kế và xây dựng Hệ thống Quản trị Nguồn nhân lực Doanh nghiệp (Enterprise HRM) | **Ngày bảo vệ** | …… / 01 / 2027 *(23–24/01/2027)* |
+| **Hội đồng số** | ………… | **Thành viên chấm / Chức danh** | ……………………………………………… |
+
+---
+
+### I. Chấm theo CLO (Mốc M3 – Trọng số 50%)
+
+| CLO | Nội dung / tiêu chí đánh giá | 0 | 1 | 2 | 3 | 4 | Nhận xét minh chứng |
+|:---:|---|:---:|:---:|:---:|:---:|:---:|---|
+| **CLO1** | Áp dụng kiến thức cơ sở và chuyên ngành CNTT để phân tích bài toán quản trị nhân sự doanh nghiệp và đề xuất kiến trúc giải pháp phù hợp | ☐ | ☐ | ☐ | ☐ | ☐ | |
+| **CLO2** | Thực hành chuyên sâu, áp dụng công nghệ hiện đại (React 19, Express 5, TypeScript, Prisma 7, PostgreSQL) trong thiết kế và xây dựng hệ thống | ☐ | ☐ | ☐ | ☐ | ☐ | |
+| **CLO3** | Triển khai phương pháp phân tích, thiết kế chuẩn UML 2.5 và kiểm thử phần mềm có hệ thống theo chuẩn mực kỹ nghệ phần mềm | ☐ | ☐ | ☐ | ☐ | ☐ | |
+| **CLO4** | Giao tiếp học thuật, trình bày thuyết minh, bảo vệ giải pháp kỹ thuật rõ ràng và chuyên nghiệp | ☐ | ☐ | ☐ | ☐ | ☐ | |
+| **CLO5** | Nhận diện và tích hợp yếu tố pháp lý (BLLĐ 2019, NĐ 293/2025/NĐ-CP, NĐ 13/2023/NĐ-CP), bảo mật thông tin và đạo đức nghề nghiệp vào hệ thống | ☐ | ☐ | ☐ | ☐ | ☐ | |
+| **CLO6** | Tự học, tự chủ, lập kế hoạch, quản lý tiến độ 24 tuần và tự chịu trách nhiệm về sản phẩm đồ án | ☐ | ☐ | ☐ | ☐ | ☐ | |
+| **CLO7** | Ứng dụng hiệu quả công cụ số, quản lý mã nguồn Git, vẽ sơ đồ UML (Draw.io), Swagger API và phân tích dữ liệu nhân sự | ☐ | ☐ | ☐ | ☐ | ☐ | |
+| **CLO8** | Khả năng thiết kế giải pháp có tính thực tiễn cao, mở rộng linh hoạt theo tham số động, đóng góp vào chuyển đổi số doanh nghiệp | ☐ | ☐ | ☐ | ☐ | ☐ | |
 
 ### II. Nhận xét chung và kiến nghị
-Sinh viên có tinh thần làm việc rất nghiêm túc, hiểu sâu sắc về bài toán nghiệp vụ quản trị nhân sự và làm chủ hoàn toàn mã nguồn phần mềm đã xây dựng. Sản phẩm hoàn thiện tốt, đáp ứng đầy đủ mục tiêu đề ra của một Đồ án tốt nghiệp ngành Kỹ thuật Phần mềm.
+- …………………………………………………………………………………………………………………………………
+- …………………………………………………………………………………………………………………………………
 
 ### III. Điểm đề nghị của thành viên Hội đồng
-- **Điểm đề nghị (Thang điểm 10)**: **8.8 / 10**  
+- **Điểm đề nghị:** ………… / 10
 
 ---
 
-*Hà Nội, ngày 05 tháng 12 năm 2026*
+*Hà Nội, ngày …… tháng 01 năm 2027*
 
-| Thành viên Hội đồng chấm |
-|:---:|
-| *(Ký và ghi rõ họ tên)* |
-| **PGS.TS. Phạm Văn C** |
+**Thành viên Hội đồng**  
+*(Ký, ghi rõ họ tên)*

@@ -1,39 +1,46 @@
 # Mẫu ĐATN-04: PHIẾU ĐÁNH GIÁ MỐC M2
 
 **TRƯỜNG ĐẠI HỌC XÂY DỰNG HÀ NỘI**  
-**KHOA CÔNG NGHỆ THÔNG TIN - BỘ MÔN CÔNG NGHỆ PHẦN MỀM**  
+**KHOA CÔNG NGHỆ THÔNG TIN**  
+**NHÓM CHUYÊN MÔN: CÔNG NGHỆ PHẦN MỀM**  
+
+*(Ban hành kèm theo Quy định số 483/QĐ-ĐHXDHN ngày 20 tháng 03 năm 2026 của Hiệu trưởng Trường Đại học Xây dựng Hà Nội)*
 
 ---
 
-- **Họ và tên SV**: Lê Hữu Trúc  
-- **Mã SV**: 661234  
-- **Lớp**: 66PM1  
-- **Tên đề tài**: Phân tích, thiết kế và xây dựng Hệ thống Quản trị Nguồn nhân lực (HRM)  
-- **GVHD**: ThS. Nguyễn Hồng Hạnh  
-- **Người phản biện**: ThS. Trần Thị B  
-- **Ngày đánh giá**: 25/10/2026  
-- **Hình thức**: Trực tiếp  
-
----
-
-### I. Bảng đánh giá theo CLO (mốc M2)
-| CLO | Nội dung/tiêu chí đánh giá | Mức đánh giá (0-4) | Nhận xét minh chứng |
+| Thông tin | Nội dung | Thông tin | Nội dung |
 |---|---|---|---|
-| **CLO2** | Triển khai lập trình và áp dụng công nghệ mới. | 3 (Sufficient) | Đã lập trình hoàn chỉnh các API quản lý phòng ban, vị trí công tác và chấm công. Xử lý triệt để các lỗi ngoại lệ cơ sở dữ liệu (đặc biệt là Prisma P2002 Unique Constraint được chuyển đổi thành mã HTTP 409 Conflict). Source code Node.js/Express viết bằng TypeScript chạy ổn định, cấu trúc thư mục phân tầng rõ ràng. |
-| **CLO6** | Tự học, tự chủ giải quyết vấn đề. | 4 (Exemplary) | Sinh viên thể hiện tinh thần chủ động cao, tự tìm hiểu và khắc phục nhanh các lỗi Type Mismatch trong TypeScript (`kpi.routes.ts`), xử lý ép kiểu (Type Casting) hợp lý để hệ thống biên dịch và vận hành thông suốt. |
-
-- **Kết luận mốc**: [x] Đạt  [ ] Chưa đạt  [ ] Đạt nhưng yêu cầu chỉnh sửa  
-- **Điểm mốc (tham khảo)**: **8.8 / 10**  
-
-### II. Ghi chú/yêu cầu chỉnh sửa bắt buộc (nếu có)
-- Tối ưu hóa hiệu năng của các câu truy vấn cơ sở dữ liệu `findMany` khi kết nối nhiều quan hệ (Include/Join), bổ sung Index cho các trường thường xuyên tìm kiếm và lọc dữ liệu.
-- Tiếp tục hoàn thiện phần giao diện người dùng (Frontend) và tiến hành tích hợp hệ thống toàn diện.
+| **Họ và tên SV** | Lê Hữu Trúc | **Mã SV** | 0106267 |
+| **Lớp** | 67PM2 | **Đợt ĐATN** | Đợt 1 năm học 2026 – 2027 (`DATN2026-1`) |
+| **Tên đề tài** | Phân tích, thiết kế và xây dựng Hệ thống Quản trị Nguồn nhân lực Doanh nghiệp (Enterprise HRM) | **Khoa / Nhóm CM** | Công nghệ Thông tin / Công nghệ Phần mềm |
+| **GV hướng dẫn** | ThS. Nguyễn Hồng Hạnh | **Người phản biện** | *(Theo phân công Hội đồng)* |
+| **Ngày đánh giá** | …… / 11 / 2026 *(02/11 – 15/11/2026)* | **Hình thức** | ☐ Trực tiếp &nbsp; ☐ Trực tuyến &nbsp; ☐ Kết hợp |
 
 ---
 
-*Hà Nội, ngày 25 tháng 10 năm 2026*
+### I. Bảng đánh giá theo CLO (Mốc M2 – Trọng số 30%)
 
-| Giảng viên hướng dẫn | Cán bộ phản biện |
-|:---:|:---:|
-| *(Ký và ghi rõ họ tên)* | *(Ký và ghi rõ họ tên)* |
-| **ThS. Nguyễn Hồng Hạnh** | **ThS. Trần Thị B** |
+| CLO | Nội dung / tiêu chí đánh giá | 0 | 1 | 2 | 3 | 4 | Nhận xét minh chứng |
+|:---:|---|:---:|:---:|:---:|:---:|:---:|---|
+| **CLO1** | Áp dụng kiến thức cơ sở và chuyên ngành CNTT để phân tích bài toán quản trị nhân sự doanh nghiệp và đề xuất kiến trúc giải pháp phù hợp | ☐ | ☐ | ☐ | ☐ | ☐ | |
+| **CLO2** | Thực hành chuyên sâu, áp dụng công nghệ hiện đại (React 19, Express 5, TypeScript, Prisma 7, PostgreSQL) trong thiết kế và xây dựng hệ thống | ☐ | ☐ | ☐ | ☐ | ☐ | |
+| **CLO3** | Triển khai phương pháp phân tích, thiết kế chuẩn UML 2.5 và kiểm thử phần mềm có hệ thống theo chuẩn mực kỹ nghệ phần mềm | ☐ | ☐ | ☐ | ☐ | ☐ | |
+| **CLO4** | Giao tiếp học thuật, trình bày thuyết minh, bảo vệ giải pháp kỹ thuật rõ ràng và chuyên nghiệp | ☐ | ☐ | ☐ | ☐ | ☐ | |
+| **CLO5** | Nhận diện và tích hợp yếu tố pháp lý (BLLĐ 2019, NĐ 293/2025/NĐ-CP, NĐ 13/2023/NĐ-CP), bảo mật thông tin và đạo đức nghề nghiệp vào hệ thống | ☐ | ☐ | ☐ | ☐ | ☐ | |
+| **CLO6** | Tự học, tự chủ, lập kế hoạch, quản lý tiến độ 24 tuần và tự chịu trách nhiệm về sản phẩm đồ án | ☐ | ☐ | ☐ | ☐ | ☐ | |
+| **CLO7** | Ứng dụng hiệu quả công cụ số, quản lý mã nguồn Git, vẽ sơ đồ UML (Draw.io), Swagger API và phân tích dữ liệu nhân sự | ☐ | ☐ | ☐ | ☐ | ☐ | |
+| **CLO8** | Khả năng thiết kế giải pháp có tính thực tiễn cao, mở rộng linh hoạt theo tham số động, đóng góp vào chuyển đổi số doanh nghiệp | ☐ | ☐ | ☐ | ☐ | ☐ | |
+
+- **Kết luận mốc M2:** &nbsp; ☐ Đạt &nbsp;&nbsp;&nbsp; ☐ Chưa đạt &nbsp;&nbsp;&nbsp; ☐ Đạt nhưng yêu cầu chỉnh sửa
+- **Điểm mốc M2 (tham khảo, nếu áp dụng):** ………… / 10
+
+### II. Ghi chú / yêu cầu chỉnh sửa bắt buộc (nếu có)
+- …………………………………………………………………………………………………………………………………
+- …………………………………………………………………………………………………………………………………
+
+---
+
+| Sinh viên | Người phản biện | GV hướng dẫn |
+|:---:|:---:|:---:|
+| *(Ký, ghi rõ họ tên)* | *(Ký, ghi rõ họ tên)* | *(Ký, ghi rõ họ tên)* |
+| **Lê Hữu Trúc** | | **ThS. Nguyễn Hồng Hạnh** |

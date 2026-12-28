@@ -2,44 +2,47 @@
 
 **TRƯỜNG ĐẠI HỌC XÂY DỰNG HÀ NỘI**  
 **KHOA CÔNG NGHỆ THÔNG TIN**  
+**NHÓM CHUYÊN MÔN: CÔNG NGHỆ PHẦN MỀM**  
+
+*(Ban hành kèm theo Quy định số 483/QĐ-ĐHXDHN ngày 20 tháng 03 năm 2026 của Hiệu trưởng Trường Đại học Xây dựng Hà Nội)*
 
 ---
 
-- **Họ và tên SV**: Lê Hữu Trúc  
-- **Mã SV**: 661234  
-- **Lớp**: 66PM1  
-- **Tên đề tài**: Phân tích, thiết kế và xây dựng Hệ thống Quản trị Nguồn nhân lực (HRM)  
-- **Người phản biện**: ThS. Trần Thị B  
-- **Đơn vị**: Bộ môn Hệ thống Thông tin - Khoa CNTT, Trường ĐH Xây dựng Hà Nội  
-- **Ngày phản biện**: 30/11/2026  
+| Thông tin | Nội dung | Thông tin | Nội dung |
+|---|---|---|---|
+| **Họ và tên SV** | Lê Hữu Trúc | **Mã SV** | 0106267 |
+| **Lớp** | 67PM2 | **Đợt ĐATN** | Đợt 1 năm học 2026 – 2027 (`DATN2026-1`) |
+| **Tên đề tài** | Phân tích, thiết kế và xây dựng Hệ thống Quản trị Nguồn nhân lực Doanh nghiệp (Enterprise HRM) | **Ngày phản biện** | …… / 01 / 2027 |
+| **Người phản biện** | *(Theo phân công Hội đồng)* | **Đơn vị** | Khoa Công nghệ Thông tin – ĐHXDHN |
 
 ---
 
 ### I. Nhận xét chung
-Đề tài có tính thời sự và ứng dụng thực tiễn cao, giải quyết bài toán quản trị nguồn nhân lực cốt lõi cho các tổ chức, doanh nghiệp trong quá trình chuyển đổi số. Sinh viên nắm vững kiến thức chuyên ngành, làm chủ các công nghệ Backend hiện đại (Node.js, Express, TypeScript, Prisma ORM, PostgreSQL) kết hợp Frontend React.
-
-Đặc biệt, sinh viên thể hiện năng lực phân tích nghiệp vụ (Business Analysis) rất nổi bật: tài liệu đặc tả bóc tách chi tiết từng luồng sự kiện (Thêm, Sửa, Xóa phòng ban/vị trí), mô hình hóa quy tắc nghiệp vụ chặt chẽ (chặn tạo vòng lặp cây cha-con, kiểm tra trùng mã bản ghi) và minh họa bằng biểu đồ tuần tự (Sequence Diagram) chi tiết tới từng mã phản hồi HTTP.
+- **Ưu điểm:** ………………………………………………………………………………………………………………
+- **Hạn chế / Câu hỏi phản biện:** ………………………………………………………………………………………
 
 ### II. Đánh giá theo CLO
-| CLO | Nội dung/tiêu chí đánh giá | Mức đánh giá (0-4) | Nhận xét minh chứng |
-|---|---|---|---|
-| **CLO1** | Năng lực phân tích bài toán và thiết kế | 4 (Exemplary) | Hồ sơ phân tích nghiệp vụ (SRS) được viết bằng thuật ngữ BA chuyên nghiệp, mạch lạc. Sơ đồ dữ liệu thực thể liên kết (ERD) và Prisma Schema thiết kế tối ưu, có chỉ mục index và quan hệ khóa ngoại toàn vẹn. |
-| **CLO2** | Năng lực lập trình và triển khai | 3 (Sufficient) | Các API được thiết kế chuẩn mực RESTful. Xử lý tốt các ngoại lệ dữ liệu, kiểm soát luồng đệ quy cây phòng ban hiệu quả. Giao diện trực quan, demo mượt mà. |
-| **CLO7** | Ứng dụng công nghệ số và công cụ | 4 (Exemplary) | Áp dụng thành thạo Prisma ORM trong quản trị dữ liệu, sử dụng Mermaid Markdown để trực quan hóa biểu đồ và quản lý tài liệu minh chứng nhất quán theo chuẩn Git. |
+
+| CLO | Nội dung / tiêu chí đánh giá | 0 | 1 | 2 | 3 | 4 | Nhận xét minh chứng |
+|:---:|---|:---:|:---:|:---:|:---:|:---:|---|
+| **CLO1** | Áp dụng kiến thức cơ sở và chuyên ngành CNTT để phân tích bài toán quản trị nhân sự doanh nghiệp và đề xuất kiến trúc giải pháp phù hợp | ☐ | ☐ | ☐ | ☐ | ☐ | |
+| **CLO2** | Thực hành chuyên sâu, áp dụng công nghệ hiện đại (React 19, Express 5, TypeScript, Prisma 7, PostgreSQL) trong thiết kế và xây dựng hệ thống | ☐ | ☐ | ☐ | ☐ | ☐ | |
+| **CLO3** | Triển khai phương pháp phân tích, thiết kế chuẩn UML 2.5 và kiểm thử phần mềm có hệ thống theo chuẩn mực kỹ nghệ phần mềm | ☐ | ☐ | ☐ | ☐ | ☐ | |
+| **CLO4** | Giao tiếp học thuật, trình bày thuyết minh, bảo vệ giải pháp kỹ thuật rõ ràng và chuyên nghiệp | ☐ | ☐ | ☐ | ☐ | ☐ | |
+| **CLO5** | Nhận diện và tích hợp yếu tố pháp lý (BLLĐ 2019, NĐ 293/2025/NĐ-CP, NĐ 13/2023/NĐ-CP), bảo mật thông tin và đạo đức nghề nghiệp vào hệ thống | ☐ | ☐ | ☐ | ☐ | ☐ | |
+| **CLO6** | Tự học, tự chủ, lập kế hoạch, quản lý tiến độ 24 tuần và tự chịu trách nhiệm về sản phẩm đồ án | ☐ | ☐ | ☐ | ☐ | ☐ | |
+| **CLO7** | Ứng dụng hiệu quả công cụ số, quản lý mã nguồn Git, vẽ sơ đồ UML (Draw.io), Swagger API và phân tích dữ liệu nhân sự | ☐ | ☐ | ☐ | ☐ | ☐ | |
+| **CLO8** | Khả năng thiết kế giải pháp có tính thực tiễn cao, mở rộng linh hoạt theo tham số động, đóng góp vào chuyển đổi số doanh nghiệp | ☐ | ☐ | ☐ | ☐ | ☐ | |
 
 ### III. Kiến nghị của người phản biện
-- **Đánh giá điều kiện bảo vệ**: [x] Đồng ý cho bảo vệ   [ ] Đề nghị chỉnh sửa trước bảo vệ   [ ] Chưa đủ điều kiện bảo vệ  
-- **Điểm phản biện đề nghị**: **8.6 / 10**  
-
-**Các yêu cầu chỉnh sửa và câu hỏi dành cho sinh viên khi bảo vệ:**
-1. Rà soát chuẩn hóa định dạng văn bản trong quyển Thuyết minh theo đúng khung cấu trúc Mẫu ĐATN-14 trước khi nộp lưu chiểu.
-2. Trình bày rõ phương án xử lý hiệu năng khi cây cơ cấu tổ chức có quy mô lớn (hàng trăm phòng ban và hàng nghìn nhân sự).
+- ☐ Đồng ý cho bảo vệ &nbsp;&nbsp;&nbsp; ☐ Đề nghị chỉnh sửa trước bảo vệ &nbsp;&nbsp;&nbsp; ☐ Chưa đủ điều kiện bảo vệ
+- **Các yêu cầu chỉnh sửa chính (nếu có):**
+  - …………………………………………………………………………………………………………………………………
+  - …………………………………………………………………………………………………………………………………
 
 ---
 
-*Hà Nội, ngày 30 tháng 11 năm 2026*
+*Hà Nội, ngày …… tháng 01 năm 2027*
 
-| Cán bộ phản biện |
-|:---:|
-| *(Ký và ghi rõ họ tên)* |
-| **ThS. Trần Thị B** |
+**Người phản biện**  
+*(Ký, ghi rõ họ tên)*

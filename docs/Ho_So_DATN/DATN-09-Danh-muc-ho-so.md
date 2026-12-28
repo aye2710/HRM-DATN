@@ -1,64 +1,63 @@
 # Mẫu ĐATN-09: DANH MỤC HỒ SƠ NỘP – LƯU TRỮ VÀ MINH CHỨNG ĐÁNH GIÁ
 
 **TRƯỜNG ĐẠI HỌC XÂY DỰNG HÀ NỘI**  
-**KHOA CÔNG NGHỆ THÔNG TIN - BỘ MÔN CÔNG NGHỆ PHẦN MỀM**  
+**KHOA CÔNG NGHỆ THÔNG TIN**  
+**NHÓM CHUYÊN MÔN: CÔNG NGHỆ PHẦN MỀM**  
+
+*(Ban hành kèm theo Quy định số 483/QĐ-ĐHXDHN ngày 20 tháng 03 năm 2026 của Hiệu trưởng Trường Đại học Xây dựng Hà Nội)*
 
 ---
 
-- **Họ và tên SV**: Lê Hữu Trúc  
-- **Mã SV**: 661234  
-- **Lớp**: 66PM1  
-- **Ngành/CTĐT**: Công nghệ Thông tin / Kỹ thuật Phần mềm  
-- **Khoa/Nhóm**: Khoa CNTT / Nhóm CNPM  
-- **Đợt ĐATN**: 2026-1  
-- **Ngày nộp hồ sơ**: 05/12/2026  
+- **Họ và tên sinh viên:** Lê Hữu Trúc | **Mã SV:** `0106267` | **Lớp:** `67PM2`
+- **Ngành / Chuyên ngành:** Công nghệ Thông tin / Kỹ thuật Phần mềm | **Đợt ĐATN:** `DATN2026-1`
+- **Tên đề tài:** Phân tích, thiết kế và xây dựng Hệ thống Quản trị Nguồn nhân lực Doanh nghiệp (Enterprise HRM)
 
 ---
 
-### I. Checklist hồ sơ nộp (tối thiểu)
-| STT | Thành phần hồ sơ | Định dạng nộp | Trạng thái xác nhận | Ghi chú |
-|---|---|---|:---:|---|
-| 1 | Báo cáo ĐATN (Quyển thuyết minh bản cuối - Mẫu 14) | PDF + Bản in đóng bìa cứng | [X] | Hoàn thiện 3 chương, có chữ ký GVHD |
-| 2 | Phụ lục dữ liệu/mã nguồn (Source code HRM: Backend, Frontend) | File ZIP | [X] | Kèm theo hướng dẫn cài đặt README.md |
-| 3 | Slide thuyết trình bảo vệ trước Hội đồng | PPTX + PDF | [X] | 25 slides trình bày tổng quan và demo |
-| 4 | Nhật ký thực hiện ĐATN (Mẫu 02) | PDF/scan | [X] | Đầy đủ 15 tuần thực hiện có chữ ký GVHD |
-| 5 | Phiếu đánh giá mốc M1 (Mẫu 03) | PDF/scan | [X] | GVHD đã đánh giá và ký xác nhận |
-| 6 | Phiếu đánh giá mốc M2 (Mẫu 04) | PDF/scan | [X] | GVHD & Phản biện đã ký xác nhận |
-| 7 | Bảng tổng hợp điểm CLO tại mốc đánh giá (Mẫu 07) | PDF/scan | [X] | Chủ tịch & Thư ký Hội đồng đã ký |
+### I. Checklist hồ sơ nộp tối thiểu
+
+| STT | Thành phần hồ sơ | Định dạng | Xác nhận |
+|:---:|---|:---:|:---:|
+| 1 | Quyển Thuyết minh ĐATN (bản cuối theo Mẫu ĐATN-14) | DOCX + PDF | ☐ |
+| 2 | Bộ mã nguồn dự án (`hrm-backend`, `hrm-frontend`, `schema.prisma`, seed) | ZIP / Git Repo | ☐ |
+| 3 | Bộ 5 nhóm sơ đồ UML 2.5 Draw.io (UC, Sequence, Activity, ERD, Class) | DRAWIO + PNG/PDF | ☐ |
+| 4 | Slide bảo vệ tốt nghiệp | PPTX + PDF | ☐ |
+| 5 | Nhật ký thực hiện ĐATN (Mẫu ĐATN-02) | DOCX / PDF | ☐ |
+| 6 | Phiếu đánh giá mốc M1 (Mẫu ĐATN-03) | PDF / scan | ☐ |
+| 7 | Phiếu đánh giá mốc M2 (Mẫu ĐATN-04) | PDF / scan | ☐ |
+| 8 | Phiếu phản biện ĐATN (Mẫu ĐATN-05) | PDF / scan | ☐ |
+| 9 | Phiếu chấm bảo vệ ĐATN của Hội đồng (Mẫu ĐATN-06) | PDF / scan | ☐ |
+| 10 | Bảng tổng hợp điểm CLO theo mốc (ĐATN-07) & Tổng hợp hoàn thành (ĐATN-08) | PDF / scan | ☐ |
+
+### II. Quy cách đặt tên tệp và cấu trúc thư mục (Điều 9 QĐ 483)
+1. **Mẫu đặt tên chuẩn không dấu:**  
+   `[Đợt]_[Khoa]_[Ngành]_[MãSV]_[HoTen]_[LoaiTaiLieu]_[YYYYMMDD]_v#.ext`  
+   - Thuyết minh: `DATN2026-1_CNTT_KTPM_0106267_LeHuuTruc_ThuyetMinh_20270118_v1.pdf`
+   - Mã nguồn: `DATN2026-1_CNTT_KTPM_0106267_LeHuuTruc_SourceCode_20270118_v1.zip`
+   - Bộ biểu đồ UML: `DATN2026-1_CNTT_KTPM_0106267_LeHuuTruc_DrawingsUML_20270118_v1.zip`
+   - Slide bảo vệ: `DATN2026-1_CNTT_KTPM_0106267_LeHuuTruc_Slides_20270118_v1.pdf`
+   - Nhật ký ĐATN: `DATN2026-1_CNTT_KTPM_0106267_LeHuuTruc_NhatKy_20270118_v1.pdf`
+2. **Cấu trúc thư mục lưu trữ số:**  
+   `/DATN/DATN2026-1/CNTT/KTPM/0106267_LeHuuTruc/` *(gồm các thư mục con `Report/`, `Code/`, `Drawings/`, `Slides/`, `Forms/`, `Similarity/`)*.
+
+### III. Bảng danh mục minh chứng của sinh viên
+
+| STT | Mã minh chứng | Loại minh chứng | Đường dẫn / Tệp lưu trữ trong dự án | Liên kết CLO | Ghi chú |
+|:---:|:---:|---|---|---|----|
+| 1 | MC-01 | Nhiệm vụ ĐATN | `docs/Ho_So_DATN_Word/DATN-01-Nhiem-vu.docx` | CLO1, CLO6 | Phê duyệt đầu kỳ |
+| 2 | MC-02 | Nhật ký 24 tuần | `docs/Ho_So_DATN_Word/DATN-02-Nhat-ky.docx` | CLO4, CLO6 | Đính kèm Phụ lục Thuyết minh |
+| 3 | MC-03 | Quyển Thuyết minh | `docs/Ho_So_DATN_Word/DATN-14-Thuyet-minh.docx` | CLO1–CLO8 | Chuẩn Mẫu ĐATN-14 (Times New Roman 13pt) |
+| 4 | MC-04 | Sơ đồ Use Case (50 sơ đồ) | `docs/Các biểu đồ/drawio/use_case/` | CLO1, CLO3 | 1 Cấp 1, 14 Cấp 2, 35 Cấp 3 + 1 file gộp |
+| 5 | MC-05 | Sơ đồ Sequence BCE (154 sơ đồ) | `docs/Các biểu đồ/drawio/sequence/` | CLO1, CLO3 | 15 phân hệ + 15 file gộp + 1 file tổng |
+| 6 | MC-06 | Sơ đồ Activity Swimlane (15 sơ đồ) | `docs/Các biểu đồ/drawio/activity/` | CLO1, CLO3 | 15 luồng nghiệp vụ cốt lõi + 1 file gộp |
+| 7 | MC-07 | Sơ đồ ERD Crow's Foot (7 sơ đồ) | `docs/Các biểu đồ/drawio/erd/` | CLO2, CLO3 | Đủ 46 bảng, 473 cột, 45 khóa ngoại |
+| 8 | MC-08 | Sơ đồ Class UML 2.5 (8 sơ đồ) | `docs/Các biểu đồ/drawio/class/` | CLO2, CLO3 | 46 lớp miền + kiến trúc phân tầng |
+| 9 | MC-09 | Mã nguồn Backend & CSDL | `hrm-backend/` (`prisma/schema.prisma`, `src/`) | CLO2, CLO5, CLO7 | Express 5 + Prisma 7 + PostgreSQL |
+| 10 | MC-10 | Mã nguồn Frontend SPA 3 cổng | `hrm-frontend/src/` | CLO2, CLO7, CLO8 | React 19 + Vite 8 |
 
 ---
 
-### II. Quy cách đặt tên file và cấu trúc thư mục (theo Điều 9)
-
-**1. Cú pháp chuẩn đặt tên file:**  
-`[Đợt]_[Khoa]_[Ngành]_[MãSV]_[HoTen]_[LoaiTaiLieu]_[YYYYMMDD]_v#`
-
-**2. Danh sách file nộp thực tế của sinh viên:**
-- Quyển báo cáo thuyết minh: `DATN2026-1_CNTT_KTPM_661234_LeHuuTruc_Baocao_20261205_v1.pdf`
-- Gói mã nguồn phần mềm: `DATN2026-1_CNTT_KTPM_661234_LeHuuTruc_SourceCode_20261205_v1.zip`
-- Nhật ký thực hiện: `DATN2026-1_CNTT_KTPM_661234_LeHuuTruc_Nhatky_20261205_v1.pdf`
-- Slide thuyết trình: `DATN2026-1_CNTT_KTPM_661234_LeHuuTruc_Slide_20261205_v1.pdf`
-- Báo cáo kiểm tra đạo văn: `DATN2026-1_CNTT_KTPM_661234_LeHuuTruc_Plagiarism_20261205_v1.pdf`
-
-**3. Cấu trúc thư mục lưu trữ số:**  
-`server-storage://DATN/2026-1/CNTT/KTPM/661234_LeHuuTruc/`
-
----
-
-### III. Bảng danh mục minh chứng
-| STT | Mã minh chứng | Loại minh chứng | Đường dẫn / Vị trí lưu trữ | Ghi chú |
-|---|---|---|---|---|
-| 1 | MC_CODE_01 | Toàn bộ mã nguồn Backend & Frontend | `SourceCode.zip` / Github: `aye2710/HRM-DATN` | Node.js, Express, React, TypeScript |
-| 2 | MC_DOC_01 | Tài liệu Phân tích Nghiệp vụ (SRS) | Thư mục `docs/Tài liệu phân tích nghiệp vụ` | Các file `.md` đặc tả module |
-| 3 | MC_DB_01 | Prisma Schema & Cấu trúc CSDL | `hrm-backend/prisma/schema.prisma` | PostgreSQL CSDL quan hệ |
-| 4 | MC_TEST_01 | Kết quả kiểm thử API Postman | `docs/testing/Postman_Collection.json` | 42 kịch bản kiểm thử API |
-| 5 | MC_PLAG_01 | Báo cáo kiểm tra liêm chính học thuật | `docs/Ho_So_DATN/Plagiarism_Report.pdf` | Tỷ lệ trùng lặp: 9.2% |
-
----
-
-*Hà Nội, ngày 05 tháng 12 năm 2026*
-
-| Sinh viên nộp hồ sơ | Cán bộ tiếp nhận hồ sơ |
+| Sinh viên | Đại diện Khoa / Nhóm chuyên môn |
 |:---:|:---:|
-| *(Ký và ghi rõ họ tên)* | *(Ký và ghi rõ họ tên)* |
-| **Lê Hữu Trúc** | **ThS. Hoàng Minh Đức** |
+| *(Ký, ghi rõ họ tên)* | *(Ký, ghi rõ họ tên)* |
+| **Lê Hữu Trúc** | |

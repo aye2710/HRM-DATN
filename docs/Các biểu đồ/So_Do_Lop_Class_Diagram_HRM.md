@@ -31,10 +31,10 @@ Hệ thống HRM được thiết kế theo nguyên lý **Domain-Driven Design (
    Đại diện cho các đối tượng thực tế trong doanh nghiệp (Nhân viên, Phòng ban, Hợp đồng, Phiếu lương...). Phần lớn thực thể chính sử dụng định danh `id: UUID` (trừ `RolePermission` dùng khóa tổng hợp `(roleId, permissionId)`), một số bảng có `createdAt`/`updatedAt` và riêng `Asset` có cờ xóa mềm `isDeleted` (trong mô hình hóa UML dùng lớp trừu tượng khái niệm `BaseEntity` để gom nhóm thuộc tính định danh).
 
 2. **Lớp Dịch vụ Nghiệp vụ (Domain Service Classes):**  
-   Chịu trách nhiệm thực thi các luồng nghiệp vụ phức tạp (tổ chức dạng Express Route Handlers & Domain Helpers): `PayrollEngine` (tính lương chuẩn LLA: tách chặng hợp đồng, **không tính Thuế TNCN (`taxDeduction = 0`)**, tách 3 quỹ BHXH `8%`/BHYT `1.5%` trần `46.8M` & BHTN `1%` trần `99.2M` kèm quy tắc trễ `3` tháng chính thức, Quỹ Công đoàn `100.000đ`, Phụ cấp cố định `500.000đ`, Cột O phạt đi muộn chỉ ghi nhận thống kê không trừ Net, thưởng KPI theo hạng), `AttendanceService` (import file máy chấm công `.xlsx/.csv` chuẩn UTC+7, đối soát đi muộn/về sớm & công chuẩn động Thứ 7 cách tuần `x2`), `RecruitmentService` (phễu ATS 7 trạng thái `CandidateStatus`, OTP 60s cooldown, Magic Link `GET` chỉ đọc / `POST` cập nhật), `ContractService` (cảnh báo 30 ngày hết hạn, thử việc 30/60 ngày, đánh giá thử việc `PASSED`/`FAILED`), `OffboardingCutoffJob` (cron 18:00 UTC+7 khóa tài khoản đến hạn thôi việc).
+   Chịu trách nhiệm thực thi các luồng nghiệp vụ phức tạp (tổ chức dạng Express Route Handlers & Domain Helpers): `PayrollEngine` (tính lương chuẩn LLA: tách chặng hợp đồng, **không tính Thuế TNCN (`taxDeduction = 0`)**, tách 3 quỹ BHXH `8%`/BHYT `1.5%` trần `46,8M` & **BHTN `1%` trần `106,2M` theo NĐ 293/2025/NĐ-CP** kèm quy tắc trễ `3` tháng chính thức, Quỹ Công đoàn `100.000đ`, Phụ cấp cố định `500.000đ`, Cột O phạt đi muộn chỉ ghi nhận thống kê không trừ Net, thưởng KPI theo hạng, kiểm tra chéo `Pre-lock Check`, xuất chuyển khoản ngân hàng & biểu mẫu BHXH `D02-LT`), `AttendanceService` (import file máy chấm công `.xlsx/.csv` chuẩn UTC+7, đối soát đi muộn/về sớm hạn mức `3 lần/tháng` & công chuẩn động Thứ 7 cách tuần `x2`), `RecruitmentService` (phễu ATS 7 trạng thái `CandidateStatus`, OTP 60s cooldown kèm đếm sai `failedAttempts`, Magic Link `GET` chỉ đọc / `POST` cập nhật, tiến trình `RecruitmentAutoExpireJob` tự đóng PV/Offer quá hạn mỗi 15 phút), `ContractService` (cảnh báo 30 ngày hết hạn, thử việc 30/60 ngày, đánh giá thử việc `PASSED`/`FAILED`), `ComplianceRadarService` (quét Radar tuân thủ pháp luật lao động 2026), `OffboardingCutoffJob` (cron 18:00 UTC+7 khóa tài khoản đến hạn thôi việc).
 
 3. **Lớp Tiện ích & Hỗ trợ (Infrastructure & Utility Classes):**  
-   Các thành phần dùng chung đảm bảo tính toàn vẹn hệ thống: `AuditLogger` (`createAuditLog` ghi vết bất biến theo 9 phân hệ), `MailerService` (Nodemailer gửi OTP đăng ký ứng viên 5 phút, Magic Link phỏng vấn 24h & Offer `OFFER_EXPIRY_DAYS = 3 ngày`, email tài khoản nhân viên mới), `SecurityGuard` (xác thực 3 ngữ cảnh JWT: `INTERNAL` kiểm tra portal `ADMIN`/`EMPLOYEE` + `isActive` + 17 `Permission`, `CANDIDATE`, và `MAGIC_RESPONSE`; chống IDOR).
+   Các thành phần dùng chung đảm bảo tính toàn vẹn hệ thống: `AuditLogger` (`createAuditLog` ghi vết bất biến theo 9 phân hệ), `MailerService` (Nodemailer gửi OTP đăng ký ứng viên 5 phút, Magic Link phỏng vấn 24h & Offer `OFFER_EXPIRY_DAYS = 3 ngày`, email tài khoản nhân viên mới), `FileSigningService` (cấp liên kết Signed URL có chữ ký số & thời hạn ngắn cho CV, hợp đồng, bằng cấp), `SecurityGuard` (xác thực 3 ngữ cảnh JWT: `INTERNAL` kiểm tra portal `ADMIN`/`EMPLOYEE` + `isActive` + `tokenVersion` + 17 `Permission`, `CANDIDATE`, và `MAGIC_RESPONSE`; chống IDOR).
 
 ---
 
@@ -108,6 +108,64 @@ classDiagram
         +applyDecision(decision) Void
         +initiateOffboarding(reason, lastWorkingDate) Void
     }
+
+    class ProfileChangeRequest {
+        -String requestType
+        -String proposedData
+        -String note
+        -String attachmentUrl
+        -ChangeRequestStatus status
+        -String reviewedBy
+        -DateTime reviewedAt
+        -String rejectReason
+        -String employeeId
+        +approveAndApply() Void
+        +reject(reason) Void
+    }
+
+    class EmploymentHistory {
+        -String departmentId
+        -String positionId
+        -Decimal salary
+        -DateTime effectiveDate
+        -String changeReason
+        -String employeeId
+        +recordMilestone() Void
+    }
+
+    class Relative {
+        -String fullName
+        -String relation
+        -DateTime dateOfBirth
+        -String cccd
+        -Boolean isDependent
+        -String employeeId
+    }
+
+    class Degree {
+        -String degreeName
+        -String major
+        -String institution
+        -Int gradYear
+        -String classification
+        -String fileUrl
+        -String employeeId
+    }
+
+    class Certificate {
+        -String name
+        -String issuedBy
+        -DateTime issueDate
+        -DateTime expiryDate
+        -String fileUrl
+        -String employeeId
+    }
+
+    Employee "1" *-- "0..*" ProfileChangeRequest : submits
+    Employee "1" *-- "0..*" EmploymentHistory : career_steps
+    Employee "1" *-- "0..*" Relative : has_relatives
+    Employee "1" *-- "0..*" Degree : holds_degrees
+    Employee "1" *-- "0..*" Certificate : holds_certificates
 ```
 
 ---
@@ -173,12 +231,15 @@ classDiagram
         -Decimal newSalary
         -Decimal rewardAmount
         -String disciplineForm
-        -Int disciplineDuration
+        -String disciplineDuration
         -String revokeReason
         -DateTime revokedAt
+        -DateTime appliedAt
         -DecisionStatus status
         +approveDecision() Void
+        +rejectDecision(reason) Void
         +cancelDecision(reason) Void
+        +applyOnEffectiveDate() Void
         +executeImpacts() Void
     }
 
@@ -189,7 +250,7 @@ classDiagram
 
 ---
 
-## 2.5. Nhóm Lớp Tuyển dụng ATS & Hội nhập: `JobPosting`, `Candidate`, `InterviewRound`, `CandidateFeedback`, `JobOffer`, `PreOnboardingProfile`, `OnboardingTask`
+## 2.5. Nhóm Lớp Tuyển dụng ATS & Hội nhập: `JobPosting`, `Candidate`, `CandidateUser`, `CandidateVerificationOtp`, `InterviewRound`, `CandidateFeedback`, `JobOffer`, `PreOnboardingProfile`, `OnboardingTask`
 
 ```mermaid
 classDiagram
@@ -219,12 +280,29 @@ classDiagram
         +reject(reason) Void
     }
 
+    class CandidateUser {
+        -String email
+        -String password
+        -String name
+        -String phone
+        -Boolean isVerified
+        +verifyPassword(pwd) Boolean
+    }
+
+    class CandidateVerificationOtp {
+        -String email
+        -String otp
+        -DateTime expiresAt
+        -Int failedAttempts
+        +isExpired() Boolean
+        +canResendAfterCooldown60s() Boolean
+    }
+
     class InterviewRound {
         -String roundName
         -DateTime scheduledAt
         -String location
         -String interviewerId
-        -String interviewerName
         -String status
         -String candidateResponse
         -DateTime respondedAt
@@ -232,6 +310,7 @@ classDiagram
         -String candidateId
         +confirmOrDecline(action) Void
         +markNoShow(action) Void
+        +autoExpireIfOverdue() Void
     }
 
     class CandidateFeedback {
@@ -260,12 +339,16 @@ classDiagram
     }
 
     class PreOnboardingProfile {
-        -String fullName
         -String cccd
-        -DateTime cccdIssueDate
-        -String cccdIssuePlace
+        -String gender
+        -DateTime dateOfBirth
+        -String address
         -String bankName
         -String bankAccount
+        -String emergencyContactName
+        -String emergencyContactPhone
+        -Boolean dataConsent
+        -DateTime dataConsentAt
         -DateTime submittedAt
         -String candidateId
         +submitProfile() Void
@@ -286,11 +369,12 @@ classDiagram
     Candidate "1" *-- "0..1" JobOffer : receives
     Candidate "1" *-- "0..1" PreOnboardingProfile : declares
     Employee "1" *-- "0..*" OnboardingTask : assigned_to
+    CandidateUser ..> CandidateVerificationOtp : verifies_otp
 ```
 
 ---
 
-## 2.6. Nhóm Lớp Chấm công, Nghỉ phép & OT: `Attendance`, `AttendanceAdjustment`, `Shift`, `Holiday`, `LeaveRequest`, `LeaveBalance`, `OTRequest`
+## 2.6. Nhóm Lớp Chấm công, Nghỉ phép & OT: `Attendance`, `AttendanceAdjustment`, `Shift`, `Holiday`, `LeaveTypeConfig`, `LeavePolicy`, `LeaveRequest`, `LeaveBalance`, `OTRequest`
 
 ```mermaid
 classDiagram
@@ -311,9 +395,9 @@ classDiagram
         -Date date
         -String type
         -String reason
+        -String oldTime
         -String newTime
         -RequestStatus status
-        -String approverId
         -String employeeId
         +submitExplanation() Void
         +approveOrReject(status) Void
@@ -323,8 +407,7 @@ classDiagram
         -String name
         -String startTime
         -String endTime
-        -String breakStart
-        -String breakEnd
+        -Int breakTime
         -Float workHours
         -Boolean isActive
         +calculateStandardMinutes() Int
@@ -333,8 +416,29 @@ classDiagram
     class Holiday {
         -String name
         -Date date
-        -Float multiplier
         +isPayrollLocked(date) Boolean
+    }
+
+    class LeaveTypeConfig {
+        -String code
+        -String name
+        -Int defaultDays
+        -Int maxDaysPerOccasion
+        -Boolean paid
+        -String paidBy
+        -Boolean deductAnnualLeave
+        -Boolean carryForward
+        -String status
+        +generateNextCode() String
+    }
+
+    class LeavePolicy {
+        -String name
+        -String type
+        -Int seniority
+        -Int extraDays
+        -Int maxDays
+        +computeSeniorityBonus(years) Int
     }
 
     class LeaveRequest {
@@ -344,6 +448,10 @@ classDiagram
         -String endSession
         -DateTime startDate
         -DateTime endDate
+        -Decimal deductedDays
+        -Decimal deductedCarryDays
+        -Boolean snapshotDeductAnnual
+        -String snapshotPaidBy
         -RequestStatus status
         -String approverId
         -String employeeId
@@ -380,13 +488,14 @@ classDiagram
     Employee "1" o-- "0..*" Attendance : records
     Employee "1" o-- "0..*" AttendanceAdjustment : explains
     Employee "1" o-- "0..*" LeaveRequest : submits
+    LeaveTypeConfig "1" o-- "0..*" LeaveRequest : classifies
     Employee "1" *-- "1..*" LeaveBalance : holds
     Employee "1" o-- "0..*" OTRequest : requests
 ```
 
 ---
 
-## 2.7. Nhóm Lớp Tiền lương LLA: `PayrollPeriod`, `Payslip`, `PayslipDetail`
+## 2.7. Nhóm Lớp Tiền lương LLA: `PayrollPeriod`, `Payslip`, `PayslipDetail`, `Allowance`, `TaxBracket`
 
 ```mermaid
 classDiagram
@@ -395,8 +504,10 @@ classDiagram
         -Int standardWorkingDays
         -PayrollStatus status
         +openOrRecalculatePeriod() Void
+        +preLockCheck() Object
         +toggleLockPeriod() Void
         +exportLlaExcel24Cols() File
+        +exportBankAndD02LT() File
     }
 
     class Payslip {
@@ -424,6 +535,21 @@ classDiagram
         -String payslipId
         +parseLlaMetaJson() Object
         +isPaymentLocked() Boolean
+    }
+
+    class Allowance {
+        <<Reserved>>
+        -String name
+        -Decimal amount
+        -Boolean isTaxable
+    }
+
+    class TaxBracket {
+        <<Reserved>>
+        -Int tier
+        -Decimal minIncome
+        -Decimal maxIncome
+        -Float taxRate
     }
 
     PayrollPeriod "1" *-- "0..*" Payslip : includes
@@ -551,7 +677,7 @@ classDiagram
 
 ---
 
-## 2.10. Nhóm Lớp Hệ thống & Kiểm toán: `Account`, `Role`, `Permission`, `AuditLog`, `SystemSetting`
+## 2.10. Nhóm Lớp Hệ thống & Kiểm toán: `Account`, `Role`, `RolePermission`, `Permission`, `AuditLog`, `SystemSetting`
 
 ```mermaid
 classDiagram
@@ -560,9 +686,11 @@ classDiagram
         -String password
         -Boolean isActive
         -Boolean mustChangePassword
+        -Int tokenVersion
         -String employeeId
         -String roleId
         +verifyBcryptPassword(pwd) Boolean
+        +incrementTokenVersion() Void
         +lockOnResignationCutoff() Void
     }
 
@@ -571,9 +699,13 @@ classDiagram
         -String description
     }
 
+    class RolePermission {
+        -String roleId
+        -String permissionId
+    }
+
     class Permission {
         -String action
-        -String module
         -String description
     }
 
@@ -581,8 +713,6 @@ classDiagram
         -String action
         -String tableName
         -String recordId
-        -String oldValue
-        -String newValue
         -String details
         -String accountId
         +createAuditLog() Void
@@ -601,7 +731,8 @@ classDiagram
     }
 
     Role "1" o-- "0..*" Account : assigned_to
-    Role "1" *-- "0..*" Permission : grants_via_RolePermission
+    Role "1" *-- "0..*" RolePermission : grants
+    Permission "1" *-- "0..*" RolePermission : mapped_by
     Employee "1" *-- "0..1" Account : owns
 ```
 
@@ -655,6 +786,7 @@ classDiagram
         -String password
         -Boolean isActive
         -Boolean mustChangePassword
+        -Int tokenVersion
         +verifyPassword(pwd) Boolean
     }
 
@@ -663,15 +795,21 @@ classDiagram
         -String description
     }
 
+    class RolePermission {
+        -String roleId
+        -String permissionId
+    }
+
     class Permission {
         -String action
-        -String module
+        -String description
     }
 
     class AuditLog {
         -String action
         -String tableName
         -String recordId
+        -String details
         -String accountId
     }
 
@@ -679,6 +817,37 @@ classDiagram
         -String category
         -String key
         -String value
+    }
+
+    %% Core HR 360 Companion Entities
+    class ProfileChangeRequest {
+        -String requestType
+        -ChangeRequestStatus status
+        +approveAndApply() Void
+    }
+
+    class EmploymentHistory {
+        -Decimal salary
+        -DateTime effectiveDate
+        -String changeReason
+    }
+
+    class Relative {
+        -String fullName
+        -String relation
+        -Boolean isDependent
+    }
+
+    class Degree {
+        -String degreeName
+        -String major
+        -Int gradYear
+    }
+
+    class Certificate {
+        -String name
+        -String issuedBy
+        -DateTime expiryDate
     }
 
     %% Recruitment & Onboarding
@@ -693,6 +862,19 @@ classDiagram
         -String email
         -CandidateStatus status
         +validateTransition(stage) Boolean
+    }
+
+    class CandidateUser {
+        -String email
+        -String name
+        -Boolean isVerified
+    }
+
+    class CandidateVerificationOtp {
+        -String email
+        -String otp
+        -DateTime expiresAt
+        -Int failedAttempts
     }
 
     class InterviewRound {
@@ -716,6 +898,7 @@ classDiagram
     class PreOnboardingProfile {
         -String cccd
         -String bankAccount
+        -Boolean dataConsent
         -DateTime submittedAt
     }
 
@@ -742,6 +925,7 @@ classDiagram
     class Decision {
         -String decisionNumber
         -DecisionType type
+        -DateTime appliedAt
         +approveDecision() Void
     }
 
@@ -764,18 +948,31 @@ classDiagram
         -String name
         -String startTime
         -String endTime
+        -Int breakTime
     }
 
     class Holiday {
         -String name
         -Date date
-        -Float multiplier
+    }
+
+    class LeaveTypeConfig {
+        -String code
+        -String name
+        -Boolean deductAnnualLeave
+    }
+
+    class LeavePolicy {
+        -String name
+        -Int seniority
+        -Int extraDays
     }
 
     class LeaveRequest {
         -LeaveType leaveType
         -DateTime startDate
         -DateTime endDate
+        -Decimal deductedDays
         +approve() Void
     }
 
@@ -799,6 +996,7 @@ classDiagram
         -String monthYear
         -Int standardWorkingDays
         -PayrollStatus status
+        +preLockCheck() Object
         +toggleLockPeriod() Void
     }
 
@@ -814,6 +1012,20 @@ classDiagram
         -String description
         -Decimal amount
         -String type
+    }
+
+    class Allowance {
+        <<Reserved>>
+        -String name
+        -Decimal amount
+        -Boolean isTaxable
+    }
+
+    class TaxBracket {
+        <<Reserved>>
+        -Int tier
+        -Decimal minIncome
+        -Float taxRate
     }
 
     class ReviewCycle {
@@ -870,7 +1082,7 @@ classDiagram
     BaseEntity <|-- PayrollPeriod
     BaseEntity <|-- Asset
 
-    %% Relationships
+    %% Relationships (All 45 FK relations)
     Department "1" o-- "0..*" Department : parent/children
     Department "1" o-- "0..*" Position : has
     Department "1" o-- "0..*" Employee : employs
@@ -879,13 +1091,25 @@ classDiagram
     Employee "1" o-- "0..*" Employee : manager/subordinates
     Employee "1" *-- "0..1" Account : authenticates
     Role "1" o-- "0..*" Account : assigned_role
-    Role "1" *-- "0..*" Permission : grants_via_RolePermission
+    Role "1" *-- "0..*" RolePermission : grants
+    Permission "1" *-- "0..*" RolePermission : mapped_by
+
+    Employee "1" *-- "0..*" ProfileChangeRequest : submits
+    Employee "1" *-- "0..*" EmploymentHistory : career_steps
+    Department "1" o-- "0..*" EmploymentHistory : history_dept
+    Position "1" o-- "0..*" EmploymentHistory : history_pos
+    Employee "1" *-- "0..*" Relative : has_relatives
+    Employee "1" *-- "0..*" Degree : holds_degrees
+    Employee "1" *-- "0..*" Certificate : holds_certs
 
     Employee "1" *-- "0..*" Contract : signs
     Contract "1" *-- "0..*" ContractAppendix : contains
     Employee "1" o-- "0..*" Decision : subject_of
+    Department "1" o-- "0..*" Decision : dest_dept
+    Position "1" o-- "0..*" Decision : dest_pos
 
     Department "1" o-- "0..*" JobPosting : recruits
+    Position "1" o-- "0..*" JobPosting : job_position
     JobPosting "1" o-- "0..*" Candidate : receives
     Candidate "1" *-- "0..*" InterviewRound : schedules
     InterviewRound "1" *-- "0..*" CandidateFeedback : evaluated
@@ -896,6 +1120,7 @@ classDiagram
     Employee "1" o-- "0..*" Attendance : logs
     Employee "1" o-- "0..*" AttendanceAdjustment : explains
     Employee "1" o-- "0..*" LeaveRequest : requests
+    LeaveTypeConfig "1" o-- "0..*" LeaveRequest : classifies
     Employee "1" *-- "1..*" LeaveBalance : holds
     Employee "1" o-- "0..*" OTRequest : overtime
 
@@ -915,7 +1140,7 @@ classDiagram
 
 # PHẦN 4: SƠ ĐỒ CLASS DIAGRAM KIẾN TRÚC PHÂN TẦNG (ROUTE CONTROLLER - DOMAIN HELPER - MODEL)
 
-Biểu đồ thể hiện cách các phân hệ định tuyến API (Express Route Controllers) và các hàm trợ giúp nghiệp vụ (`hrCompensation`, `recruitment.helper`, `audit`, `date`) điều phối dữ liệu với Prisma Models:
+Biểu đồ thể hiện cách các phân hệ định tuyến API (Express Route Controllers) và các hàm trợ giúp nghiệp vụ (`hrCompensation`, `hrAnalytics`, `recruitment.helper`, `audit`, `date`) điều phối dữ liệu với Prisma Models:
 
 ```mermaid
 classDiagram
@@ -923,6 +1148,7 @@ classDiagram
         +getEmployees(req, res)
         +getEmployeeById(req, res)
         +createEmployee(req, res)
+        +bulkImportEmployees(req, res)
         +updateEmployeeWithChangeRequests(req, res)
         +manageAccountAndResetPassword(req, res)
     }
@@ -934,10 +1160,17 @@ classDiagram
         +runDailySecurityCutoff(source)
     }
 
+    class RecruitmentAutoExpireJob {
+        +autoExpireInterviews24h()
+        +autoExpireOffers()
+    }
+
     class PayrollRouteController {
         +calculatePayrollPeriod(req, res)
+        +preLockCheck(req, res)
         +togglePeriodLock(req, res)
         +adjustPayslipLla(req, res)
+        +exportBankAndD02LT(req, res)
         +getEmployeePayslips(req, res)
     }
 
@@ -956,6 +1189,18 @@ classDiagram
         +manualAttendanceRecord(payload)
     }
 
+    class ComplianceRadarService {
+        +scanComplianceRadar2026()
+        +checkExpiringContracts30d()
+        +checkOvertimeCaps107()
+        +checkUnreturnedAssets()
+    }
+
+    class FileSigningService {
+        +signFileUrl(filePath, reqUser)
+        +verifySignedToken(token)
+    }
+
     class SecurityGuard {
         +authenticateToken(req, res, next)
         +authenticateCandidateToken(req, res, next)
@@ -971,8 +1216,11 @@ classDiagram
 
     EmployeeRouteController ..> SecurityGuard : enforces
     EmployeeRouteController ..> AuditLogger : logs
+    EmployeeRouteController ..> FileSigningService : signs_attachments
     OffboardingCutoffJob ..> SecurityGuard : locks_resigned_18h
     OffboardingCutoffJob ..> AuditLogger : logs
+    RecruitmentAutoExpireJob ..> AuditLogger : logs
+    ComplianceRadarService ..> SecurityGuard : protects
 
     PayrollRouteController ..> PayrollCompensationEngine : calls
     PayrollCompensationEngine ..> AttendanceService : reads_work_units
@@ -984,7 +1232,7 @@ classDiagram
 
 # KẾT LUẬN
 
-Hồ sơ **Class Diagram (Biểu đồ Lớp)** trên đã được đồng bộ với mã nguồn hiện hành của hệ thống HRM:
-1. **Đầy đủ 3 góc nhìn:** Thực thể miền dữ liệu (`46` Prisma models across `10` phân nhóm), Kiến trúc điều phối phân tầng (`Route Controllers` & `Domain Helpers`) và Bảo mật/Kiểm toán (`SecurityGuard`, `AuditLogger`, `OffboardingCutoffJob`).
-2. **Đúng nghiệp vụ LLA hiện hành:** Loại bỏ Thuế TNCN (`taxDeduction = 0`), tách 3 quỹ BHXH/BHYT/BHTN với quy tắc trễ 3 tháng, Quỹ Công đoàn 100.000đ, Phụ cấp cố định 500.000đ, Cột O phạt muộn không trừ Net, thưởng KPI theo hạng và cron khóa tài khoản thôi việc lúc 18:00 (UTC+7).
+Hồ sơ **Class Diagram (Biểu đồ Lớp)** trên đã được đồng bộ 100% với mã nguồn hiện hành của hệ thống HRM:
+1. **Đầy đủ 3 góc nhìn:** Thực thể miền dữ liệu (đủ **46/46 Prisma models** và **45 quan hệ khóa ngoại**), Kiến trúc điều phối phân tầng (`Route Controllers` & `Domain Helpers`) và Bảo mật/Kiểm toán/Tự động hóa (`SecurityGuard`, `AuditLogger`, `FileSigningService`, `ComplianceRadarService`, `OffboardingCutoffJob`, `RecruitmentAutoExpireJob`).
+2. **Đúng nghiệp vụ LLA hiện hành:** Loại bỏ Thuế TNCN (`taxDeduction = 0`), tách 3 quỹ BHXH `8%` / BHYT `1.5%` (trần `46,8M`) / **BHTN `1%` (trần `106,2M` theo NĐ 293/2025/NĐ-CP)** kèm quy tắc trễ 3 tháng, Quỹ Công đoàn `100.000đ`, Phụ cấp cố định `500.000đ`, Cột O phạt đi muộn chỉ ghi nhận không trừ Net, kiểm tra chéo `Pre-lock Check`, xuất chuyển khoản ngân hàng & BHXH `D02-LT`, thưởng KPI theo hạng và cron khóa tài khoản thôi việc lúc 18:00 (UTC+7).
 3. **Liên kết nhất quán:** Khớp 100% tên trường/kiểu dữ liệu/quan hệ với `schema.prisma`, Bộ Use Case và Bộ Sơ đồ ERD/Activity/Sequence.
