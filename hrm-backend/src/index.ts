@@ -20,13 +20,18 @@ const allowedOrigins = new Set<string>([
   'http://localhost:5173',
   'http://localhost:3000',
   'http://127.0.0.1:5173',
-  'http://127.0.0.1:3000'
+  'http://127.0.0.1:3000',
+  'https://hrm-frontend-j7q4.onrender.com'
 ]);
 const addAllowedOrigin = (raw: string) => {
   const trimmed = raw.trim();
   if (!trimmed) return;
-  const normalized = trimmed.startsWith('http') ? trimmed : `https://${trimmed}`;
-  allowedOrigins.add(normalized.replace(/\/$/, ''));
+  const normalized = /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`;
+  try {
+    allowedOrigins.add(new URL(normalized).origin);
+  } catch {
+    allowedOrigins.add(normalized.replace(/\/+$/, ''));
+  }
 };
 addAllowedOrigin(process.env.PORTAL_URL || '');
 addAllowedOrigin(process.env.FRONTEND_URL || '');

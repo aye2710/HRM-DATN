@@ -87,8 +87,11 @@ export const EmployeeLogin = () => {
       toast.success(`Chào mừng trở lại, ${user.fullName || loginUser.trim()}!`);
       navigate('/employee');
     } catch (err) {
-      setError(err.response?.data?.error || 'Tài khoản hoặc mật khẩu không chính xác.');
-      toast.error('Đăng nhập thất bại.');
+      const msg = !err.response
+        ? 'Không thể kết nối tới máy chủ (lỗi mạng, CORS hoặc server đang khởi động). Vui lòng thử lại sau giây lát.'
+        : (err.response?.data?.error || 'Tài khoản hoặc mật khẩu không chính xác.');
+      setError(msg);
+      toast.error(!err.response ? 'Không thể kết nối máy chủ.' : 'Đăng nhập thất bại.');
     } finally {
       setLoading(false);
     }
