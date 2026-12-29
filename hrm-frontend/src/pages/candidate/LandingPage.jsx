@@ -4,7 +4,7 @@ import { createPortal } from 'react-dom';
 import { 
   MapPin, Briefcase, Clock, ChevronRight, CheckCircle2, Rocket, Heart, 
   Coffee, UserCircle, Users, Quote, CheckSquare, Search, FileText, X, 
-  Sparkles, LogOut, ShieldCheck, Shield, ChevronDown, Award, TrendingUp, BookOpen, 
+  Sparkles, LogOut, ShieldCheck, ChevronDown, Award, TrendingUp, BookOpen, 
   Upload, Link2, Copy, HelpCircle, Building2, Send, ExternalLink, Calendar,
   DollarSign, Check
 } from 'lucide-react';
@@ -13,6 +13,7 @@ import toast from 'react-hot-toast';
 import { CandidateAuthModal } from './CandidateAuthModal';
 import { CandidateApplicationsModal } from './CandidateApplicationsModal';
 import { JobDetailModal } from './JobDetailModal';
+import { BrandLogo } from '../../components/common/BrandLogo';
 
 const RevealOnScroll = ({ children, delay = 0 }) => {
   const [visible, setVisible] = React.useState(false);
@@ -378,16 +379,7 @@ export const CandidateLandingPage = () => {
           style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', cursor: 'pointer' }} 
           onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
         >
-          <div style={{ 
-            width: 36, height: 36, 
-            background: 'linear-gradient(135deg, #2563EB 0%, #1D4ED8 100%)', 
-            borderRadius: '0.5rem', 
-            display: 'flex', alignItems: 'center', justifyContent: 'center', 
-            color: 'white', fontWeight: 800, fontSize: '1.2rem', 
-            boxShadow: '0 4px 10px rgba(37, 99, 235, 0.3)' 
-          }}>
-            L
-          </div>
+          <BrandLogo size={38} />
           <div>
             <span style={{ fontSize: '1.3rem', fontWeight: 800, color: '#0F172A', letterSpacing: '-0.02em', display: 'block', lineHeight: 1.1 }}>
               LLA Careers
@@ -1367,7 +1359,7 @@ export const CandidateLandingPage = () => {
             {/* Col 1: Company Profile */}
             <div>
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', marginBottom: '1.25rem' }}>
-                <div style={{ width: 34, height: 34, background: '#2563EB', borderRadius: '0.5rem', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#FFF', fontWeight: 800 }}>L</div>
+                <BrandLogo size={36} />
                 <span style={{ fontSize: '1.25rem', fontWeight: 800, color: '#FFFFFF' }}>Công ty TNHH LLA</span>
               </div>
               <p style={{ fontSize: '0.875rem', lineHeight: 1.7, color: '#94A3B8', marginBottom: '1.25rem' }}>
@@ -1419,42 +1411,19 @@ export const CandidateLandingPage = () => {
 
           </div>
 
-          {/* Bottom Bar: Copyright & Hidden Internal Portal Link */}
+          {/* Bottom Bar: Copyright */}
           <div style={{ 
             borderTop: '1px solid #1E293B', 
             paddingTop: '2rem', 
             display: 'flex', 
-            justifyContent: 'space-between', 
+            justifyContent: 'center', 
             alignItems: 'center',
             fontSize: '0.8125rem',
             color: '#64748B',
-            flexWrap: 'wrap',
-            gap: '1rem'
+            textAlign: 'center'
           }}>
             <div>
-              © 2026 Công ty TNHH LLA. Đồ án Tốt Nghiệp Hệ thống Quản trị Doanh nghiệp HRM Enterprise.
-            </div>
-
-            {/* Liên kết Cổng Nhân Sự & Cổng Quản Trị */}
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap' }}>
-              <button 
-                onClick={() => navigate('/admin')}
-                title="Dành cho Quản trị viên và Hội đồng chấm ĐATN"
-                style={{
-                  border: 'none',
-                  background: 'transparent',
-                  color: '#94A3B8',
-                  fontSize: '0.75rem',
-                  cursor: 'pointer',
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '0.35rem',
-                  padding: '4px 8px',
-                  borderRadius: '4px'
-                }}
-              >
-                <Shield size={14} /> Cổng Quản Trị (Admin)
-              </button>
+              © 2026 Công ty TNHH LLA. Hệ thống Quản trị Doanh nghiệp &amp; Tuyển dụng LLA Enterprise.
             </div>
           </div>
 

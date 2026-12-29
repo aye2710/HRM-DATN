@@ -21,6 +21,7 @@ import {
   ExternalLink
 } from 'lucide-react';
 import { DateInput } from '../../components/common/DateInput';
+import { BrandLogo } from '../../components/common/BrandLogo';
 import { API_BASE_URL as ROOT_API_URL } from '../../services/api';
 import './CandidateMagicResponse.css';
 
@@ -347,7 +348,7 @@ export const CandidateMagicResponse = () => {
         {/* Top Header Card */}
         <div className="cmr-card cmr-topbar">
           <div className="cmr-brand">
-            <div className="cmr-brand-logo">LLA</div>
+            <BrandLogo size={44} />
             <div>
               <h1 className="cmr-brand-name">CÔNG TY TNHH LLA</h1>
               <p className="cmr-brand-sub">Hệ thống Phản hồi Tuyển dụng Trực tuyến (One-Click Response)</p>

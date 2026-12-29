@@ -6,6 +6,7 @@ import {
   Menu, ChevronDown, ChevronRight, Shield, LogOut, User, X, KeyRound, Eye, EyeOff
 } from 'lucide-react';
 import { clearInternalAuthStorage } from '../utils/securityUtils';
+import { BrandLogo } from '../components/common/BrandLogo';
 
 const TopHeader = ({ portalName, onToggleSidebar }) => {
   const navigate = useNavigate();
@@ -582,10 +583,8 @@ const Sidebar = ({ links, collapsed }) => {
   return (
     <div className="sidebar">
       <div style={{ padding: '1rem 1.25rem', borderBottom: '1px solid rgba(255,255,255,0.05)' }}>
-        <h1 style={{ margin: 0, color: '#fff', fontSize: '1.15rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-          <div style={{ width: 30, height: 30, backgroundColor: 'var(--primary)', borderRadius: '0.5rem', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'white', fontWeight: 800, fontSize: '0.95rem', flexShrink: 0 }}>
-            <Shield size={16} />
-          </div>
+        <h1 style={{ margin: 0, color: '#fff', fontSize: '1.15rem', display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
+          <BrandLogo size={32} />
           <div className="flex-col">
             <span style={{ lineHeight: 1, fontWeight: 800, letterSpacing: '-0.01em' }}>LLA HRM</span>
             <span style={{ fontSize: '0.68rem', color: '#93C5FD', fontWeight: 500 }}>Enterprise Platform</span>
