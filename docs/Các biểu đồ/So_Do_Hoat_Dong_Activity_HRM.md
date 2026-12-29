@@ -1431,17 +1431,17 @@ flowchart TD
 flowchart TD
     subgraph USER ["👤 QUẢN TRỊ VIÊN (ADMIN)"]
         START((" "))
-        U1(["1. Mở Pre-Onboarding Hub, kiểm tra thông tin CCCD, ngân hàng (hoặc nhập CCCD 12 số nếu thiếu)"])
+        U1(["1. Mở Pre-Onboarding Hub, kiểm tra thông tin CCCD, ngân hàng (hoặc nhập CCCD 9/12 số nếu thiếu)"])
         U2(["2. Nhấn 'Xác nhận Tiếp nhận Nhân sự (Accept & Onboard)'"])
         U3(["3.5. Nhận thông báo + modal mật khẩu tạm (LLA@...) và đã gửi email"])
     end
     subgraph SYS ["⚙️ HỆ THỐNG HRM"]
-        S1(["3. Kiểm tra CCCD 12 số hợp lệ, chưa trùng Employee & tin còn chỉ tiêu (assertJobHasOpenSlots)?"])
+        S1(["3. Kiểm tra CCCD 9/12 số hợp lệ, chưa trùng Employee & tin còn chỉ tiêu (assertJobHasOpenSlots)?"])
         D1{" "}
         S2(["3.2. Thực thi Transaction tạo dữ liệu nhân sự:<br/>- Tạo Employee (ONBOARDING), Contract & EmploymentHistory<br/>- Tạo Account (EMPLOYEE, mustChangePassword = true) mật khẩu ngẫu nhiên<br/>- Cập nhật JobOffer -> ACCEPTED"])
         S3(["3.3. Cập nhật Candidate -> HIRED và kiểm tra tự động đóng Tin tuyển dụng"])
         S4(["3.4. Gửi email chào mừng (sau khi commit) kèm thông tin đăng nhập nội bộ"])
-        S5(["3.1. Báo lỗi thiếu CCCD 12 số hợp lệ, trùng hồ sơ hoặc hết chỉ tiêu"])
+        S5(["3.1. Báo lỗi thiếu CCCD 9/12 số hợp lệ, trùng hồ sơ hoặc hết chỉ tiêu"])
         END_NODE(((" ")))
     end
     START --> U1
@@ -1553,7 +1553,7 @@ flowchart TD
     subgraph USER ["👤 QUẢN TRỊ VIÊN (ADMIN)"]
         START((" "))
         U1(["1. Nhấn 'Accept & Onboard' tại Pre-Onboarding Hub"])
-        U2(["2. Kiểm tra/nhập CCCD 12 số, ngày nhận việc và nhấn Xác nhận"])
+        U2(["2. Kiểm tra/nhập CCCD 9/12 số, ngày nhận việc và nhấn Xác nhận"])
         U3(["4.3. Nhận thông báo + modal hiển thị tài khoản ESS & mật khẩu tạm (LLA@...)"])
         U4(["4.5. Sửa lại CCCD hoặc thông tin bị báo lỗi"])
     end
@@ -2070,8 +2070,8 @@ flowchart TD
 
 ---
 
-### 11.2. Sơ đồ Hoạt động cho UC-CORE-02-02: Khởi tạo dự thảo Quyết định (7 loại trên UI / 8 enum Backend)
-> **Mục tiêu quy trình:** Tuyệt đối không cho phép sửa trực tiếp lương và chức danh trên hồ sơ. Mọi thay đổi (Bổ nhiệm, Miễn nhiệm, Điều chuyển, Chấm dứt, Điều chỉnh lương, Khen thưởng, Kỷ luật — giao diện hỗ trợ 7 loại, Backend hỗ trợ 8 giá trị enum gồm cả `RECRUITMENT`) bắt buộc lập dự thảo Quyết định.  
+### 11.2. Sơ đồ Hoạt động cho UC-CORE-02-02: Khởi tạo dự thảo Quyết định (đủ 8 loại trên UI và Backend)
+> **Mục tiêu quy trình:** Tuyệt đối không cho phép sửa trực tiếp lương và chức danh trên hồ sơ. Mọi thay đổi (Tuyển dụng, Bổ nhiệm, Miễn nhiệm, Điều chuyển, Chấm dứt, Điều chỉnh lương, Khen thưởng, Kỷ luật — hỗ trợ đủ 8 loại `DecisionType` trên cả giao diện và Backend) bắt buộc lập dự thảo Quyết định.  
 > **Tác nhân tham gia:** Quản trị viên (Admin) | **Sự kiện kích hoạt:** Nhấn "+ Tạo Quyết định mới" (hoặc lập tại màn hình Điều chuyển).
 
 ```mermaid
@@ -2778,7 +2778,7 @@ flowchart TD
 
 ---
 
-### 15.3. Sơ đồ Hoạt động cho UC-ATT-03-03: Cấu hình thời gian ân hạn đi muộn toàn cục (Grace Period)
+### 15.3. Sơ đồ Hoạt động cho UC-ATT-03-03: Xem tham số ân hạn đi muộn toàn cục (Grace Period)
 > **Mục tiêu quy trình:** Thiết lập số phút châm chước đi muộn đầu ca làm việc tại trang Cấu hình Tham số Nghiệp vụ (tham số `LATE_GRACE_PERIOD_MINUTES`, mặc định **5 phút**); màn hình Ca làm việc hiển thị giá trị này ở dạng chỉ đọc kèm liên kết điều hướng.  
 > **Tác nhân tham gia:** Quản trị viên (Admin) | **Sự kiện kích hoạt:** Xem giá trị ân hạn trên `Shifts` và bấm cập nhật tại `/internal/system/parameters`.
 
@@ -4839,7 +4839,7 @@ flowchart TD
 
 ---
 
-### 26.4. Sơ đồ Hoạt động cho UC-ESS-01-04: Lập Đơn xin phép đi muộn / về sớm (Hạn mức 3 lần/tháng miễn phạt)
+### 26.4. Sơ đồ Hoạt động cho UC-ESS-01-04: Lập Đơn xin phép đi muộn / về sớm (Hạn mức 3 lần/tháng mỗi loại)
 > **Mục tiêu quy trình:** Xin phép đến muộn (`LATE_PERMISSION`) hoặc về sớm (`EARLY_LEAVE_PERMISSION`) theo đúng quy chuẩn Sổ tay vận hành LLA; hiển thị cảnh báo đỏ trực tiếp trên form nếu đã đạt ngưỡng miễn phạt `MAX_LATE_PERMISSION_PER_MONTH = 3` lần/tháng.  
 > **Tác nhân tham gia:** Nhân viên | **Sự kiện kích hoạt:** Nhấn "Xin phép Đi muộn / Về sớm" và gửi đơn.
 
@@ -5337,7 +5337,7 @@ flowchart TD
 ## 29. SƠ ĐỒ HOẠT ĐỘNG PHÂN HỆ ESS-04 (TỰ ĐÁNH GIÁ KPI - KPI.jsx)
 ---
 
-### 29.1. Sơ đồ Hoạt động cho UC-ESS-04-01: Xem danh mục mục tiêu KPI được giao theo chu kỳ
+### 29.1. Sơ đồ Hoạt động cho UC-ESS-04-01: Xem danh sách mục tiêu KPI được giao theo chu kỳ
 > **Mục tiêu quy trình:** Người lao động nắm rõ các chỉ tiêu công việc và tỷ lệ trọng số chịu trách nhiệm trong kỳ.  
 > **Tác nhân tham gia:** Nhân viên | **Sự kiện kích hoạt:** Truy cập phân hệ Mục tiêu & Đánh giá KPI.
 
@@ -5424,7 +5424,7 @@ flowchart TD
 ---
 
 ### 29.3. Sơ đồ Hoạt động cho UC-ESS-04-03: Tính điểm tự động 3 hướng đo & Gửi Tự đánh giá (`self-review`)
-> **Mục tiêu quy trình:** Tính tiến độ từng tiêu chí theo 3 hướng đo (`calculateKpiProgress`: `HIGHER_IS_BETTER`, `LOWER_IS_BETTER` hỗ trợ `target = 0`, `BOOLEAN`, chặn trần 120%) và cho phép nhân viên chủ động bấm Gửi tự đánh giá (`PUT /api/kpi/reviews/:id/self-review`) chuyển sang `SELF_REVIEWED`.  
+> **Mục tiêu quy trình:** Tính tiến độ từng tiêu chí theo 3 hướng đo (`calculateKpiProgress`: `HIGHER_IS_BETTER`, `LOWER_IS_BETTER` hỗ trợ `target = 0`, `BOOLEAN`, chặn trần 120%) và cho phép nhân viên chủ động bấm Gửi tự đánh giá (`PUT /api/kpi/reviews/:id/self-review`) chuyển sang `SELF_EVALUATED`.  
 > **Tác nhân tham gia:** Nhân viên | **Sự kiện kích hoạt:** Sau khi cập nhật `Achieved` và bấm "Gửi Tự đánh giá".
 
 ```mermaid
@@ -5432,13 +5432,13 @@ flowchart TD
     subgraph USER ["👤 NHÂN VIÊN"]
         START((" "))
         U1(["1. Cập nhật Achieved và bấm 'Gửi Tự đánh giá' kèm nhận xét cá nhân"])
-        U2(["6. Xem điểm tự tính & trạng thái phiếu chuyển SELF_REVIEWED"])
+        U2(["6. Xem điểm tự tính & trạng thái phiếu chuyển SELF_EVALUATED"])
     end
     subgraph SYS ["⚙️ HỆ THỐNG HRM"]
         S1(["2. Lấy danh sách KPI trong chu kỳ: Target_i, Achieved_i, Weight_i, MeasurementDirection_i"])
         S2(["3. Gọi calculateKpiProgress() theo 3 hướng đo (HIGHER / LOWER hỗ trợ target=0 / BOOLEAN, trần 120%)"])
         S3(["4. Tổng hợp Điểm KPI tự động (autoKpiScore) theo Trọng số"])
-        S4(["5. Thực thi PUT /api/kpi/reviews/:id/self-review -> Lưu selfComment & cập nhật status = SELF_REVIEWED"])
+        S4(["5. Thực thi PUT /api/kpi/reviews/:id/self-review -> Lưu selfComment & cập nhật status = SELF_EVALUATED"])
         END_NODE(((" ")))
     end
     START --> U1
@@ -5455,9 +5455,9 @@ flowchart TD
 
 **Mô tả các bước luồng hoạt động:**
 - **Điểm bắt đầu:** Nhân viên hoàn tất cập nhật kết quả thực tế và bấm gửi tự đánh giá cuối kỳ.
-- **Xử lý nghiệp vụ:** Hàm `calculateKpiProgress` tính tỷ lệ hoàn thành chuẩn xác theo 3 hướng đo (kể cả tiêu chí `LOWER_IS_BETTER` với `target = 0`, giới hạn trần `120%`), sau đó nhân viên gọi tường minh API `PUT /api/kpi/reviews/:id/self-review` để lưu nhận xét và chuyển sang `SELF_REVIEWED`.
+- **Xử lý nghiệp vụ:** Hàm `calculateKpiProgress` tính tỷ lệ hoàn thành chuẩn xác theo 3 hướng đo (kể cả tiêu chí `LOWER_IS_BETTER` với `target = 0`, giới hạn trần `120%`), sau đó nhân viên gọi tường minh API `PUT /api/kpi/reviews/:id/self-review` để lưu nhận xét và chuyển sang `SELF_EVALUATED`.
 - **Xử lý rẽ nhánh:** Xử lý an toàn ngoại lệ `target = 0` và hướng đo nghịch/boolean.
-- **Điểm kết thúc:** Phiếu tự đánh giá chuyển sang `SELF_REVIEWED` chờ Quản lý chấm điểm.
+- **Điểm kết thúc:** Phiếu tự đánh giá chuyển sang `SELF_EVALUATED` chờ Quản lý chấm điểm.
 
 ---
 
@@ -5829,7 +5829,7 @@ flowchart TD
 ---
 
 ### 31.4. Sơ đồ Hoạt động cho UC-CAN-01-04 & 01-05: Phản hồi Offer qua Magic Link & Khai báo Pre-Onboarding
-> **Mục tiêu quy trình:** Ứng viên mở Magic Link thư mời nhận việc để Từ chối hoặc Đồng ý nhận việc kèm khai báo ngay hồ sơ Pre-Onboarding (CCCD 12 số, ngân hàng, liên hệ khẩn cấp) trong cùng một giao dịch.  
+> **Mục tiêu quy trình:** Ứng viên mở Magic Link thư mời nhận việc để Từ chối hoặc Đồng ý nhận việc kèm khai báo ngay hồ sơ Pre-Onboarding (CCCD 9/12 số, ngân hàng, liên hệ khẩn cấp) trong cùng một giao dịch.  
 > **Tác nhân tham gia:** Ứng viên | **Sự kiện kích hoạt:** Nhấn Magic Link trong Email Offer.
 
 ```mermaid
@@ -5840,7 +5840,7 @@ flowchart TD
         U2(["2.2. Chọn quyết định phản hồi Offer?"])
         D1{" "}
         U3(["2.3. Nhập lý do từ chối và xác nhận Từ chối Offer"])
-        U4(["2.4. Bước 1: Chọn Đồng ý nhận việc -> Bước 2: Khai báo Pre-Onboarding (CCCD 12 số, Ngày sinh, Địa chỉ, STK ngân hàng, Liên hệ khẩn cấp)"])
+        U4(["2.4. Bước 1: Chọn Đồng ý nhận việc -> Bước 2: Khai báo Pre-Onboarding (CCCD 9/12 số, Ngày sinh, Địa chỉ, STK ngân hàng, Liên hệ khẩn cấp)"])
         U5(["2.7. Nhận thông báo hoàn tất và chờ HR duyệt tiếp nhận ngày đi làm"])
         U6(["2.10. Sửa lại các trường thông tin bị lỗi (VD: CCCD không đủ 12 số)"])
     end
@@ -5849,7 +5849,7 @@ flowchart TD
         D2{" "}
         S2(["2.1. Báo lỗi Offer đã quá hạn hoặc đã phản hồi trước đó"])
         S3(["2.5. Cập nhật JobOffer -> REJECTED và Candidate -> REJECTED"])
-        S4(["2.6. Kiểm tra dữ liệu Pre-Onboarding hợp lệ (CCCD 12 số, ngân hàng, ngày sinh)?"])
+        S4(["2.6. Kiểm tra dữ liệu Pre-Onboarding hợp lệ (CCCD 9/12 số, ngân hàng, ngày sinh)?"])
         D3{" "}
         S5(["2.9. Thực thi Transaction:<br/>- Cập nhật JobOffer -> ACCEPTED<br/>- Lưu hồ sơ PreOnboardingProfile"])
         S6(["2.8. Hiển thị cảnh báo lỗi trên biểu mẫu"])
@@ -5881,7 +5881,7 @@ flowchart TD
 
 **Mô tả các bước luồng hoạt động:**
 - **Điểm bắt đầu:** Ứng viên truy cập Magic Link trong Email Offer.
-- **Xử lý nghiệp vụ:** Khi chọn Đồng ý (`ACCEPT`), hệ thống yêu cầu hoàn tất luôn biểu mẫu Pre-Onboarding 2 bước (CCCD 12 số, tài khoản ngân hàng, liên hệ khẩn cấp) và lưu nguyên tử trong một Transaction.
+- **Xử lý nghiệp vụ:** Khi chọn Đồng ý (`ACCEPT`), hệ thống yêu cầu hoàn tất luôn biểu mẫu Pre-Onboarding 2 bước (CCCD 9/12 số, tài khoản ngân hàng, liên hệ khẩn cấp) và lưu nguyên tử trong một Transaction.
 - **Xử lý rẽ nhánh:** Nếu chọn Từ chối (`REJECT`), cả Offer và trạng thái Ứng viên đều chuyển sang `REJECTED`.
 - **Điểm kết thúc:** Dữ liệu sẵn sàng để HR kiểm tra và duyệt tiếp nhận chính thức tại Pre-Onboarding Hub.
 
@@ -5901,7 +5901,7 @@ flowchart TD
         START((" "))
         C1(["1. Nộp CV ứng tuyển trên Trang công khai (không cần OTP)"])
         C2(["5. Mở Magic Link 24h phản hồi Phỏng vấn (CONFIRM / RESCHEDULE / DECLINE)"])
-        C3(["9. Mở Magic Link đồng ý Offer & khai báo Pre-Onboarding (CCCD 12 số, STK)"])
+        C3(["9. Mở Magic Link đồng ý Offer & khai báo Pre-Onboarding (CCCD 9/12 số, STK)"])
     end
     subgraph ADM ["👤 QUẢN TRỊ VIÊN (ADMIN)"]
         A1(["3. Sàng lọc trên ATS Kanban & Tạo lịch Phỏng vấn"])

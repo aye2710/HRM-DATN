@@ -48,10 +48,10 @@
 | 2 | MC-02 | Nhật ký 24 tuần | `docs/Ho_So_DATN_Word/DATN-02-Nhat-ky.docx` | CLO4, CLO6 | Đính kèm Phụ lục Thuyết minh |
 | 3 | MC-03 | Quyển Thuyết minh | `docs/Ho_So_DATN_Word/DATN-14-Thuyet-minh.docx` | CLO1–CLO8 | Chuẩn Mẫu ĐATN-14 (Times New Roman 13pt) |
 | 4 | MC-04 | Sơ đồ Use Case (50 sơ đồ) | `docs/Các biểu đồ/drawio/use_case/` | CLO1, CLO3 | 1 Cấp 1, 14 Cấp 2, 35 Cấp 3 + 1 file gộp |
-| 5 | MC-05 | Sơ đồ Sequence BCE (154 sơ đồ) | `docs/Các biểu đồ/drawio/sequence/` | CLO1, CLO3 | 15 phân hệ + 15 file gộp + 1 file tổng |
+| 5 | MC-05 | Sơ đồ Sequence BCE (153 sơ đồ) | `docs/Các biểu đồ/drawio/sequence/` | CLO1, CLO3 | 15 phân hệ + 15 file gộp + 1 file tổng |
 | 6 | MC-06 | Sơ đồ Activity Swimlane (15 sơ đồ) | `docs/Các biểu đồ/drawio/activity/` | CLO1, CLO3 | 15 luồng nghiệp vụ cốt lõi + 1 file gộp |
-| 7 | MC-07 | Sơ đồ ERD Crow's Foot (7 sơ đồ) | `docs/Các biểu đồ/drawio/erd/` | CLO2, CLO3 | Đủ 46 bảng, 473 cột, 45 khóa ngoại |
-| 8 | MC-08 | Sơ đồ Class UML 2.5 (8 sơ đồ) | `docs/Các biểu đồ/drawio/class/` | CLO2, CLO3 | 46 lớp miền + kiến trúc phân tầng |
+| 7 | MC-07 | Sơ đồ ERD Crow's Foot (7 sơ đồ) | `docs/Các biểu đồ/drawio/erd/` | CLO2, CLO3 | Đủ 41 bảng, 453 cột, 43 khóa ngoại |
+| 8 | MC-08 | Sơ đồ Class UML 2.5 (8 sơ đồ) | `docs/Các biểu đồ/drawio/class/` | CLO2, CLO3 | 41 lớp miền + kiến trúc phân tầng |
 | 9 | MC-09 | Mã nguồn Backend & CSDL | `hrm-backend/` (`prisma/schema.prisma`, `src/`) | CLO2, CLO5, CLO7 | Express 5 + Prisma 7 + PostgreSQL |
 | 10 | MC-10 | Mã nguồn Frontend SPA 3 cổng | `hrm-frontend/src/` | CLO2, CLO7, CLO8 | React 19 + Vite 8 |
 

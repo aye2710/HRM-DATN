@@ -656,7 +656,7 @@ Toàn bộ cơ sở dữ liệu được tổ chức theo mô hình **Lấy Nhâ
 ---
 
 ## 2.31. Bảng `PreOnboardingProfile`: Hồ sơ tự kê khai
-> **Mô tả chức năng:** Dữ liệu sơ yếu lý lịch, CCCD 12 số, số tài khoản ngân hàng và xác nhận đồng thuận xử lý dữ liệu cá nhân do ứng viên tự nhập trước ngày nhận việc.  
+> **Mô tả chức năng:** Dữ liệu sơ yếu lý lịch, CCCD 9/12 số, số tài khoản ngân hàng và xác nhận đồng thuận xử lý dữ liệu cá nhân do ứng viên tự nhập trước ngày nhận việc.  
 > **Tổng số cột/trường:** 19 trường dữ liệu.
 
 | STT | Tên trường (Field) | Kiểu dữ liệu | Bắt buộc | Ràng buộc / Khóa | Ý nghĩa nghiệp vụ & Ràng buộc dữ liệu |

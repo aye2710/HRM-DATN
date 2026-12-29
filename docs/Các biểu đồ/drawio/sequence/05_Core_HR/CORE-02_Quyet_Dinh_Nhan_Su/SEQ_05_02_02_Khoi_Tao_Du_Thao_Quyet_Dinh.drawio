@@ -5,7 +5,7 @@
       <root>
         <mxCell id="0" />
         <mxCell id="1" parent="0" />
-        <mxCell id="sd_frame" value="&lt;b&gt;sd Khởi tạo dự thảo Quyết định (7 loại trên UI / 8 enum Backend)&lt;/b&gt;" style="shape=umlFrame;whiteSpace=wrap;html=1;pointerEvents=0;recursiveResize=0;container=0;collapsible=0;width=469;height=26;fillColor=#FFFFFF;strokeColor=#1E293B;strokeWidth=1.4;fontFamily=Arial;fontSize=11;fontColor=#0F172A;align=left;verticalAlign=top;spacingLeft=8;spacingTop=4;" vertex="1" parent="1">
+        <mxCell id="sd_frame" value="&lt;b&gt;sd Khởi tạo dự thảo Quyết định (đủ 8 loại trên UI và Backend)&lt;/b&gt;" style="shape=umlFrame;whiteSpace=wrap;html=1;pointerEvents=0;recursiveResize=0;container=0;collapsible=0;width=469;height=26;fillColor=#FFFFFF;strokeColor=#1E293B;strokeWidth=1.4;fontFamily=Arial;fontSize=11;fontColor=#0F172A;align=left;verticalAlign=top;spacingLeft=8;spacingTop=4;" vertex="1" parent="1">
           <mxGeometry x="22" y="20" width="1011" height="1380" as="geometry" />
         </mxCell>
         <mxCell id="frag_box_0" value="" style="rounded=0;whiteSpace=wrap;html=1;fillColor=none;strokeColor=#1E293B;strokeWidth=1.3;" vertex="1" parent="1">

@@ -212,7 +212,7 @@
             <mxPoint x="375.0" y="899" as="targetPoint" />
           </mxGeometry>
         </mxCell>
-        <mxCell id="msg_lbl_10" value="11: Chọn Đồng ý -&amp;gt; Nhập CCCD (12&lt;br/&gt;số), Ngày sinh, Địa chỉ, STK ngân&lt;br/&gt;hàng, Liên hệ khẩn cấp" style="text;html=1;align=center;verticalAlign=bottom;whiteSpace=wrap;fillColor=#FFFFFF;fillOpacity=90;strokeColor=none;fontFamily=Arial;fontSize=10.5;fontColor=#0F172A;spacingBottom=2;" vertex="1" parent="1">
+        <mxCell id="msg_lbl_10" value="11: Chọn Đồng ý -&amp;gt; Nhập CCCD (9/12&lt;br/&gt;số), Ngày sinh, Địa chỉ, STK ngân&lt;br/&gt;hàng, Liên hệ khẩn cấp" style="text;html=1;align=center;verticalAlign=bottom;whiteSpace=wrap;fillColor=#FFFFFF;fillOpacity=90;strokeColor=none;fontFamily=Arial;fontSize=10.5;fontColor=#0F172A;spacingBottom=2;" vertex="1" parent="1">
           <mxGeometry x="138.0" y="846" width="229.0" height="51" as="geometry" />
         </mxCell>
         <mxCell id="msg_arrow_11" value="" style="endArrow=block;endFill=1;endSize=7;html=1;rounded=0;strokeColor=#0F172A;strokeWidth=1.35;" edge="1" parent="1">
@@ -234,7 +234,7 @@
             </Array>
           </mxGeometry>
         </mxCell>
-        <mxCell id="msg_lbl_12" value="13: Kiểm tra định dạng CCCD&lt;br/&gt;12 số, STK ngân hàng, ngày&lt;br/&gt;sinh" style="text;html=1;align=left;verticalAlign=middle;whiteSpace=wrap;fillColor=#FFFFFF;fillOpacity=92;strokeColor=none;fontFamily=Arial;fontSize=10.5;fontColor=#0F172A;spacingLeft=4;" vertex="1" parent="1">
+        <mxCell id="msg_lbl_12" value="13: Kiểm tra định dạng CCCD&lt;br/&gt;9/12 số, STK ngân hàng, ngày&lt;br/&gt;sinh" style="text;html=1;align=left;verticalAlign=middle;whiteSpace=wrap;fillColor=#FFFFFF;fillOpacity=92;strokeColor=none;fontFamily=Arial;fontSize=10.5;fontColor=#0F172A;spacingLeft=4;" vertex="1" parent="1">
           <mxGeometry x="680.0" y="988.5" width="183" height="51" as="geometry" />
         </mxCell>
         <mxCell id="msg_arrow_13" value="" style="endArrow=block;endFill=1;endSize=7;html=1;rounded=0;strokeColor=#0F172A;strokeWidth=1.35;" edge="1" parent="1">

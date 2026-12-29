@@ -1128,7 +1128,7 @@ sequenceDiagram
 ---
 
 ### 8.1. Sơ đồ Tuần tự cho UC-ONB-01-01: Xem hồ sơ ứng viên tự kê khai
-> **Mục tiêu ca sử dụng:** Kiểm tra các thông tin cá nhân, CCCD 12 số, số tài khoản ngân hàng, mã số thuế và liên hệ khẩn cấp do ứng viên trúng tuyển tự kê khai qua Magic Link Offer.  
+> **Mục tiêu ca sử dụng:** Kiểm tra các thông tin cá nhân, CCCD 9/12 số, số tài khoản ngân hàng, mã số thuế và liên hệ khẩn cấp do ứng viên trúng tuyển tự kê khai qua Magic Link Offer.  
 > **Tác nhân tương tác:** Quản trị viên (Admin). | **Sự kiện kích hoạt:** Mở màn hình Pre-Onboarding Hub.
 
 ```mermaid
@@ -1154,7 +1154,7 @@ sequenceDiagram
 
 ---
 
-### 8.2. Sơ đồ Tuần tự cho UC-ONB-01-02: Đối soát thông tin CCCD 12 số và Tài khoản Ngân hàng
+### 8.2. Sơ đồ Tuần tự cho UC-ONB-01-02: Đối soát thông tin CCCD 9/12 số và Tài khoản Ngân hàng
 > **Mục tiêu ca sử dụng:** Kiểm tra tính đầy đủ, chính xác của số CCCD 12 chữ số, tài khoản ngân hàng nhận lương, mã số thuế và liên hệ khẩn cấp trước khi duyệt tiếp nhận chính thức.  
 > **Tác nhân tương tác:** Quản trị viên (Admin). | **Sự kiện kích hoạt:** Mở ngăn chi tiết Pre-Onboarding của 1 ứng viên.
 
@@ -1176,7 +1176,7 @@ sequenceDiagram
 
 **Mô tả các bước tương tác trong biểu đồ tuần tự:**
 - **Khởi đầu:** Quản trị viên mở hồ sơ kê khai chi tiết của ứng viên trúng tuyển.
-- **Xử lý nghiệp vụ:** Hiển thị đầy đủ dữ liệu định danh (CCCD 12 số) và ngân hàng để đối soát trước bước tạo hợp đồng.
+- **Xử lý nghiệp vụ:** Hiển thị đầy đủ dữ liệu định danh (CCCD 9/12 số) và ngân hàng để đối soát trước bước tạo hợp đồng.
 - **Kết thúc:** HR xác nhận thông tin khớp với hồ sơ tuyển dụng.
 
 ---
@@ -1232,9 +1232,9 @@ sequenceDiagram
 
     User->>UI: Chọn hồ sơ Pre-Onboarding cần bổ sung / điều chỉnh thông tin
     UI->>UI: Mở biểu mẫu chỉnh sửa các trường định danh / ngân hàng / liên hệ
-    User->>UI: Cập nhật giá trị đúng (CCCD 12 số, STK...) và nhấn Lưu thay đổi
+    User->>UI: Cập nhật giá trị đúng (CCCD 9/12 số, STK...) và nhấn Lưu thay đổi
     UI->>Ctrl: Gửi thông tin hiệu chỉnh PreOnboardingProfile
-    Ctrl->>Ctrl: Kiểm tra định dạng CCCD 12 số, STK ngân hàng & ngày sinh hợp lệ
+    Ctrl->>Ctrl: Kiểm tra định dạng CCCD 9/12 số, STK ngân hàng & ngày sinh hợp lệ
     alt Dữ liệu cập nhật hợp lệ
         Ctrl->>DB: Cập nhật bản ghi PreOnboardingProfile vào CSDL
         DB-->>Ctrl: Xác nhận lưu thành công
@@ -1248,7 +1248,7 @@ sequenceDiagram
 
 **Mô tả các bước tương tác trong biểu đồ tuần tự:**
 - **Khởi đầu:** HR chỉnh sửa trực tiếp các sai sót trong hồ sơ ứng viên tự kê khai trước khi duyệt tiếp nhận.
-- **Xử lý nghiệp vụ:** Kiểm tra định dạng CCCD 12 số và trường tài chính rồi cập nhật vào `PreOnboardingProfile`.
+- **Xử lý nghiệp vụ:** Kiểm tra định dạng CCCD 9/12 số và trường tài chính rồi cập nhật vào `PreOnboardingProfile`.
 - **Kết thúc:** Hồ sơ được chuẩn hóa trước khi sinh Hợp đồng lao động.
 
 ---
@@ -1637,8 +1637,8 @@ sequenceDiagram
 
 ---
 
-### 11.2. Sơ đồ Tuần tự cho UC-CORE-02-02: Khởi tạo dự thảo Quyết định (7 loại trên UI / 8 enum Backend)
-> **Mục tiêu ca sử dụng:** Mọi biến động lương, phụ cấp, chức danh, khen thưởng, kỷ luật hoặc điều chuyển phòng ban phải lập qua Quyết định (7 loại trên giao diện; Backend hỗ trợ 8 giá trị enum gồm cả `RECRUITMENT`), tự sinh số hiệu `QĐ-YYYY/NNN/LLA` ngay khi tạo, kiểm tra định biên phòng ban đích đối với `TRANSFER`/`PROMOTION`/`DEMOTION` và kiểm tra báo trước Điều 35 đối với `TERMINATION`/`DISCIPLINE`.  
+### 11.2. Sơ đồ Tuần tự cho UC-CORE-02-02: Khởi tạo dự thảo Quyết định (đủ 8 loại trên UI và Backend)
+> **Mục tiêu ca sử dụng:** Mọi biến động lương, phụ cấp, chức danh, khen thưởng, kỷ luật hoặc điều chuyển phòng ban phải lập qua Quyết định (hỗ trợ đủ 8 loại `DecisionType` trên cả giao diện và Backend, gồm cả `RECRUITMENT`), tự sinh số hiệu `QĐ-YYYY/NNN/LLA` ngay khi tạo, kiểm tra định biên phòng ban đích đối với `TRANSFER`/`PROMOTION`/`DEMOTION` và kiểm tra báo trước Điều 35 đối với `TERMINATION`/`DISCIPLINE`.  
 > **Tác nhân tương tác:** Quản trị viên (Admin). | **Sự kiện kích hoạt:** Nhấn nút "+ Tạo quyết định mới".
 
 ```mermaid
@@ -2205,7 +2205,7 @@ sequenceDiagram
 
 ---
 
-### 15.3. Sơ đồ Tuần tự cho UC-ATT-03-03: Cấu hình thời gian ân hạn đi muộn toàn cục (Grace Period)
+### 15.3. Sơ đồ Tuần tự cho UC-ATT-03-03: Xem tham số ân hạn đi muộn toàn cục (Grace Period)
 > **Mục tiêu ca sử dụng:** Tham số số phút ân hạn đi muộn toàn cục (`LATE_GRACE_PERIOD_MINUTES`, mặc định **5 phút**) được cấu hình tại trang **Tham số Nghiệp vụ Động** (`/internal/system/parameters`), còn màn hình Ca làm việc hiển thị giá trị này ở chế độ chỉ đọc kèm liên kết điều hướng.  
 > **Tác nhân tương tác:** Quản trị viên (Admin). | **Sự kiện kích hoạt:** Xem giá trị ân hạn trên Ca làm việc và cập nhật tại Tham số Nghiệp vụ.
 
@@ -2585,7 +2585,7 @@ sequenceDiagram
 
 ### 18.2. Sơ đồ Tuần tự cho UC-KPI-01-02: Xem điểm tự đánh giá của nhân viên
 > **Mục tiêu ca sử dụng:** Tham khảo kết quả tự nhận xét (`selfComment`) và điểm KPI tự động (`autoKpiScore`) của nhân viên trước khi chấm điểm chính thức.  
-> **Tác nhân tương tác:** Quản trị viên (Admin). | **Sự kiện kích hoạt:** Mở chi tiết phiếu đánh giá `SELF_REVIEWED` của nhân viên.
+> **Tác nhân tương tác:** Quản trị viên (Admin). | **Sự kiện kích hoạt:** Mở chi tiết phiếu đánh giá `SELF_EVALUATED` của nhân viên.
 
 ```mermaid
 sequenceDiagram
@@ -3765,7 +3765,7 @@ sequenceDiagram
 
 **Mô tả các bước tương tác trong biểu đồ tuần tự:**
 - **Khởi đầu:** Quản trị viên lọc và tra cứu nhật ký kiểm toán trên 9 tab phân hệ.
-- **Xử lý nghiệp vụ:** Hệ thống phân nhóm 9 phân hệ (tách Chấm công và Nghỉ phép), giữ bộ lọc liên tục giữa các tab và hỗ trợ xuất Excel có bảo vệ chống công thức (tối đa 2.000 dòng).
+- **Xử lý nghiệp vụ:** Hệ thống phân nhóm 8 phân hệ nghiệp vụ (kèm tab Tất cả), giữ bộ lọc liên tục giữa các tab và hỗ trợ xuất Excel có bảo vệ chống công thức (tối đa 2.000 dòng).
 - **Kết thúc:** Mọi thao tác hệ thống được kiểm toán minh bạch và an toàn.
 
 ---
@@ -3935,7 +3935,7 @@ sequenceDiagram
 
 ---
 
-### 26.4. Sơ đồ Tuần tự cho UC-ESS-01-04: Lập Đơn xin phép đi muộn / về sớm (Hạn mức 3 lần/tháng miễn phạt)
+### 26.4. Sơ đồ Tuần tự cho UC-ESS-01-04: Lập Đơn xin phép đi muộn / về sớm (Hạn mức 3 lần/tháng mỗi loại)
 > **Mục tiêu ca sử dụng:** Xin phép đến muộn (`LATE_PERMISSION`) hoặc về sớm (`EARLY_LEAVE_PERMISSION`) theo Sổ tay nhân sự LLA; hiển thị banner cảnh báo đỏ trực tiếp trên biểu mẫu nếu đã chạm ngưỡng `MAX_LATE_PERMISSION_PER_MONTH = 3` lần/tháng.  
 > **Tác nhân tương tác:** Nhân viên. | **Sự kiện kích hoạt:** Nhấn "Xin phép Đi muộn / Về sớm" và gửi đơn.
 
@@ -4331,7 +4331,7 @@ sequenceDiagram
 ## 29. SƠ ĐỒ TUẦN TỰ PHÂN HỆ ESS-04 (MỤC TIÊU & TỰ ĐÁNH GIÁ KPI)
 ---
 
-### 29.1. Sơ đồ Tuần tự cho UC-ESS-04-01: Xem danh mục mục tiêu KPI được giao theo chu kỳ
+### 29.1. Sơ đồ Tuần tự cho UC-ESS-04-01: Xem danh sách mục tiêu KPI được giao theo chu kỳ
 > **Mục tiêu ca sử dụng:** Người lao động nắm rõ các chỉ tiêu công việc và tỷ lệ trọng số chịu trách nhiệm trong kỳ.  
 > **Tác nhân tương tác:** Nhân viên. | **Sự kiện kích hoạt:** Truy cập phân hệ Mục tiêu & Đánh giá KPI.
 
@@ -4394,8 +4394,8 @@ sequenceDiagram
 
 ---
 
-### 29.3. Sơ đồ Tuần tự cho UC-ESS-04-03: Tính điểm tự động 3 hướng đo & Gửi Tự đánh giá (`SELF_REVIEWED`)
-> **Mục tiêu ca sử dụng:** Tính tiến độ từng tiêu chí theo **3 hướng đo** (`HIGHER_IS_BETTER`, `LOWER_IS_BETTER` hỗ trợ `target = 0`, `BOOLEAN`; giới hạn trần 120%) qua `calculateKpiProgress()`, sau đó nhân viên bấm Gửi tự đánh giá kèm nhận xét cá nhân (`selfComment`) để chuyển phiếu sang `SELF_REVIEWED`.  
+### 29.3. Sơ đồ Tuần tự cho UC-ESS-04-03: Tính điểm tự động 3 hướng đo & Gửi Tự đánh giá (`SELF_EVALUATED`)
+> **Mục tiêu ca sử dụng:** Tính tiến độ từng tiêu chí theo **3 hướng đo** (`HIGHER_IS_BETTER`, `LOWER_IS_BETTER` hỗ trợ `target = 0`, `BOOLEAN`; giới hạn trần 120%) qua `calculateKpiProgress()`, sau đó nhân viên bấm Gửi tự đánh giá kèm nhận xét cá nhân (`selfComment`) để chuyển phiếu sang `SELF_EVALUATED`.  
 > **Tác nhân tương tác:** Nhân viên. | **Sự kiện kích hoạt:** Cập nhật `Achieved` và nhấn "Gửi Tự đánh giá".
 
 ```mermaid
@@ -4412,15 +4412,15 @@ sequenceDiagram
     DB-->>Ctrl: Trả về tập dữ liệu các chỉ tiêu
     Ctrl->>Ctrl: Tính tiến độ từng tiêu chí theo 3 hướng đo (HIGHER / LOWER hỗ trợ target=0 / BOOLEAN, trần 120%)
     Ctrl->>Ctrl: Tổng hợp autoKpiScore có trọng số (thang 100)
-    Ctrl->>DB: Lưu autoKpiScore, selfComment & chuyển PerformanceReview -> SELF_REVIEWED
+    Ctrl->>DB: Lưu autoKpiScore, selfComment & chuyển PerformanceReview -> SELF_EVALUATED
     DB-->>Ctrl: Xác nhận đồng bộ dữ liệu thành công
-    Ctrl-->>UI: Phản hồi điểm KPI tự tính & trạng thái SELF_REVIEWED
+    Ctrl-->>UI: Phản hồi điểm KPI tự tính & trạng thái SELF_EVALUATED
     UI->>UI: Hiển thị trạng thái Đã gửi tự đánh giá (chờ Quản lý chấm điểm)
 ```
 
 **Mô tả các bước tương tác trong biểu đồ tuần tự:**
 - **Khởi đầu:** Nhân viên cập nhật kết quả thực tế và bấm Gửi tự đánh giá cuối kỳ.
-- **Xử lý nghiệp vụ:** Hệ thống xử lý cả 3 hướng đo mục tiêu (kể cả tiêu chí nghịch có `target = 0`), chặn trần 120%, rồi chuyển phiếu đánh giá sang `SELF_REVIEWED`.
+- **Xử lý nghiệp vụ:** Hệ thống xử lý cả 3 hướng đo mục tiêu (kể cả tiêu chí nghịch có `target = 0`), chặn trần 120%, rồi chuyển phiếu đánh giá sang `SELF_EVALUATED`.
 - **Kết thúc:** Phiếu tự đánh giá sẵn sàng trên màn hình chấm điểm của Quản lý trực tiếp.
 
 ---
@@ -4716,7 +4716,7 @@ sequenceDiagram
 ---
 
 ### 31.4. Sơ đồ Tuần tự cho UC-CAN-01-04 & 01-05: Phản hồi Offer qua Magic Link & Khai báo Pre-Onboarding
-> **Mục tiêu ca sử dụng:** Ứng viên mở Magic Link Offer để Từ chối (`REJECT`) hoặc Đồng ý (`ACCEPT`) kèm khai báo luôn hồ sơ Pre-Onboarding (CCCD 12 số, ngân hàng, liên hệ khẩn cấp) trong cùng Transaction.  
+> **Mục tiêu ca sử dụng:** Ứng viên mở Magic Link Offer để Từ chối (`REJECT`) hoặc Đồng ý (`ACCEPT`) kèm khai báo luôn hồ sơ Pre-Onboarding (CCCD 9/12 số, ngân hàng, liên hệ khẩn cấp) trong cùng Transaction.  
 > **Tác nhân tương tác:** Ứng viên. | **Sự kiện kích hoạt:** Nhấn Magic Link trong Email Thư mời nhận việc.
 
 ```mermaid
@@ -4742,7 +4742,7 @@ sequenceDiagram
         else Chọn Đồng ý (ACCEPT) & Khai báo Pre-Onboarding
             User->>UI: Chọn Đồng ý -> Nhập CCCD (12 số), Ngày sinh, Địa chỉ, STK ngân hàng, Liên hệ khẩn cấp
             UI->>Ctrl: Gửi lệnh ACCEPT kèm hồ sơ Pre-Onboarding
-            Ctrl->>Ctrl: Kiểm tra định dạng CCCD 12 số, STK ngân hàng, ngày sinh
+            Ctrl->>Ctrl: Kiểm tra định dạng CCCD 9/12 số, STK ngân hàng, ngày sinh
             alt Dữ liệu Pre-Onboarding hợp lệ
                 Ctrl->>DB: Transaction: Cập nhật JobOffer -> ACCEPTED & lưu PreOnboardingProfile
                 DB-->>Ctrl: Xác nhận hoàn tất giao dịch
@@ -4759,7 +4759,7 @@ sequenceDiagram
 
 **Mô tả các bước tương tác trong biểu đồ tuần tự:**
 - **Khởi đầu:** Ứng viên mở Magic Link trong email Offer.
-- **Xử lý nghiệp vụ:** Khi `ACCEPT`, hệ thống bắt buộc khai báo hồ sơ Pre-Onboarding (CCCD 12 số, ngân hàng, liên hệ khẩn cấp) và lưu nguyên tử trong Transaction; khi `REJECT`, đóng cả Offer và hồ sơ ứng viên.
+- **Xử lý nghiệp vụ:** Khi `ACCEPT`, hệ thống bắt buộc khai báo hồ sơ Pre-Onboarding (CCCD 9/12 số, ngân hàng, liên hệ khẩn cấp) và lưu nguyên tử trong Transaction; khi `REJECT`, đóng cả Offer và hồ sơ ứng viên.
 - **Xử lý ngoại lệ / Rẽ nhánh:** Quá hạn `OFFER_EXPIRY_DAYS` hoặc lỗi định dạng CCCD sẽ bị chặn lại.
 - **Kết thúc:** Dữ liệu sẵn sàng để Admin duyệt tiếp nhận chính thức tại Pre-Onboarding Hub.
 
@@ -4797,7 +4797,7 @@ sequenceDiagram
     alt Đạt phỏng vấn & Gửi Thư mời Offer (>= 85% BLLĐ)
         Ctrl->>Mail: Gửi email Thư mời nhận việc kèm Magic Link Offer
         Cand->>UI: Mở Magic Link Offer
-        alt Ứng viên Đồng ý (ACCEPT) & Khai báo Pre-Onboarding (CCCD 12 số, STK)
+        alt Ứng viên Đồng ý (ACCEPT) & Khai báo Pre-Onboarding (CCCD 9/12 số, STK)
             Ctrl->>DB: Lưu JobOffer (ACCEPTED) và PreOnboardingProfile
             Admin->>UI: Nhấn "Accept & Onboard" tại Pre-Onboarding Hub
             Ctrl->>DB: Giao dịch tạo Employee, Account, Contract, Lịch sử & đóng tin nếu đủ quota (Checklist sinh khi mở OnboardingMgmt)

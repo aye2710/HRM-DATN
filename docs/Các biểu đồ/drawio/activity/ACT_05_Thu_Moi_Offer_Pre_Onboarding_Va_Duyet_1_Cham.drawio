@@ -56,10 +56,10 @@
         <mxCell id="s_rej" value="Đóng Thư mời &amp;amp; Hồ sơ&lt;br/&gt;(Từ chối hoặc Quá hạn)" style="rounded=1;arcSize=35;whiteSpace=wrap;html=1;fillColor=#E0F2FE;strokeColor=#1E293B;strokeWidth=1.4;fontFamily=Arial;fontSize=11;fontColor=#0F172A;spacing=6;" vertex="1" parent="1">
           <mxGeometry x="480.0" y="477.0" width="210" height="46" as="geometry" />
         </mxCell>
-        <mxCell id="c2" value="Khai báo hồ sơ trước nhận việc&lt;br/&gt;(CCCD 12 số, ngân hàng, khẩn cấp)" style="rounded=1;arcSize=35;whiteSpace=wrap;html=1;fillColor=#E0F2FE;strokeColor=#1E293B;strokeWidth=1.4;fontFamily=Arial;fontSize=11;fontColor=#0F172A;spacing=6;" vertex="1" parent="1">
+        <mxCell id="c2" value="Khai báo hồ sơ trước nhận việc&lt;br/&gt;(CCCD 9/12 số, ngân hàng, khẩn cấp)" style="rounded=1;arcSize=35;whiteSpace=wrap;html=1;fillColor=#E0F2FE;strokeColor=#1E293B;strokeWidth=1.4;fontFamily=Arial;fontSize=11;fontColor=#0F172A;spacing=6;" vertex="1" parent="1">
           <mxGeometry x="873.0" y="561.0" width="224" height="50" as="geometry" />
         </mxCell>
-        <mxCell id="s3" value="Xác thực CCCD 12 số &amp;amp; Lưu&lt;br/&gt;Thư mời Đồng ý + Hồ sơ nhận việc" style="rounded=1;arcSize=35;whiteSpace=wrap;html=1;fillColor=#E0F2FE;strokeColor=#1E293B;strokeWidth=1.4;fontFamily=Arial;fontSize=11;fontColor=#0F172A;spacing=6;" vertex="1" parent="1">
+        <mxCell id="s3" value="Xác thực CCCD 9/12 số &amp;amp; Lưu&lt;br/&gt;Thư mời Đồng ý + Hồ sơ nhận việc" style="rounded=1;arcSize=35;whiteSpace=wrap;html=1;fillColor=#E0F2FE;strokeColor=#1E293B;strokeWidth=1.4;fontFamily=Arial;fontSize=11;fontColor=#0F172A;spacing=6;" vertex="1" parent="1">
           <mxGeometry x="469.0" y="562.0" width="232" height="48" as="geometry" />
         </mxCell>
         <mxCell id="h2" value="Đối soát CCCD &amp;amp; Ngân hàng,&lt;br/&gt;nhấn Duyệt tiếp nhận 1-chạm" style="rounded=1;arcSize=35;whiteSpace=wrap;html=1;fillColor=#E0F2FE;strokeColor=#1E293B;strokeWidth=1.4;fontFamily=Arial;fontSize=11;fontColor=#0F172A;spacing=6;" vertex="1" parent="1">

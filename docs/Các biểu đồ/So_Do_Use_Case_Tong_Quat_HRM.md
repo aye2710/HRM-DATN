@@ -16,8 +16,8 @@
 | STT | Tác nhân (Actor) | Biểu tượng | Phạm vi truy cập | Vai trò & Trách nhiệm nghiệp vụ |
 | :-: | :--- | :---: | :--- | :--- |
 | **1** | **Ứng viên** *(Candidate)* | | Cổng Tuyển dụng Công khai (`/`) | Tra cứu vị trí việc làm, nộp hồ sơ CV (không cần OTP, đồng ý NĐ 13/2023), đăng ký tài khoản bằng OTP 6 số (cooldown 60s), tự quản lý/phản hồi hồ sơ sau đăng nhập (`CandidateApplicationsModal`), phản hồi qua Magic Link (GET chỉ đọc, POST xác nhận) và khai báo hồ sơ Pre-Onboarding (đồng ý Luật 91/2025/QH15). |
-| **2** | **Nhân viên** *(Employee)* | | Cổng Tự phục vụ (`/employee`) | Bắt buộc đổi mật khẩu lần đầu nếu cần, xem Dashboard ESS (biểu đồ công/lương & tài sản đang giữ), tra cứu công chỉ đọc (Lịch/Bảng), gửi giải trình 3 loại & đơn OT, quản lý hồ sơ 10 Tab (3 tầng sửa + Tab 10 đổi mật khẩu), nộp đơn nghỉ phép, xem & in Phiếu lương A4 (không PIT) và tự đánh giá KPI. |
-| **3** | **Quản trị viên** *(Admin)* | | Cổng Quản trị Doanh nghiệp (`/admin`, `/internal`) | Vận hành toàn diện các phân hệ: Dashboard điều hành & Radar Tuân thủ 2026, Cơ cấu tổ chức (Bulk Import/Export Excel), ATS Kanban 6 cột, Hội nhập 4 nhóm, Hồ sơ 15 mục & Quyết định (8 loại)/Hợp đồng (kèm Đánh giá thử việc), Chấm công (Import máy `.xlsx/.csv` UTC+7)/Ca/Lễ, Nghỉ phép & Ngày lễ, OT, KPI & Thưởng KPI, Kỳ lương & Bảng lương LLA (tách 3 quỹ BH trần BHTN 106.2M, Công đoàn, không PIT, Pre-lock check, xuất Excel 24 cột/Ngân hàng/D02-LT), Kho tài sản SKU/Serial & Bàn giao/Thu hồi BM-02, Thôi việc & Sổ lịch sử + Cron 18:00, Báo cáo 7 Tab (8 sheet), Tham số động & Nhật ký kiểm toán 9 phân hệ. |
+| **2** | **Nhân viên** *(Employee)* | | Cổng Tự phục vụ (`/employee`) | Bắt buộc đổi mật khẩu lần đầu nếu cần, xem Dashboard ESS (biểu đồ công/lương & tài sản đang giữ), tra cứu công chỉ đọc (Lịch/Bảng), gửi giải trình 3 loại & đơn OT, quản lý hồ sơ 10 Tab (3 tầng sửa + Tab 10 đổi mật khẩu), nộp đơn nghỉ phép, xem Phiếu lương điện tử (không PIT) và tự đánh giá KPI. |
+| **3** | **Quản trị viên** *(Admin)* | | Cổng Quản trị Doanh nghiệp (`/admin`, `/internal`) | Vận hành toàn diện các phân hệ: Dashboard điều hành & Radar Tuân thủ 2026, Cơ cấu tổ chức (Bulk Import/Export Excel), ATS Kanban 6 cột, Hội nhập 4 nhóm, Hồ sơ 15 mục & Quyết định (8 loại)/Hợp đồng (kèm Đánh giá thử việc), Chấm công (Import máy `.xlsx/.csv` UTC+7)/Ca/Lễ, Nghỉ phép & Ngày lễ, OT, KPI & Thưởng KPI, Kỳ lương & Bảng lương LLA (tách 3 quỹ BH trần BHTN 106.2M, Công đoàn, không PIT, Pre-lock check, xuất Excel 24 cột/Ngân hàng/D02-LT), Kho tài sản SKU/Serial & Bàn giao/Thu hồi BM-02, Thôi việc & Sổ lịch sử + Cron 18:00, Báo cáo 7 Tab (8 sheet), Tham số động & Nhật ký kiểm toán 8 phân hệ nghiệp vụ. |
 
 ---
 
@@ -58,7 +58,7 @@ flowchart LR
             UC_M8(["8. Quản lý Kỳ lương & Bảng lương LLA (Pre-lock, D02-LT, Không PIT)"])
             UC_M9(["9. Quản lý Kho SKU/Serial, Bảo trì 2 bước & Bàn giao/Thu hồi"])
             UC_M10(["10. Quản lý Thôi việc, Sổ Lịch sử & Cron khóa 18:00"])
-            UC_M11(["11. Báo cáo 7 Tab (8 sheet), Tham số & Audit Log 9 phân hệ"])
+            UC_M11(["11. Báo cáo 7 Tab (8 sheet), Tham số & Audit Log 8 phân hệ nghiệp vụ"])
         end
 
         UC_AUTH(["Xác thực đa cổng (Portal Check ADMIN/EMPLOYEE, OTP 60s, Đổi MK lần đầu)"])
@@ -830,11 +830,11 @@ flowchart LR
 | :--- | :--- |
 | **Mã Use Case** | `UC-REC-04-04` |
 | **Tên Use Case** | Duyệt tiếp nhận Pre-Onboarding & Chuyển đổi thành Nhân viên |
-| **Mục tiêu** | Tiếp nhận ứng viên đã đồng ý Offer tại màn hình `PreOnboardingHub.jsx` để chuyển đổi 1-chạm thành Nhân viên chính thức (cho phép HR bổ sung CCCD 12 số nếu ứng viên chưa tự kê khai). |
+| **Mục tiêu** | Tiếp nhận ứng viên đã đồng ý Offer tại màn hình `PreOnboardingHub.jsx` để chuyển đổi 1-chạm thành Nhân viên chính thức (cho phép HR bổ sung CCCD 9/12 số nếu ứng viên chưa tự kê khai). |
 | **Tác nhân chính** | Quản trị viên (ADMIN). |
 | **Tiền điều kiện** | Quản trị viên đã đăng nhập Cổng Quản trị hệ thống (/internal). |
 | **Kích hoạt (Trigger)** | Người dùng thao tác "Accept & Onboard" tại `PreOnboardingHub.jsx` (`/internal/onboarding/pre-onboarding`). |
-| **Luồng chính (Basic Flow)** | 1. Sau khi ứng viên `ACCEPT` Offer.<br>2. Quản trị viên kiểm tra tại `PreOnboardingHub` và nhấn "Accept & Onboard" (nhập CCCD 12 số nếu thiếu)<br>3. Hệ thống tạo Hồ sơ Nhân viên (`ONBOARDING`), Tài khoản đăng nhập ESS (mật khẩu tạm ngẫu nhiên `LLA@...`, `mustChangePassword: true`), Hợp đồng và tăng quân số phòng ban trong cùng Transaction. |
+| **Luồng chính (Basic Flow)** | 1. Sau khi ứng viên `ACCEPT` Offer.<br>2. Quản trị viên kiểm tra tại `PreOnboardingHub` và nhấn "Accept & Onboard" (nhập CCCD 9/12 số nếu thiếu)<br>3. Hệ thống tạo Hồ sơ Nhân viên (`ONBOARDING`), Tài khoản đăng nhập ESS (mật khẩu tạm ngẫu nhiên `LLA@...`, `mustChangePassword: true`), Hợp đồng và tăng quân số phòng ban trong cùng Transaction. |
 | **Luồng ngoại lệ** | **2.1.** Dữ liệu nhập không hợp lệ hoặc vi phạm ràng buộc nghiệp vụ → Hệ thống từ chối thực hiện và hiển thị thông báo lỗi. |
 | **Hậu điều kiện** | Hệ thống hoàn tất xử lý nghiệp vụ "Duyệt tiếp nhận Pre-Onboarding & Chuyển đổi thành Nhân viên" và cập nhật trạng thái hiển thị. |
 
@@ -928,7 +928,7 @@ flowchart LR
 | **Tác nhân chính** | Quản trị viên (ADMIN). |
 | **Tiền điều kiện** | Quản trị viên đã đăng nhập Cổng Quản trị hệ thống (/internal). |
 | **Kích hoạt (Trigger)** | Người dùng thao tác tại chức năng "Phê duyệt 1-chạm: Tự động tạo Nhân viên, Cấp tài khoản & Hợp đồng". |
-| **Luồng chính (Basic Flow)** | 1. Người dùng nhấn nút "Phê duyệt tiếp nhận nhân sự" (chọn ngày nhận việc, bổ sung CCCD 12 số nếu thiếu; hoặc có thể nhấn "Hủy/Từ chối Offer" `POST /api/offers/:candidateId/reject` nếu ứng viên bỏ ngang).<br>2. Hệ thống kiểm tra lại định biên phòng ban & chỉ tiêu tin tuyển dụng, sau đó thực hiện chuỗi giao dịch nguyên tử:<br>- Tự động cấp Mã nhân viên mới (ví dụ: `NV0145`).<br>- Chuyển toàn bộ dữ liệu cá nhân sang hồ sơ nhân viên (`ONBOARDING`).<br>- Khởi tạo tài khoản đăng nhập Cổng Tự phục vụ ESS với mật khẩu tạm sinh ngẫu nhiên dạng `LLA@...` (`mustChangePassword = true`) và hiển thị modal bàn giao thông tin đăng nhập cho HR sao chép.<br>- Tự động lập Hợp đồng thử việc/chính thức theo mức lương đã chốt trên Offer.<br>- Gửi email chào mừng kèm thông tin đăng nhập đến hòm thư nhân viên mới.<br>3. Hệ thống thông báo thành công: *"Đã tiếp nhận nhân viên mới và khởi tạo tài khoản thành công!"*. |
+| **Luồng chính (Basic Flow)** | 1. Người dùng nhấn nút "Phê duyệt tiếp nhận nhân sự" (chọn ngày nhận việc, bổ sung CCCD 9/12 số nếu thiếu; hoặc có thể nhấn "Hủy/Từ chối Offer" `POST /api/offers/:candidateId/reject` nếu ứng viên bỏ ngang).<br>2. Hệ thống kiểm tra lại định biên phòng ban & chỉ tiêu tin tuyển dụng, sau đó thực hiện chuỗi giao dịch nguyên tử:<br>- Tự động cấp Mã nhân viên mới (ví dụ: `NV0145`).<br>- Chuyển toàn bộ dữ liệu cá nhân sang hồ sơ nhân viên (`ONBOARDING`).<br>- Khởi tạo tài khoản đăng nhập Cổng Tự phục vụ ESS với mật khẩu tạm sinh ngẫu nhiên dạng `LLA@...` (`mustChangePassword = true`) và hiển thị modal bàn giao thông tin đăng nhập cho HR sao chép.<br>- Tự động lập Hợp đồng thử việc/chính thức theo mức lương đã chốt trên Offer.<br>- Gửi email chào mừng kèm thông tin đăng nhập đến hòm thư nhân viên mới.<br>3. Hệ thống thông báo thành công: *"Đã tiếp nhận nhân viên mới và khởi tạo tài khoản thành công!"*. |
 | **Luồng ngoại lệ** | **2.1.** Dữ liệu nhập không hợp lệ hoặc vi phạm ràng buộc nghiệp vụ → Hệ thống từ chối thực hiện và hiển thị thông báo lỗi. |
 | **Hậu điều kiện** | Hệ thống hoàn tất xử lý nghiệp vụ "Phê duyệt 1-chạm: Tự động tạo Nhân viên, Cấp tài khoản & Hợp đồng" và cập nhật trạng thái hiển thị. |
 
@@ -1011,7 +1011,7 @@ flowchart LR
 
     subgraph MOD_CORE ["PHÂN HỆ: CORE HR"]
         UC_SUB_EMP(["Quản lý Hồ sơ Nhân sự 15 mục & Import/Export Excel"])
-        UC_SUB_DEC(["Quản lý Quyết định Nhân sự (8 loại DB / 7 loại tạo mới)"])
+        UC_SUB_DEC(["Quản lý Quyết định Nhân sự (đủ 8 loại trên UI và DB)"])
         UC_SUB_CTR(["Quản lý Hợp đồng, Phụ lục & Đánh giá Thử việc"])
     end
 
@@ -1187,19 +1187,19 @@ flowchart LR
 | **Luồng ngoại lệ** | **1.1.** Dữ liệu nhập không hợp lệ hoặc vi phạm ràng buộc nghiệp vụ → Hệ thống từ chối thực hiện và hiển thị thông báo lỗi. |
 | **Hậu điều kiện** | Hệ thống hoàn tất xử lý nghiệp vụ "Xem danh mục văn bản quyết định" và cập nhật trạng thái hiển thị. |
 
-##### UC-CORE-02-02: Khởi tạo dự thảo Quyết định (Bao gồm Điều chuyển & 7 loại trên giao diện)
+##### UC-CORE-02-02: Khởi tạo dự thảo Quyết định (Đủ 8 loại trên giao diện)
 
 | Thành phần | Nội dung chi tiết |
 | :--- | :--- |
 | **Mã Use Case** | `UC-CORE-02-02` |
-| **Tên Use Case** | Khởi tạo dự thảo Quyết định (Bao gồm Điều chuyển & 7 loại trên giao diện) |
-| **Mục tiêu** | Chuẩn hóa việc điều chỉnh lương hợp đồng, bổ nhiệm, miễn nhiệm, điều chuyển, khen thưởng, kỷ luật, thôi việc qua quy trình văn bản Quyết định có phê duyệt (7 loại tạo mới trên `DecisionCreate.jsx`, gồm Điều chuyển `TRANSFER`). |
+| **Tên Use Case** | Khởi tạo dự thảo Quyết định (Đủ 8 loại trên giao diện) |
+| **Mục tiêu** | Chuẩn hóa việc tuyển dụng, điều chỉnh lương hợp đồng, bổ nhiệm, miễn nhiệm, điều chuyển, khen thưởng, kỷ luật, thôi việc qua quy trình văn bản Quyết định có phê duyệt (đủ 8 loại `DecisionType` trên `DecisionCreate.jsx`, gồm cả `RECRUITMENT` và `TRANSFER`). |
 | **Tác nhân chính** | Quản trị viên (`ADMIN`). |
 | **Tiền điều kiện** | Quản trị viên đã đăng nhập Cổng Quản trị hệ thống (/internal). |
 | **Kích hoạt (Trigger)** | Người dùng thao tác tại chức năng "Khởi tạo / Chỉnh sửa dự thảo Quyết định". |
 | **Luồng chính (Basic Flow)** | 1. Nhấn "+ Tạo quyết định mới" (hoặc sửa bản nháp `DRAFT` tại `/decisions/:id/edit`).<br>2. Chọn loại Quyết định, chọn nhân viên và nhập thông số mới (Lương mới, Phòng ban mới, Chức danh mới, Ngày hiệu lực, Lý do; hệ thống hiển thị xem trước văn bản A4 thời gian thực và cảnh báo thời hạn báo trước Điều 35 BLLĐ nếu là `TERMINATION`).<br>3. Nếu là `TRANSFER`/`PROMOTION`/`DEMOTION` sang phòng ban mới, hệ thống kiểm tra trần định biên của phòng ban tiếp nhận (`currentEmployees < quota`).<br>4. Lưu bản nháp (`DRAFT`) hoặc gửi trình duyệt (`PENDING`). |
 | **Luồng ngoại lệ** | **3.1.** Phòng ban tiếp nhận hết định biên hoặc thiếu thông tin bắt buộc → Hệ thống từ chối lưu dự thảo và cảnh báo. |
-| **Hậu điều kiện** | Hệ thống hoàn tất xử lý nghiệp vụ "Khởi tạo dự thảo Quyết định (Bao gồm Điều chuyển & 7 loại trên giao diện)" và cập nhật trạng thái hiển thị. |
+| **Hậu điều kiện** | Hệ thống hoàn tất xử lý nghiệp vụ "Khởi tạo dự thảo Quyết định (Đủ 8 loại trên giao diện)" và cập nhật trạng thái hiển thị. |
 
 ##### UC-CORE-02-03 & 02-04 & 02-05: Phê duyệt / Từ chối / Thu hồi đơn PENDING & Đồng bộ Hồ sơ - Phụ lục HĐ
 
@@ -1582,7 +1582,7 @@ flowchart LR
 | **Kích hoạt (Trigger)** | Mở màn hình Ca làm việc (`Shifts.jsx`) và nhấn liên kết sang `/internal/system/parameters`. |
 | **Luồng chính (Basic Flow)** | 1. Trên `Shifts.jsx`, hệ thống hiển thị chỉ đọc giá trị `LATE_GRACE_PERIOD_MINUTES` từ `SystemSetting`; khi cần thay đổi, Admin điều hướng sang màn hình `SystemParameters` để cập nhật cho toàn động cơ tính công. |
 | **Luồng ngoại lệ** | **1.1.** Dữ liệu nhập không hợp lệ hoặc vi phạm ràng buộc nghiệp vụ → Hệ thống từ chối thực hiện và hiển thị thông báo lỗi. |
-| **Hậu điều kiện** | Hệ thống hoàn tất xử lý nghiệp vụ "Cấu hình thời gian ân hạn đi muộn toàn cục (Grace Period)" và cập nhật trạng thái hiển thị. |
+| **Hậu điều kiện** | Hệ thống hoàn tất xử lý nghiệp vụ "Xem tham số ân hạn đi muộn toàn cục (Grace Period)" và cập nhật trạng thái hiển thị. |
 
 ##### UC-ATT-03-04: Kích hoạt / Tạm dừng & Xóa ca làm việc
 
@@ -2643,7 +2643,7 @@ flowchart LR
 | :--- | :--- |
 | **Mã Use Case** | `UC-SYS-01-03` |
 | **Tên Use Case** | Tra cứu, Xuất Excel & Tạo ghi chú Kiểm toán (`Audit Logs`) |
-| **Mục tiêu** | Giám sát truy vết toàn hệ thống theo 9 phân hệ nghiệp vụ và lưu trữ biên bản kiểm toán bất biến. |
+| **Mục tiêu** | Giám sát truy vết toàn hệ thống theo 8 phân hệ nghiệp vụ và lưu trữ biên bản kiểm toán bất biến. |
 | **Tác nhân chính** | Quản trị viên (ADMIN). |
 | **Tiền điều kiện** | Quản trị viên đã đăng nhập Cổng Quản trị hệ thống (/internal). |
 | **Kích hoạt (Trigger)** | Mở "Nhật ký hệ thống" (`AuditLogs.jsx`). |
@@ -2911,19 +2911,19 @@ flowchart LR
 | **Luồng ngoại lệ** | **3.1.** Kỳ lương đã khóa sổ (`LOCKED`) → Chặn gửi đơn giải trình. |
 | **Hậu điều kiện** | Hệ thống hoàn tất xử lý nghiệp vụ "Lập Đơn xin xác nhận chấm công & In biên bản A4" và cập nhật trạng thái hiển thị. |
 
-##### UC-ESS-01-04: Lập Đơn xin phép đi muộn / về sớm (Hạn mức 3 lần/tháng miễn phạt)
+##### UC-ESS-01-04: Lập Đơn xin phép đi muộn / về sớm (Hạn mức 3 lần/tháng mỗi loại)
 
 | Thành phần | Nội dung chi tiết |
 | :--- | :--- |
 | **Mã Use Case** | `UC-ESS-01-04` |
-| **Tên Use Case** | Lập Đơn xin phép đi muộn / về sớm (Hạn mức 3 lần/tháng miễn phạt) |
-| **Mục tiêu** | Xin phép đến muộn (`LATE_PERMISSION`) hoặc về sớm (`EARLY_LEAVE_PERMISSION`) theo quy chuẩn LLA (hạn mức miễn phạt 3 lần/tháng). |
+| **Tên Use Case** | Lập Đơn xin phép đi muộn / về sớm (Hạn mức 3 lần/tháng mỗi loại) |
+| **Mục tiêu** | Xin phép đến muộn (`LATE_PERMISSION`) hoặc về sớm (`EARLY_LEAVE_PERMISSION`) theo quy chuẩn LLA (hạn mức 3 lần/tháng mỗi loại). |
 | **Tác nhân chính** | Nhân viên. |
 | **Tiền điều kiện** | Nhân viên đã đăng nhập Cổng Tự phục vụ (ESS). |
 | **Kích hoạt (Trigger)** | Người dùng thao tác tại màn hình `AttendanceExplanations.jsx`. |
-| **Luồng chính (Basic Flow)** | 1. Nhấn lập đơn đi muộn (`LATE_PERMISSION`) hoặc xin phép về sớm (`EARLY_LEAVE_PERMISSION`)<br>2. Chọn ngày, nhập thời lượng (ô nhập tự do, ví dụ `30 phút`), lý do.<br>3. Hiển thị bộ đếm/cảnh báo nếu `LATE_PERMISSION` vượt hạn mức miễn phạt 3 lần/tháng.<br>4. Gửi đơn lên hệ thống (`PENDING`). |
+| **Luồng chính (Basic Flow)** | 1. Nhấn lập đơn đi muộn (`LATE_PERMISSION`) hoặc xin phép về sớm (`EARLY_LEAVE_PERMISSION`)<br>2. Chọn ngày, nhập thời lượng (ô nhập tự do, ví dụ `30 phút`), lý do.<br>3. Hiển thị bộ đếm/cảnh báo nếu `LATE_PERMISSION` vượt hạn mức 3 lần/tháng mỗi loại.<br>4. Gửi đơn lên hệ thống (`PENDING`). |
 | **Luồng ngoại lệ** | **4.1.** Dữ liệu nhập không hợp lệ hoặc vi phạm ràng buộc nghiệp vụ → Hệ thống từ chối thực hiện và hiển thị thông báo lỗi. |
-| **Hậu điều kiện** | Hệ thống hoàn tất xử lý nghiệp vụ "Lập Đơn xin phép đi muộn (Hạn mức 3 lần/tháng miễn phạt)" và cập nhật trạng thái hiển thị. |
+| **Hậu điều kiện** | Hệ thống hoàn tất xử lý nghiệp vụ "Lập Đơn xin phép đi muộn (Hạn mức 3 lần/tháng mỗi loại)" và cập nhật trạng thái hiển thị. |
 
 ##### UC-ESS-01-05: Đăng ký Làm thêm giờ OT (Tuân thủ 3 trần Điều 107 BLLĐ)
 
@@ -3034,7 +3034,7 @@ flowchart LR
     EMP["Nhân viên (Employee)"]
 
     subgraph FUNC_ESS_KPI ["CỔNG ESS: MỤC TIÊU & ĐÁNH GIÁ KPI"]
-        UC1(["UC-ESS-04-01: Xem danh mục mục tiêu KPI được giao"])
+        UC1(["UC-ESS-04-01: Xem danh sách mục tiêu KPI được giao"])
         UC2(["UC-ESS-04-02: Cập nhật kết quả thực tế đạt được Achieved"])
         UC3(["UC-ESS-04-03: Tự động tính điểm tự chấm theo trọng số"])
         UC4(["UC-ESS-04-04: Khóa cứng Target/Weight chống gian lận"])
@@ -3053,19 +3053,19 @@ flowchart LR
 
 #### B. Bản đặc tả chi tiết nghiệp vụ từng Use Case con:
 
-##### UC-ESS-04-01: Xem danh mục mục tiêu KPI được giao theo chu kỳ
+##### UC-ESS-04-01: Xem danh sách mục tiêu KPI được giao theo chu kỳ
 
 | Thành phần | Nội dung chi tiết |
 | :--- | :--- |
 | **Mã Use Case** | `UC-ESS-04-01` |
-| **Tên Use Case** | Xem danh mục mục tiêu KPI được giao theo chu kỳ |
+| **Tên Use Case** | Xem danh sách mục tiêu KPI được giao theo chu kỳ |
 | **Mục tiêu** | Người lao động nắm rõ các chỉ tiêu công việc và tỷ lệ trọng số chịu trách nhiệm trong kỳ. |
 | **Tác nhân chính** | Nhân viên. |
 | **Tiền điều kiện** | Nhân viên đã đăng nhập Cổng Tự phục vụ (ESS). |
-| **Kích hoạt (Trigger)** | Người dùng thao tác tại chức năng "Xem danh mục mục tiêu KPI được giao theo chu kỳ". |
+| **Kích hoạt (Trigger)** | Người dùng thao tác tại chức năng "Xem danh sách mục tiêu KPI được giao theo chu kỳ". |
 | **Luồng chính (Basic Flow)** | 1. Mở "Mục tiêu & Đánh giá KPI"<br>2. Xem danh sách tiêu chí: Tên tiêu chí, Mô tả phương pháp đo, Chỉ tiêu giao (Target), Trọng số %, Kết quả thực tế, Thanh tiến độ hoàn thành %. |
 | **Luồng ngoại lệ** | **2.1.** Dữ liệu nhập không hợp lệ hoặc vi phạm ràng buộc nghiệp vụ → Hệ thống từ chối thực hiện và hiển thị thông báo lỗi. |
-| **Hậu điều kiện** | Hệ thống hoàn tất xử lý nghiệp vụ "Xem danh mục mục tiêu KPI được giao theo chu kỳ" và cập nhật trạng thái hiển thị. |
+| **Hậu điều kiện** | Hệ thống hoàn tất xử lý nghiệp vụ "Xem danh sách mục tiêu KPI được giao theo chu kỳ" và cập nhật trạng thái hiển thị. |
 
 ##### UC-ESS-04-02: Cập nhật kết quả thực tế đạt được (Achieved)
 
@@ -3300,12 +3300,12 @@ flowchart LR
 | :--- | :--- |
 | **Mã Use Case** | `UC-CAN-01-04`, `UC-CAN-01-05` |
 | **Tên Use Case** | Phản hồi Offer qua Magic Link & Khai báo Pre-Onboarding |
-| **Mục tiêu** | Ứng viên mở Magic Link Offer để Từ chối (`REJECT`) hoặc Đồng ý (`ACCEPT`) kèm khai báo hồ sơ Pre-Onboarding (CCCD 12 số, ngân hàng, liên hệ khẩn cấp) trong cùng Transaction. |
+| **Mục tiêu** | Ứng viên mở Magic Link Offer để Từ chối (`REJECT`) hoặc Đồng ý (`ACCEPT`) kèm khai báo hồ sơ Pre-Onboarding (CCCD 9/12 số, ngân hàng, liên hệ khẩn cấp) trong cùng Transaction. |
 | **Tác nhân chính** | Ứng viên. |
 | **Tiền điều kiện** | Ứng viên truy cập Cổng Tuyển dụng Công khai hoặc mở Magic Link hợp lệ. |
 | **Kích hoạt (Trigger)** | Người dùng thao tác tại chức năng "Phản hồi Offer qua Magic Link & Khai báo Pre-Onboarding". |
-| **Luồng chính (Basic Flow)** | 1. Mở Magic Link Offer (hoặc thao tác trực tiếp trên Cổng Ứng viên qua `PreOnboardingModal` kèm đồng ý Luật 91/2025/QH15)<br>2. Chọn `REJECT` (đóng Offer & Candidate) HOẶC chọn `ACCEPT` và điền CCCD 12 số, ngày sinh, địa chỉ, STK ngân hàng, liên hệ khẩn cấp.<br>3. Hệ thống lưu `JobOffer (ACCEPTED)` và `PreOnboardingProfile` trong cùng Transaction. |
-| **Luồng ngoại lệ** | **2.1.** Offer quá hạn `OFFER_EXPIRY_DAYS`, lệch `expEpoch` (Offer vừa cập nhật hạn mới), đã phản hồi trước đó hoặc sai định dạng CCCD 12 số → Hệ thống từ chối lưu. |
+| **Luồng chính (Basic Flow)** | 1. Mở Magic Link Offer (hoặc thao tác trực tiếp trên Cổng Ứng viên qua `PreOnboardingModal` kèm đồng ý Luật 91/2025/QH15)<br>2. Chọn `REJECT` (đóng Offer & Candidate) HOẶC chọn `ACCEPT` và điền CCCD 9/12 số, ngày sinh, địa chỉ, STK ngân hàng, liên hệ khẩn cấp.<br>3. Hệ thống lưu `JobOffer (ACCEPTED)` và `PreOnboardingProfile` trong cùng Transaction. |
+| **Luồng ngoại lệ** | **2.1.** Offer quá hạn `OFFER_EXPIRY_DAYS`, lệch `expEpoch` (Offer vừa cập nhật hạn mới), đã phản hồi trước đó hoặc sai định dạng CCCD 9/12 số → Hệ thống từ chối lưu. |
 | **Hậu điều kiện** | Hệ thống hoàn tất xử lý nghiệp vụ "Phản hồi Offer qua Magic Link & Khai báo Pre-Onboarding" và cập nhật trạng thái hiển thị. |
 
 ---

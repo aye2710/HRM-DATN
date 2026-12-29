@@ -6300,7 +6300,7 @@
       <root>
         <mxCell id="0" />
         <mxCell id="1" parent="0" />
-        <mxCell id="sd_frame" value="&lt;b&gt;sd Đối soát thông tin CCCD 12 số và Tài khoản Ngân hàng&lt;/b&gt;" style="shape=umlFrame;whiteSpace=wrap;html=1;pointerEvents=0;recursiveResize=0;container=0;collapsible=0;width=408;height=26;fillColor=#FFFFFF;strokeColor=#1E293B;strokeWidth=1.4;fontFamily=Arial;fontSize=11;fontColor=#0F172A;align=left;verticalAlign=top;spacingLeft=8;spacingTop=4;" vertex="1" parent="1">
+        <mxCell id="sd_frame" value="&lt;b&gt;sd Đối soát thông tin CCCD 9/12 số và Tài khoản Ngân hàng&lt;/b&gt;" style="shape=umlFrame;whiteSpace=wrap;html=1;pointerEvents=0;recursiveResize=0;container=0;collapsible=0;width=408;height=26;fillColor=#FFFFFF;strokeColor=#1E293B;strokeWidth=1.4;fontFamily=Arial;fontSize=11;fontColor=#0F172A;align=left;verticalAlign=top;spacingLeft=8;spacingTop=4;" vertex="1" parent="1">
           <mxGeometry x="22" y="20" width="1011" height="566" as="geometry" />
         </mxCell>
         <mxCell id="lifeline_0" value="" style="endArrow=none;dashed=1;dashPattern=6 5;strokeColor=#475569;strokeWidth=1.2;html=1;" edge="1" parent="1">
@@ -6722,7 +6722,7 @@
             <mxPoint x="375.0" y="360" as="targetPoint" />
           </mxGeometry>
         </mxCell>
-        <mxCell id="msg_lbl_2" value="3: Cập nhật giá trị đúng (CCCD 12&lt;br/&gt;số, STK...) và nhấn Lưu thay đổi" style="text;html=1;align=center;verticalAlign=bottom;whiteSpace=wrap;fillColor=#FFFFFF;fillOpacity=90;strokeColor=none;fontFamily=Arial;fontSize=10.5;fontColor=#0F172A;spacingBottom=2;" vertex="1" parent="1">
+        <mxCell id="msg_lbl_2" value="3: Cập nhật giá trị đúng (CCCD 9/12&lt;br/&gt;số, STK...) và nhấn Lưu thay đổi" style="text;html=1;align=center;verticalAlign=bottom;whiteSpace=wrap;fillColor=#FFFFFF;fillOpacity=90;strokeColor=none;fontFamily=Arial;fontSize=10.5;fontColor=#0F172A;spacingBottom=2;" vertex="1" parent="1">
           <mxGeometry x="138.0" y="322" width="229.0" height="36" as="geometry" />
         </mxCell>
         <mxCell id="msg_arrow_3" value="" style="endArrow=block;endFill=1;endSize=7;html=1;rounded=0;strokeColor=#0F172A;strokeWidth=1.35;" edge="1" parent="1">
@@ -6744,7 +6744,7 @@
             </Array>
           </mxGeometry>
         </mxCell>
-        <mxCell id="msg_lbl_4" value="5: Kiểm tra định dạng CCCD&lt;br/&gt;12 số, STK ngân hàng &amp;amp; ngày&lt;br/&gt;sinh hợp lệ" style="text;html=1;align=left;verticalAlign=middle;whiteSpace=wrap;fillColor=#FFFFFF;fillOpacity=92;strokeColor=none;fontFamily=Arial;fontSize=10.5;fontColor=#0F172A;spacingLeft=4;" vertex="1" parent="1">
+        <mxCell id="msg_lbl_4" value="5: Kiểm tra định dạng CCCD&lt;br/&gt;9/12 số, STK ngân hàng &amp;amp; ngày&lt;br/&gt;sinh hợp lệ" style="text;html=1;align=left;verticalAlign=middle;whiteSpace=wrap;fillColor=#FFFFFF;fillOpacity=92;strokeColor=none;fontFamily=Arial;fontSize=10.5;fontColor=#0F172A;spacingLeft=4;" vertex="1" parent="1">
           <mxGeometry x="680.0" y="449.5" width="183" height="51" as="geometry" />
         </mxCell>
         <mxCell id="msg_arrow_5" value="" style="endArrow=block;endFill=1;endSize=7;html=1;rounded=0;strokeColor=#0F172A;strokeWidth=1.35;" edge="1" parent="1">
@@ -8717,7 +8717,7 @@
       <root>
         <mxCell id="0" />
         <mxCell id="1" parent="0" />
-        <mxCell id="sd_frame" value="&lt;b&gt;sd Khởi tạo dự thảo Quyết định (7 loại trên UI / 8 enum Backend)&lt;/b&gt;" style="shape=umlFrame;whiteSpace=wrap;html=1;pointerEvents=0;recursiveResize=0;container=0;collapsible=0;width=469;height=26;fillColor=#FFFFFF;strokeColor=#1E293B;strokeWidth=1.4;fontFamily=Arial;fontSize=11;fontColor=#0F172A;align=left;verticalAlign=top;spacingLeft=8;spacingTop=4;" vertex="1" parent="1">
+        <mxCell id="sd_frame" value="&lt;b&gt;sd Khởi tạo dự thảo Quyết định (đủ 8 loại trên UI và Backend)&lt;/b&gt;" style="shape=umlFrame;whiteSpace=wrap;html=1;pointerEvents=0;recursiveResize=0;container=0;collapsible=0;width=469;height=26;fillColor=#FFFFFF;strokeColor=#1E293B;strokeWidth=1.4;fontFamily=Arial;fontSize=11;fontColor=#0F172A;align=left;verticalAlign=top;spacingLeft=8;spacingTop=4;" vertex="1" parent="1">
           <mxGeometry x="22" y="20" width="1011" height="1380" as="geometry" />
         </mxCell>
         <mxCell id="frag_box_0" value="" style="rounded=0;whiteSpace=wrap;html=1;fillColor=none;strokeColor=#1E293B;strokeWidth=1.3;" vertex="1" parent="1">
@@ -8957,7 +8957,7 @@
       <root>
         <mxCell id="0" />
         <mxCell id="1" parent="0" />
-        <mxCell id="sd_frame" value="&lt;b&gt;sd Phê duyệt / Thu hồi Quyết định (CANCELLED) &amp;amp; Đồng bộ Hồ sơ - Phụ lục - Offboarding&lt;/b&gt;" style="shape=umlFrame;whiteSpace=wrap;html=1;pointerEvents=0;recursiveResize=0;container=0;collapsible=0;width=612;height=26;fillColor=#FFFFFF;strokeColor=#1E293B;strokeWidth=1.4;fontFamily=Arial;fontSize=11;fontColor=#0F172A;align=left;verticalAlign=top;spacingLeft=8;spacingTop=4;" vertex="1" parent="1">
+        <mxCell id="sd_frame" value="&lt;b&gt;sd Phê duyệt / Thu hồi Quyết định đang chờ duyệt (PENDING → CANCELLED) &amp;amp; Đồng bộ Hồ sơ - Phụ lục - Offboarding&lt;/b&gt;" style="shape=umlFrame;whiteSpace=wrap;html=1;pointerEvents=0;recursiveResize=0;container=0;collapsible=0;width=612;height=26;fillColor=#FFFFFF;strokeColor=#1E293B;strokeWidth=1.4;fontFamily=Arial;fontSize=11;fontColor=#0F172A;align=left;verticalAlign=top;spacingLeft=8;spacingTop=4;" vertex="1" parent="1">
           <mxGeometry x="22" y="20" width="1011" height="1590" as="geometry" />
         </mxCell>
         <mxCell id="frag_box_0" value="" style="rounded=0;whiteSpace=wrap;html=1;fillColor=none;strokeColor=#1E293B;strokeWidth=1.3;" vertex="1" parent="1">
@@ -11907,7 +11907,7 @@
       <root>
         <mxCell id="0" />
         <mxCell id="1" parent="0" />
-        <mxCell id="sd_frame" value="&lt;b&gt;sd Cấu hình thời gian ân hạn đi muộn toàn cục (Grace Period)&lt;/b&gt;" style="shape=umlFrame;whiteSpace=wrap;html=1;pointerEvents=0;recursiveResize=0;container=0;collapsible=0;width=442;height=26;fillColor=#FFFFFF;strokeColor=#1E293B;strokeWidth=1.4;fontFamily=Arial;fontSize=11;fontColor=#0F172A;align=left;verticalAlign=top;spacingLeft=8;spacingTop=4;" vertex="1" parent="1">
+        <mxCell id="sd_frame" value="&lt;b&gt;sd Xem tham số ân hạn đi muộn toàn cục (Grace Period)&lt;/b&gt;" style="shape=umlFrame;whiteSpace=wrap;html=1;pointerEvents=0;recursiveResize=0;container=0;collapsible=0;width=442;height=26;fillColor=#FFFFFF;strokeColor=#1E293B;strokeWidth=1.4;fontFamily=Arial;fontSize=11;fontColor=#0F172A;align=left;verticalAlign=top;spacingLeft=8;spacingTop=4;" vertex="1" parent="1">
           <mxGeometry x="22" y="20" width="1011" height="960" as="geometry" />
         </mxCell>
         <mxCell id="frag_box_0" value="" style="rounded=0;whiteSpace=wrap;html=1;fillColor=none;strokeColor=#1E293B;strokeWidth=1.3;" vertex="1" parent="1">
@@ -17566,7 +17566,7 @@
       <root>
         <mxCell id="0" />
         <mxCell id="1" parent="0" />
-        <mxCell id="sd_frame" value="&lt;b&gt;sd Cấp phát tài sản theo Combo Preset &amp;amp; Lập Biên bản BM-01&lt;/b&gt;" style="shape=umlFrame;whiteSpace=wrap;html=1;pointerEvents=0;recursiveResize=0;container=0;collapsible=0;width=428;height=26;fillColor=#FFFFFF;strokeColor=#1E293B;strokeWidth=1.4;fontFamily=Arial;fontSize=11;fontColor=#0F172A;align=left;verticalAlign=top;spacingLeft=8;spacingTop=4;" vertex="1" parent="1">
+        <mxCell id="sd_frame" value="&lt;b&gt;sd Cấp phát tài sản đa danh mục / Combo Preset &amp;amp; Lập Biên bản BM-01&lt;/b&gt;" style="shape=umlFrame;whiteSpace=wrap;html=1;pointerEvents=0;recursiveResize=0;container=0;collapsible=0;width=428;height=26;fillColor=#FFFFFF;strokeColor=#1E293B;strokeWidth=1.4;fontFamily=Arial;fontSize=11;fontColor=#0F172A;align=left;verticalAlign=top;spacingLeft=8;spacingTop=4;" vertex="1" parent="1">
           <mxGeometry x="22" y="20" width="1011" height="1240" as="geometry" />
         </mxCell>
         <mxCell id="frag_box_0" value="" style="rounded=0;whiteSpace=wrap;html=1;fillColor=none;strokeColor=#1E293B;strokeWidth=1.3;" vertex="1" parent="1">
@@ -17644,7 +17644,7 @@
             <mxPoint x="375.0" y="233" as="targetPoint" />
           </mxGeometry>
         </mxCell>
-        <mxCell id="msg_lbl_0" value="1: Nhấn &amp;quot;+ Cấp phát thiết bị&amp;quot;, chọn&lt;br/&gt;Nhân viên &amp;amp; gói Combo Preset (FULL /&lt;br/&gt;BASIC / MONITORS_ONLY)" style="text;html=1;align=center;verticalAlign=bottom;whiteSpace=wrap;fillColor=#FFFFFF;fillOpacity=90;strokeColor=none;fontFamily=Arial;fontSize=10.5;fontColor=#0F172A;spacingBottom=2;" vertex="1" parent="1">
+        <mxCell id="msg_lbl_0" value="1: Nhấn &amp;quot;+ Cấp phát thiết bị&amp;quot;, chọn&lt;br/&gt;Nhân viên &amp;amp; thiết bị đa danh mục /&lt;br/&gt;Combo Preset" style="text;html=1;align=center;verticalAlign=bottom;whiteSpace=wrap;fillColor=#FFFFFF;fillOpacity=90;strokeColor=none;fontFamily=Arial;fontSize=10.5;fontColor=#0F172A;spacingBottom=2;" vertex="1" parent="1">
           <mxGeometry x="138.0" y="180" width="229.0" height="51" as="geometry" />
         </mxCell>
         <mxCell id="msg_arrow_1" value="" style="endArrow=block;endFill=1;endSize=7;html=1;rounded=0;strokeColor=#0F172A;strokeWidth=1.35;" edge="1" parent="1">
@@ -17680,7 +17680,7 @@
             <mxPoint x="385.0" y="503" as="targetPoint" />
           </mxGeometry>
         </mxCell>
-        <mxCell id="msg_lbl_4" value="5: Hiển thị danh sách thiết bị sẵn&lt;br/&gt;sàng theo gói Combo Preset" style="text;html=1;align=center;verticalAlign=bottom;whiteSpace=wrap;fillColor=#FFFFFF;fillOpacity=90;strokeColor=none;fontFamily=Arial;fontSize=10.5;fontColor=#0F172A;spacingBottom=2;" vertex="1" parent="1">
+        <mxCell id="msg_lbl_4" value="5: Hiển thị danh sách thiết bị sẵn&lt;br/&gt;sàng theo danh mục / Combo" style="text;html=1;align=center;verticalAlign=bottom;whiteSpace=wrap;fillColor=#FFFFFF;fillOpacity=90;strokeColor=none;fontFamily=Arial;fontSize=10.5;fontColor=#0F172A;spacingBottom=2;" vertex="1" parent="1">
           <mxGeometry x="393.0" y="465" width="229.0" height="36" as="geometry" />
         </mxCell>
         <mxCell id="msg_arrow_5" value="" style="endArrow=block;endFill=1;endSize=7;html=1;rounded=0;strokeColor=#0F172A;strokeWidth=1.35;" edge="1" parent="1">
@@ -20964,7 +20964,7 @@
       <root>
         <mxCell id="0" />
         <mxCell id="1" parent="0" />
-        <mxCell id="sd_frame" value="&lt;b&gt;sd Lập Đơn xin phép đi muộn / về sớm (Hạn mức 3 lần/tháng miễn phạt)&lt;/b&gt;" style="shape=umlFrame;whiteSpace=wrap;html=1;pointerEvents=0;recursiveResize=0;container=0;collapsible=0;width=496;height=26;fillColor=#FFFFFF;strokeColor=#1E293B;strokeWidth=1.4;fontFamily=Arial;fontSize=11;fontColor=#0F172A;align=left;verticalAlign=top;spacingLeft=8;spacingTop=4;" vertex="1" parent="1">
+        <mxCell id="sd_frame" value="&lt;b&gt;sd Lập Đơn xin phép đi muộn / về sớm (Hạn mức 3 lần/tháng mỗi loại)&lt;/b&gt;" style="shape=umlFrame;whiteSpace=wrap;html=1;pointerEvents=0;recursiveResize=0;container=0;collapsible=0;width=496;height=26;fillColor=#FFFFFF;strokeColor=#1E293B;strokeWidth=1.4;fontFamily=Arial;fontSize=11;fontColor=#0F172A;align=left;verticalAlign=top;spacingLeft=8;spacingTop=4;" vertex="1" parent="1">
           <mxGeometry x="22" y="20" width="1011" height="1003" as="geometry" />
         </mxCell>
         <mxCell id="frag_box_0" value="" style="rounded=0;whiteSpace=wrap;html=1;fillColor=none;strokeColor=#1E293B;strokeWidth=1.3;" vertex="1" parent="1">
@@ -21069,7 +21069,7 @@
             <mxPoint x="385.0" y="473" as="targetPoint" />
           </mxGeometry>
         </mxCell>
-        <mxCell id="msg_lbl_4" value="5: Phản hồi số lượt N đã dùng và hạn&lt;br/&gt;mức miễn phạt trong tháng" style="text;html=1;align=center;verticalAlign=bottom;whiteSpace=wrap;fillColor=#FFFFFF;fillOpacity=90;strokeColor=none;fontFamily=Arial;fontSize=10.5;fontColor=#0F172A;spacingBottom=2;" vertex="1" parent="1">
+        <mxCell id="msg_lbl_4" value="5: Phản hồi số lượt N đã dùng và hạn&lt;br/&gt;mức 3 lần/tháng mỗi loại" style="text;html=1;align=center;verticalAlign=bottom;whiteSpace=wrap;fillColor=#FFFFFF;fillOpacity=90;strokeColor=none;fontFamily=Arial;fontSize=10.5;fontColor=#0F172A;spacingBottom=2;" vertex="1" parent="1">
           <mxGeometry x="393.0" y="435" width="229.0" height="36" as="geometry" />
         </mxCell>
         <mxCell id="msg_arrow_5" value="" style="endArrow=block;endFill=1;endSize=7;html=1;rounded=0;strokeColor=#0F172A;strokeWidth=1.35;" edge="1" parent="1">
@@ -21127,7 +21127,7 @@
             <mxPoint x="385.0" y="895" as="targetPoint" />
           </mxGeometry>
         </mxCell>
-        <mxCell id="msg_lbl_10" value="11: Thông báo gửi đơn thành công và&lt;br/&gt;cập nhật số lượt miễn phạt còn lại" style="text;html=1;align=center;verticalAlign=bottom;whiteSpace=wrap;fillColor=#FFFFFF;fillOpacity=90;strokeColor=none;fontFamily=Arial;fontSize=10.5;fontColor=#0F172A;spacingBottom=2;" vertex="1" parent="1">
+        <mxCell id="msg_lbl_10" value="11: Thông báo gửi đơn thành công và&lt;br/&gt;cập nhật trạng thái hạn mức tháng" style="text;html=1;align=center;verticalAlign=bottom;whiteSpace=wrap;fillColor=#FFFFFF;fillOpacity=90;strokeColor=none;fontFamily=Arial;fontSize=10.5;fontColor=#0F172A;spacingBottom=2;" vertex="1" parent="1">
           <mxGeometry x="393.0" y="857" width="229.0" height="36" as="geometry" />
         </mxCell>
         <mxCell id="msg_arrow_11" value="" style="endArrow=block;endFill=1;endSize=7;html=1;rounded=0;strokeColor=#0F172A;strokeWidth=1.35;" edge="1" parent="1">
@@ -22864,7 +22864,7 @@
       <root>
         <mxCell id="0" />
         <mxCell id="1" parent="0" />
-        <mxCell id="sd_frame" value="&lt;b&gt;sd Xem danh mục mục tiêu KPI được giao theo chu kỳ&lt;/b&gt;" style="shape=umlFrame;whiteSpace=wrap;html=1;pointerEvents=0;recursiveResize=0;container=0;collapsible=0;width=374;height=26;fillColor=#FFFFFF;strokeColor=#1E293B;strokeWidth=1.4;fontFamily=Arial;fontSize=11;fontColor=#0F172A;align=left;verticalAlign=top;spacingLeft=8;spacingTop=4;" vertex="1" parent="1">
+        <mxCell id="sd_frame" value="&lt;b&gt;sd Xem danh sách mục tiêu KPI được giao theo chu kỳ&lt;/b&gt;" style="shape=umlFrame;whiteSpace=wrap;html=1;pointerEvents=0;recursiveResize=0;container=0;collapsible=0;width=374;height=26;fillColor=#FFFFFF;strokeColor=#1E293B;strokeWidth=1.4;fontFamily=Arial;fontSize=11;fontColor=#0F172A;align=left;verticalAlign=top;spacingLeft=8;spacingTop=4;" vertex="1" parent="1">
           <mxGeometry x="22" y="20" width="1011" height="663" as="geometry" />
         </mxCell>
         <mxCell id="lifeline_0" value="" style="endArrow=none;dashed=1;dashPattern=6 5;strokeColor=#475569;strokeWidth=1.2;html=1;" edge="1" parent="1">
@@ -23164,7 +23164,7 @@
       <root>
         <mxCell id="0" />
         <mxCell id="1" parent="0" />
-        <mxCell id="sd_frame" value="&lt;b&gt;sd Tính điểm tự động 3 hướng đo &amp;amp; Gửi Tự đánh giá (SELF_REVIEWED)&lt;/b&gt;" style="shape=umlFrame;whiteSpace=wrap;html=1;pointerEvents=0;recursiveResize=0;container=0;collapsible=0;width=476;height=26;fillColor=#FFFFFF;strokeColor=#1E293B;strokeWidth=1.4;fontFamily=Arial;fontSize=11;fontColor=#0F172A;align=left;verticalAlign=top;spacingLeft=8;spacingTop=4;" vertex="1" parent="1">
+        <mxCell id="sd_frame" value="&lt;b&gt;sd Tính điểm tự động 3 hướng đo &amp;amp; Gửi Tự đánh giá (SELF_EVALUATED)&lt;/b&gt;" style="shape=umlFrame;whiteSpace=wrap;html=1;pointerEvents=0;recursiveResize=0;container=0;collapsible=0;width=476;height=26;fillColor=#FFFFFF;strokeColor=#1E293B;strokeWidth=1.4;fontFamily=Arial;fontSize=11;fontColor=#0F172A;align=left;verticalAlign=top;spacingLeft=8;spacingTop=4;" vertex="1" parent="1">
           <mxGeometry x="22" y="20" width="1011" height="896" as="geometry" />
         </mxCell>
         <mxCell id="lifeline_0" value="" style="endArrow=none;dashed=1;dashPattern=6 5;strokeColor=#475569;strokeWidth=1.2;html=1;" edge="1" parent="1">
@@ -23286,7 +23286,7 @@
             <mxPoint x="885.0" y="652" as="targetPoint" />
           </mxGeometry>
         </mxCell>
-        <mxCell id="msg_lbl_6" value="7: Lưu autoKpiScore, selfComment &amp;amp;&lt;br/&gt;chuyển PerformanceReview -&amp;gt;&lt;br/&gt;SELF_REVIEWED" style="text;html=1;align=center;verticalAlign=bottom;whiteSpace=wrap;fillColor=#FFFFFF;fillOpacity=90;strokeColor=none;fontFamily=Arial;fontSize=10.5;fontColor=#0F172A;spacingBottom=2;" vertex="1" parent="1">
+        <mxCell id="msg_lbl_6" value="7: Lưu autoKpiScore, selfComment &amp;amp;&lt;br/&gt;chuyển PerformanceReview -&amp;gt;&lt;br/&gt;SELF_EVALUATED" style="text;html=1;align=center;verticalAlign=bottom;whiteSpace=wrap;fillColor=#FFFFFF;fillOpacity=90;strokeColor=none;fontFamily=Arial;fontSize=10.5;fontColor=#0F172A;spacingBottom=2;" vertex="1" parent="1">
           <mxGeometry x="648.0" y="599" width="229.0" height="51" as="geometry" />
         </mxCell>
         <mxCell id="msg_arrow_7" value="" style="dashed=1;dashPattern=6 4;endArrow=open;endFill=0;endSize=8;html=1;rounded=0;strokeColor=#0F172A;strokeWidth=1.3;" edge="1" parent="1">
@@ -23304,7 +23304,7 @@
             <mxPoint x="385.0" y="772" as="targetPoint" />
           </mxGeometry>
         </mxCell>
-        <mxCell id="msg_lbl_8" value="9: Phản hồi điểm KPI tự tính &amp;amp; trạng&lt;br/&gt;thái SELF_REVIEWED" style="text;html=1;align=center;verticalAlign=bottom;whiteSpace=wrap;fillColor=#FFFFFF;fillOpacity=90;strokeColor=none;fontFamily=Arial;fontSize=10.5;fontColor=#0F172A;spacingBottom=2;" vertex="1" parent="1">
+        <mxCell id="msg_lbl_8" value="9: Phản hồi điểm KPI tự tính &amp;amp; trạng&lt;br/&gt;thái SELF_EVALUATED" style="text;html=1;align=center;verticalAlign=bottom;whiteSpace=wrap;fillColor=#FFFFFF;fillOpacity=90;strokeColor=none;fontFamily=Arial;fontSize=10.5;fontColor=#0F172A;spacingBottom=2;" vertex="1" parent="1">
           <mxGeometry x="393.0" y="734" width="229.0" height="36" as="geometry" />
         </mxCell>
         <mxCell id="msg_arrow_9" value="" style="endArrow=block;endFill=1;endSize=7;html=1;rounded=0;strokeColor=#0F172A;strokeWidth=1.35;" edge="1" parent="1">
@@ -25042,7 +25042,7 @@
             <mxPoint x="375.0" y="899" as="targetPoint" />
           </mxGeometry>
         </mxCell>
-        <mxCell id="msg_lbl_10" value="11: Chọn Đồng ý -&amp;gt; Nhập CCCD (12&lt;br/&gt;số), Ngày sinh, Địa chỉ, STK ngân&lt;br/&gt;hàng, Liên hệ khẩn cấp" style="text;html=1;align=center;verticalAlign=bottom;whiteSpace=wrap;fillColor=#FFFFFF;fillOpacity=90;strokeColor=none;fontFamily=Arial;fontSize=10.5;fontColor=#0F172A;spacingBottom=2;" vertex="1" parent="1">
+        <mxCell id="msg_lbl_10" value="11: Chọn Đồng ý -&amp;gt; Nhập CCCD (9/12&lt;br/&gt;số), Ngày sinh, Địa chỉ, STK ngân&lt;br/&gt;hàng, Liên hệ khẩn cấp" style="text;html=1;align=center;verticalAlign=bottom;whiteSpace=wrap;fillColor=#FFFFFF;fillOpacity=90;strokeColor=none;fontFamily=Arial;fontSize=10.5;fontColor=#0F172A;spacingBottom=2;" vertex="1" parent="1">
           <mxGeometry x="138.0" y="846" width="229.0" height="51" as="geometry" />
         </mxCell>
         <mxCell id="msg_arrow_11" value="" style="endArrow=block;endFill=1;endSize=7;html=1;rounded=0;strokeColor=#0F172A;strokeWidth=1.35;" edge="1" parent="1">
@@ -25064,7 +25064,7 @@
             </Array>
           </mxGeometry>
         </mxCell>
-        <mxCell id="msg_lbl_12" value="13: Kiểm tra định dạng CCCD&lt;br/&gt;12 số, STK ngân hàng, ngày&lt;br/&gt;sinh" style="text;html=1;align=left;verticalAlign=middle;whiteSpace=wrap;fillColor=#FFFFFF;fillOpacity=92;strokeColor=none;fontFamily=Arial;fontSize=10.5;fontColor=#0F172A;spacingLeft=4;" vertex="1" parent="1">
+        <mxCell id="msg_lbl_12" value="13: Kiểm tra định dạng CCCD&lt;br/&gt;9/12 số, STK ngân hàng, ngày&lt;br/&gt;sinh" style="text;html=1;align=left;verticalAlign=middle;whiteSpace=wrap;fillColor=#FFFFFF;fillOpacity=92;strokeColor=none;fontFamily=Arial;fontSize=10.5;fontColor=#0F172A;spacingLeft=4;" vertex="1" parent="1">
           <mxGeometry x="680.0" y="988.5" width="183" height="51" as="geometry" />
         </mxCell>
         <mxCell id="msg_arrow_13" value="" style="endArrow=block;endFill=1;endSize=7;html=1;rounded=0;strokeColor=#0F172A;strokeWidth=1.35;" edge="1" parent="1">
@@ -25232,7 +25232,7 @@
         <mxCell id="frag_tag_0" value="&lt;b&gt;alt&lt;/b&gt;" style="shape=card;size=9;whiteSpace=wrap;html=1;fillColor=#F1F5F9;strokeColor=#1E293B;strokeWidth=1.2;fontFamily=Arial;fontSize=10.5;fontColor=#0F172A;align=center;verticalAlign=middle;" vertex="1" parent="1">
           <mxGeometry x="75" y="938" width="46" height="22" as="geometry" />
         </mxCell>
-        <mxCell id="frag_cond_0" value="[Ứng viên Đồng ý (ACCEPT) &amp;amp; Khai báo Pre-Onboarding (CCCD 12 số, STK)]" style="text;html=1;align=left;verticalAlign=top;whiteSpace=wrap;fillColor=#FFFFFF;fillOpacity=92;strokeColor=none;fontFamily=Arial;fontSize=10.5;fontColor=#0F172A;spacingLeft=4;spacingTop=2;" vertex="1" parent="1">
+        <mxCell id="frag_cond_0" value="[Ứng viên Đồng ý (ACCEPT) &amp;amp; Khai báo Pre-Onboarding (CCCD 9/12 số, STK)]" style="text;html=1;align=left;verticalAlign=top;whiteSpace=wrap;fillColor=#FFFFFF;fillOpacity=92;strokeColor=none;fontFamily=Arial;fontSize=10.5;fontColor=#0F172A;spacingLeft=4;spacingTop=2;" vertex="1" parent="1">
           <mxGeometry x="126" y="939" width="950" height="20" as="geometry" />
         </mxCell>
         <mxCell id="frag_econd_1_0" value="[Không đạt phỏng vấn / Vắng mặt không lý do]" style="text;html=1;align=left;verticalAlign=top;whiteSpace=wrap;fillColor=#FFFFFF;fillOpacity=92;strokeColor=none;fontFamily=Arial;fontSize=10.5;fontColor=#0F172A;spacingLeft=2;spacingTop=1;" vertex="1" parent="1">

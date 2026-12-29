@@ -102,7 +102,7 @@
             <mxPoint x="375.0" y="360" as="targetPoint" />
           </mxGeometry>
         </mxCell>
-        <mxCell id="msg_lbl_2" value="3: Cập nhật giá trị đúng (CCCD 12&lt;br/&gt;số, STK...) và nhấn Lưu thay đổi" style="text;html=1;align=center;verticalAlign=bottom;whiteSpace=wrap;fillColor=#FFFFFF;fillOpacity=90;strokeColor=none;fontFamily=Arial;fontSize=10.5;fontColor=#0F172A;spacingBottom=2;" vertex="1" parent="1">
+        <mxCell id="msg_lbl_2" value="3: Cập nhật giá trị đúng (CCCD 9/12&lt;br/&gt;số, STK...) và nhấn Lưu thay đổi" style="text;html=1;align=center;verticalAlign=bottom;whiteSpace=wrap;fillColor=#FFFFFF;fillOpacity=90;strokeColor=none;fontFamily=Arial;fontSize=10.5;fontColor=#0F172A;spacingBottom=2;" vertex="1" parent="1">
           <mxGeometry x="138.0" y="322" width="229.0" height="36" as="geometry" />
         </mxCell>
         <mxCell id="msg_arrow_3" value="" style="endArrow=block;endFill=1;endSize=7;html=1;rounded=0;strokeColor=#0F172A;strokeWidth=1.35;" edge="1" parent="1">
@@ -124,7 +124,7 @@
             </Array>
           </mxGeometry>
         </mxCell>
-        <mxCell id="msg_lbl_4" value="5: Kiểm tra định dạng CCCD&lt;br/&gt;12 số, STK ngân hàng &amp;amp; ngày&lt;br/&gt;sinh hợp lệ" style="text;html=1;align=left;verticalAlign=middle;whiteSpace=wrap;fillColor=#FFFFFF;fillOpacity=92;strokeColor=none;fontFamily=Arial;fontSize=10.5;fontColor=#0F172A;spacingLeft=4;" vertex="1" parent="1">
+        <mxCell id="msg_lbl_4" value="5: Kiểm tra định dạng CCCD&lt;br/&gt;9/12 số, STK ngân hàng &amp;amp; ngày&lt;br/&gt;sinh hợp lệ" style="text;html=1;align=left;verticalAlign=middle;whiteSpace=wrap;fillColor=#FFFFFF;fillOpacity=92;strokeColor=none;fontFamily=Arial;fontSize=10.5;fontColor=#0F172A;spacingLeft=4;" vertex="1" parent="1">
           <mxGeometry x="680.0" y="449.5" width="183" height="51" as="geometry" />
         </mxCell>
         <mxCell id="msg_arrow_5" value="" style="endArrow=block;endFill=1;endSize=7;html=1;rounded=0;strokeColor=#0F172A;strokeWidth=1.35;" edge="1" parent="1">

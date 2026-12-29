@@ -74,13 +74,13 @@
 ---
 <!-- PAGE_BREAK -->
 
-# NHẬN XÉT CỦA GIÁO VIÊN HƯỚNG DẪN
+# NHẬN XÉT CỦA GIẢNG VIÊN HƯỚNG DẪN
 
 *(Theo Quy định số 483/QĐ-ĐHXDHN ngày 20/03/2026 của Trường Đại học Xây dựng Hà Nội)*
 
 - **Họ và tên sinh viên:** Lê Hữu Trúc — **Mã SV:** 0106267 — **Lớp:** 67PM2
 - **Tên đề tài:** Phân tích, thiết kế và xây dựng Hệ thống Quản trị Nguồn nhân lực tích hợp Chấm công, Tính lương và Đánh giá hiệu suất KPI tại Công ty TNHH Thương mại Dịch vụ và Công nghệ LLA.
-- **Giáo viên hướng dẫn:** ThS. Nguyễn Hồng Hạnh — **Đơn vị:** Khoa Công nghệ Thông tin, Trường Đại học Xây dựng Hà Nội.
+- **Giảng viên hướng dẫn:** ThS. Nguyễn Hồng Hạnh — **Đơn vị:** Khoa Công nghệ Thông tin, Trường Đại học Xây dựng Hà Nội.
 
 **1. Nhận xét về tinh thần, thái độ làm việc và tiến độ thực hiện (24 tuần: 03/08/2026 – 24/01/2027):**
 
@@ -111,7 +111,7 @@
 
 | | *Hà Nội, ngày ..... tháng 01 năm 2027* |
 |---|---|
-| | **GIÁO VIÊN HƯỚNG DẪN** |
+| | **GIẢNG VIÊN HƯỚNG DẪN** |
 | | *(Ký và ghi rõ họ tên)* |
 | | |
 | | **ThS. Nguyễn Hồng Hạnh** |
@@ -119,13 +119,13 @@
 ---
 <!-- PAGE_BREAK -->
 
-# NHẬN XÉT CỦA GIÁO VIÊN PHẢN BIỆN
+# NHẬN XÉT CỦA GIẢNG VIÊN PHẢN BIỆN
 
 *(Theo Quy định số 483/QĐ-ĐHXDHN ngày 20/03/2026 của Trường Đại học Xây dựng Hà Nội)*
 
 - **Họ và tên sinh viên:** Lê Hữu Trúc — **Mã SV:** 0106267 — **Lớp:** 67PM2
 - **Tên đề tài:** Phân tích, thiết kế và xây dựng Hệ thống Quản trị Nguồn nhân lực tích hợp Chấm công, Tính lương và Đánh giá hiệu suất KPI tại Công ty TNHH Thương mại Dịch vụ và Công nghệ LLA.
-- **Giáo viên phản biện:** TS. Phạm Hữu Tùng — **Đơn vị:** Khoa Công nghệ Thông tin, Trường Đại học Xây dựng Hà Nội.
+- **Giảng viên phản biện:** TS. Phạm Hữu Tùng — **Đơn vị:** Khoa Công nghệ Thông tin, Trường Đại học Xây dựng Hà Nội.
 
 **1. Đánh giá tính cấp thiết, cơ sở lý thuyết, phương pháp phân tích và thiết kế hệ thống:**
 
@@ -158,7 +158,7 @@
 
 | | *Hà Nội, ngày ..... tháng 01 năm 2027* |
 |---|---|
-| | **GIÁO VIÊN PHẢN BIỆN** |
+| | **GIẢNG VIÊN PHẢN BIỆN** |
 | | *(Ký và ghi rõ họ tên)* |
 | | |
 | | **TS. Phạm Hữu Tùng** |
@@ -177,7 +177,7 @@
 
 Trong bối cảnh chuyển đổi số doanh nghiệp, quản trị nhân sự thủ công bằng bảng tính rời rạc dễ gây sai lệch công – lương và tiềm ẩn rủi ro lộ lọt dữ liệu. Xuất phát từ bài toán thực tế tại **Công ty TNHH Thương mại Dịch vụ và Công nghệ LLA** (Công ty LLA), đồ án phân tích, thiết kế và xây dựng **Hệ thống Quản trị Nguồn nhân lực (Enterprise HRM)** khép kín vòng đời nhân sự từ tuyển dụng, hội nhập, hồ sơ – hợp đồng, chấm công, nghỉ phép, làm thêm giờ, đánh giá KPI, tính lương đến quản lý tài sản và thôi việc.
 
-Về kiến trúc và công nghệ, hệ thống xây dựng theo mô hình 3 tầng với Backend RESTful API trên Node.js 20+, TypeScript 5.0, Express 5.2.1 (25 nhóm tuyến API) kết nối PostgreSQL 16 qua Prisma ORM 7.9.1; Frontend phát triển bằng React 19.2.8 và Vite 8.2.0 gồm 3 cổng tách biệt: Cổng Quản trị (11 phân hệ), Cổng Nhân viên (ESS) và Cổng Tuyển dụng Công khai. Bảo mật đa tầng áp dụng xác thực JWT tách cổng, thu hồi phiên tức thời qua `tokenVersion`, phân quyền vai trò (`ADMIN`, `EMPLOYEE`, `CANDIDATE`), Anti-IDOR, Signed URL và Audit Log 9 phân hệ.
+Về kiến trúc và công nghệ, hệ thống xây dựng theo mô hình 3 tầng với Backend RESTful API trên Node.js 20+, TypeScript 5.0, Express 5.2.1 (25 nhóm tuyến API) kết nối PostgreSQL 16 qua Prisma ORM 7.9.1; Frontend phát triển bằng React 19.2.8 và Vite 8.2.0 gồm 3 cổng tách biệt: Cổng Quản trị (11 phân hệ), Cổng Nhân viên (ESS) và Cổng Tuyển dụng Công khai. Bảo mật đa tầng áp dụng xác thực JWT tách cổng, thu hồi phiên tức thời qua `tokenVersion`, phân quyền vai trò (`ADMIN`, `EMPLOYEE`, `CANDIDATE`), Anti-IDOR, Signed URL và Audit Log 8 phân hệ nghiệp vụ.
 
 Về mô hình hóa và nghiệp vụ, hệ thống chuẩn hóa bằng 5 bộ sơ đồ UML 2.5 (233 sơ đồ: 50 Use Case, 153 Sequence, 15 Activity, 8 Class, 7 ERD) đồng bộ 100% với 41 bảng CSDL (453 cột, 43 khóa ngoại) và giải quyết trọn vẹn quy chế Công ty LLA gắn luật Việt Nam 2026: chống chu trình cây tổ chức (DFS), công chuẩn Thứ 7 cách tuần, tách chặng hợp đồng giữa tháng, chấm công UTC+7, kiểm soát 3 trần OT Điều 107 BLLĐ, tính lương tách 3 quỹ bảo hiểm (BHXH/BHYT trần 46,8 triệu; BHTN trần 106,2 triệu theo NĐ 293/2025/NĐ-CP), Pre-lock Check, xuất Excel 24 cột, chuyển khoản ngân hàng, biểu mẫu D02-LT và Cron khóa tài khoản 18:00 ngày nghỉ việc.
 
@@ -196,7 +196,7 @@ Toàn bộ mã nguồn đạt 0 lỗi kiểm tra tĩnh (`tsc`, `vite build`, `ox
 |---|---|
 | **Sinh viên thực hiện** | Lê Hữu Trúc — **Mã SV:** 0106267 — **Lớp:** 67PM2 |
 | **Ngành / Chuyên ngành** | Công nghệ Thông tin / Công nghệ phần mềm (Kỹ sư – 24 tuần) |
-| **Giáo viên hướng dẫn** | ThS. Nguyễn Hồng Hạnh |
+| **Giảng viên hướng dẫn** | ThS. Nguyễn Hồng Hạnh |
 | **Đợt thực hiện** | Đợt 1 năm học 2026 – 2027 (03/08/2026 – 24/01/2027) |
 | **Tên đề tài** | Phân tích, thiết kế và xây dựng Hệ thống Quản trị Nguồn nhân lực tích hợp Chấm công, Tính lương và Đánh giá hiệu suất KPI tại Công ty TNHH Thương mại Dịch vụ và Công nghệ LLA |
 
@@ -204,7 +204,7 @@ Toàn bộ mã nguồn đạt 0 lỗi kiểm tra tĩnh (`tsc`, `vite build`, `ox
 - Xây dựng hệ thống quản trị nhân sự toàn diện trên nền tảng Web 3 cổng tách biệt (*Admin/Internal*, *Employee ESS*, *Candidate Public*), bao phủ 14 phân hệ nghiệp vụ xuyên suốt vòng đời nhân sự.
 - Tuân thủ chính xác pháp luật lao động và bảo hiểm Việt Nam hiện hành năm 2026: Bộ luật Lao động 2019 (Điều 107, 112, 113, 114), Luật BHXH số 41/2024/QH15, Nghị định 293/2025/NĐ-CP (trần BHTN 106,2 triệu đồng), Nghị định 73/2024/NĐ-CP (trần BHXH/BHYT 46,8 triệu đồng) và Nghị định 13/2023/NĐ-CP về bảo vệ dữ liệu cá nhân.
 - Đảm bảo tính nhất quán tuyệt đối giữa tài liệu phân tích thiết kế (5 bộ sơ đồ UML 2.5 chuẩn Draw.io), cấu trúc CSDL PostgreSQL 16 (41 bảng) và mã nguồn thực thi (Backend Express 5 + Prisma 7 + TypeScript 5; Frontend React 19 + Vite 8).
-- Đảm bảo an toàn thông tin đa tầng: xác thực tách cổng 3 ngữ cảnh JWT, `tokenVersion`, phân quyền theo vai trò (`adminOnly` / `requireRole`), Anti-IDOR, Signed URL tệp đính kèm và Audit Log 9 phân hệ.
+- Đảm bảo an toàn thông tin đa tầng: xác thực tách cổng 3 ngữ cảnh JWT, `tokenVersion`, phân quyền theo vai trò (`adminOnly` / `requireRole`), Anti-IDOR, Signed URL tệp đính kèm và Audit Log 8 phân hệ nghiệp vụ.
 
 **2. Các sản phẩm bàn giao chính:**
 1. Quyển Thuyết minh ĐATN trình bày theo chuẩn Mẫu ĐATN-14 (Quy định 483/QĐ-ĐHXDHN) cùng đầy đủ 13 biểu mẫu hồ sơ hành chính (`DATN-01` → `DATN-13`).
@@ -218,7 +218,7 @@ Toàn bộ mã nguồn đạt 0 lỗi kiểm tra tĩnh (`tsc`, `vite build`, `ox
 
 Trong kỷ nguyên kinh tế số, nguồn nhân lực luôn được xác định là tài sản cốt lõi tạo nên lợi thế cạnh tranh bền vững của mọi doanh nghiệp. Tuy nhiên, thực tế triển khai tại nhiều doanh nghiệp Việt Nam quy mô vừa và nhỏ cho thấy quy trình quản trị nhân sự vẫn còn phân mảnh: tuyển dụng quản lý qua email rời rạc, hồ sơ hợp đồng lưu trữ trên tệp văn bản tĩnh, chấm công và tính lương xử lý thủ công bằng bảng tính Excel tiềm ẩn sai số lớn mỗi khi chính sách bảo hiểm hoặc cơ cấu ngày công thay đổi. Điều này không chỉ tiêu tốn nhiều thời gian của bộ phận Hành chính – Nhân sự (HR) và Kế toán mà còn làm suy giảm trải nghiệm của người lao động cũng như khả năng ra quyết định kịp thời của Ban Giám đốc.
 
-Xuất phát từ nhu cầu thực tiễn đó, cùng mong muốn vận dụng tổng hợp các kiến thức chuyên ngành Công nghệ phần mềm đã được trang bị trong suốt 5 năm học tập tại Trường Đại học Xây dựng Hà Nội, em đã lựa chọn và thực hiện đề tài: **"Phân tích, thiết kế và xây dựng Hệ thống Quản trị Nguồn nhân lực tích hợp Chấm công, Tính lương và Đánh giá hiệu suất KPI tại Công ty TNHH Thương mại Dịch vụ và Công nghệ LLA"**. Đề tài tập trung giải quyết bài toán số hóa toàn bộ vòng đời nhân sự từ khâu đăng tuyển, ứng tuyển, hội nhập, quản lý hồ sơ–hợp đồng, đối soát chấm công máy, nghỉ phép, làm thêm giờ, đánh giá KPI đến tính lương thực tế chuẩn pháp luật Việt Nam năm 2026 và quản lý tài sản – thôi việc khép kín.
+Xuất phát từ nhu cầu thực tiễn đó, cùng mong muốn vận dụng tổng hợp các kiến thức chuyên ngành Công nghệ phần mềm đã được trang bị trong suốt 5 năm học tập tại Trường Đại học Xây dựng Hà Nội, em đã lựa chọn và thực hiện đề tài: **"Phân tích, thiết kế và xây dựng Hệ thống Quản trị Nguồn nhân lực tích hợp Chấm công, Tính lương và Đánh giá hiệu suất KPI tại Công ty TNHH Thương mại Dịch vụ và Công nghệ LLA"**. Đề tài tập trung giải quyết bài toán số hóa toàn bộ vòng đời nhân sự từ khâu đăng tuyển, ứng tuyển, hội nhập, quản lý hồ sơ – hợp đồng, đối soát chấm công máy, nghỉ phép, làm thêm giờ, đánh giá KPI đến tính lương thực tế chuẩn pháp luật Việt Nam năm 2026 và quản lý tài sản – thôi việc khép kín.
 
 Để hoàn thành đồ án tốt nghiệp này trong lộ trình 24 tuần, em xin bày tỏ lòng biết ơn sâu sắc nhất tới **ThS. Nguyễn Hồng Hạnh** — Giảng viên hướng dẫn đã luôn tận tình định hướng khoa học, góp ý khắt khe về cả tư duy phân tích thiết kế UML, chuẩn mực pháp lý nghiệp vụ lẫn chất lượng kỹ thuật của từng phân hệ phần mềm trong suốt quá trình thực hiện.
 
@@ -264,8 +264,8 @@ Nếu có bất kỳ vi phạm nào về liêm chính học thuật, tôi xin ho
 
 # MỤC LỤC
 
-- **NHẬN XÉT CỦA GIÁO VIÊN HƯỚNG DẪN**
-- **NHẬN XÉT CỦA GIÁO VIÊN PHẢN BIỆN**
+- **NHẬN XÉT CỦA GIẢNG VIÊN HƯỚNG DẪN**
+- **NHẬN XÉT CỦA GIẢNG VIÊN PHẢN BIỆN**
 - **TÓM TẮT**
 - **NHIỆM VỤ ĐỒ ÁN TỐT NGHIỆP**
 - **LỜI NÓI ĐẦU** *(i)*
@@ -428,7 +428,7 @@ Nếu có bất kỳ vi phạm nào về liêm chính học thuật, tôi xin ho
 | **Hình 2.86** | Sơ đồ Tuần tự Duyệt tiếp nhận Pre-Onboarding & Chuyển đổi thành Nhân viên |
 | **Hình 2.87** | Sơ đồ Tuần tự Hệ thống tự động đóng Lịch phỏng vấn & Thư mời Offer quá hạn |
 | **Hình 2.88** | Sơ đồ Tuần tự Xem hồ sơ ứng viên tự kê khai |
-| **Hình 2.89** | Sơ đồ Tuần tự Đối soát thông tin CCCD 12 số và Tài khoản Ngân hàng |
+| **Hình 2.89** | Sơ đồ Tuần tự Đối soát thông tin CCCD 9/12 số và Tài khoản Ngân hàng |
 | **Hình 2.90** | Sơ đồ Tuần tự Phê duyệt 1-chạm: Tự động tạo Nhân viên, Cấp tài khoản và Hợp đồng |
 | **Hình 2.91** | Sơ đồ Tuần tự Cập nhật / Hiệu chỉnh thông tin hồ sơ Pre-Onboarding |
 | **Hình 2.92** | Sơ đồ Tuần tự Giám sát tiến độ hội nhập qua 4 nhóm liên phòng ban |
@@ -442,8 +442,8 @@ Nếu có bất kỳ vi phạm nào về liêm chính học thuật, tôi xin ho
 | **Hình 2.100** | Sơ đồ Tuần tự Cập nhật Trạng thái làm việc & Khóa/Mở khóa Tài khoản |
 | **Hình 2.101** | Sơ đồ Tuần tự Nhập hàng loạt hồ sơ nhân sự từ tệp Excel |
 | **Hình 2.102** | Sơ đồ Tuần tự Xem danh mục văn bản quyết định |
-| **Hình 2.103** | Sơ đồ Tuần tự Khởi tạo dự thảo Quyết định (7 loại trên UI / 8 enum Backend) |
-| **Hình 2.104** | Sơ đồ Tuần tự Phê duyệt / Thu hồi Quyết định (CANCELLED) & Đồng bộ Hồ sơ - Phụ lục - Offboarding |
+| **Hình 2.103** | Sơ đồ Tuần tự Khởi tạo dự thảo Quyết định (đủ 8 loại trên UI và Backend) |
+| **Hình 2.104** | Sơ đồ Tuần tự Phê duyệt / Thu hồi Quyết định đang chờ duyệt (PENDING → CANCELLED) & Đồng bộ Hồ sơ - Phụ lục - Offboarding |
 | **Hình 2.105** | Sơ đồ Tuần tự Từ chối, Xóa Quyết định nháp & Áp dụng quyết định theo ngày hiệu lực |
 | **Hình 2.106** | Sơ đồ Tuần tự Xem danh sách hợp đồng (Có kiểm soát quyền chính chủ) |
 | **Hình 2.107** | Sơ đồ Tuần tự Ký mới / Gia hạn / Đánh giá kết quả Thử việc (Tuân thủ BLLĐ 2019) |
@@ -453,14 +453,14 @@ Nếu có bất kỳ vi phạm nào về liêm chính học thuật, tôi xin ho
 | **Hình 2.111** | Sơ đồ Tuần tự Xem ma trận bảng công toàn công ty theo tháng |
 | **Hình 2.112** | Sơ đồ Tuần tự Lọc bảng công theo phòng ban và Trạng thái |
 | **Hình 2.113** | Sơ đồ Tuần tự Import máy chấm công & Hiệu chỉnh công tay |
-| **Hình 2.114** | Sơ đồ Tuần tự Tự động ghi nhận công Nghỉ Lễ theo Điều 112 BLLĐ |
+| **Hình 2.114** | Sơ đồ Tuần tự: Tự động ghi nhận công Nghỉ Lễ theo Điều 112 BLLĐ |
 | **Hình 2.115** | Sơ đồ Tuần tự Xuất dữ liệu bảng chấm công sang file CSV |
 | **Hình 2.116** | Sơ đồ Tuần tự Xem danh sách đơn giải trình chấm công |
 | **Hình 2.117** | Sơ đồ Tuần tự Phê duyệt đơn giải trình & Tự động cập nhật công |
 | **Hình 2.118** | Sơ đồ Tuần tự Từ chối đơn giải trình kèm lý do |
 | **Hình 2.119** | Sơ đồ Tuần tự Xem danh mục ca làm việc |
 | **Hình 2.120** | Sơ đồ Tuần tự Thiết lập khung giờ ca & Nghỉ giữa ca |
-| **Hình 2.121** | Sơ đồ Tuần tự Cấu hình thời gian ân hạn đi muộn toàn cục (Grace Period) |
+| **Hình 2.121** | Sơ đồ Tuần tự Xem tham số ân hạn đi muộn toàn cục (Grace Period) |
 | **Hình 2.122** | Sơ đồ Tuần tự Kích hoạt / Tạm dừng & Xóa ca làm việc |
 | **Hình 2.123** | Sơ đồ Tuần tự Xem danh sách đăng ký làm thêm giờ |
 | **Hình 2.124** | Sơ đồ Tuần tự Đối soát Log chấm công & Phê duyệt OT (Kiểm tra 3 trần Điều 107 BLLĐ) |
@@ -494,7 +494,7 @@ Nếu có bất kỳ vi phạm nào về liêm chính học thuật, tôi xin ho
 | **Hình 2.152** | Sơ đồ Tuần tự Kiểm tra chéo dữ liệu trước khi khóa sổ kỳ lương |
 | **Hình 2.153** | Sơ đồ Tuần tự Xuất bảng chuyển khoản ngân hàng & Biểu mẫu BHXH D02-LT |
 | **Hình 2.154** | Sơ đồ Tuần tự Xem lịch sử cấp phát tài sản theo nhân viên |
-| **Hình 2.155** | Sơ đồ Tuần tự Cấp phát tài sản theo Combo Preset & Lập Biên bản BM-01 |
+| **Hình 2.155** | Sơ đồ Tuần tự Cấp phát tài sản đa danh mục / Combo Preset & Lập Biên bản BM-01 |
 | **Hình 2.156** | Sơ đồ Tuần tự Thu hồi Thiết bị theo biên bản BM-02 (Batch Return, bồi thường ghi 1 dòng đầu) |
 | **Hình 2.157** | Sơ đồ Tuần tự Xử lý Bồi thường thiệt hại tài sản (Điều 129 BLLĐ) |
 | **Hình 2.158** | Sơ đồ Tuần tự Xem danh mục kho thiết bị & Tình trạng sử dụng |
@@ -514,7 +514,7 @@ Nếu có bất kỳ vi phạm nào về liêm chính học thuật, tôi xin ho
 | **Hình 2.172** | Sơ đồ Tuần tự Đồng bộ dữ liệu Chấm công từ Máy vân tay / Khuôn mặt (Chặn tự điểm danh online) |
 | **Hình 2.173** | Sơ đồ Tuần tự Tra cứu Log vân tay & Lịch sử ngày công cá nhân |
 | **Hình 2.174** | Sơ đồ Tuần tự Lập Đơn xin xác nhận chấm công & In biên bản A4 |
-| **Hình 2.175** | Sơ đồ Tuần tự Lập Đơn xin phép đi muộn / về sớm (Hạn mức 3 lần/tháng miễn phạt) |
+| **Hình 2.175** | Sơ đồ Tuần tự Lập Đơn xin phép đi muộn / về sớm (Hạn mức 3 lần/tháng mỗi loại) |
 | **Hình 2.176** | Sơ đồ Tuần tự Đăng ký & Tự hủy Làm thêm giờ OT (Tuân thủ 3 trần Điều 107 BLLĐ) |
 | **Hình 2.177** | Sơ đồ Tuần tự Tra cứu quỹ phép năm & Ngày phép thâm niên |
 | **Hình 2.178** | Sơ đồ Tuần tự Nộp đơn xin nghỉ phép (Kiểm tra khóa sổ, trùng lịch, bàn giao & Điều 115) |
@@ -526,9 +526,9 @@ Nếu có bất kỳ vi phạm nào về liêm chính học thuật, tôi xin ho
 | **Hình 2.184** | Sơ đồ Tuần tự Xem chi tiết Khấu trừ 3 quỹ Bảo hiểm, Công đoàn & Cột O |
 | **Hình 2.185** | Sơ đồ Tuần tự Ẩn/Hiện số tiền & Gửi thắc mắc lương |
 | **Hình 2.186** | Sơ đồ Tuần tự Xem số tiền thực nhận (Net Salary) & Thông tin chuyển khoản |
-| **Hình 2.187** | Sơ đồ Tuần tự Xem danh mục mục tiêu KPI được giao theo chu kỳ |
+| **Hình 2.187** | Sơ đồ Tuần tự Xem danh sách mục tiêu KPI được giao theo chu kỳ |
 | **Hình 2.188** | Sơ đồ Tuần tự Cập nhật kết quả thực tế đạt được (Achieved) |
-| **Hình 2.189** | Sơ đồ Tuần tự Tính điểm tự động 3 hướng đo & Gửi Tự đánh giá (SELF_REVIEWED) |
+| **Hình 2.189** | Sơ đồ Tuần tự Tính điểm tự động 3 hướng đo & Gửi Tự đánh giá (SELF_EVALUATED) |
 | **Hình 2.190** | Sơ đồ Tuần tự Khóa cứng Target & Trọng số chống gian lận |
 | **Hình 2.191** | Sơ đồ Tuần tự Xem chi tiết lý lịch 10 Tab thông tin (Profile) |
 | **Hình 2.192** | Sơ đồ Tuần tự Cập nhật thông tin liên hệ (Lưu ngay) vs Đề xuất sửa thông tin nhạy cảm (Yêu cầu đổi hồ sơ) |
@@ -640,7 +640,7 @@ Nếu có bất kỳ vi phạm nào về liêm chính học thuật, tôi xin ho
 | **OT** | Overtime | Làm thêm giờ ngoài khung ca làm việc tiêu chuẩn |
 | **OTP** | One-Time Password | Mật khẩu dùng một lần có thời hạn hiệu lực ngắn (60 giây) |
 | **PIT** | Personal Income Tax | Thuế thu nhập cá nhân (tại LLA cấu hình `taxDeduction = 0` khi chốt lương tháng) |
-| **kiểm soát vai trò (`adminOnly` / `EMPLOYEE`)** | Role-Based Access Control | Mô hình phân quyền truy cập dựa trên vai trò (`Role`) trong hệ thống |
+| **RBAC** | Role-Based Access Control | Mô hình phân quyền truy cập theo vai trò (hệ thống rút gọn còn 3 vai trò: `ADMIN`, `EMPLOYEE`, `CANDIDATE`) |
 | **REST** | Representational State Transfer | Kiến trúc thiết kế dịch vụ Web chuẩn HTTP |
 | **SKU** | Stock Keeping Unit | Mã định danh quản lý đơn vị tài sản/thiết bị doanh nghiệp |
 | **SMTP** | Simple Mail Transfer Protocol | Giao thức gửi thư điện tử thông báo tuyển dụng, OTP và tài khoản |
@@ -670,14 +670,14 @@ Từ những vấn đề cấp thiết nêu trên, việc nghiên cứu, phân t
 
 - **Mục tiêu 1 (Nghiệp vụ & Pháp lý):** Nghiên cứu, hệ thống hóa đầy đủ nghiệp vụ quản trị nhân sự toàn vòng đời gồm 14 phân hệ và tích hợp chính xác các quy định pháp luật lao động, bảo hiểm Việt Nam cập nhật năm 2026 cùng bộ quy tắc chấm công – tính lương đặc thù của doanh nghiệp LLA.
 - **Mục tiêu 2 (Phân tích & Thiết kế chuẩn mực):** Xây dựng hoàn chỉnh 5 bộ tài liệu sơ đồ thiết kế theo chuẩn UML 2.5 (Use Case, Activity Swimlane, Sequence BCE, Class Diagram, ERD Crow's Foot) với độ nhất quán 100% giữa tài liệu thiết kế, lược đồ cơ sở dữ liệu và mã nguồn thực thi.
-- **Mục tiêu 3 (Xây dựng hệ thống phần mềm hoàn chỉnh & An toàn):** Phát triển ứng dụng Web Full-stack hiện đại với kiến trúc 3 tầng tách biệt 3 Cổng (*Admin/Internal*, *Employee ESS*, *Candidate Public*), tích hợp đầy đủ lớp bảo mật đa tầng (tách cổng JWT, `tokenVersion`, kiểm soát vai trò (`adminOnly` / `EMPLOYEE`), Anti-IDOR, Signed URL, Audit Log) và khả năng xuất/nhập dữ liệu Excel nghiệp vụ.
+- **Mục tiêu 3 (Xây dựng hệ thống phần mềm hoàn chỉnh & An toàn):** Phát triển ứng dụng Web Full-stack hiện đại với kiến trúc 3 tầng tách biệt 3 Cổng (*Admin/Internal*, *Employee ESS*, *Candidate Public*), tích hợp đầy đủ lớp bảo mật đa tầng (tách cổng JWT, `tokenVersion`, phân quyền vai trò RBAC rút gọn `ADMIN`/`EMPLOYEE`, Anti-IDOR, Signed URL, Audit Log) và khả năng xuất/nhập dữ liệu Excel nghiệp vụ.
 - **Mục tiêu 4 (Kiểm chứng thực nghiệm):** Tổ chức kiểm tra tĩnh mã nguồn (TypeScript, Build, Lint) và thực thi kiểm thử đầu-cuối (E2E) bao phủ toàn bộ các luồng nghiệp vụ chính và mở rộng nhằm khẳng định độ ổn định, chính xác và sẵn sàng triển khai của sản phẩm.
 
 ## 3. Đối tượng và phạm vi nghiên cứu
 
 - **Đối tượng nghiên cứu:** Quy trình quản trị nguồn nhân lực khép kín tại doanh nghiệp vừa và nhỏ Việt Nam (trực tiếp khảo sát tại **Công ty TNHH Thương mại Dịch vụ và Công nghệ LLA**, gọi tắt là **Công ty LLA**); các quy phạm pháp luật lao động – bảo hiểm năm 2026; phương pháp phân tích thiết kế hướng đối tượng UML 2.5; kiến trúc Web Full-stack hiện đại và kỹ thuật bảo mật ứng dụng doanh nghiệp.
 - **Phạm vi chức năng:** Hệ thống bao phủ **14 phân hệ nghiệp vụ** phân bố trên **3 Cổng chuyên biệt**:
-  1. *Cổng Quản trị Doanh nghiệp (Admin/Internal — 11 phân hệ):* Cơ cấu tổ chức; Tuyển dụng & ATS; Hội nhập Onboarding; Hồ sơ nhân sự Core HR, Quyết định & Hợp đồng; Chấm công máy UTC+7, Ca làm việc & OT; Nghỉ phép, Nghỉ phép & Nghỉ lễ Điều 112; Đánh giá hiệu suất KPI; Kỳ lương & Bảng lương LLA; Quản lý tài sản & BM-02; Thôi việc Offboarding & Cron khóa tài khoản 18:00; Dashboard, Báo cáo 7 Tab & Audit Log 9 phân hệ.
+  1. *Cổng Quản trị Doanh nghiệp (Admin/Internal — 11 phân hệ):* Cơ cấu tổ chức; Tuyển dụng & ATS; Hội nhập Onboarding; Hồ sơ nhân sự Core HR, Quyết định & Hợp đồng; Chấm công máy UTC+7, Ca làm việc & OT; Nghỉ phép, Loại nghỉ & Nghỉ lễ Điều 112; Đánh giá hiệu suất KPI; Kỳ lương & Bảng lương LLA; Quản lý tài sản & BM-02; Thôi việc Offboarding & Cron khóa tài khoản 18:00; Dashboard, Báo cáo 7 Tab & Audit Log 8 phân hệ nghiệp vụ.
   2. *Cổng Nhân viên Tự phục vụ (Employee ESS):* Dashboard cá nhân, Đổi mật khẩu lần đầu/cá nhân, Chấm công chỉ đọc, Giải trình chấm công 3 loại, Đăng ký OT, Quản lý Nghỉ phép & Quỹ phép thâm niên, Tự đánh giá KPI, Tra cứu Phiếu lương điện tử và Hồ sơ cá nhân 10 Tab (3 tầng quyền sửa).
   3. *Cổng Tuyển dụng Công khai (Candidate Public):* Tra cứu việc làm & Nộp CV (không bắt buộc OTP khi nộp nhanh), Xác thực OTP 60s tra cứu tiến độ ứng tuyển, Phản hồi lời mời phỏng vấn/Offer qua Magic Link và Khai báo hồ sơ Pre-Onboarding.
 - **Giới hạn phạm vi:** Hệ thống tiếp nhận dữ liệu chấm công thông qua tệp xuất từ máy chấm công (chuẩn hóa múi giờ UTC+7) thay vì kết nối phần cứng trực tiếp qua giao thức sinh trắc học độc quyền; bảng lương LLA tuân thủ chính sách không khấu trừ thuế TNCN hàng tháng (`taxDeduction = 0`, quyết toán cuối năm thực hiện riêng ngoài hệ thống); việc gửi email thực tế sử dụng dịch vụ SMTP ngoài phụ thuộc cấu hình khóa xác thực App Password của hạ tầng doanh nghiệp.
@@ -721,13 +721,13 @@ Quản trị Nguồn nhân lực Doanh nghiệp (Enterprise HRM) là hệ thốn
 Trong thực tế khảo sát tại doanh nghiệp mẫu (**Công ty TNHH Thương mại Dịch vụ và Công nghệ LLA** — gọi tắt là **Công ty LLA**, hoạt động trong lĩnh vực thương mại dịch vụ và công nghệ với đặc thù nhân sự khối văn phòng/CNTT), các phần mềm HRM thương mại đóng gói thường sử dụng công thức cứng (đi làm đủ cả 4 Thứ 7 hoặc nghỉ hẳn Thứ 7, không tách nhiều đoạn lương trên cùng một phiếu trong tháng, quy trình thôi việc tách rời quản lý tài sản CNTT). Do đó, đồ án chọn hướng tiếp cận **xây dựng hệ thống HRM "may đo" (Tailor-made HRM)** bám sát 100% quy chế vận hành thực tế của Công ty LLA kết hợp Bộ luật Lao động 2019, cụ thể gồm 6 quy tắc nghiệp vụ cốt lõi:
 
 1. **Lịch Thứ 7 cách tuần nhân hệ số `x2` trên công chuẩn `26` ngày:** Nhân sự làm việc 22 ngày Thứ 2–Thứ 6 và đi làm 2 ngày Thứ 7 cách tuần (`ALTERNATING`). Để giữ mẫu số công chuẩn `26` ngày/tháng (`STANDARD_WORKING_DAYS = 26`) ngang bằng lịch hành chính truyền thống mà vẫn cho nhân sự nghỉ 2 Thứ 7/tháng, mỗi ngày Thứ 7 đi làm được tính hệ số **`2,0` công** (`22 + 2×2 = 26` công chuẩn = 100% lương).
-2. **Kỷ luật chấm công UTC+7, cổng chặn `09:00` và Cột phạt O không trừ thực lĩnh:** Ca hành chính mặc định `08:00–17:30` (nghỉ trưa `12:00–13:30`), ân hạn `5` phút (`08:05`), chặn muộn sau `09:00` (hủy công buổi sáng nếu không có phép). Nhân sự được miễn phạt `3` lần đi muộn/tháng; vượt `3` lần ghi nhận `50.000 đ/lần` vào **Cột O để đối soát thi đua/quỹ nội bộ nhưng tuyệt đối không trừ vào `netSalary`**, tuân thủ Điều 127 BLLĐ 2019 (cấm phạt tiền, cắt lương thay cho kỷ luật lao động).
+2. **Kỷ luật chấm công UTC+7, cổng chặn `09:00` và Cột phạt O không trừ thực lĩnh:** Ca hành chính mặc định `08:00–17:30` (nghỉ trưa `12:00–13:30`), ân hạn `5` phút (`08:05`), chặn muộn sau `09:00` (hủy công buổi sáng nếu không có phép). Mọi lượt đi muộn **không có đơn xin phép** (`LATE`) đều ghi nhận `50.000 đ/lần` ngay từ lần đầu tiên vào **Cột O để đối soát thi đua/quỹ nội bộ nhưng tuyệt đối không trừ vào `netSalary`**, tuân thủ Điều 127 BLLĐ 2019 (cấm phạt tiền, cắt lương thay cho kỷ luật lao động). Nhân sự được nộp đơn xin phép đi muộn (tối đa `3` lần/tháng được miễn ghi nhận phạt khi duyệt) và đơn xin về sớm có phép (tối đa `3` lần/tháng, tính công theo tỷ lệ giờ thực tế `netHours / 8`).
 3. **Lộ trình 3 giai đoạn đãi ngộ & Tách chặng hợp đồng giữa tháng (`Split-Period`):** Nhân sự đi qua chuỗi *Thực tập tháng 1 (`800.000đ`, 0 phụ cấp) → Thực tập tháng 2–3 (`1.500.000đ` + `500.000đ` phụ cấp) → Thử việc (`85%` + `500.000đ`) → Chính thức (`100%`, Công đoàn `100.000đ`, BHXH)*. Khi chuyển giai đoạn hoặc có phụ lục điều chỉnh lương giữa tháng, hệ thống tự tách nhiều chặng tính riêng công và đơn giá trên cùng 1 phiếu lương.
 4. **Chế tài nộp hồ sơ gốc Onboarding (`7` ngày):** Nhân sự mới có `7` ngày hoàn thiện hồ sơ pháp lý (CCCD, bằng cấp, MST); quá hạn sẽ tự động gắn cờ tạm khóa chi trả lương (`isPaymentLocked`), cho phép hoàn tất hội nhập với tùy chọn `allowIncomplete` trên `/api/onboarding/complete` và mở khóa chi trả (`PAYMENT_UNLOCKED`) trực tiếp trên bảng lương khi kỳ lương chưa khóa.
-5. **Chính sách Bảo hiểm 2 tầng trần & Thuế TNCN tháng (`taxDeduction = 0`):** Áp dụng quy tắc mốc ngày 15, miễn đóng khi nghỉ không lương `≥ 14` ngày, độ trễ đóng BHXH `3` tháng theo chính sách giữ chân nhân sự của LLA (tham số hóa qua `OFFICIAL_INSURANCE_DELAY_MONTHS`, chỉnh về `0` nếu đóng ngay), tách 2 mức trần BHXH/BHYT `46,8 triệu` và BHTN `106,2 triệu`; riêng **Thuế TNCN tháng giữ `= 0`** theo đúng mẫu bảng lương thực tế của kế toán LLA (hàm biểu thuế lũy tiến 7 bậc vẫn tích hợp sẵn trong mã nguồn khi doanh nghiệp cần bật).
+5. **Chính sách Bảo hiểm 2 tầng trần & Thuế TNCN tháng (`taxDeduction = 0`):** Áp dụng quy tắc mốc ngày 15, miễn đóng khi nghỉ không lương `≥ 14` ngày, độ trễ đóng BHXH `3` tháng theo chính sách giữ chân nhân sự của LLA (tham số hóa qua `OFFICIAL_INSURANCE_DELAY_MONTHS`, chỉnh về `0` nếu đóng ngay), tách 2 mức trần BHXH/BHYT `46,8 triệu` và BHTN `106,2 triệu`; riêng **Thuế TNCN tháng giữ `= 0`** (`taxDeduction = 0`) theo đúng quy chế bảng lương hiện hành của Công ty LLA (đã lược bỏ bảng `TaxBracket` và logic khấu trừ thuế TNCN hàng tháng khỏi mã nguồn để tinh gọn hệ thống).
 6. **Chốt chặn tài sản `BM-02` & Khóa an ninh `18:00`:** Không cho hoàn tất thôi việc (`RESIGNED`) nếu còn tài sản chưa thu hồi; cho phép làm việc hết giờ hành chính ngày cuối rồi tự động vô hiệu hóa tài khoản lúc `18:00` (`Account.isActive = false` theo tham số `AUTO_LOCK_RESIGNED_ACCOUNTS`).
 
-**Ranh giới giữa Phần Linh hoạt (Cấu hình được) và Phần May đo (Scope & Limitations):** Toàn bộ các ngưỡng, tỷ lệ, lịch làm việc (57 tham số động trong `SystemSetting`, danh mục `Shift`, `Holiday`, `LeaveTypeConfig` (đã lược bỏ bảng `LeavePolicy` và màn hình cũ) đều có thể thay đổi trực tiếp trên giao diện *Tham số nghiệp vụ* mà không cần sửa mã nguồn, giúp hệ thống áp dụng lại được ngay cho các doanh nghiệp khối văn phòng/CNTT có quy chế tương đồng. Tuy nhiên, kiến trúc hiện tại là mô hình **Single-Tenant** may đo theo cấu trúc bảng lương của LLA, chưa hỗ trợ trực tiếp cho mô hình nhà máy sản xuất chia 3 ca xoay/lương sản phẩm hoặc đa doanh nghiệp (Multi-Tenant) — đây là giới hạn phạm vi được xác định rõ để mở rộng ở giai đoạn tiếp theo.
+**Ranh giới giữa Phần Linh hoạt (Cấu hình được) và Phần May đo (Scope & Limitations):** Toàn bộ các ngưỡng, tỷ lệ, lịch làm việc (57 tham số động trong `SystemSetting`, danh mục `Shift`, `Holiday`, `LeaveTypeConfig` — đã lược bỏ bảng `LeavePolicy` và màn hình cũ) đều có thể thay đổi trực tiếp trên giao diện *Tham số nghiệp vụ* mà không cần sửa mã nguồn, giúp hệ thống áp dụng lại được ngay cho các doanh nghiệp khối văn phòng/CNTT có quy chế tương đồng. Tuy nhiên, kiến trúc hiện tại là mô hình **Single-Tenant** may đo theo cấu trúc bảng lương của LLA, chưa hỗ trợ trực tiếp cho mô hình nhà máy sản xuất chia 3 ca xoay/lương sản phẩm hoặc đa doanh nghiệp (Multi-Tenant) — đây là giới hạn phạm vi được xác định rõ để mở rộng ở giai đoạn tiếp theo.
 
 ## 1.2. Khung pháp lý lao động, bảo hiểm và bảo vệ dữ liệu cá nhân tại Việt Nam năm 2026
 
@@ -744,7 +744,7 @@ Trong thực tế khảo sát tại doanh nghiệp mẫu (**Công ty TNHH Thươ
 | 5 | **Luật BHXH 41/2024/QH15** & **Nghị định 73/2024/NĐ-CP** | Mức lương cơ sở `2.340.000 đ/tháng` làm căn cứ trần đóng BHXH & BHYT = 20 lần lương cơ sở = **`46.800.000 đ/tháng`**. Tỷ lệ trích đóng phía NLĐ: **BHXH 8%**, **BHYT 1,5%**. Quy tắc không đóng BH tháng nếu nghỉ không lương **≥ 14 ngày làm việc**. | Bộ tính lương tách riêng trần `46.800.000đ` cho BHXH (8%) và BHYT (1,5%); tự động kiểm tra điều kiện ngày 15 đầu tháng, số ngày nghỉ không lương ≥ 14 ngày và chính sách độ trễ 3 tháng của LLA. |
 | 6 | **Nghị định 293/2025/NĐ-CP** *(hiệu lực từ 01/01/2026)* | Điều chỉnh mức lương tối thiểu vùng I lên **`5.310.000 đ/tháng`**, nâng mức trần tiền lương tháng đóng Bảo hiểm thất nghiệp (BHTN) = 20 lần LTT vùng I = **`106.200.000 đ/tháng`**. Tỷ lệ phía NLĐ: **BHTN 1%**. | Bộ tính lương tách riêng quỹ BHTN với mức trần **`106.200.000đ`** (độc lập hoàn toàn với trần `46.800.000đ` của BHXH/BHYT) trong `hrCompensation.ts` và `payroll.routes.ts`. |
 | 7 | **Chính sách nội bộ Công ty LLA** | Không khấu trừ thuế TNCN hàng tháng trên kỳ lương (`taxDeduction = 0`); Đoàn phí Công đoàn cố định `100.000 đ/tháng`; Phụ cấp cố định `500.000 đ/tháng` khi công thực tế > 0; Cột O hiển thị tham chiếu không trừ trực tiếp vào thực lĩnh. | Tích hợp tham số hóa trong `SystemSetting` và `payroll.routes.ts`, đảm bảo xuất khớp 100% Bảng lương 24 cột Excel và báo cáo BHXH D02-LT. |
-| 8 | **Nghị định 13/2023/NĐ-CP** | Bảo vệ dữ liệu cá nhân cơ bản và dữ liệu cá nhân nhạy cảm trong môi trường số (CCCD, thu nhập, hồ sơ nhân sự, tệp chứng từ). | Tách cổng xác thực, áp dụng kiểm soát vai trò (`adminOnly` / `EMPLOYEE`), Anti-IDOR, Signed URL có chữ ký HMAC-SHA256 thời hạn ngắn cho tệp tải xuống và Audit Log ghi nhận toàn bộ truy vết thay đổi. |
+| 8 | **Nghị định 13/2023/NĐ-CP** | Bảo vệ dữ liệu cá nhân cơ bản và dữ liệu cá nhân nhạy cảm trong môi trường số (CCCD, thu nhập, hồ sơ nhân sự, tệp chứng từ). | Tách cổng xác thực, áp dụng phân quyền theo vai trò (`ADMIN`/`EMPLOYEE`/`CANDIDATE`), Anti-IDOR, Signed URL dùng JWT HS256 thời hạn 5 phút cho tệp tải xuống và Audit Log ghi nhận toàn bộ truy vết thay đổi. |
 
 ## 1.3. Kiến trúc phần mềm 3 tầng, mô hình BCE và kiến trúc tách biệt 3 Cổng
 
@@ -765,12 +765,12 @@ Hệ thống được thiết kế theo **kiến trúc Client – Server 3 tần
 
 Vì hệ thống HRM lưu trữ dữ liệu nhạy cảm bậc nhất trong doanh nghiệp (bảng lương, số tài khoản ngân hàng, CCCD, hồ sơ ứng viên), đồ án áp dụng nguyên tắc **Phòng thủ theo chiều sâu (Defense-in-Depth)** với 6 cơ chế bảo mật kỹ thuật:
 
-1. **Xác thực tách cổng bằng 3 ngữ cảnh JWT (Multi-Context JWT):** Thay vì dùng chung một luồng xác thực cho mọi người dùng, hệ thống phân tách rõ tham số cổng đăng nhập (`portal`: `ADMIN` hoặc `EMPLOYEE`) kết hợp trường `tokenType` (`INTERNAL` đối với nội bộ, tách biệt hoàn toàn với JWT ứng viên dùng `CANDIDATE_JWT_SECRET`) và vai trò `role` trong payload JWT (Bảng 1.2). Một tài khoản ứng viên hoặc nhân viên không thể tái sử dụng token của mình để gọi API quản trị.
+1. **Xác thực tách cổng bằng 3 ngữ cảnh JWT (Multi-Context JWT):** Thay vì dùng chung một luồng xác thực cho mọi người dùng, hệ thống phân tách rõ tham số cổng đăng nhập (`portal`: `ADMIN` hoặc `EMPLOYEE`) kết hợp trường `tokenType` (`INTERNAL` đối với nội bộ, tách biệt hoàn toàn với JWT ứng viên mang `role: "CANDIDATE"`, ký thống nhất bằng `JWT_SECRET` chuẩn HS256) và vai trò `role` trong payload JWT (Bảng 1.2). Một tài khoản ứng viên hoặc nhân viên không thể tái sử dụng token của mình để gọi API quản trị.
 2. **Thu hồi phiên đăng nhập tức thời bằng `tokenVersion`:** Điểm yếu cố hữu của JWT phi trạng thái là token vẫn còn hiệu lực cho tới khi hết hạn (`exp`) dù người dùng đã đổi mật khẩu hoặc bị khóa tài khoản. Hệ thống giải quyết triệt để bằng trường `tokenVersion` lưu trong bảng `Account`: mỗi lần người dùng đổi mật khẩu lần đầu hoặc đổi mật khẩu cá nhân, `tokenVersion` tự động tăng lên `+1`. Middleware xác thực kiểm tra `typeof decoded.tokenVersion === 'number' && decoded.tokenVersion === account.tokenVersion`, đồng thời kiểm tra trực tiếp `account.isActive === true` và `employee.status !== 'RESIGNED'` trên từng request (riêng luồng thôi việc / Cron `18:00` đặt `isActive = false`, không tăng `tokenVersion`) nên lập tức từ chối (`HTTP 401/403`) mọi phiên cũ hoặc tài khoản đã khóa.
 3. **Phân quyền theo vai trò (Role-Based Access Control — rút gọn `ADMIN`/`EMPLOYEE`):** Kiểm soát quyền truy cập ở tầng API bằng middleware `requireRole(...)` / `adminOnly` (tập trung về 2 vai trò nội bộ `ADMIN`/`SUPER_ADMIN` cho cổng Quản trị và `EMPLOYEE` cho cổng ESS; ứng viên tách riêng qua bảng `CandidateUser` với vai trò `CANDIDATE`) kết hợp tách cổng ở tầng Frontend (`ProtectedRoute`). Các bảng phân quyền chi tiết cũ (`Permission`, `RolePermission`) và `requirePermission` đã được lược bỏ khỏi lược đồ và mã nguồn để tránh dư thừa.
-4. **Phòng chống lỗ hổng truy cập trái phép đối tượng (Anti-IDOR / BOLA):** Mọi endpoint thuộc cổng ESS (ví dụ xem phiếu lương `GET /api/payroll/payslips/:id`, xem chấm công, chỉnh sửa hồ sơ cá nhân) đều bắt buộc ràng buộc điều kiện sở hữu `record.employeeId === req.user.employeeId` ở tầng truy vấn Backend; tuyệt đối không tin tưởng `employeeId` truyền từ phía Client.
-5. **Bảo vệ tệp đính kèm bằng Signed URL tạm thời:** Các tệp nhạy cảm (CV ứng viên, ảnh CCCD, văn bằng, chứng từ giải trình, hợp đồng) không mở công khai trực tiếp qua thư mục tĩnh mà đi qua tuyến `/api/files/...` yêu cầu chữ ký HMAC-SHA256 kèm mốc hết hạn `expires`, ngăn chặn rò rỉ đường dẫn tệp.
-6. **Băm mật khẩu an toàn, Rate Limiting & Audit Log:** Mật khẩu người dùng được băm một chiều bằng `bcryptjs` (cost factor ≥ 10); các tuyến đăng nhập và cấp mã OTP được bảo vệ bởi `rate-limit.middleware.ts` chống tấn công vét cạn (Brute-force); mọi thao tác thêm/sửa/xóa/phê duyệt/chốt lương trên 9 phân hệ trọng yếu đều được ghi nhận không thể chối bỏ vào bảng `AuditLog`.
+4. **Phòng chống lỗ hổng truy cập trái phép đối tượng (Anti-IDOR / BOLA):** Mọi endpoint thuộc cổng ESS (ví dụ xem phiếu lương `GET /api/payroll/payslip/:id`, xem chấm công, chỉnh sửa hồ sơ cá nhân) đều bắt buộc ràng buộc điều kiện sở hữu `record.employeeId === req.user.employeeId` ở tầng truy vấn Backend; tuyệt đối không tin tưởng `employeeId` truyền từ phía Client.
+5. **Bảo vệ tệp đính kèm bằng Signed URL tạm thời:** Các tệp nhạy cảm (CV ứng viên, ảnh CCCD, văn bằng, chứng từ giải trình, hợp đồng) không mở công khai trực tiếp qua thư mục tĩnh mà đi qua tuyến `/api/files/sign` để cấp token JWT HS256 ngắn hạn (hiệu lực 5 phút, `tokenType: "FILE_ACCESS"`, ràng buộc đúng đường dẫn tệp `path`) sau khi kiểm tra quyền sở hữu tệp, ngăn chặn rò rỉ đường dẫn và IDOR.
+6. **Băm mật khẩu an toàn, Rate Limiting & Audit Log:** Mật khẩu người dùng được băm một chiều bằng `bcryptjs` (cost factor ≥ 10); các tuyến đăng nhập và cấp mã OTP được bảo vệ bởi `rate-limit.middleware.ts` chống tấn công vét cạn (Brute-force); mọi thao tác thêm/sửa/xóa/phê duyệt/chốt lương trên 8 phân hệ nghiệp vụ trọng yếu đều được ghi nhận không thể chối bỏ vào bảng `AuditLog`.
 
 **Bảng 1.2: Ma trận 3 ngữ cảnh JWT tách biệt và phạm vi kiểm soát phiên truy cập**
 
@@ -812,7 +812,7 @@ Hệ thống phục vụ 3 nhóm tác nhân người dùng chính tương ứng 
 
 | STT | Tác nhân (Actor) | Cổng truy cập | Trách nhiệm nghiệp vụ chính |
 |:-:|---|---|---|
-| 1 | **Quản trị viên (Admin)** *(vai trò `ADMIN` qua `adminOnly`)* | Cổng Quản trị (`/internal/*`) | Vận hành 11 phân hệ quản trị theo vai trò (`adminOnly` / `requireRole`): quản trị tổ chức, tuyển dụng ATS, hội nhập, hồ sơ–hợp đồng–quyết định, nhập công máy & duyệt giải trình/OT/phép, quản trị KPI, lập/tính/chốt kỳ lương LLA, quản lý tài sản, quy trình thôi việc, xem báo cáo 7 tab và kiểm tra Audit Log. |
+| 1 | **Quản trị viên (Admin)** *(vai trò `ADMIN` qua `adminOnly`)* | Cổng Quản trị (`/internal/*`) | Vận hành 11 phân hệ quản trị theo vai trò (`adminOnly` / `requireRole`): quản trị tổ chức, tuyển dụng ATS, hội nhập, hồ sơ – hợp đồng – quyết định, nhập công máy & duyệt giải trình/OT/phép, quản trị KPI, lập/tính/chốt kỳ lương LLA, quản lý tài sản, quy trình thôi việc, xem báo cáo 7 tab và kiểm tra Audit Log. |
 | 2 | **Nhân viên (Employee ESS)** | Cổng Nhân viên (`/employee/*`) | Tra cứu dashboard cá nhân, cập nhật mật khẩu, xem bảng chấm công chỉ đọc, nộp giải trình chấm công (3 loại, tối đa 3 lần/tháng), đăng ký nghỉ phép/OT, tự đánh giá KPI, xem phiếu lương điện tử (chống IDOR) và đề xuất chỉnh sửa hồ sơ 10 tab. |
 | 3 | **Ứng viên (Candidate)** | Cổng Tuyển dụng (`/`, `/candidate/*`) | Tìm kiếm vị trí tuyển dụng, nộp hồ sơ CV trực tuyến (không cần OTP), đăng nhập OTP 60s để theo dõi trạng thái hồ sơ, phản hồi lịch phỏng vấn hoặc Offer qua Magic Link và khai báo hồ sơ Pre-Onboarding. |
 | 4 | **Tác nhân Hệ thống (System Cron / Mailer)** | Nền tảng Backend | Tự động kiểm tra và khóa tài khoản nhân viên nghỉ việc vào lúc `18:00` ngày làm việc cuối cùng; tự động ghi nhận Audit Log; gửi email thông báo OTP, lịch phỏng vấn, Offer và thông tin tài khoản mới. |
@@ -836,10 +836,10 @@ Toàn bộ yêu cầu nghiệp vụ được phân rã thành **14 phân hệ ch
 | **Chức năng** | `PH-09` | Tiền lương & Phúc lợi LLA | Công chuẩn động Thứ 7 cách tuần, tách chặng hợp đồng, tính 3 quỹ BH (`46,8tr`/`106,2tr`), quy tắc ngày 15 / ≥14 ngày nghỉ / trễ 3 tháng, Công đoàn `100k`, `taxDeduction = 0`, Pre-lock Check, xuất Excel 24 cột, chuyển khoản NH & BHXH D02-LT. |
 | **Chức năng** | `PH-10` | Quản lý Tài sản | Quản lý kho tài sản SKU/Serial, lịch sử bảo trì, cấp phát/điều chuyển và biên bản thu hồi BM-02. |
 | **Chức năng** | `PH-11` | Thôi việc (Offboarding) | Khởi tạo quy trình nghỉ việc, checklist bàn giao & thu hồi tài sản, chốt công/phép, sổ lịch sử biến động và Cron Job khóa tài khoản lúc 18:00. |
-| **Chức năng** | `PH-12` | Dashboard, Báo cáo & Audit Log | Dashboard tổng quan, biểu đồ Radar nhân sự, Báo cáo quản trị 7 Tab và Nhật ký kiểm toán Audit Log bao phủ 9 phân hệ. |
+| **Chức năng** | `PH-12` | Dashboard, Báo cáo & Audit Log | Dashboard tổng quan, biểu đồ Radar nhân sự, Báo cáo quản trị 7 Tab và Nhật ký kiểm toán Audit Log bao phủ 8 phân hệ nghiệp vụ. |
 | **Chức năng** | `PH-13` | Cổng Nhân viên Tự phục vụ (ESS) | Dashboard ESS, chấm công chỉ đọc, giải trình/OT/nghỉ phép, KPI cá nhân, phiếu lương điện tử (Anti-IDOR), hồ sơ 10 tab (3 tầng quyền sửa). |
 | **Chức năng** | `PH-14` | Cổng Tuyển dụng Công khai | Tra cứu việc làm, nộp CV nhanh (không OTP), tra cứu hồ sơ OTP 60s, phản hồi Magic Link và khai báo Pre-Onboarding. |
-| **Phi chức năng** | `NFR-01` | An toàn & Bảo mật | Chống SQL Injection (Prisma), chống XSS, chống IDOR/BOLA, Rate Limit, băm mật khẩu `bcryptjs`, Signed URL HMAC-SHA256, mã hóa truyền tải HTTPS khi triển khai. |
+| **Phi chức năng** | `NFR-01` | An toàn & Bảo mật | Chống SQL Injection (Prisma), chống XSS, chống IDOR/BOLA, Rate Limit, băm mật khẩu `bcryptjs`, Signed URL JWT HS256 (5 phút), mã hóa truyền tải HTTPS khi triển khai. |
 | **Phi chức năng** | `NFR-02` | Toàn vẹn & Nhất quán dữ liệu | Giao dịch nguyên tử `$transaction` khi chuyển đổi ứng viên → nhân viên, duyệt/thu hồi nghỉ phép và chốt kỳ lương; khóa mềm trạng thái kỳ lương đã chốt. |
 | **Phi chức năng** | `NFR-03` | Hiệu năng & Khả dụng | Thời gian phản hồi API CRUD chuẩn < 300ms; tính lương đồng loạt cho 100 nhân sự < 3 giây; hỗ trợ phân trang phía server và tìm kiếm tối ưu chỉ mục. |
 
@@ -1326,17 +1326,17 @@ Toàn bộ yêu cầu nghiệp vụ của hệ thống Enterprise HRM được m
 | **Luồng ngoại lệ** | **1.1.** Dữ liệu nhập không hợp lệ hoặc vi phạm ràng buộc nghiệp vụ → Hệ thống từ chối thực hiện và hiển thị thông báo lỗi. |
 | **Hậu điều kiện** | Hệ thống hoàn tất xử lý nghiệp vụ "Theo dõi & Xử lý Offer Quá hạn" và cập nhật trạng thái hiển thị. |
 
-**Đặc tả UC-REC-04-04: Duyệt tiếp nhận Pre-Onboarding & Chuyển đổi thành Nhân viên (Tại `PreOnboardingHub`)**
+**Đặc tả UC-REC-04-04: Duyệt tiếp nhận Pre-Onboarding & Chuyển đổi thành Nhân viên**
 
 | Thành phần | Nội dung chi tiết |
 | :--- | :--- |
 | **Mã Use Case** | `UC-REC-04-04` |
 | **Tên Use Case** | Duyệt tiếp nhận Pre-Onboarding & Chuyển đổi thành Nhân viên |
-| **Mục tiêu** | Tiếp nhận ứng viên đã đồng ý Offer tại màn hình Tiếp nhận Pre-Onboarding để chuyển đổi 1-chạm thành Nhân viên chính thức (cho phép HR bổ sung CCCD 12 số nếu ứng viên chưa tự kê khai). |
+| **Mục tiêu** | Tiếp nhận ứng viên đã đồng ý Offer tại màn hình Tiếp nhận Pre-Onboarding để chuyển đổi 1-chạm thành Nhân viên chính thức (cho phép HR bổ sung CCCD/CMND 9 hoặc 12 số nếu ứng viên chưa tự kê khai). |
 | **Tác nhân chính** | Quản trị viên (ADMIN). |
 | **Tiền điều kiện** | Quản trị viên đã đăng nhập Cổng Quản trị hệ thống (/internal). |
 | **Kích hoạt (Trigger)** | Người dùng thao tác "Accept & Onboard" tại màn hình Tiếp nhận Pre-Onboarding. |
-| **Luồng chính (Basic Flow)** | 1. Sau khi ứng viên `ACCEPT` Offer.<br>2. Quản trị viên kiểm tra tại `PreOnboardingHub` và nhấn "Accept & Onboard" (nhập CCCD 12 số nếu thiếu)<br>3. Hệ thống tạo Hồ sơ Nhân viên (`ONBOARDING`), Tài khoản đăng nhập ESS (mật khẩu tạm ngẫu nhiên `LLA@...`, `mustChangePassword: true`), Hợp đồng và tăng quân số phòng ban trong cùng Transaction. |
+| **Luồng chính (Basic Flow)** | 1. Sau khi ứng viên `ACCEPT` Offer.<br>2. Quản trị viên kiểm tra tại `PreOnboardingHub` và nhấn "Accept & Onboard" (nhập CCCD/CMND 9 hoặc 12 số nếu thiếu)<br>3. Hệ thống tạo Hồ sơ Nhân viên (`ONBOARDING`), Tài khoản đăng nhập ESS (mật khẩu tạm ngẫu nhiên `LLA@...`, `mustChangePassword: true`), Hợp đồng và tăng quân số phòng ban trong cùng Transaction. |
 | **Luồng ngoại lệ** | **2.1.** Dữ liệu nhập không hợp lệ hoặc vi phạm ràng buộc nghiệp vụ → Hệ thống từ chối thực hiện và hiển thị thông báo lỗi. |
 | **Hậu điều kiện** | Hệ thống hoàn tất xử lý nghiệp vụ "Duyệt tiếp nhận Pre-Onboarding & Chuyển đổi thành Nhân viên" và cập nhật trạng thái hiển thị. |
 
@@ -1384,7 +1384,7 @@ Toàn bộ yêu cầu nghiệp vụ của hệ thống Enterprise HRM được m
 | **Tác nhân chính** | Quản trị viên (ADMIN). |
 | **Tiền điều kiện** | Quản trị viên đã đăng nhập Cổng Quản trị hệ thống (/internal). |
 | **Kích hoạt (Trigger)** | Người dùng thao tác tại chức năng "Phê duyệt 1-chạm: Tự động tạo Nhân viên, Cấp tài khoản & Hợp đồng". |
-| **Luồng chính (Basic Flow)** | 1. Người dùng nhấn nút "Phê duyệt tiếp nhận nhân sự" (chọn ngày nhận việc, bổ sung CCCD 12 số nếu thiếu; hoặc có thể nhấn "Hủy/Từ chối Offer" `POST /api/offers/:candidateId/reject` nếu ứng viên bỏ ngang).<br>2. Hệ thống kiểm tra lại định biên phòng ban & chỉ tiêu tin tuyển dụng, sau đó thực hiện chuỗi giao dịch nguyên tử:<br>- Tự động cấp Mã nhân viên mới (ví dụ: `NV0145`).<br>- Chuyển toàn bộ dữ liệu cá nhân sang hồ sơ nhân viên (`ONBOARDING`).<br>- Khởi tạo tài khoản đăng nhập Cổng Tự phục vụ ESS với mật khẩu tạm sinh ngẫu nhiên dạng `LLA@...` (`mustChangePassword = true`) và hiển thị modal bàn giao thông tin đăng nhập cho HR sao chép.<br>- Tự động lập Hợp đồng thử việc/chính thức theo mức lương đã chốt trên Offer.<br>- Gửi email chào mừng kèm thông tin đăng nhập đến hòm thư nhân viên mới.<br>3. Hệ thống thông báo thành công: *"Đã tiếp nhận nhân viên mới và khởi tạo tài khoản thành công!"*. |
+| **Luồng chính (Basic Flow)** | 1. Người dùng nhấn nút "Phê duyệt tiếp nhận nhân sự" (chọn ngày nhận việc, bổ sung CCCD/CMND 9 hoặc 12 số nếu thiếu; hoặc có thể nhấn "Hủy/Từ chối Offer" `POST /api/offers/:candidateId/reject` nếu ứng viên bỏ ngang).<br>2. Hệ thống kiểm tra lại định biên phòng ban & chỉ tiêu tin tuyển dụng, sau đó thực hiện chuỗi giao dịch nguyên tử:<br>- Tự động cấp Mã nhân viên mới (ví dụ: `NV0145`).<br>- Chuyển toàn bộ dữ liệu cá nhân sang hồ sơ nhân viên (`ONBOARDING`).<br>- Khởi tạo tài khoản đăng nhập Cổng Tự phục vụ ESS với mật khẩu tạm sinh ngẫu nhiên dạng `LLA@...` (`mustChangePassword = true`) và hiển thị modal bàn giao thông tin đăng nhập cho HR sao chép.<br>- Tự động lập Hợp đồng thử việc/chính thức theo mức lương đã chốt trên Offer.<br>- Gửi email chào mừng kèm thông tin đăng nhập đến hòm thư nhân viên mới.<br>3. Hệ thống thông báo thành công: *"Đã tiếp nhận nhân viên mới và khởi tạo tài khoản thành công!"*. |
 | **Luồng ngoại lệ** | **2.1.** Dữ liệu nhập không hợp lệ hoặc vi phạm ràng buộc nghiệp vụ → Hệ thống từ chối thực hiện và hiển thị thông báo lỗi. |
 | **Hậu điều kiện** | Hệ thống hoàn tất xử lý nghiệp vụ "Phê duyệt 1-chạm: Tự động tạo Nhân viên, Cấp tài khoản & Hợp đồng" và cập nhật trạng thái hiển thị. |
 
@@ -1417,7 +1417,7 @@ Toàn bộ yêu cầu nghiệp vụ của hệ thống Enterprise HRM được m
 | **Kích hoạt (Trigger)** | Người dùng thao tác tại chức năng "Giám sát tiến độ hội nhập". |
 | **Luồng chính (Basic Flow)** | 1. Mở màn hình Quản lý Hội nhập.<br>2. Theo dõi thanh tiến độ % hoàn thành 12 đầu việc theo 4 nhóm và cảnh báo quá hạn nộp hồ sơ (> 7 ngày kể từ ngày nhận việc). Toàn bộ thao tác quản trị thực hiện qua vai trò `ADMIN`. |
 | **Luồng ngoại lệ** | **2.1.** Dữ liệu nhập không hợp lệ hoặc vi phạm ràng buộc nghiệp vụ → Hệ thống từ chối thực hiện và hiển thị thông báo lỗi. |
-| **Hậu điều kiện** | Hệ thống hoàn tất xử lý nghiệp vụ "Giám sát tiến độ hội nhập" và cập nhật trạng thái hiển thị. |
+| **Hậu điều kiện** | Hệ thống hoàn tất xử lý nghiệp vụ "Giám sát tiến độ hội nhập qua 4 nhóm liên phòng ban (12 đầu việc)" và cập nhật trạng thái hiển thị. |
 
 **Đặc tả UC-ONB-02-02: Đánh dấu hoàn thành các hạng mục nhận việc & Chốt hội nhập**
 
@@ -1521,7 +1521,7 @@ Toàn bộ yêu cầu nghiệp vụ của hệ thống Enterprise HRM được m
 | **Kích hoạt (Trigger)** | Chỉnh sửa trạng thái làm việc hoặc thao tác trên thẻ *"Tài khoản & Bảo mật"* trong màn hình Chi tiết Hồ sơ nhân sự. |
 | **Luồng chính (Basic Flow)** | 1. Chọn trạng thái (`MATERNITY_LEAVE`, `UNPAID_LEAVE`, `SUSPENDED`) trong hồ sơ (trừ `RESIGNED` phải qua Offboarding), hoặc khóa/mở khóa/reset mật khẩu tài khoản ESS tại mục Tài khoản & Bảo mật. |
 | **Luồng ngoại lệ** | **1.1.** Cố gắng đổi trực tiếp sang `RESIGNED` từ form sửa hồ sơ → Hệ thống chặn và yêu cầu thực hiện qua quy trình Thôi việc & Bàn giao (BM-02). |
-| **Hậu điều kiện** | Hệ thống hoàn tất xử lý nghiệp vụ "Đóng băng hồ sơ nhân sự (Inactive)" và cập nhật trạng thái hiển thị. |
+| **Hậu điều kiện** | Hệ thống hoàn tất xử lý nghiệp vụ "Cập nhật trạng thái tạm hoãn / Quản trị Tài khoản ESS" và cập nhật trạng thái hiển thị. |
 
 #### 2.2.4.2. Chức năng Quyết định Nhân sự
 
@@ -1536,23 +1536,23 @@ Toàn bộ yêu cầu nghiệp vụ của hệ thống Enterprise HRM được m
 | **Tác nhân chính** | Quản trị viên (ADMIN). |
 | **Tiền điều kiện** | Quản trị viên đã đăng nhập Cổng Quản trị hệ thống (/internal). |
 | **Kích hoạt (Trigger)** | Người dùng thao tác tại chức năng "Xem danh mục văn bản quyết định". |
-| **Luồng chính (Basic Flow)** | 1. Mở "Quyết định nhân sự" (`8` loại gồm `RECRUITMENT` và `7` loại tạo mới trên màn hình Lập Quyết định)<br>2. Xem danh sách: Số hiệu quyết định, Tiêu đề văn bản, Loại quyết định, Nhân viên thụ hưởng, Ngày có hiệu lực và Trạng thái (`DRAFT`, `PENDING`, `APPROVED`, `REJECTED`, `CANCELLED`). |
+| **Luồng chính (Basic Flow)** | 1. Mở "Quyết định nhân sự" (đủ `8` loại theo enum `DecisionType` gồm cả `RECRUITMENT`)<br>2. Xem danh sách: Số hiệu quyết định, Tiêu đề văn bản, Loại quyết định, Nhân viên thụ hưởng, Ngày có hiệu lực và Trạng thái (`DRAFT`, `PENDING`, `APPROVED`, `REJECTED`, `CANCELLED`). |
 | **Luồng ngoại lệ** | **1.1.** Dữ liệu nhập không hợp lệ hoặc vi phạm ràng buộc nghiệp vụ → Hệ thống từ chối thực hiện và hiển thị thông báo lỗi. |
 | **Hậu điều kiện** | Hệ thống hoàn tất xử lý nghiệp vụ "Xem danh mục văn bản quyết định" và cập nhật trạng thái hiển thị. |
 
-**Đặc tả UC-CORE-02-02: Khởi tạo dự thảo Quyết định (Bao gồm Điều chuyển & 7 loại trên giao diện)**
+**Đặc tả UC-CORE-02-02: Khởi tạo dự thảo Quyết định (Đủ 8 loại trên giao diện)**
 
 | Thành phần | Nội dung chi tiết |
 | :--- | :--- |
 | **Mã Use Case** | `UC-CORE-02-02` |
-| **Tên Use Case** | Khởi tạo dự thảo Quyết định (Bao gồm Điều chuyển & 7 loại trên giao diện) |
-| **Mục tiêu** | Chuẩn hóa việc điều chỉnh lương hợp đồng, bổ nhiệm, miễn nhiệm, điều chuyển, khen thưởng, kỷ luật, thôi việc qua quy trình văn bản Quyết định có phê duyệt (7 loại tạo mới trên màn hình Lập Quyết định, gồm Điều chuyển `TRANSFER`). |
+| **Tên Use Case** | Khởi tạo dự thảo Quyết định (Đủ 8 loại trên giao diện) |
+| **Mục tiêu** | Chuẩn hóa việc tuyển dụng, điều chỉnh lương hợp đồng, bổ nhiệm, miễn nhiệm, điều chuyển, khen thưởng, kỷ luật, thôi việc qua quy trình văn bản Quyết định có phê duyệt (hỗ trợ đủ cả 8 loại `DecisionType` trên giao diện Lập Quyết định). |
 | **Tác nhân chính** | Quản trị viên (`ADMIN`). |
 | **Tiền điều kiện** | Quản trị viên đã đăng nhập Cổng Quản trị hệ thống (/internal). |
 | **Kích hoạt (Trigger)** | Người dùng thao tác tại chức năng "Khởi tạo / Chỉnh sửa dự thảo Quyết định". |
 | **Luồng chính (Basic Flow)** | 1. Nhấn "+ Tạo quyết định mới" (hoặc sửa bản nháp `DRAFT` tại `/decisions/:id/edit`).<br>2. Chọn loại Quyết định, chọn nhân viên và nhập thông số mới (Lương mới, Phòng ban mới, Chức danh mới, Ngày hiệu lực, Lý do; hệ thống hiển thị xem trước văn bản A4 thời gian thực và cảnh báo thời hạn báo trước Điều 35 BLLĐ nếu là `TERMINATION`).<br>3. Nếu là `TRANSFER`/`PROMOTION`/`DEMOTION` sang phòng ban mới, hệ thống kiểm tra trần định biên của phòng ban tiếp nhận (`currentEmployees < quota`).<br>4. Lưu bản nháp (`DRAFT`) hoặc gửi trình duyệt (`PENDING`). |
 | **Luồng ngoại lệ** | **3.1.** Phòng ban tiếp nhận hết định biên hoặc thiếu thông tin bắt buộc → Hệ thống từ chối lưu dự thảo và cảnh báo. |
-| **Hậu điều kiện** | Hệ thống hoàn tất xử lý nghiệp vụ "Khởi tạo dự thảo Quyết định (Bao gồm Điều chuyển & 7 loại trên giao diện)" và cập nhật trạng thái hiển thị. |
+| **Hậu điều kiện** | Hệ thống hoàn tất xử lý nghiệp vụ "Khởi tạo dự thảo Quyết định (Đủ 8 loại trên giao diện)" và cập nhật trạng thái hiển thị. |
 
 **Đặc tả UC-CORE-02-03 & 02-04 & 02-05: Phê duyệt / Từ chối / Thu hồi đơn PENDING & Đồng bộ Hồ sơ - Phụ lục HĐ**
 
@@ -1599,7 +1599,7 @@ Toàn bộ yêu cầu nghiệp vụ của hệ thống Enterprise HRM được m
 | **Luồng ngoại lệ** | **3.1.** Vượt quá 93 ngày thực tập hoặc ký lần thứ 3 hợp đồng xác định thời hạn liên tiếp → Hệ thống từ chối và yêu cầu chuyển sang hợp đồng không xác định thời hạn. |
 | **Hậu điều kiện** | Hệ thống hoàn tất xử lý nghiệp vụ "Ký mới / Gia hạn Hợp đồng lao động (Tuân thủ BLLĐ 2019)" và cập nhật trạng thái hiển thị. |
 
-**Đặc tả UC-CORE-03-03 & 03-04: Quản lý Phụ lục & Cảnh báo Hợp đồng sắp hết hạn (30 ngày)**
+**Đặc tả UC-CORE-03-03 & 03-04: Quản lý Phụ lục, Scan đa tệp & Cảnh báo Hợp đồng sắp hết hạn (30 ngày)**
 
 | Thành phần | Nội dung chi tiết |
 | :--- | :--- |
@@ -1675,19 +1675,19 @@ Toàn bộ yêu cầu nghiệp vụ của hệ thống Enterprise HRM được m
 | **Luồng ngoại lệ** | **2.1.** Dữ liệu nhập không hợp lệ hoặc vi phạm ràng buộc nghiệp vụ → Hệ thống từ chối thực hiện và hiển thị thông báo lỗi. |
 | **Hậu điều kiện** | Hệ thống hoàn tất xử lý nghiệp vụ "Lọc bảng công theo phòng ban & Trạng thái" và cập nhật trạng thái hiển thị. |
 
-**Đặc tả UC-ATT-01-03: Đồng bộ tháng, Import file máy chấm công (.xlsx/.csv) & Điều chỉnh công thủ công**
+**Đặc tả UC-ATT-01-03: Import file máy chấm công (.xlsx/.csv) & Điều chỉnh công thủ công**
 
 | Thành phần | Nội dung chi tiết |
 | :--- | :--- |
 | **Mã Use Case** | `UC-ATT-01-03` |
-| **Tên Use Case** | Đồng bộ tháng, Import file máy chấm công (.xlsx/.csv) & Điều chỉnh công thủ công |
+| **Tên Use Case** | Import file máy chấm công (.xlsx/.csv) & Điều chỉnh công thủ công |
 | **Mục tiêu** | Nạp dữ liệu vân tay/khuôn mặt từ file xuất máy chấm công (chuẩn hóa giờ Việt Nam UTC+7), đồng bộ Thứ 7 cách tuần `x2` công hoặc sửa tay ô công trên ma trận (có ghi AuditLog). |
 | **Tác nhân chính** | Quản trị viên (ADMIN). |
 | **Tiền điều kiện** | Quản trị viên đã đăng nhập Cổng Quản trị hệ thống (/internal). |
-| **Kích hoạt (Trigger)** | Nhấn "Import file máy", "Đồng bộ máy chấm công" hoặc click trực tiếp vào một ô công để điều chỉnh. |
+| **Kích hoạt (Trigger)** | Nhấn "Import file máy" hoặc click trực tiếp vào một ô công để điều chỉnh thủ công. |
 | **Luồng chính (Basic Flow)** | 1. Chọn "Import file máy" tải lên `.xlsx/.xls/.csv` (`POST /api/attendance/import-logs`) → Hệ thống chuẩn hóa múi giờ `+07:00`, bảo vệ không ghi đè ngày Lễ / Giải trình đã duyệt / Nghỉ phép cả ngày, tính công theo ca (`PRO_RATA` hoặc `STEP_BASED`, mốc `MORNING_LATE_CUTOFF_TIME` 09:00) và cập nhật theo batch.<br>2. Người dùng có thể click trực tiếp vào từng ô công để sửa tay (`POST /api/attendance/manual`) kèm ghi vết vào `AuditLog` (chặn nếu kỳ lương `LOCKED`); hệ thống tự động áp dụng lịch Thứ 7 cách tuần `x2` công theo tham số động. |
 | **Luồng ngoại lệ** | **2.1.** Dữ liệu nhập không hợp lệ hoặc vi phạm ràng buộc nghiệp vụ → Hệ thống từ chối thực hiện và hiển thị thông báo lỗi. |
-| **Hậu điều kiện** | Hệ thống hoàn tất xử lý nghiệp vụ "Quét chốt công & Tự động tính ngày công chuẩn" và cập nhật trạng thái hiển thị. |
+| **Hậu điều kiện** | Hệ thống hoàn tất xử lý nghiệp vụ "Import file máy chấm công (.xlsx/.csv) & Điều chỉnh công thủ công" và cập nhật trạng thái hiển thị. |
 
 **Đặc tả UC-ATT-01-04: Quét chốt công ngày (Daily Sweep) & Ghi nhận công Nghỉ Lễ theo Điều 112 BLLĐ**
 
@@ -1701,7 +1701,7 @@ Toàn bộ yêu cầu nghiệp vụ của hệ thống Enterprise HRM được m
 | **Kích hoạt (Trigger)** | Nhấn nút **"Quét chốt công ngày này"** trên tab Nhật ký ngày (khi ngày chưa có dữ liệu) hoặc tạo ngày Lễ trong cấu hình Lễ. |
 | **Luồng chính (Basic Flow)** | 1. Khi khai báo ngày nghỉ lễ quốc gia hoặc kích hoạt `daily-sweep`, hệ thống ghi nhận trạng thái `HOLIDAY` với ngày công hưởng lương (`1.0 * hệ số ngày`) cho nhân sự đang làm việc; các ngày thường không có log/đơn nghỉ sẽ đánh dấu vắng (`ABSENT`). |
 | **Luồng ngoại lệ** | **1.1.** Dữ liệu nhập không hợp lệ hoặc vi phạm ràng buộc nghiệp vụ → Hệ thống từ chối thực hiện và hiển thị thông báo lỗi. |
-| **Hậu điều kiện** | Hệ thống hoàn tất xử lý nghiệp vụ "Tự động ghi nhận công Nghỉ Lễ theo Điều 112 BLLĐ" và cập nhật trạng thái hiển thị. |
+| **Hậu điều kiện** | Hệ thống hoàn tất xử lý nghiệp vụ "Quét chốt công ngày (Daily Sweep) & Ghi nhận công Nghỉ Lễ theo Điều 112 BLLĐ" và cập nhật trạng thái hiển thị. |
 
 **Đặc tả UC-ATT-01-05: Xuất bảng chấm công sang file CSV**
 
@@ -1715,7 +1715,7 @@ Toàn bộ yêu cầu nghiệp vụ của hệ thống Enterprise HRM được m
 | **Kích hoạt (Trigger)** | Người dùng thao tác tại chức năng "Xuất bảng chấm công". |
 | **Luồng chính (Basic Flow)** | 1. Nhấn nút "Xuất Excel/CSV"<br>2. Trình duyệt tạo trực tiếp file `Bang_Cong_Ngay_*.csv` hoặc `Tong_Hop_Cong_Thang_*.csv` và tải về máy tính. |
 | **Luồng ngoại lệ** | **2.1.** Dữ liệu nhập không hợp lệ hoặc vi phạm ràng buộc nghiệp vụ → Hệ thống từ chối thực hiện và hiển thị thông báo lỗi. |
-| **Hậu điều kiện** | Hệ thống hoàn tất xử lý nghiệp vụ "Xuất bảng chấm công sang file Excel" và cập nhật trạng thái hiển thị. |
+| **Hậu điều kiện** | Hệ thống hoàn tất xử lý nghiệp vụ "Xuất bảng chấm công sang file CSV" và cập nhật trạng thái hiển thị. |
 
 #### 2.2.5.2. Chức năng Điều chỉnh Chấm công
 
@@ -1730,7 +1730,7 @@ Toàn bộ yêu cầu nghiệp vụ của hệ thống Enterprise HRM được m
 | **Tác nhân chính** | Quản trị viên (ADMIN). |
 | **Tiền điều kiện** | Quản trị viên đã đăng nhập Cổng Quản trị hệ thống (/internal). |
 | **Kích hoạt (Trigger)** | Người dùng mở màn hình "Điều chỉnh công" hoặc chuyển sang chế độ lập đơn (`FORM_PAGE`). |
-| **Luồng chính (Basic Flow)** | 1. Mở "Điều chỉnh công"<br>2. Xem danh sách: Nhân viên làm đơn, Ngày cần giải trình, Loại giải trình (5 loại chuẩn như Quên check-in/check-out, Chưa làm vân tay, Xin phép đi muộn, Xin phép về sớm — tự động quy ước nội dung xác nhận ca), Lý do giải trình và Trạng thái (`PENDING`, `APPROVED`, `REJECTED`); hỗ trợ tạo đơn mới và xem trước/in biên bản A4. |
+| **Luồng chính (Basic Flow)** | 1. Mở "Điều chỉnh công"<br>2. Xem danh sách: Nhân viên làm đơn, Ngày cần giải trình, Loại giải trình (3 nhóm nghiệp vụ với 5 loại biểu mẫu trên giao diện: Quên check-in, Quên check-out, Chưa làm vân tay, Xin phép đi muộn, Xin phép về sớm), Lý do giải trình và Trạng thái (`PENDING`, `APPROVED`, `REJECTED`); hỗ trợ tạo đơn mới và xem trước/in biên bản A4. |
 | **Luồng ngoại lệ** | **2.1.** Dữ liệu nhập không hợp lệ hoặc vi phạm ràng buộc nghiệp vụ → Hệ thống từ chối thực hiện và hiển thị thông báo lỗi. |
 | **Hậu điều kiện** | Hệ thống hoàn tất xử lý nghiệp vụ "Xem danh sách đơn giải trình chấm công" và cập nhật trạng thái hiển thị. |
 
@@ -1744,7 +1744,7 @@ Toàn bộ yêu cầu nghiệp vụ của hệ thống Enterprise HRM được m
 | **Tác nhân chính** | Quản trị viên (ADMIN). |
 | **Tiền điều kiện** | Quản trị viên đã đăng nhập Cổng Quản trị hệ thống (/internal). |
 | **Kích hoạt (Trigger)** | Người dùng thao tác tại chức năng "Phê duyệt đơn & Tự động bù ngày công". |
-| **Luồng chính (Basic Flow)** | 1. Nhấn nút "Phê duyệt"<br>2. Hệ thống kiểm tra kỳ lương chưa khóa (`isPayrollPeriodLocked`) và chặn tự duyệt.<br>3. Cập nhật trạng thái đơn thành `APPROVED`, tự động cập nhật lại bảng chấm công tháng (cộng đủ công `1.0 * hệ số ngày`, hoặc ghi nhận hạn mức đi muộn 3 lần/tháng). |
+| **Luồng chính (Basic Flow)** | 1. Nhấn nút "Phê duyệt"<br>2. Hệ thống kiểm tra kỳ lương chưa khóa (`isPayrollPeriodLocked`) và chặn tự duyệt.<br>3. Cập nhật trạng thái đơn thành `APPROVED`, tự động cập nhật lại bảng chấm công tháng: đơn xác nhận quên chấm công cộng đủ `1,0 × hệ số ngày`; đơn xin phép đi muộn (≤ 3 lần/tháng) chuyển trạng thái `NORMAL` miễn ghi nhận phạt Cột O; đơn xin về sớm có phép (≤ 3 lần/tháng) tính công theo tỷ lệ giờ làm thực tế `netHours / 8` (vượt 3 lần/tháng giữ nguyên trạng thái `LATE`/`EARLY_LEAVE` và tính theo giờ thực tế). |
 | **Luồng ngoại lệ** | **2.1.** Kỳ lương đã khóa sổ (`LOCKED`) hoặc người duyệt tự duyệt đơn của chính mình → Hệ thống chặn phê duyệt và báo lỗi. |
 | **Hậu điều kiện** | Hệ thống hoàn tất xử lý nghiệp vụ "Phê duyệt đơn & Tự động bù ngày công" và cập nhật trạng thái hiển thị. |
 
@@ -1760,7 +1760,7 @@ Toàn bộ yêu cầu nghiệp vụ của hệ thống Enterprise HRM được m
 | **Kích hoạt (Trigger)** | Người dùng nhấn nút Từ chối tại dòng đơn giải trình `PENDING`. |
 | **Luồng chính (Basic Flow)** | 1. Nhấn "Từ chối"<br>2. Xác nhận trên hộp thoại SweetAlert2.<br>3. Hệ thống kiểm tra kỳ lương chưa khóa và chuyển trạng thái đơn sang `REJECTED` (không cộng bù công). |
 | **Luồng ngoại lệ** | **3.1.** Dữ liệu nhập không hợp lệ hoặc vi phạm ràng buộc nghiệp vụ → Hệ thống từ chối thực hiện và hiển thị thông báo lỗi. |
-| **Hậu điều kiện** | Hệ thống hoàn tất xử lý nghiệp vụ "Từ chối đơn giải trình kèm lý do" và cập nhật trạng thái hiển thị. |
+| **Hậu điều kiện** | Hệ thống hoàn tất xử lý nghiệp vụ "Từ chối đơn giải trình" và cập nhật trạng thái hiển thị. |
 
 #### 2.2.5.3. Chức năng Quản lý Ca làm việc
 
@@ -1805,7 +1805,7 @@ Toàn bộ yêu cầu nghiệp vụ của hệ thống Enterprise HRM được m
 | **Kích hoạt (Trigger)** | Mở màn hình Ca làm việc và nhấn liên kết sang `/internal/system/parameters`. |
 | **Luồng chính (Basic Flow)** | 1. Trên màn hình Ca làm việc, hệ thống hiển thị chỉ đọc giá trị `LATE_GRACE_PERIOD_MINUTES` từ `SystemSetting`; khi cần thay đổi, Admin điều hướng sang màn hình `SystemParameters` để cập nhật cho toàn động cơ tính công. |
 | **Luồng ngoại lệ** | **1.1.** Dữ liệu nhập không hợp lệ hoặc vi phạm ràng buộc nghiệp vụ → Hệ thống từ chối thực hiện và hiển thị thông báo lỗi. |
-| **Hậu điều kiện** | Hệ thống hoàn tất xử lý nghiệp vụ "Cấu hình thời gian ân hạn đi muộn toàn cục (Grace Period)" và cập nhật trạng thái hiển thị. |
+| **Hậu điều kiện** | Hệ thống hoàn tất xử lý nghiệp vụ "Xem tham số ân hạn đi muộn toàn cục (Grace Period)" và cập nhật trạng thái hiển thị. |
 
 **Đặc tả UC-ATT-03-04: Kích hoạt / Tạm dừng & Xóa ca làm việc**
 
@@ -1819,7 +1819,7 @@ Toàn bộ yêu cầu nghiệp vụ của hệ thống Enterprise HRM được m
 | **Kích hoạt (Trigger)** | Mở modal Sửa ca để tích chọn trạng thái `isActive`, hoặc nhấn nút Xóa ca. |
 | **Luồng chính (Basic Flow)** | 1. Chỉnh sửa checkbox kích hoạt trong modal Cập nhật ca (`PUT /api/attendance/shifts/:id`) hoặc nhấn Xóa để loại bỏ bản ghi ca. |
 | **Luồng ngoại lệ** | **1.1.** Dữ liệu nhập không hợp lệ hoặc vi phạm ràng buộc nghiệp vụ → Hệ thống từ chối thực hiện và hiển thị thông báo lỗi. |
-| **Hậu điều kiện** | Hệ thống hoàn tất xử lý nghiệp vụ "Kích hoạt / Tạm dừng ca làm việc" và cập nhật trạng thái hiển thị. |
+| **Hậu điều kiện** | Hệ thống hoàn tất xử lý nghiệp vụ "Kích hoạt / Tạm dừng & Xóa ca làm việc" và cập nhật trạng thái hiển thị. |
 
 ### 2.2.6. Phân hệ Nghỉ phép và Làm thêm giờ (OT)
 
@@ -1841,7 +1841,7 @@ Toàn bộ yêu cầu nghiệp vụ của hệ thống Enterprise HRM được m
 | **Luồng ngoại lệ** | **2.1.** Dữ liệu nhập không hợp lệ hoặc vi phạm ràng buộc nghiệp vụ → Hệ thống từ chối thực hiện và hiển thị thông báo lỗi. |
 | **Hậu điều kiện** | Hệ thống hoàn tất xử lý nghiệp vụ "Xem danh sách đơn xin nghỉ phép" và cập nhật trạng thái hiển thị. |
 
-**Đặc tả UC-LEA-01-02: Quản lý Loại nghỉ phép & Lịch nghỉ lễ (`LeaveTypes` / `Holidays`)**
+**Đặc tả UC-LEA-01-02: Quản lý Loại nghỉ phép & Lịch nghỉ lễ**
 
 | Thành phần | Nội dung chi tiết |
 | :--- | :--- |
@@ -1895,7 +1895,7 @@ Toàn bộ yêu cầu nghiệp vụ của hệ thống Enterprise HRM được m
 | **Kích hoạt (Trigger)** | Nhấn nút "+ Tạo đơn nghỉ" hoặc biểu tượng Xóa trên dòng đơn `PENDING` tại màn hình Quản lý Nghỉ phép. |
 | **Luồng chính (Basic Flow)** | 1. Tạo đơn hộ: Chọn nhân viên, loại nghỉ, thời gian, người bàn giao (nếu > 2 ngày) → Kiểm tra trùng lịch, khóa sổ và tồn quỹ phép.<br>2. Xóa đơn `PENDING`: Giải phóng số ngày phép đang Soft-lock và xóa bản ghi đơn khỏi CSDL. |
 | **Luồng ngoại lệ** | **1.1.** Dữ liệu nhập không hợp lệ hoặc vi phạm ràng buộc nghiệp vụ → Hệ thống từ chối thực hiện và hiển thị thông báo lỗi. |
-| **Hậu điều kiện** | Hệ thống hoàn tất xử lý nghiệp vụ "Theo dõi lịch nghỉ của toàn bộ phòng ban" và cập nhật trạng thái hiển thị. |
+| **Hậu điều kiện** | Hệ thống hoàn tất xử lý nghiệp vụ "Tạo đơn nghỉ phép hộ & Xóa đơn PENDING (HR)" và cập nhật trạng thái hiển thị. |
 
 #### 2.2.6.2. Chức năng Làm thêm giờ OT
 
@@ -2120,7 +2120,7 @@ Toàn bộ yêu cầu nghiệp vụ của hệ thống Enterprise HRM được m
 | **Kích hoạt (Trigger)** | Nhấn Sửa hoặc Xóa chỉ tiêu trên màn hình Giao mục tiêu KPI. |
 | **Luồng chính (Basic Flow)** | 1. Chỉnh sửa `Target`, `Weight`, `Achieved`, `evidenceUrl` (`PUT /api/kpi/kpi/:id`) hoặc xóa chỉ tiêu (`DELETE /api/kpi/kpi/:id`) để cập nhật lại danh sách và điểm tiến độ. |
 | **Luồng ngoại lệ** | **1.1.** Dữ liệu nhập không hợp lệ hoặc vi phạm ràng buộc nghiệp vụ → Hệ thống từ chối thực hiện và hiển thị thông báo lỗi. |
-| **Hậu điều kiện** | Hệ thống hoàn tất xử lý nghiệp vụ "Thiết lập Target & Khóa cứng Weight bảo vệ dữ liệu" và cập nhật trạng thái hiển thị. |
+| **Hậu điều kiện** | Hệ thống hoàn tất xử lý nghiệp vụ "Tùy chỉnh Target, Weight & Cập nhật / Xóa chỉ tiêu" và cập nhật trạng thái hiển thị. |
 
 **Đặc tả UC-KPI-03-04: Lọc & Phân trang bảng giao KPI**
 
@@ -2152,7 +2152,7 @@ Toàn bộ yêu cầu nghiệp vụ của hệ thống Enterprise HRM được m
 | **Tác nhân chính** | Quản trị viên (ADMIN). |
 | **Tiền điều kiện** | Quản trị viên đã đăng nhập Cổng Quản trị hệ thống (/internal). |
 | **Kích hoạt (Trigger)** | Người dùng thao tác tại màn hình Bảng lương. |
-| **Luồng chính (Basic Flow)** | 1. Mở "Bảng lương"<br>2. Chọn Tháng/Năm.<br>3. Xem bảng 18 cột hiển thị trên web (gồm tách chặng và cột Thao tác): Mã NV, Họ tên, Lương CB, Công chuẩn/thực tế, Lương theo công, CTP/Thưởng KPI/OT, Phụ cấp cố định (`500k`), Lương đóng BHXH, Trừ tiền BH (gộp 8%+1.5%+1% kèm tooltip tách quỹ), Tạm ứng, Phạt đi muộn (Cột O — chỉ ghi nhận không trừ Net), Quỹ Công đoàn (`100k`), Thực nhận Net và Trạng thái chi trả; hỗ trợ bật/tắt `Che bảo mật` (`maskSalary`). |
+| **Luồng chính (Basic Flow)** | 1. Mở "Bảng lương"<br>2. Chọn Tháng/Năm.<br>3. Xem bảng 17 cột hiển thị trên web (`16` cột dữ liệu LLA tách chặng + `1` cột Thao tác): STT, Họ và tên, Lương cơ bản, Lương tháng, Ngày công thực tế, Tổng lương, CTP/Thưởng KPI, Phụ cấp cố định (`500k`), OT + thưởng, Lương đóng BHXH, Trừ tiền BH (gộp 8% + 1,5% + 1% kèm tooltip tách quỹ), Công ty thanh toán, Tạm ứng, Phạt đi muộn (Cột O — chỉ ghi nhận không trừ Net), Quỹ Công đoàn (`100k`), Thực nhận Net và Trạng thái chi trả; hỗ trợ bật/tắt `Che bảo mật` (`maskSalary`). |
 | **Luồng ngoại lệ** | **3.1.** Dữ liệu nhập không hợp lệ hoặc vi phạm ràng buộc nghiệp vụ → Hệ thống từ chối thực hiện và hiển thị thông báo lỗi. |
 | **Hậu điều kiện** | Hệ thống hiển thị đúng bảng lương kỳ đang chọn và bảo mật số liệu khi bật chế độ che. |
 
@@ -2165,8 +2165,8 @@ Toàn bộ yêu cầu nghiệp vụ của hệ thống Enterprise HRM được m
 | **Mục tiêu** | Tính bảng lương theo ngày công chuẩn động Thứ 7 cách tuần `x2`, tách chặng lương/hợp đồng, áp dụng phụ cấp cố định, thưởng KPI/OT, tách riêng 3 quỹ bảo hiểm (kèm trần riêng & thời gian chờ 3 tháng), Quỹ Công đoàn 100k và đặt `taxDeduction = 0` (không trừ PIT). |
 | **Tác nhân chính** | Quản trị viên (ADMIN). |
 | **Tiền điều kiện** | Kỳ lương chưa ở trạng thái Khóa sổ (`LOCKED`). |
-| **Kích hoạt (Trigger)** | Nhấn nút **"Tính toán bảng lương"** (`POST /api/payroll/generate`, hoặc tự động chạy khi mở tháng `DRAFT` chưa có phiếu lương). |
-| **Luồng chính (Basic Flow)** | 1. Chọn Tháng/Năm và nhấn **"Tính toán bảng lương"**.<br>2. Động cơ lương LLA tự động tính:<br>- Sử dụng ngày công chuẩn cấu hình (`STANDARD_WORKING_DAYS` mặc định `26`) làm mẫu số chia lương (đồng thời tính lịch Thứ 7 cách tuần `calculateMonthlyStandardDays` để suy ra số ngày nghỉ không lương) và tách chặng hợp đồng nếu chuyển giai đoạn (Thực tập M1 800k / M2–3 1.5tr, Thử việc 85%, Chính thức 100%, mốc ngày 15).<br>- Cộng Phụ cấp cố định (`DEFAULT_FIXED_ALLOWANCE = 500k`, 0 công = 0 phụ cấp), Thưởng KPI theo hạng hoàn tất (`KPI_BONUS_GRADE_A/B/C/D`), Quyết định khen thưởng (`REWARD`), OT (150%/200%/300%) và quyết toán phép tồn nghỉ việc.<br>- Trích nộp tách 3 quỹ: **BHXH `8%` + BHYT `1.5%`** (trần `46.800.000đ`), **BHTN `1%`** (trần `106.200.000đ` = 20 × 5.31M), áp dụng sau đủ `OFFICIAL_INSURANCE_DELAY_MONTHS = 3 tháng` chính thức (miễn nếu nghỉ không lương ≥ 14 ngày hoặc qua mốc ngày 15).<br>- Khấu trừ **Quỹ Công đoàn `100.000đ`** sau khi đã ký HĐ chính thức (`totalWorkingDays > 0`).<br>- Đặt **`taxDeduction = 0`** (không tính Thuế TNCN); ghi nhận **Phạt đi muộn (Cột O)** chỉ để theo dõi, không trừ vào `netSalary`; bảo toàn các dòng đã sửa tay (`isManualAdjusted`).<br>- Quét hồ sơ cứng: Nhân sự mới quá 7 ngày lịch chưa đủ hồ sơ và chưa được mở khóa chi trả (`PAYMENT_UNLOCKED`) → Gắn cờ tạm giữ lương (`PAYMENT_HOLD`).<br>3. Lưu dữ liệu `Payslip` & `LLA_META` (`PayslipDetail`) và hiển thị lên bảng. |
+| **Kích hoạt (Trigger)** | Nhấn nút **"Tính toán bảng lương"** (`POST /api/payroll/generate`; hệ thống không tự động chạy tính lương khi chỉ mở xem kỳ `DRAFT` nhằm tránh ghi đè dữ liệu sống). |
+| **Luồng chính (Basic Flow)** | 1. Chọn Tháng/Năm và nhấn **"Tính toán bảng lương"**.<br>2. Động cơ lương LLA tự động tính:<br>- Sử dụng ngày công chuẩn cấu hình (`STANDARD_WORKING_DAYS` mặc định `26`) làm mẫu số chia lương (đồng thời tính lịch Thứ 7 cách tuần `calculateMonthlyStandardDays` để suy ra số ngày nghỉ không lương) và tách chặng hợp đồng nếu chuyển giai đoạn (Thực tập M1 800k / M2–3 1.5tr, Thử việc 85%, Chính thức 100%, mốc ngày 15).<br>- Cộng Phụ cấp cố định (`DEFAULT_FIXED_ALLOWANCE = 500k`, 0 công = 0 phụ cấp), Thưởng KPI theo hạng hoàn tất (`KPI_BONUS_GRADE_A/B/C/D`), Quyết định khen thưởng (`REWARD`), OT (150%/200%/300%) và quyết toán phép tồn nghỉ việc.<br>- Trích nộp tách 3 quỹ: **BHXH `8%` + BHYT `1,5%`** (trần `46.800.000đ`), **BHTN `1%`** (trần `106.200.000đ` = 20 × 5.31M), áp dụng sau đủ `OFFICIAL_INSURANCE_DELAY_MONTHS = 3 tháng` chính thức (miễn nếu nghỉ không lương ≥ 14 ngày hoặc qua mốc ngày 15).<br>- Khấu trừ **Quỹ Công đoàn `100.000đ`** sau khi đã ký HĐ chính thức (`totalWorkingDays > 0`).<br>- Đặt **`taxDeduction = 0`** (không tính Thuế TNCN); ghi nhận **Phạt đi muộn (Cột O)** chỉ để theo dõi, không trừ vào `netSalary`; bảo toàn các dòng đã sửa tay (`isManualAdjusted`).<br>- Quét hồ sơ cứng: Nhân sự mới quá 7 ngày lịch chưa đủ hồ sơ và chưa được mở khóa chi trả (`PAYMENT_UNLOCKED`) → Gắn cờ tạm giữ lương (`PAYMENT_HOLD`).<br>3. Lưu dữ liệu `Payslip` & `LLA_META` (`PayslipDetail`) và hiển thị lên bảng. |
 | **Luồng ngoại lệ** | **2.1.** Nếu kỳ lương đã bị khóa sổ (`LOCKED`) → Hệ thống từ chối tính lại. |
 | **Hậu điều kiện** | Toàn bộ bảng lương và chi tiết LLA của kỳ được tính toán và lưu trữ nhất quán. |
 
@@ -2182,7 +2182,7 @@ Toàn bộ yêu cầu nghiệp vụ của hệ thống Enterprise HRM được m
 | **Kích hoạt (Trigger)** | Nhấn "Kiểm tra & Khóa sổ" trên màn hình Bảng lương hoặc Kỳ lương. |
 | **Luồng chính (Basic Flow)** | 1. Hệ thống chạy `pre-lock-check` rà soát: đơn Phép/OT/Giải trình còn `PENDING`, nhân sự bị khóa chi trả, thiếu số tài khoản ngân hàng, biến động Net >20% so với tháng trước.<br>2. Xác nhận "Khóa Sổ" → Kỳ lương chuyển sang `LOCKED`, khóa toàn bộ tính lại lương, chấm công, nghỉ phép, OT và sửa dòng lương.<br>3. Tài khoản `ADMIN` (`adminOnly`) có quyền Mở khóa lại kỳ `LOCKED` khi cần hiệu chỉnh (có ghi `AuditLog`). |
 | **Luồng ngoại lệ** | **3.1.** Dữ liệu nhập không hợp lệ hoặc vi phạm ràng buộc nghiệp vụ → Hệ thống từ chối thực hiện và hiển thị thông báo lỗi. |
-| **Hậu điều kiện** | Hệ thống hoàn tất xử lý nghiệp vụ "Khóa / Mở khóa sổ kỳ lương (Strict Lockout Rule)" và cập nhật trạng thái hiển thị. |
+| **Hậu điều kiện** | Hệ thống hoàn tất xử lý nghiệp vụ "Quản lý Kỳ lương, Kiểm tra chéo & Khóa/Mở sổ (Strict Lockout Rule)" và cập nhật trạng thái hiển thị. |
 
 **Đặc tả UC-PAY-01-04: Tạm khóa chi trả lương do chậm nộp hồ sơ cứng**
 
@@ -2256,7 +2256,7 @@ Toàn bộ yêu cầu nghiệp vụ của hệ thống Enterprise HRM được m
 | **Tác nhân chính** | Quản trị viên (ADMIN). |
 | **Tiền điều kiện** | Quản trị viên đã đăng nhập Cổng Quản trị hệ thống (/internal). |
 | **Kích hoạt (Trigger)** | Người dùng thao tác tại chức năng "Lập Biên bản Bàn giao Onboarding (Biểu mẫu BM-01)". |
-| **Luồng chính (Basic Flow)** | 1. Chọn nhân viên mới và chọn chế độ cấp phát đơn lẻ hoặc trọn bộ Workstation theo 3 Preset (`FULL_WORKSTATION`: PC + 2 Màn hình + Arm F160 + Phím chuột; `BASIC_SINGLE_MONITOR`: PC + 1 Màn hình + Phím chuột; `MONITORS_ONLY`: 2 Màn hình + Arm F160 — hỗ trợ chọn 1 hoặc 2 màn hình và tách riêng Arm `TS-ARM-*` với Phím chuột `TS-KB-*`).<br>2. Hệ thống tự động sinh số biên bản (`BG-...` từ UI hoặc `.../BBBG-LLA` fallback) và kiểm tra nguyên tử trạng thái `AVAILABLE` trong `$transaction` để chống cấp trùng.<br>3. Nhấn "Xác nhận cấp phát" để lưu biên bản bàn giao `AssetAssignment` vào hệ thống *(phân hệ Tài sản lưu vết biên bản điện tử trên DB; bản in biểu mẫu BM-02 nằm trong quy trình Thôi việc)*. |
+| **Luồng chính (Basic Flow)** | 1. Chọn nhân viên và chọn cấp phát đơn lẻ, chọn tự do thiết bị đa danh mục thuộc cả 8 nhóm `AssetCategory` (`LAPTOP`, `DESKTOP`, `MONITOR`, `PHONE`, `ACCESS_CARD`, `OFFICE_EQUIPMENT`, `VEHICLE`, `OTHER` qua `extraAssetIds`) hoặc chọn nhanh 3 Preset Workstation (`FULL_WORKSTATION`, `BASIC_SINGLE_MONITOR`, `MONITORS_ONLY`). Mỗi thiết bị thật được tạo đúng 1 bản ghi `AssetAssignment` dùng chung số biên bản `handoverDocCode`.<br>2. Hệ thống tự động sinh số biên bản (`BG-...` từ UI hoặc `.../BBBG-LLA` fallback) và kiểm tra nguyên tử trạng thái `AVAILABLE` trong `$transaction` để chống cấp trùng.<br>3. Nhấn "Xác nhận cấp phát" để lưu biên bản bàn giao `AssetAssignment` vào hệ thống *(phân hệ Tài sản lưu vết biên bản điện tử trên DB; bản in biểu mẫu BM-02 nằm trong quy trình Thôi việc)*. |
 | **Luồng ngoại lệ** | **1.1.** Thiết bị đã bị người khác cấp phát hoặc chọn trùng 2 màn hình giống nhau → Hệ thống từ chối giao dịch và thông báo lỗi. |
 | **Hậu điều kiện** | Hệ thống chuyển các thiết bị sang `ASSIGNED`, gắn trách nhiệm vật chất vào hồ sơ nhân viên và lưu biên bản BM-01. |
 
@@ -2272,7 +2272,7 @@ Toàn bộ yêu cầu nghiệp vụ của hệ thống Enterprise HRM được m
 | **Kích hoạt (Trigger)** | Người dùng thao tác "Thu hồi" hoặc "Thu hồi hàng loạt theo nhân sự" (`POST /api/assets/assignments/batch-return`). |
 | **Luồng chính (Basic Flow)** | 1. Chọn nhân sự / danh sách thiết bị đang giữ.<br>2. Nhấn "Hoàn tất thu hồi" (`POST /api/assets/assignments/batch-return` hoặc thu hồi nhanh tại Offboarding)<br>3. Hệ thống đóng `AssetAssignment` (`RETURNED`), trả `Asset` về `AVAILABLE` và trả về dữ liệu `bm02Data` để xuất biên bản thu hồi `BM-02` tại màn hình Thôi việc (`Bm02PrintModal` trong `hộp thoại Thôi việc`). |
 | **Luồng ngoại lệ** | **3.1.** Dữ liệu nhập không hợp lệ hoặc vi phạm ràng buộc nghiệp vụ → Hệ thống từ chối thực hiện và hiển thị thông báo lỗi. |
-| **Hậu điều kiện** | Hệ thống hoàn tất xử lý nghiệp vụ "Thu hồi Thiết bị khi Thôi việc (Biểu mẫu BM-02)" và cập nhật trạng thái hiển thị. |
+| **Hậu điều kiện** | Hệ thống hoàn tất xử lý nghiệp vụ "Thu hồi Thiết bị đơn lẻ / Hàng loạt khi Thôi việc (Biểu mẫu BM-02)" và cập nhật trạng thái hiển thị. |
 
 **Đặc tả UC-AST-01-04: Xử lý Bồi thường thiệt hại tài sản (Điều 129 BLLĐ)**
 
@@ -2345,7 +2345,7 @@ Toàn bộ yêu cầu nghiệp vụ của hệ thống Enterprise HRM được m
 | **Kích hoạt (Trigger)** | Chọn một hoặc nhiều dòng tài sản và nhấn "Thanh lý / Xóa". |
 | **Luồng chính (Basic Flow)** | 1. Chọn thiết bị chưa có người giữ (`ACTIVE = 0`)<br>2. Xác nhận thanh lý.<br>3. Hệ thống cập nhật `isDeleted = true, status = DISPOSED` để loại khỏi danh mục cấp phát nhưng vẫn bảo toàn lịch sử đối soát. |
 | **Luồng ngoại lệ** | **3.1.** Dữ liệu nhập không hợp lệ hoặc vi phạm ràng buộc nghiệp vụ → Hệ thống từ chối thực hiện và hiển thị thông báo lỗi. |
-| **Hậu điều kiện** | Hệ thống hoàn tất xử lý nghiệp vụ "Thanh lý / Loại bỏ thiết bị hư hỏng khỏi kho" và cập nhật trạng thái hiển thị. |
+| **Hậu điều kiện** | Hệ thống hoàn tất xử lý nghiệp vụ "Thanh lý / Xóa mềm đơn lẻ & hàng loạt" và cập nhật trạng thái hiển thị. |
 
 ### 2.2.10. Phân hệ Thôi việc và Bàn giao
 
@@ -2393,7 +2393,7 @@ Toàn bộ yêu cầu nghiệp vụ của hệ thống Enterprise HRM được m
 | **Kích hoạt (Trigger)** | Nhấn "Hoàn tất thôi việc", bấm nút **"Quét an ninh khóa tài khoản"** (`trigger-daily-cutoff`), hoặc lịch tự động 18:00 mỗi ngày. |
 | **Luồng chính (Basic Flow)** | 1. Khi nhấn `Finalize`: khóa tài khoản ngay (`isActive = false` nếu bật `AUTO_LOCK_RESIGNED_ACCOUNTS`), tự động hủy các quyết định chưa áp dụng (trừ quyết định thôi việc), đánh dấu hoàn thành task khóa 18:00, chuyển hợp đồng sang `TERMINATED` và nhân viên sang `RESIGNED` (tra cứu lại tại `Sổ Lịch sử thôi việc`).<br>2. Hàng ngày từ **18:00 (UTC+7)**, Cron chạy mỗi 15 phút gọi `runDailySecurityCutoff('SYSTEM_18H_CRON')` để khóa các tài khoản đến/quá `lastWorkingDate` và ghi `AuditLog`. |
 | **Luồng ngoại lệ** | **2.1.** Dữ liệu nhập không hợp lệ hoặc vi phạm ràng buộc nghiệp vụ → Hệ thống từ chối thực hiện và hiển thị thông báo lỗi. |
-| **Hậu điều kiện** | Hệ thống hoàn tất xử lý nghiệp vụ "Khóa an ninh tài khoản khi Hoàn tất thôi việc" và cập nhật trạng thái hiển thị. |
+| **Hậu điều kiện** | Hệ thống hoàn tất xử lý nghiệp vụ "Khóa an ninh tài khoản khi Hoàn tất & Cron tự động lúc 18:00 (UTC+7)" và cập nhật trạng thái hiển thị. |
 
 **Đặc tả UC-OFFB-01-04: Quyết toán Thôi việc theo Điều 35 & Điều 48 BLLĐ**
 
@@ -2439,17 +2439,17 @@ Toàn bộ yêu cầu nghiệp vụ của hệ thống Enterprise HRM được m
 | **Tác nhân chính** | Quản trị viên (`ADMIN`). |
 | **Tiền điều kiện** | Quản trị viên đã đăng nhập Cổng Quản trị hệ thống (/internal). |
 | **Kích hoạt (Trigger)** | Mở "Báo cáo", chuyển tab hoặc bấm "Xuất Báo Cáo Excel (.xlsx)". |
-| **Luồng chính (Basic Flow)** | 1. Mở "Báo cáo"<br>2. Chuyển đổi 7 tab: **`DEPT_QUOTA`** (Định biên), **`PAYROLL`** (Quỹ lương LLA — chọn từng kỳ hoặc lũy kế `ALL`, bóc tách BHXH 8%/BHYT 1.5%/BHTN 1%, Công đoàn, Tạm ứng, Cột O không trừ lương), **`DEMOGRAPHICS`** (Giới tính, Thâm niên, HĐLĐ, Cấp bậc), **`ASSETS`**, **`RECRUITMENT`**, **`ATTENDANCE`** (Toàn bộ hoặc theo tháng), **`KPI`** (chỉ tính phiếu `COMPLETED`)<br>3. Có thể bấm xuất file Excel gồm **8 sheet** (`1_Tong_Quan`..`8_KPI`, bao gồm toàn bộ các kỳ lương `allPayrollPeriods`). |
+| **Luồng chính (Basic Flow)** | 1. Mở "Báo cáo"<br>2. Chuyển đổi 7 tab: **`DEPT_QUOTA`** (Định biên), **`PAYROLL`** (Quỹ lương LLA — chọn từng kỳ hoặc lũy kế `ALL`, bóc tách BHXH 8% / BHYT 1,5% / BHTN 1%, Công đoàn, Tạm ứng, Cột O không trừ lương), **`DEMOGRAPHICS`** (Giới tính, Thâm niên, HĐLĐ, Cấp bậc), **`ASSETS`**, **`RECRUITMENT`**, **`ATTENDANCE`** (Toàn bộ hoặc theo tháng), **`KPI`** (chỉ tính phiếu `COMPLETED`)<br>3. Có thể bấm xuất file Excel gồm **8 sheet** (`1_Tong_Quan`..`8_KPI`, bao gồm toàn bộ các kỳ lương `allPayrollPeriods`). |
 | **Luồng ngoại lệ** | **3.1.** Dữ liệu nhập không hợp lệ hoặc mất kết nối → Hệ thống hiển thị trạng thái lỗi kèm nút tải lại. |
 | **Hậu điều kiện** | Dữ liệu phân tích 7 phân hệ và tệp Excel 8 sheet phản ánh đúng thực tế CSDL. |
 
-**Đặc tả UC-SYS-01-02: Điều chỉnh 5 Nhóm Tham số Nghiệp vụ Động**
+**Đặc tả UC-SYS-01-02: Điều chỉnh 5 Nhóm Tham số Nghiệp vụ Động (`57` tham số `SystemSetting`)**
 
 | Thành phần | Nội dung chi tiết |
 | :--- | :--- |
 | **Mã Use Case** | `UC-SYS-01-02` |
 | **Tên Use Case** | Điều chỉnh 5 Nhóm Tham số Nghiệp vụ Động (`57` tham số `SystemSetting`) |
-| **Mục tiêu** | Cho phép Quản trị viên hệ thống tùy biến **`57` tham số** quy chế LLA và pháp luật (BHXH `8%`, BHYT `1.5%`, BHTN `1%`, trần BHXH `46.800.000đ` / trần BHTN `106.200.000đ`, độ trễ `3 tháng`, Quỹ Công đoàn `100k`, Phụ cấp cố định `500k`, Thứ 7 cách tuần, OT, Phép, Tuyển dụng, Thưởng KPI, cờ bật/tắt tự khóa tài khoản nghỉ việc `AUTO_LOCK_RESIGNED_ACCOUNTS`) trực tiếp từ giao diện 2 chế độ Grid/Table *(đã loại bỏ `WFH_ALERT_THRESHOLD` và các tham số giảm trừ PIT; API `GET /api/settings` giới hạn `EMPLOYEE` chỉ đọc nhóm `EMPLOYEE_PUBLIC_SETTING_KEYS`; mốc giờ `18:00` chạy cố định trong Cron server)*. |
+| **Mục tiêu** | Cho phép Quản trị viên hệ thống tùy biến **`57` tham số** quy chế LLA và pháp luật (BHXH `8%`, BHYT `1,5%`, BHTN `1%`, trần BHXH `46.800.000đ` / trần BHTN `106.200.000đ`, độ trễ `3 tháng`, Quỹ Công đoàn `100k`, Phụ cấp cố định `500k`, Thứ 7 cách tuần, OT, Phép, Tuyển dụng, Thưởng KPI, cờ bật/tắt tự khóa tài khoản nghỉ việc `AUTO_LOCK_RESIGNED_ACCOUNTS`) trực tiếp từ giao diện 2 chế độ Grid/Table *(đã loại bỏ `WFH_ALERT_THRESHOLD` và các tham số giảm trừ PIT; API `GET /api/settings` giới hạn `EMPLOYEE` chỉ đọc nhóm `EMPLOYEE_PUBLIC_SETTING_KEYS`; mốc giờ `18:00` chạy cố định trong Cron server)*. |
 | **Tác nhân chính** | Quản trị viên (`ADMIN` — `adminOnly` cho quyền ghi `PUT/POST`). |
 | **Tiền điều kiện** | Đã đăng nhập Cổng Quản trị hệ thống (/internal) với vai trò `ADMIN`. |
 | **Kích hoạt (Trigger)** | Sửa giá trị tham số trên màn hình Tham số Hệ thống hoặc nhấn "Mặc định pháp luật". |
@@ -2457,25 +2457,25 @@ Toàn bộ yêu cầu nghiệp vụ của hệ thống Enterprise HRM được m
 | **Luồng ngoại lệ** | **2.1.** Định dạng giờ `HH:mm` hoặc giá trị số âm / vượt ngưỡng không hợp lệ → Hệ thống chặn lưu và cảnh báo. |
 | **Hậu điều kiện** | Tham số mới được lưu CSDL, ghi `AuditLog` diff và áp dụng cho các động cơ tính toán. |
 
-**Đặc tả UC-SYS-01-03: Tra cứu, Xuất Excel & Tạo ghi chú Kiểm toán**
+**Đặc tả UC-SYS-01-03: Tra cứu, Xuất Excel & Tạo ghi chú Kiểm toán (`Audit Logs`)**
 
 | Thành phần | Nội dung chi tiết |
 | :--- | :--- |
 | **Mã Use Case** | `UC-SYS-01-03` |
 | **Tên Use Case** | Tra cứu, Xuất Excel & Tạo ghi chú Kiểm toán (`Audit Logs`) |
-| **Mục tiêu** | Giám sát truy vết toàn hệ thống theo 9 phân hệ nghiệp vụ và lưu trữ biên bản kiểm toán bất biến. |
+| **Mục tiêu** | Giám sát truy vết toàn hệ thống theo 8 phân hệ nghiệp vụ (và chế độ xem Tất cả) và lưu trữ biên bản kiểm toán bất biến. |
 | **Tác nhân chính** | Quản trị viên (ADMIN). |
 | **Tiền điều kiện** | Quản trị viên đã đăng nhập Cổng Quản trị hệ thống (/internal). |
 | **Kích hoạt (Trigger)** | Mở "Nhật ký hệ thống". |
 | **Luồng chính (Basic Flow)** | 1. Mở "Nhật ký hệ thống"<br>2. Xem 4 thẻ thống kê tổng quan (tổng log, hôm nay, bảo mật, nghiệp vụ)<br>3. Lọc theo **9 Tab phân hệ** (`ALL`, `SECURITY`, `HR`, `ATTENDANCE`, `LEAVE`, `PAYROLL`, `KPI`, `RECRUITMENT`, `ASSET`), **4 nhóm thao tác** (`CREATE`, `UPDATE`, `APPROVE`, `DELETE`), mã bảng, hành động đã Việt hóa, khoảng ngày (`fromDate <= toDate`), tìm kiếm tự do (các thao tác rủi ro/xóa được tô viền cảnh báo đỏ)<br>4. Xem chi tiết, xuất Excel `.xlsx` (chống formula injection, tối đa 2.000 dòng) hoặc tạo **Ghi chú kiểm toán thủ công** (`POST /api/settings/audit-logs`). Các tệp đính kèm truy cập qua `/api/files` kiểm tra chặt `typeof tokenVersion === 'number'` và quyền chính chủ `attachmentUrl` trên `LeaveRequest`, `ProfileChangeRequest`, `KPI`. |
 | **Luồng ngoại lệ** | **2.1.** Dữ liệu nhập không hợp lệ hoặc vi phạm ràng buộc nghiệp vụ → Hệ thống từ chối thực hiện và hiển thị thông báo lỗi. |
-| **Hậu điều kiện** | Hệ thống hoàn tất xử lý nghiệp vụ "Tra cứu Nhật ký Kiểm toán Hệ thống (Audit Logs)" và cập nhật trạng thái hiển thị. |
+| **Hậu điều kiện** | Hệ thống hoàn tất xử lý nghiệp vụ "Tra cứu, Xuất Excel & Tạo ghi chú Kiểm toán (`Audit Logs`)" và cập nhật trạng thái hiển thị. |
 
 ### 2.2.12. Phân hệ Cổng Tự phục vụ Nhân viên (ESS)
 
 > **Hình 2.38:** *Sơ đồ Use Case phân hệ Cổng Nhân viên ESS*
 > **Hình 2.39:** *Sơ đồ Use Case chức năng Dashboard Cá nhân ESS*
-**Đặc tả UC-ESS-00-01 & 00-02: Xem Dashboard Cá nhân ESS, Biểu đồ & Tài sản đang giữ**
+**Đặc tả UC-ESS-00-01 & 00-02: Xem Dashboard Cá nhân ESS, Biểu đồ công/lương & Tài sản đang giữ**
 
 | Thành phần | Nội dung chi tiết |
 | :--- | :--- |
@@ -2544,7 +2544,7 @@ Toàn bộ yêu cầu nghiệp vụ của hệ thống Enterprise HRM được m
 | **Tác nhân chính** | Nhân viên. |
 | **Tiền điều kiện** | Nhân viên đã đăng nhập Cổng Tự phục vụ (ESS). |
 | **Kích hoạt (Trigger)** | Mở chi tiết một kỳ phiếu lương trên màn hình Phiếu lương cá nhân. |
-| **Luồng chính (Basic Flow)** | 1. Hiển thị Phần II: Tách riêng 3 dòng bảo hiểm **BHXH (8%)**, **BHYT (1.5%)**, **BHTN (1%)**, **Tạm ứng**, **Quỹ Công đoàn (`100.000đ` sau khi ký HĐ chính thức)** và dòng theo dõi **Phạt đi muộn Cột O (không trừ vào lương Net)**. |
+| **Luồng chính (Basic Flow)** | 1. Hiển thị Phần II: Tách riêng 3 dòng bảo hiểm **BHXH (8%)**, **BHYT (1,5%)**, **BHTN (1%)**, **Tạm ứng**, **Quỹ Công đoàn (`100.000đ` sau khi ký HĐ chính thức)** và dòng theo dõi **Phạt đi muộn Cột O (không trừ vào lương Net)**. |
 | **Luồng ngoại lệ** | **1.1.** Dữ liệu nhập không hợp lệ hoặc vi phạm ràng buộc nghiệp vụ → Hệ thống từ chối thực hiện và hiển thị thông báo lỗi. |
 | **Hậu điều kiện** | Hệ thống hiển thị minh bạch toàn bộ các khoản trích nộp và khấu trừ của kỳ lương. |
 
@@ -2621,19 +2621,19 @@ Toàn bộ yêu cầu nghiệp vụ của hệ thống Enterprise HRM được m
 | **Luồng ngoại lệ** | **3.1.** Kỳ lương đã khóa sổ (`LOCKED`) → Chặn gửi đơn giải trình. |
 | **Hậu điều kiện** | Hệ thống hoàn tất xử lý nghiệp vụ "Lập Đơn xin xác nhận chấm công & In biên bản A4" và cập nhật trạng thái hiển thị. |
 
-**Đặc tả UC-ESS-01-04: Lập Đơn xin phép đi muộn / về sớm (Hạn mức 3 lần/tháng miễn phạt)**
+**Đặc tả UC-ESS-01-04: Lập Đơn xin phép đi muộn / về sớm (Hạn mức 3 lần/tháng mỗi loại)**
 
 | Thành phần | Nội dung chi tiết |
 | :--- | :--- |
 | **Mã Use Case** | `UC-ESS-01-04` |
-| **Tên Use Case** | Lập Đơn xin phép đi muộn / về sớm (Hạn mức 3 lần/tháng miễn phạt) |
-| **Mục tiêu** | Xin phép đến muộn (`LATE_PERMISSION`) hoặc về sớm (`EARLY_LEAVE_PERMISSION`) theo quy chuẩn LLA (hạn mức miễn phạt 3 lần/tháng). |
+| **Tên Use Case** | Lập Đơn xin phép đi muộn / về sớm (Hạn mức 3 lần/tháng mỗi loại) |
+| **Mục tiêu** | Xin phép đến muộn (`LATE_PERMISSION`, miễn ghi nhận phạt Cột O tối đa 3 lần/tháng khi được duyệt) hoặc xin về sớm (`EARLY_LEAVE_PERMISSION`, tối đa 3 lần/tháng, tính công theo tỷ lệ giờ thực tế `netHours / 8`). |
 | **Tác nhân chính** | Nhân viên. |
 | **Tiền điều kiện** | Nhân viên đã đăng nhập Cổng Tự phục vụ (ESS). |
 | **Kích hoạt (Trigger)** | Người dùng thao tác tại màn hình Giải trình chấm công. |
-| **Luồng chính (Basic Flow)** | 1. Nhấn lập đơn đi muộn (`LATE_PERMISSION`) hoặc xin phép về sớm (`EARLY_LEAVE_PERMISSION`)<br>2. Chọn ngày, nhập thời lượng (ô nhập tự do, ví dụ `30 phút`), lý do.<br>3. Hiển thị bộ đếm/cảnh báo nếu `LATE_PERMISSION` vượt hạn mức miễn phạt 3 lần/tháng.<br>4. Gửi đơn lên hệ thống (`PENDING`). |
+| **Luồng chính (Basic Flow)** | 1. Nhấn lập đơn đi muộn (`LATE_PERMISSION`) hoặc xin phép về sớm (`EARLY_LEAVE_PERMISSION`)<br>2. Chọn ngày, nhập thời lượng (ô nhập tự do, ví dụ `30 phút`), lý do.<br>3. Hệ thống đếm riêng số đơn đi muộn và đơn về sớm trong tháng; nếu vượt 3 lần/tháng vẫn cho phép gửi đơn kèm cảnh báo *"Vượt hạn mức 3 lần - Tính theo giờ thực tế"* (không miễn phạt khi duyệt).<br>4. Lưu đơn ở trạng thái `PENDING`. |
 | **Luồng ngoại lệ** | **4.1.** Dữ liệu nhập không hợp lệ hoặc vi phạm ràng buộc nghiệp vụ → Hệ thống từ chối thực hiện và hiển thị thông báo lỗi. |
-| **Hậu điều kiện** | Hệ thống hoàn tất xử lý nghiệp vụ "Lập Đơn xin phép đi muộn (Hạn mức 3 lần/tháng miễn phạt)" và cập nhật trạng thái hiển thị. |
+| **Hậu điều kiện** | Hệ thống hoàn tất xử lý nghiệp vụ "Lập Đơn xin phép đi muộn / về sớm (Hạn mức 3 lần/tháng mỗi loại)" và cập nhật trạng thái hiển thị. |
 
 **Đặc tả UC-ESS-01-05: Đăng ký Làm thêm giờ OT (Tuân thủ 3 trần Điều 107 BLLĐ)**
 
@@ -2641,11 +2641,11 @@ Toàn bộ yêu cầu nghiệp vụ của hệ thống Enterprise HRM được m
 | :--- | :--- |
 | **Mã Use Case** | `UC-ESS-01-05` |
 | **Tên Use Case** | Đăng ký Làm thêm giờ OT (Tuân thủ 3 trần Điều 107 BLLĐ) |
-| **Mục tiêu** | Đăng ký làm thêm giờ kiểm soát chặt 3 trần Điều 107 BLLĐ (≤ 4h/ngày, ≤ 40h/tháng, ≤ 200h/năm), không trùng ngày nghỉ phép đã duyệt và kỳ lương chưa khóa. |
+| **Mục tiêu** | Đăng ký làm thêm giờ kiểm soát chặt 3 trần Điều 107 BLLĐ (≤ 4h/ngày thường hoặc ≤ 12h/ngày nghỉ tuần và ngày lễ, ≤ 40h/tháng, ≤ 200h/năm), chặn đăng ký ngày quá khứ, không trùng ngày nghỉ phép đã duyệt và kỳ lương chưa khóa. |
 | **Tác nhân chính** | Nhân viên. |
 | **Tiền điều kiện** | Nhân viên đã đăng nhập Cổng Tự phục vụ (ESS). |
 | **Kích hoạt (Trigger)** | Người dùng thao tác tại chức năng "Đăng ký Làm thêm giờ OT (Tuân thủ 3 trần Điều 107 BLLĐ)". |
-| **Luồng chính (Basic Flow)** | 1. Nhấn "Đăng ký làm thêm (OT)"<br>2. Nhập Ngày, Số giờ, Lý do.<br>3. Hệ thống kiểm tra kỳ lương chưa khóa, không trùng ngày nghỉ phép đã duyệt và cả 3 trần (≤ 4h/ngày, ≤ 40h/tháng, ≤ 200h/năm)<br>4. Lưu đơn `PENDING`. |
+| **Luồng chính (Basic Flow)** | 1. Nhấn "Đăng ký làm thêm (OT)"<br>2. Nhập Ngày, Số giờ, Lý do.<br>3. Hệ thống chặn ngày quá khứ đối với nhân viên, kiểm tra kỳ lương chưa khóa, không trùng ngày nghỉ phép đã duyệt và kiểm soát đồng thời 3 trần (≤ 4h/ngày thường hoặc ≤ 12h/ngày nghỉ/lễ, ≤ 40h/tháng, ≤ 200h/năm)<br>4. Lưu đơn `PENDING`. |
 | **Luồng ngoại lệ** | **3.1.** Vượt bất kỳ trần nào hoặc trùng ngày nghỉ phép / kỳ lương đã khóa → Hệ thống chặn gửi và báo lỗi chi tiết. |
 | **Hậu điều kiện** | Hệ thống hoàn tất xử lý nghiệp vụ "Đăng ký Làm thêm giờ OT (Tuân thủ 3 trần Điều 107 BLLĐ)" và cập nhật trạng thái hiển thị. |
 
@@ -2711,19 +2711,19 @@ Toàn bộ yêu cầu nghiệp vụ của hệ thống Enterprise HRM được m
 #### 2.2.12.4. Chức năng Mục tiêu & Tự đánh giá KPI
 
 > **Hình 2.43:** *Sơ đồ Use Case chức năng Mục tiêu & Tự đánh giá KPI*
-**Đặc tả UC-ESS-04-01: Xem danh mục mục tiêu KPI được giao theo chu kỳ**
+**Đặc tả UC-ESS-04-01: Xem danh sách mục tiêu KPI được giao theo chu kỳ**
 
 | Thành phần | Nội dung chi tiết |
 | :--- | :--- |
 | **Mã Use Case** | `UC-ESS-04-01` |
-| **Tên Use Case** | Xem danh mục mục tiêu KPI được giao theo chu kỳ |
+| **Tên Use Case** | Xem danh sách mục tiêu KPI được giao theo chu kỳ |
 | **Mục tiêu** | Người lao động nắm rõ các chỉ tiêu công việc và tỷ lệ trọng số chịu trách nhiệm trong kỳ. |
 | **Tác nhân chính** | Nhân viên. |
 | **Tiền điều kiện** | Nhân viên đã đăng nhập Cổng Tự phục vụ (ESS). |
-| **Kích hoạt (Trigger)** | Người dùng thao tác tại chức năng "Xem danh mục mục tiêu KPI được giao theo chu kỳ". |
+| **Kích hoạt (Trigger)** | Người dùng thao tác tại chức năng "Xem danh sách mục tiêu KPI được giao theo chu kỳ". |
 | **Luồng chính (Basic Flow)** | 1. Mở "Mục tiêu & Đánh giá KPI"<br>2. Xem danh sách tiêu chí: Tên tiêu chí, Mô tả phương pháp đo, Chỉ tiêu giao (Target), Trọng số %, Kết quả thực tế, Thanh tiến độ hoàn thành %. |
 | **Luồng ngoại lệ** | **2.1.** Dữ liệu nhập không hợp lệ hoặc vi phạm ràng buộc nghiệp vụ → Hệ thống từ chối thực hiện và hiển thị thông báo lỗi. |
-| **Hậu điều kiện** | Hệ thống hoàn tất xử lý nghiệp vụ "Xem danh mục mục tiêu KPI được giao theo chu kỳ" và cập nhật trạng thái hiển thị. |
+| **Hậu điều kiện** | Hệ thống hoàn tất xử lý nghiệp vụ "Xem danh sách mục tiêu KPI được giao theo chu kỳ" và cập nhật trạng thái hiển thị. |
 
 **Đặc tả UC-ESS-04-02: Cập nhật kết quả thực tế đạt được (Achieved)**
 
@@ -2846,7 +2846,7 @@ Toàn bộ yêu cầu nghiệp vụ của hệ thống Enterprise HRM được m
 | **Luồng ngoại lệ** | **3.1.** Đã nộp vào vị trí này trước đó, hết chỉ tiêu tuyển hoặc tin đã đóng → Hệ thống từ chối tiếp nhận và báo lỗi. |
 | **Hậu điều kiện** | Hệ thống hoàn tất xử lý nghiệp vụ "Xem việc làm và Nộp CV trực tuyến (Không cần OTP)" và cập nhật trạng thái hiển thị. |
 
-**Đặc tả UC-CAN-01-02: Đăng ký tài khoản Ứng viên & Xác thực OTP Email (Cooldown 60s)**
+**Đặc tả UC-CAN-01-02: Đăng ký tài khoản Ứng viên & Xác thực OTP Email**
 
 | Thành phần | Nội dung chi tiết |
 | :--- | :--- |
@@ -2860,7 +2860,7 @@ Toàn bộ yêu cầu nghiệp vụ của hệ thống Enterprise HRM được m
 | **Luồng ngoại lệ** | **2.1.** OTP sai, hết hạn 5 phút, yêu cầu gửi lại trong < 60 giây hoặc Email đã có tài khoản → Hệ thống báo lỗi và từ chối. |
 | **Hậu điều kiện** | Tài khoản ứng viên được kích hoạt và đăng nhập thành công. |
 
-**Đặc tả UC-CAN-01-03: Tra cứu tiến độ & Phản hồi Lịch phỏng vấn (Magic Link GET Read-Only / POST Xác nhận)**
+**Đặc tả UC-CAN-01-03: Tra cứu tiến độ & Phản hồi Lịch phỏng vấn (Magic Link 1-chạm)**
 
 | Thành phần | Nội dung chi tiết |
 | :--- | :--- |
@@ -2880,19 +2880,19 @@ Toàn bộ yêu cầu nghiệp vụ của hệ thống Enterprise HRM được m
 | :--- | :--- |
 | **Mã Use Case** | `UC-CAN-01-04`, `UC-CAN-01-05` |
 | **Tên Use Case** | Phản hồi Offer qua Magic Link & Khai báo Pre-Onboarding |
-| **Mục tiêu** | Ứng viên mở Magic Link Offer để Từ chối (`REJECT`) hoặc Đồng ý (`ACCEPT`) kèm khai báo hồ sơ Pre-Onboarding (CCCD 12 số, ngân hàng, liên hệ khẩn cấp) trong cùng Transaction. |
+| **Mục tiêu** | Ứng viên mở Magic Link Offer để Từ chối (`REJECT`) hoặc Đồng ý (`ACCEPT`) kèm khai báo hồ sơ Pre-Onboarding (CCCD/CMND 9 hoặc 12 số, ngân hàng, liên hệ khẩn cấp) trong cùng Transaction. |
 | **Tác nhân chính** | Ứng viên. |
 | **Tiền điều kiện** | Ứng viên truy cập Cổng Tuyển dụng Công khai hoặc mở Magic Link hợp lệ. |
 | **Kích hoạt (Trigger)** | Người dùng thao tác tại chức năng "Phản hồi Offer qua Magic Link & Khai báo Pre-Onboarding". |
-| **Luồng chính (Basic Flow)** | 1. Mở Magic Link Offer (hoặc thao tác trực tiếp trên Cổng Ứng viên qua `PreOnboardingModal` kèm đồng ý Luật 91/2025/QH15)<br>2. Chọn `REJECT` (đóng Offer & Candidate) HOẶC chọn `ACCEPT` và điền CCCD 12 số, ngày sinh, địa chỉ, STK ngân hàng, liên hệ khẩn cấp.<br>3. Hệ thống lưu `JobOffer (ACCEPTED)` và `PreOnboardingProfile` trong cùng Transaction. |
-| **Luồng ngoại lệ** | **2.1.** Offer quá hạn `OFFER_EXPIRY_DAYS`, lệch `expEpoch` (Offer vừa cập nhật hạn mới), đã phản hồi trước đó hoặc sai định dạng CCCD 12 số → Hệ thống từ chối lưu. |
+| **Luồng chính (Basic Flow)** | 1. Mở Magic Link Offer (hoặc thao tác trực tiếp trên Cổng Ứng viên qua `PreOnboardingModal` kèm đồng ý Luật 91/2025/QH15)<br>2. Chọn `REJECT` (đóng Offer & Candidate) HOẶC chọn `ACCEPT` và điền CCCD/CMND 9 hoặc 12 số, ngày sinh, địa chỉ, STK ngân hàng, liên hệ khẩn cấp.<br>3. Hệ thống lưu `JobOffer (ACCEPTED)` và `PreOnboardingProfile` trong cùng Transaction. |
+| **Luồng ngoại lệ** | **2.1.** Offer quá hạn `OFFER_EXPIRY_DAYS`, lệch `expEpoch` (Offer vừa cập nhật hạn mới), đã phản hồi trước đó hoặc sai định dạng CCCD/CMND 9 hoặc 12 số → Hệ thống từ chối lưu. |
 | **Hậu điều kiện** | Hệ thống hoàn tất xử lý nghiệp vụ "Phản hồi Offer qua Magic Link & Khai báo Pre-Onboarding" và cập nhật trạng thái hiển thị. |
 
 ### 2.2.14. Phân hệ Xác thực, Cấu hình Nghỉ lễ và Xét duyệt Đổi hồ sơ
 
 > **Hình 2.47:** *Sơ đồ Use Case phân hệ Xác thực và Truy cập*
 > **Hình 2.48:** *Sơ đồ Use Case chức năng Xác thực và Bảo mật tài khoản*
-**Đặc tả UC-SYS-02-01: Đăng nhập hệ thống nội bộ & Kiểm tra khóa tài khoản**
+**Đặc tả UC-SYS-02-01: Đăng nhập hệ thống nội bộ (Tách cổng `ADMIN`/`EMPLOYEE`) & Kiểm tra khóa tài khoản**
 
 | Thành phần | Nội dung chi tiết |
 | :--- | :--- |
@@ -2946,7 +2946,7 @@ Toàn bộ yêu cầu nghiệp vụ của hệ thống Enterprise HRM được m
 | **Tiền điều kiện** | Người dùng đang ở màn hình Cấu hình Loại nghỉ phép. |
 | **Kích hoạt (Trigger)** | Nhấn "+ Thêm loại nghỉ phép" hoặc biểu tượng "Sửa". |
 | **Luồng chính (Basic Flow)** | 1. Quản trị viên nhập Tên loại nghỉ, Số ngày tối đa/lần, chế độ hưởng lương, trừ phép năm, chuyển tồn và yêu cầu đính kèm.<br>2. Nếu tạo mới với `code = 'AUTO'`, hệ thống bắt đầu từ `count + 1` và kiểm tra trùng lặp để tự động sinh mã tăng dần (`LP01`, `LP02`...).<br>3. Hệ thống lưu cấu hình loại nghỉ phép vào CSDL. |
-| **Luồng ngoại lệ** | **1.1.** Thiếu tên loại nghỉ hoặc tham số số ngày âm → Hệ thống báo lỗi và không lưu. |
+| **Luồng ngoại lệ** | **1.1.** Thiếu tên loại nghỉ hoặc tham số ngày âm → Hệ thống báo lỗi và không lưu. |
 | **Hậu điều kiện** | Danh mục loại nghỉ phép được đồng bộ với cổng đăng ký nghỉ phép ESS. |
 
 **Đặc tả UC-LEA-03-02: Khai báo & Quản lý Lịch nghỉ Lễ, Tết (Điều 112 BLLĐ)**
@@ -2996,7 +2996,7 @@ Toàn bộ yêu cầu nghiệp vụ của hệ thống Enterprise HRM được m
 | 7 | Nghỉ phép và Ngày lễ | 7 | Loại nghỉ, Lịch lễ Điều 112, Duyệt và thu hồi đơn |
 | 8 | Đánh giá Hiệu suất KPI | 13 | Mẫu KPI, Chu kỳ đánh giá, Giao KPI, Tự đánh giá, Chốt xếp loại và Thưởng KPI |
 | 9 | Tiền lương LLA | 8 | Tạo kỳ lương, Tính lương 3 quỹ BH (`46,8tr`/`106,2tr`), Pre-lock Check, Chốt và xuất D02-LT |
-| 10 | Quản lý Tài sản | 8 | Kho tài sản SKU/Serial, Bảo trì, Cấp phát combo, Điều chuyển và thu hồi BM-02 |
+| 10 | Quản lý Tài sản | 8 | Kho tài sản SKU/Serial, Bảo trì, Cấp phát đa danh mục/Combo, Điều chuyển và thu hồi BM-02 |
 | 11 | Thôi việc và Bàn giao | 4 | Khởi tạo nghỉ việc, Chốt chặn bàn giao tài sản, Sổ lịch sử và Cron khóa tài khoản 18:00 |
 | 12 | Dashboard, Báo cáo và Hệ thống | 5 | Dashboard và Báo cáo 7 Tab, Tham số hệ thống động, Nhật ký Audit Log |
 | 13 | Cổng Nhân viên tự phục vụ (ESS) | 24 | Dashboard ESS, Xem công chỉ đọc, Giải trình, Nghỉ phép, OT, KPI, Phiếu lương điện tử, Hồ sơ 10 tab |
@@ -3066,7 +3066,7 @@ Toàn bộ yêu cầu nghiệp vụ của hệ thống Enterprise HRM được m
 #### 2.3.4.1. Chức năng Tiếp nhận Pre-Onboarding (4 sơ đồ)
 
 > **Hình 2.88:** *Sơ đồ Tuần tự Xem hồ sơ ứng viên tự kê khai*
-> **Hình 2.89:** *Sơ đồ Tuần tự Đối soát thông tin CCCD 12 số và Tài khoản Ngân hàng*
+> **Hình 2.89:** *Sơ đồ Tuần tự Đối soát thông tin CCCD 9/12 số và Tài khoản Ngân hàng*
 > **Hình 2.90:** *Sơ đồ Tuần tự Phê duyệt 1-chạm: Tự động tạo Nhân viên, Cấp tài khoản và Hợp đồng*
 > **Hình 2.91:** *Sơ đồ Tuần tự Cập nhật / Hiệu chỉnh thông tin hồ sơ Pre-Onboarding*
 #### 2.3.4.2. Chức năng Checklist Hội nhập 4 Nhóm (3 sơ đồ)
@@ -3088,8 +3088,8 @@ Toàn bộ yêu cầu nghiệp vụ của hệ thống Enterprise HRM được m
 #### 2.3.5.2. Chức năng Quyết định Nhân sự (4 sơ đồ)
 
 > **Hình 2.102:** *Sơ đồ Tuần tự Xem danh mục văn bản quyết định*
-> **Hình 2.103:** *Sơ đồ Tuần tự Khởi tạo dự thảo Quyết định (7 loại trên UI / 8 enum Backend)*
-> **Hình 2.104:** *Sơ đồ Tuần tự Phê duyệt / Thu hồi Quyết định (CANCELLED) & Đồng bộ Hồ sơ - Phụ lục - Offboarding*
+> **Hình 2.103:** *Sơ đồ Tuần tự Khởi tạo dự thảo Quyết định (đủ 8 loại trên UI và Backend)*
+> **Hình 2.104:** *Sơ đồ Tuần tự Phê duyệt / Thu hồi Quyết định đang chờ duyệt (PENDING → CANCELLED) & Đồng bộ Hồ sơ - Phụ lục - Offboarding*
 > **Hình 2.105:** *Sơ đồ Tuần tự Từ chối, Xóa Quyết định nháp & Áp dụng quyết định theo ngày hiệu lực*
 #### 2.3.5.3. Chức năng Hợp đồng Lao động (4 sơ đồ)
 
@@ -3107,7 +3107,7 @@ Toàn bộ yêu cầu nghiệp vụ của hệ thống Enterprise HRM được m
 > **Hình 2.111:** *Sơ đồ Tuần tự Xem ma trận bảng công toàn công ty theo tháng*
 > **Hình 2.112:** *Sơ đồ Tuần tự Lọc bảng công theo phòng ban và Trạng thái*
 > **Hình 2.113:** *Sơ đồ Tuần tự Import máy chấm công & Hiệu chỉnh công tay*
-> **Hình 2.114:** *Sơ đồ Tuần tự Tự động ghi nhận công Nghỉ Lễ theo Điều 112 BLLĐ*
+> **Hình 2.114:** *Sơ đồ Tuần tự: Tự động ghi nhận công Nghỉ Lễ theo Điều 112 BLLĐ*
 > **Hình 2.115:** *Sơ đồ Tuần tự Xuất dữ liệu bảng chấm công sang file CSV*
 #### 2.3.6.2. Chức năng Giải trình Chấm công (3 sơ đồ)
 
@@ -3118,7 +3118,7 @@ Toàn bộ yêu cầu nghiệp vụ của hệ thống Enterprise HRM được m
 
 > **Hình 2.119:** *Sơ đồ Tuần tự Xem danh mục ca làm việc*
 > **Hình 2.120:** *Sơ đồ Tuần tự Thiết lập khung giờ ca & Nghỉ giữa ca*
-> **Hình 2.121:** *Sơ đồ Tuần tự Cấu hình thời gian ân hạn đi muộn toàn cục (Grace Period)*
+> **Hình 2.121:** *Sơ đồ Tuần tự Xem tham số ân hạn đi muộn toàn cục (Grace Period)*
 > **Hình 2.122:** *Sơ đồ Tuần tự Kích hoạt / Tạm dừng & Xóa ca làm việc*
 #### 2.3.6.4. Chức năng Quản lý Làm thêm giờ (OT) (3 sơ đồ)
 
@@ -3170,7 +3170,7 @@ Toàn bộ yêu cầu nghiệp vụ của hệ thống Enterprise HRM được m
 #### 2.3.10.1. Chức năng Cấp phát & Thu hồi Tài sản (5 sơ đồ)
 
 > **Hình 2.154:** *Sơ đồ Tuần tự Xem lịch sử cấp phát tài sản theo nhân viên*
-> **Hình 2.155:** *Sơ đồ Tuần tự Cấp phát tài sản theo Combo Preset & Lập Biên bản BM-01*
+> **Hình 2.155:** *Sơ đồ Tuần tự Cấp phát tài sản đa danh mục / Combo Preset & Lập Biên bản BM-01*
 > **Hình 2.156:** *Sơ đồ Tuần tự Thu hồi Thiết bị theo biên bản BM-02 (Batch Return, bồi thường ghi 1 dòng đầu)*
 > **Hình 2.157:** *Sơ đồ Tuần tự Xử lý Bồi thường thiệt hại tài sản (Điều 129 BLLĐ)*
 #### 2.3.10.2. Chức năng Kho Thiết bị & Bảo dưỡng (4 sơ đồ)
@@ -3202,7 +3202,7 @@ Toàn bộ yêu cầu nghiệp vụ của hệ thống Enterprise HRM được m
 > **Hình 2.172:** *Sơ đồ Tuần tự Đồng bộ dữ liệu Chấm công từ Máy vân tay / Khuôn mặt (Chặn tự điểm danh online)*
 > **Hình 2.173:** *Sơ đồ Tuần tự Tra cứu Log vân tay & Lịch sử ngày công cá nhân*
 > **Hình 2.174:** *Sơ đồ Tuần tự Lập Đơn xin xác nhận chấm công & In biên bản A4*
-> **Hình 2.175:** *Sơ đồ Tuần tự Lập Đơn xin phép đi muộn / về sớm (Hạn mức 3 lần/tháng miễn phạt)*
+> **Hình 2.175:** *Sơ đồ Tuần tự Lập Đơn xin phép đi muộn / về sớm (Hạn mức 3 lần/tháng mỗi loại)*
 > **Hình 2.176:** *Sơ đồ Tuần tự Đăng ký & Tự hủy Làm thêm giờ OT (Tuân thủ 3 trần Điều 107 BLLĐ)*
 #### 2.3.13.3. Nghỉ phép cá nhân (4 sơ đồ)
 
@@ -3220,9 +3220,9 @@ Toàn bộ yêu cầu nghiệp vụ của hệ thống Enterprise HRM được m
 > **Hình 2.186:** *Sơ đồ Tuần tự Xem số tiền thực nhận (Net Salary) & Thông tin chuyển khoản*
 #### 2.3.13.5. Mục tiêu & Tự đánh giá KPI (4 sơ đồ)
 
-> **Hình 2.187:** *Sơ đồ Tuần tự Xem danh mục mục tiêu KPI được giao theo chu kỳ*
+> **Hình 2.187:** *Sơ đồ Tuần tự Xem danh sách mục tiêu KPI được giao theo chu kỳ*
 > **Hình 2.188:** *Sơ đồ Tuần tự Cập nhật kết quả thực tế đạt được (Achieved)*
-> **Hình 2.189:** *Sơ đồ Tuần tự Tính điểm tự động 3 hướng đo & Gửi Tự đánh giá (SELF_REVIEWED)*
+> **Hình 2.189:** *Sơ đồ Tuần tự Tính điểm tự động 3 hướng đo & Gửi Tự đánh giá (SELF_EVALUATED)*
 > **Hình 2.190:** *Sơ đồ Tuần tự Khóa cứng Target & Trọng số chống gian lận*
 #### 2.3.13.6. Hồ sơ cá nhân & Bằng cấp (4 sơ đồ)
 
@@ -3274,7 +3274,7 @@ Sơ đồ phân tách trách nhiệm giữa các làn Người dùng, Frontend, 
 > **Hình 2.204:** *Sơ đồ Hoạt động Đăng nhập tách cổng và Đổi mật khẩu lần đầu*
 ### 2.4.2. Luồng hoạt động Quản lý Phòng ban và Định biên nhân sự
 
-Sơ đồ phân tách trách nhiệm giữa các làn ADMIN, Frontend, Backend Org và CSDL, tập trung kiểm soát kiểm tra chu trình phân cấp bằng thuật toán DFS (`parentId`) và ràng buộc toàn vẹn trước khi xóa phòng ban.
+Sơ đồ phân tách trách nhiệm giữa các làn ADMIN, Frontend, Backend Org và CSDL, tập trung kiểm tra chu trình phân cấp bằng thuật toán DFS (`parentId`) và ràng buộc toàn vẹn trước khi xóa phòng ban.
 
 > **Hình 2.205:** *Sơ đồ Hoạt động Quản lý Phòng ban và Định biên nhân sự*
 ### 2.4.3. Luồng hoạt động Đăng tin tuyển dụng, Nộp CV và Đăng ký OTP
@@ -3304,7 +3304,7 @@ Sơ đồ phân tách trách nhiệm giữa các làn HR, Ban Giám đốc, Back
 > **Hình 2.210:** *Sơ đồ Hoạt động Ban hành và Phê duyệt Quyết định nhân sự*
 ### 2.4.8. Luồng hoạt động Quản lý Hợp đồng lao động và Cảnh báo hết hạn
 
-Sơ đồ phân tách trách nhiệm giữa các làn HR, Nhân viên, Backend Core HR và CSDL, tập trung kiểm soát kiểm tra chống chồng lấn hiệu lực hợp đồng/phụ lục và tự động phát cảnh báo hợp đồng sắp hết hạn trong ngưỡng 30 ngày.
+Sơ đồ phân tách trách nhiệm giữa các làn HR, Nhân viên, Backend Core HR và CSDL, tập trung kiểm tra chống chồng lấn hiệu lực hợp đồng/phụ lục và tự động phát cảnh báo hợp đồng sắp hết hạn trong ngưỡng 30 ngày.
 
 > **Hình 2.211:** *Sơ đồ Hoạt động Quản lý Hợp đồng lao động và Cảnh báo hết hạn*
 ### 2.4.9. Luồng hoạt động Cập nhật Hồ sơ 2 tầng và Phê duyệt từ ESS
@@ -3324,7 +3324,7 @@ Sơ đồ phân tách trách nhiệm giữa các làn Nhân viên, Quản lý/HR
 > **Hình 2.214:** *Sơ đồ Hoạt động Xin Nghỉ phép, Phê duyệt và Đồng bộ bảng công*
 ### 2.4.12. Luồng hoạt động Đăng ký OT 3 trần Điều 107 và Đối soát Log
 
-Sơ đồ phân tách trách nhiệm giữa các làn Nhân viên, Quản lý/HR, Backend OT và CSDL, tập trung kiểm soát kiểm tra đồng thời 3 trần làm thêm giờ theo Điều 107 BLLĐ (4h/ngày, 40h/tháng, 200h/năm) và đối soát với log chấm công thực tế.
+Sơ đồ phân tách trách nhiệm giữa các làn Nhân viên, Quản lý/HR, Backend OT và CSDL, tập trung kiểm tra đồng thời 3 trần làm thêm giờ theo Điều 107 BLLĐ (4h/ngày thường hoặc 12h/ngày nghỉ/lễ, 40h/tháng, 200h/năm; chặn OT ngày quá khứ) và đối soát với log chấm công thực tế.
 
 > **Hình 2.215:** *Sơ đồ Hoạt động Đăng ký OT 3 trần Điều 107 và Đối soát Log*
 ### 2.4.13. Luồng hoạt động Chu kỳ Đánh giá Hiệu suất KPI và Đồng bộ thưởng
@@ -3344,7 +3344,7 @@ Sơ đồ phân tách trách nhiệm giữa các làn HR, ADMIN, System Cron và
 > **Hình 2.218:** *Sơ đồ Hoạt động Thu hồi Tài sản BM-02, Thôi việc và Khóa tài khoản 18:00*
 ## 2.5. Thiết kế hướng đối tượng bằng Sơ đồ Lớp Class Diagram UML 2.5 (8 sơ đồ)
 
-Nhằm biểu diễn cấu trúc tĩnh hướng đối tượng (thuộc tính, kiểu dữ liệu, phương thức nghiệp vụ, quan hệ kết hợp/tổng hợp/phụ thuộc giữa các lớp thực thể và lớp dịch vụ), hệ thống được mô hình hóa thành **8 sơ đồ Lớp UML 2.5** (khung 3 ngăn chuẩn: Tên lớp – Thuộc tính – Phương thức) ánh xạ 1-1 với 41 thực thể miền trong `schema.prisma`, 3 lớp Middleware, 25 nhóm Router và 7 lớp Utility (Bảng 2.5).
+Nhằm biểu diễn cấu trúc tĩnh hướng đối tượng (thuộc tính, kiểu dữ liệu, phương thức nghiệp vụ, quan hệ kết hợp/tổng hợp/phụ thuộc giữa các lớp thực thể và lớp dịch vụ), hệ thống được mô hình hóa thành **8 sơ đồ Lớp UML 2.5** (khung 3 ngăn chuẩn: Tên lớp – Thuộc tính – Phương thức) ánh xạ 1-1 với 41 thực thể miền trong `schema.prisma`, 3 lớp Middleware, 25 nhóm Router, 2 lớp Service và 8 lớp Utility (Bảng 2.5).
 
 **Bảng 2.5: Phân chia 8 sơ đồ Lớp của hệ thống**
 
@@ -3357,7 +3357,7 @@ Nhằm biểu diễn cấu trúc tĩnh hướng đối tượng (thuộc tính, 
 | 5 | Chấm công, Nghỉ phép và Làm thêm giờ | 9 lớp miền Chấm công, Nghỉ phép và OT (`Employee`, `Shift`, `Holiday`, `Attendance`, `AttendanceAdjustment`, `LeaveBalance`, `LeaveRequest`, `LeaveTypeConfig`, `OTRequest`). |
 | 6 | Tiền lương LLA và Đánh giá hiệu suất KPI | 9 lớp miền Tiền lương LLA và Đánh giá KPI (`PayrollPeriod`, `Payslip`, `PayslipDetail`, `ReviewCycle`, `KPI`, `PerformanceReview`, `KPITemplate`, `Position`, `Employee`). |
 | 7 | Quản lý Tài sản và Tham số hệ thống | 4 lớp miền Tài sản và Tham số hệ thống (`Employee`, `Asset`, `AssetAssignment`, `SystemSetting`). |
-| 8 | Kiến trúc phân tầng Controller – Service | Kiến trúc phân tầng Middleware (`Auth`, `CandidateAuth`, `RateLimit`), 7 nhóm Router Controller và 7 lớp dịch vụ tiện ích (`jwt`, `audit`, `date`, `hrCompensation`, `hrAnalytics`, `mailer`, `recruitmentHelper`). |
+| 8 | Kiến trúc phân tầng Controller – Service | Kiến trúc phân tầng Middleware (`Auth`, `CandidateAuth`, `RateLimit`), 7 nhóm Router Controller, 2 lớp Service (`contract`, `recruitment`) và 8 lớp tiện ích (`jwt`, `audit`, `date`, `hrCompensation`, `hrAnalytics`, `mailer`, `recruitmentHelper`, `url`). |
 
 ### 2.5.1. Sơ đồ Lớp Tổng thể kiến trúc lớp miền (41 thực thể)
 
@@ -3396,7 +3396,7 @@ Biểu diễn 4 lớp miền Tài sản và Tham số hệ thống (`Employee`, 
 > **Hình 2.225:** *Sơ đồ Lớp Quản lý Tài sản và Tham số hệ thống*
 ### 2.5.8. Sơ đồ Lớp Kiến trúc phân tầng Controller – Service
 
-Biểu diễn kiến trúc phân tầng gồm 3 lớp Middleware (`Auth`, `CandidateAuth`, `RateLimit`), 7 nhóm Router Controller và 7 lớp dịch vụ tiện ích (`jwt`, `audit`, `date`, `hrCompensation`, `hrAnalytics`, `mailer`, `recruitmentHelper`).
+Biểu diễn kiến trúc phân tầng gồm 3 lớp Middleware (`Auth`, `CandidateAuth`, `RateLimit`), 7 nhóm Router Controller, 2 lớp Service (`contract`, `recruitment`) và 8 lớp tiện ích (`jwt`, `audit`, `date`, `hrCompensation`, `hrAnalytics`, `mailer`, `recruitmentHelper`, `url`).
 
 > **Hình 2.226:** *Sơ đồ Lớp Kiến trúc phân tầng Controller – Service*
 ## 2.6. Thiết kế Cơ sở Dữ liệu Quan hệ ERD Crow's Foot (41 bảng, 453 cột, 43 khóa ngoại)
@@ -3409,7 +3409,7 @@ Cơ sở dữ liệu quan hệ trên **PostgreSQL 16** được chuẩn hóa đ�
 
 | STT | Tên sơ đồ Cơ sở dữ liệu (ERD) | Phạm vi bảng dữ liệu | Số bảng |
 |:-:|---|---|:-:|
-| 1 | Tổng thể hệ thống 41 bảng cơ sở dữ liệu | Toàn thể đầy đủ 41 bảng và 43 mối quan hệ khóa ngoại của hệ thống | 46 |
+| 1 | Tổng thể hệ thống 41 bảng cơ sở dữ liệu | Toàn thể đầy đủ 41 bảng và 43 mối quan hệ khóa ngoại của hệ thống | 41 |
 | 2 | Cụm Tổ chức, Nhân sự và Phân quyền | Cụm Tổ chức, Nhân sự cốt lõi và IAM (`Account`, `Role`, `AuditLog`, `Department`, `Position`, `Employee`) | 6 |
 | 3 | Cụm Hồ sơ 360, Hợp đồng và Quyết định | Cụm Hồ sơ nhân sự 360, Nhân thân, Bằng cấp, Chứng chỉ, Hợp đồng, Phụ lục và Quyết định | 12 |
 | 4 | Cụm Tuyển dụng ATS và Pre-Onboarding | Cụm Tin tuyển dụng, Ứng viên, OTP 60s, Phỏng vấn, Offer và Pre-Onboarding (kèm `Department`, `Position`) | 10 |
@@ -3482,7 +3482,7 @@ Bảng 2.7 tổng hợp danh mục đầy đủ tất cả 41 bảng dữ liệu
 | 20 | `LeaveBalance` | ERD-05 (Attendance) | 7 | employeeId → Employee | Quản lý số ngày phép được hưởng theo thâm niên (Điều 113-114), số ngày phép chuyển tiếp năm trước (`carryForwardDays`), số ngày đã dùng và còn lại. |
 | 21 | `LeaveRequest` | ERD-05 (Attendance) | 22 | employeeId → Employee, leaveTypeId → LeaveTypeConfig | Đơn xin nghỉ phép/không lương, hỗ trợ `deductionBreakdown`, `requiresDirectorApproval`, `handoverPerson`, `attachmentUrl` |
 | 22 | `LeaveTypeConfig` | ERD-05 (Attendance) | 11 | — | Định nghĩa các loại nghỉ phép (tự sinh mã `LP01...`, trừ quỹ phép năm hay không, đơn vị chi trả, giới hạn ngày/lần và yêu cầu minh chứng). |
-| 23 | `OTRequest` | ERD-05 (Attendance) | 7 | employeeId → Employee | Đơn xin làm thêm giờ OT (`requestHours`, `actualHours`), kiểm tra 3 trần BLLĐ (4h/ngày, 40h/tháng, 200h/năm); hệ số 150%, 200%, 300% tính tự động khi chạy bảng lương. |
+| 23 | `OTRequest` | ERD-05 (Attendance) | 7 | employeeId → Employee | Đơn xin làm thêm giờ OT (`requestHours`, `actualHours`), kiểm tra 3 trần BLLĐ (4h/ngày thường hoặc 12h/ngày nghỉ/lễ, 40h/tháng, 200h/năm); hệ số 150%, 200%, 300% tính tự động khi chạy bảng lương. |
 | 24 | `PayrollPeriod` | ERD-06 (Payroll & KPI) | 4 | — | Kỳ tính lương theo tháng, quản lý trạng thái tính nháp và khóa sổ vĩnh viễn (Locked). |
 | 25 | `Payslip` | ERD-06 (Payroll & KPI) | 10 | employeeId → Employee, payrollPeriodId → PayrollPeriod | Phiếu lương tổng hợp từng nhân viên (tách chặng, 3 quỹ BH, Công đoàn, `taxDeduction = 0`, `createdAt`) |
 | 26 | `PayslipDetail` | ERD-06 (Payroll & KPI) | 5 | payslipId → Payslip | Bóc tách chi tiết khoản mục, lưu dữ liệu JSON 16 cột LLA (`type = 'LLA_META'`) và trạng thái giữ lương (`PAYMENT_HOLD` / `PAYMENT_UNLOCKED`). |
@@ -3490,7 +3490,7 @@ Bảng 2.7 tổng hợp danh mục đầy đủ tất cả 41 bảng dữ liệu
 | 28 | `Candidate` | ERD-04 (Recruitment) | 8 | jobPostingId → JobPosting | Hồ sơ ứng viên nộp CV, quản lý tiến trình qua 7 trạng thái `CandidateStatus`, ràng buộc duy nhất `@@unique([email, jobPostingId])` cùng các index `(email, jobPostingId, status)`. |
 | 29 | `CandidateUser` | ERD-04 (Recruitment) | 8 | — | Tài khoản đăng nhập cổng tuyển dụng công khai dành cho ứng viên. |
 | 30 | `CandidateVerificationOtp` | ERD-04 (Recruitment) | 6 | — | Mã OTP 6 số gửi qua Email để xác thực khi ứng viên đăng ký tài khoản trên Cổng Tuyển dụng (hạn 5 phút, chờ gửi lại 60 giây, đếm số lần nhập sai chống dò mã). |
-| 31 | `PreOnboardingProfile` | ERD-04 (Recruitment) | 19 | candidateId → Candidate | Dữ liệu sơ yếu lý lịch, CCCD 12 số, số tài khoản ngân hàng và xác nhận đồng thuận xử lý dữ liệu cá nhân do ứng viên tự nhập trước ngày nhận việc. |
+| 31 | `PreOnboardingProfile` | ERD-04 (Recruitment) | 19 | candidateId → Candidate | Dữ liệu sơ yếu lý lịch, CCCD/CMND 9 hoặc 12 số, số tài khoản ngân hàng và xác nhận đồng thuận xử lý dữ liệu cá nhân do ứng viên tự nhập trước ngày nhận việc. |
 | 32 | `InterviewRound` | ERD-04 (Recruitment) | 11 | candidateId → Candidate | Lịch phỏng vấn chi tiết: Thời gian, phòng họp, Hội đồng phỏng vấn và trạng thái. |
 | 33 | `CandidateFeedback` | ERD-04 (Recruitment) | 4 | interviewRoundId → InterviewRound | Đánh giá độc lập của người phỏng vấn: điểm số nguyên thang `1-10` (`BR-REC-03-03`) và nhận xét đánh giá chi tiết. |
 | 34 | `JobOffer` | ERD-04 (Recruitment) | 12 | candidateId → Candidate | Thư mời Offer chuẩn Điều 26 BLLĐ (Lương thử việc theo tham số `PROBATION_SALARY_PERCENT`, mặc định 85%) kèm thời hạn phản hồi cấu hình qua `OFFER_EXPIRY_DAYS` (mặc định 3 ngày). |
@@ -3528,7 +3528,7 @@ Lưu trữ tài khoản đăng nhập, mật khẩu mã hóa bcrypt, trạng th�
 | STT | Tên cột | Kiểu dữ liệu | Ràng buộc / Khóa | Ý nghĩa nghiệp vụ |
 | :-: | :--- | :--- | :--- | :--- |
 | 1 | `id` | `String` | PK, Mặc định: `uuid()`, NOT NULL | Khóa chính định danh duy nhất (UUIDv4) |
-| 2 | `name` | `String` | UK, NOT NULL | Dữ liệu thông tin name của bản ghi |
+| 2 | `name` | `String` | UK, NOT NULL | Tên vai trò hệ thống (`ADMIN`, `EMPLOYEE`) |
 | 3 | `description` | `String` | NULL | Ghi chú, lý do hoặc diễn giải nghiệp vụ |
 
 #### 2.6.3.3. Bảng `AuditLog` — Nhật ký kiểm toán (7 cột)
@@ -3553,9 +3553,9 @@ Cơ cấu tổ chức hình cây, quản lý phòng ban cha-con và chỉ tiêu 
 | :-: | :--- | :--- | :--- | :--- |
 | 1 | `id` | `String` | PK, Mặc định: `uuid()`, NOT NULL | Khóa chính định danh duy nhất (UUIDv4) |
 | 2 | `code` | `String` | UK, NOT NULL | Mã nghiệp vụ duy nhất (Mã nhân viên, mã phòng, mã chức danh...) |
-| 3 | `name` | `String` | NOT NULL | Dữ liệu thông tin name của bản ghi |
+| 3 | `name` | `String` | NOT NULL | Tên đầy đủ của phòng ban / đơn vị |
 | 4 | `parentId` | `String` | FK, NULL | Khóa ngoại tự tham chiếu phòng ban cha (`Department.id`) |
-| 5 | `managerName` | `String` | NULL | Dữ liệu thông tin managerName của bản ghi |
+| 5 | `managerName` | `String` | NULL | Họ tên trưởng bộ phận / người phụ trách phòng ban |
 | 6 | `quota` | `Int` | Mặc định: `15`, NOT NULL | Định biên nhân sự tối đa được phê duyệt cho đơn vị |
 | 7 | `status` | `String` | Mặc định: `"ACTIVE"`, NOT NULL | Trạng thái hoạt động / phê duyệt của bản ghi |
 
@@ -3567,9 +3567,9 @@ Danh mục chức danh công việc, cấp bậc và khung dải lương tối t
 | :-: | :--- | :--- | :--- | :--- |
 | 1 | `id` | `String` | PK, Mặc định: `uuid()`, NOT NULL | Khóa chính định danh duy nhất (UUIDv4) |
 | 2 | `code` | `String` | UK, NULL | Mã nghiệp vụ duy nhất (Mã nhân viên, mã phòng, mã chức danh...) |
-| 3 | `title` | `String` | NOT NULL | Dữ liệu thông tin title của bản ghi |
+| 3 | `title` | `String` | NOT NULL | Tên chức danh / vị trí công việc |
 | 4 | `description` | `String` | NULL | Ghi chú, lý do hoặc diễn giải nghiệp vụ |
-| 5 | `level` | `String` | Mặc định: `"Staff"`, NOT NULL | Dữ liệu thông tin level của bản ghi |
+| 5 | `level` | `String` | Mặc định: `"Staff"`, NOT NULL | Cấp bậc chuyên môn (`Staff`, `Leader`, `Manager`...) |
 | 6 | `minSalary` | `Int` | Mặc định: `0`, NOT NULL | Giá trị số tiền / Tỷ lệ định lượng (VNĐ / %) |
 | 7 | `maxSalary` | `Int` | Mặc định: `0`, NOT NULL | Giá trị số tiền / Tỷ lệ định lượng (VNĐ / %) |
 | 8 | `status` | `String` | Mặc định: `"ACTIVE"`, NOT NULL | Trạng thái hoạt động / phê duyệt của bản ghi |
@@ -3586,42 +3586,42 @@ Bảng thực thể trung tâm lưu trữ toàn bộ thông tin định danh, l�
 | 3 | `fullName` | `String` | NOT NULL | Họ và tên đầy đủ |
 | 4 | `cccd` | `String` | UK, NULL | Số Căn cước công dân / Mã định danh cá nhân |
 | 5 | `cccdIssueDate` | `DateTime` | NULL | Thời gian ghi nhận mốc nghiệp vụ |
-| 6 | `cccdIssuePlace` | `String` | NULL | Dữ liệu thông tin cccdIssuePlace của bản ghi |
+| 6 | `cccdIssuePlace` | `String` | NULL | Nơi cấp CCCD/CMND |
 | 7 | `cccdExpiryDate` | `DateTime` | NULL | Thời gian ghi nhận mốc nghiệp vụ |
-| 8 | `birthPlace` | `String` | NULL | Dữ liệu thông tin birthPlace của bản ghi |
-| 9 | `hometown` | `String` | NULL | Dữ liệu thông tin hometown của bản ghi |
-| 10 | `ethnicity` | `String` | NULL | Dữ liệu thông tin ethnicity của bản ghi |
-| 11 | `religion` | `String` | NULL | Dữ liệu thông tin religion của bản ghi |
-| 12 | `dataConsent` | `Boolean` | Mặc định: `true`, NOT NULL | Dữ liệu thông tin dataConsent của bản ghi |
+| 8 | `birthPlace` | `String` | NULL | Nơi sinh của nhân viên |
+| 9 | `hometown` | `String` | NULL | Quê quán của nhân viên |
+| 10 | `ethnicity` | `String` | NULL | Dân tộc của nhân viên |
+| 11 | `religion` | `String` | NULL | Tôn giáo của nhân viên (nếu có) |
+| 12 | `dataConsent` | `Boolean` | Mặc định: `true`, NOT NULL | Xác nhận đồng thuận xử lý dữ liệu cá nhân (NĐ 13/2023/NĐ-CP & Luật 91/2025/QH15) |
 | 13 | `dataConsentDate` | `DateTime` | NULL | Thời gian ghi nhận mốc nghiệp vụ |
 | 14 | `email` | `String` | UK, NULL | Địa chỉ email công vụ / cá nhân |
-| 15 | `personalEmail` | `String` | NULL | Dữ liệu thông tin personalEmail của bản ghi |
+| 15 | `personalEmail` | `String` | NULL | Địa chỉ email cá nhân dự phòng |
 | 16 | `phone` | `String` | NULL | Số điện thoại liên hệ |
 | 17 | `gender` | `String` | NULL | Giới tính (Nam, Nữ, Khác) |
-| 18 | `dateOfBirth` | `DateTime` | NULL | Dữ liệu thông tin dateOfBirth của bản ghi |
-| 19 | `address` | `String` | NULL | Dữ liệu thông tin address của bản ghi |
-| 20 | `permanentAddress` | `String` | NULL | Dữ liệu thông tin permanentAddress của bản ghi |
-| 21 | `temporaryAddress` | `String` | NULL | Dữ liệu thông tin temporaryAddress của bản ghi |
-| 22 | `currentAddress` | `String` | NULL | Dữ liệu thông tin currentAddress của bản ghi |
-| 23 | `nationality` | `String` | NULL | Dữ liệu thông tin nationality của bản ghi |
+| 18 | `dateOfBirth` | `DateTime` | NULL | Ngày tháng năm sinh của nhân viên |
+| 19 | `address` | `String` | NULL | Địa chỉ liên hệ tổng quát |
+| 20 | `permanentAddress` | `String` | NULL | Địa chỉ thường trú theo hộ khẩu / VNeID |
+| 21 | `temporaryAddress` | `String` | NULL | Địa chỉ tạm trú hiện tại |
+| 22 | `currentAddress` | `String` | NULL | Nơi ở hiện tại của nhân viên |
+| 23 | `nationality` | `String` | NULL | Quốc tịch (mặc định Việt Nam) |
 | 24 | `maritalStatus` | `String` | NULL | Trạng thái nghiệp vụ theo định dạng danh mục Enum `String` |
 | 25 | `taxCode` | `String` | NULL | Mã số thuế thu nhập cá nhân |
 | 26 | `bankName` | `String` | NULL | Tên ngân hàng mở tài khoản |
-| 27 | `bankBranch` | `String` | NULL | Dữ liệu thông tin bankBranch của bản ghi |
+| 27 | `bankBranch` | `String` | NULL | Chi nhánh ngân hàng nhận lương |
 | 28 | `bankAccount` | `String` | NULL | Số tài khoản ngân hàng nhận lương |
-| 29 | `bankAccountHolder` | `String` | NULL | Dữ liệu thông tin bankAccountHolder của bản ghi |
-| 30 | `socialInsurance` | `String` | NULL | Dữ liệu thông tin socialInsurance của bản ghi |
-| 31 | `healthInsurance` | `String` | NULL | Dữ liệu thông tin healthInsurance của bản ghi |
-| 32 | `emergencyContactName` | `String` | NULL | Dữ liệu thông tin emergencyContactName của bản ghi |
-| 33 | `emergencyContactPhone` | `String` | NULL | Dữ liệu thông tin emergencyContactPhone của bản ghi |
-| 34 | `emergencyContactRelation` | `String` | NULL | Dữ liệu thông tin emergencyContactRelation của bản ghi |
-| 35 | `highestEducation` | `String` | NULL | Dữ liệu thông tin highestEducation của bản ghi |
-| 36 | `workExperience` | `String` | NULL | Dữ liệu thông tin workExperience của bản ghi |
-| 37 | `attachedFiles` | `String` | NULL | Dữ liệu thông tin attachedFiles của bản ghi |
+| 29 | `bankAccountHolder` | `String` | NULL | Tên chủ tài khoản ngân hàng nhận lương |
+| 30 | `socialInsurance` | `String` | NULL | Mã số Bảo hiểm xã hội (BHXH) |
+| 31 | `healthInsurance` | `String` | NULL | Số thẻ Bảo hiểm y tế (BHYT) |
+| 32 | `emergencyContactName` | `String` | NULL | Họ tên người liên hệ khẩn cấp |
+| 33 | `emergencyContactPhone` | `String` | NULL | Số điện thoại người liên hệ khẩn cấp |
+| 34 | `emergencyContactRelation` | `String` | NULL | Mối quan hệ với người liên hệ khẩn cấp |
+| 35 | `highestEducation` | `String` | NULL | Trình độ học vấn cao nhất (Đại học, Cao đẳng, Trung cấp...) |
+| 36 | `workExperience` | `String` | NULL | Tóm tắt quá trình công tác và kinh nghiệm làm việc |
+| 37 | `attachedFiles` | `String` | NULL | Danh sách đường dẫn tệp hồ sơ đính kèm (JSON) |
 | 38 | `status` | `EmployeeStatus` | Mặc định: `ACTIVE`, NOT NULL | Trạng thái hoạt động / phê duyệt của bản ghi |
-| 39 | `managementRole` | `String` | Mặc định: `"STAFF"`, NULL | Dữ liệu thông tin managementRole của bản ghi |
+| 39 | `managementRole` | `String` | Mặc định: `"STAFF"`, NULL | Cấp vai trò quản lý nghiệp vụ (`STAFF`, `LEADER`, `MANAGER`...) |
 | 40 | `managerId` | `String` | FK, NULL | Khóa ngoại tham chiếu đến Quản lý trực tiếp (Employee.id) |
-| 41 | `workLocation` | `String` | Mặc định: `"Trụ sở chính"`, NULL | Dữ liệu thông tin workLocation của bản ghi |
+| 41 | `workLocation` | `String` | Mặc định: `"Trụ sở chính"`, NULL | Địa điểm làm việc chính (mặc định `"Trụ sở chính"`) |
 | 42 | `employmentType` | `String` | Mặc định: `"FULL_TIME"`, NULL | Trạng thái nghiệp vụ theo định dạng danh mục Enum `String` |
 | 43 | `probationStartDate` | `DateTime` | NULL | Thời gian ghi nhận mốc nghiệp vụ |
 | 44 | `probationEndDate` | `DateTime` | NULL | Thời gian ghi nhận mốc nghiệp vụ |
@@ -3641,12 +3641,12 @@ Quản lý các đề nghị cập nhật CCCD, tài khoản ngân hàng do nhâ
 | 1 | `id` | `String` | PK, Mặc định: `uuid()`, NOT NULL | Khóa chính định danh duy nhất (UUIDv4) |
 | 2 | `employeeId` | `String` | FK, NOT NULL | Khóa ngoại tham chiếu đến bảng Nhân viên (Employee.id) |
 | 3 | `requestType` | `String` | Mặc định: `"PROFILE_UPDATE"`, NOT NULL | Trạng thái nghiệp vụ theo định dạng danh mục Enum `String` |
-| 4 | `proposedData` | `String` | NOT NULL | Dữ liệu thông tin proposedData của bản ghi |
-| 5 | `attachmentUrl` | `String` | NULL | Dữ liệu thông tin attachmentUrl của bản ghi |
+| 4 | `proposedData` | `String` | NOT NULL | Dữ liệu đề xuất chỉnh sửa lưu dưới dạng chuỗi JSON |
+| 5 | `attachmentUrl` | `String` | NULL | Đường dẫn tệp minh chứng kèm yêu cầu chỉnh sửa |
 | 6 | `note` | `String` | NULL | Ghi chú, lý do hoặc diễn giải nghiệp vụ |
 | 7 | `status` | `ChangeRequestStatus` | Mặc định: `PENDING`, NOT NULL | Trạng thái hoạt động / phê duyệt của bản ghi |
 | 8 | `rejectReason` | `String` | NULL | Ghi chú, lý do hoặc diễn giải nghiệp vụ |
-| 9 | `reviewedBy` | `String` | NULL | Dữ liệu thông tin reviewedBy của bản ghi |
+| 9 | `reviewedBy` | `String` | NULL | Mã tài khoản Quản trị viên xét duyệt yêu cầu |
 | 10 | `reviewedAt` | `DateTime` | NULL | Thời gian ghi nhận mốc nghiệp vụ |
 | 11 | `createdAt` | `DateTime` | Mặc định: `now()`, NOT NULL | Thời điểm khởi tạo bản ghi trong hệ thống |
 | 12 | `updatedAt` | `DateTime` | NOT NULL | Thời điểm cập nhật bản ghi gần nhất |
@@ -3671,12 +3671,12 @@ Văn bản quyết định chính thức (`8` loại theo `DecisionType`: Bổ n
 | 12 | `reason` | `String` | NULL | Ghi chú, lý do hoặc diễn giải nghiệp vụ |
 | 13 | `effectiveDate` | `DateTime` | Mặc định: `now()`, NOT NULL | Thời gian ghi nhận mốc nghiệp vụ |
 | 14 | `status` | `DecisionStatus` | Mặc định: `PENDING`, NOT NULL | Trạng thái hoạt động / phê duyệt của bản ghi |
-| 15 | `fileUrl` | `String` | NULL | Dữ liệu thông tin fileUrl của bản ghi |
-| 16 | `signBy` | `String` | NULL | Dữ liệu thông tin signBy của bản ghi |
+| 15 | `fileUrl` | `String` | NULL | Đường dẫn tệp văn bản quyết định đính kèm / bản scan đã ký |
+| 16 | `signBy` | `String` | NULL | Họ tên người ký ban hành quyết định |
 | 17 | `signDate` | `DateTime` | NULL | Thời gian ghi nhận mốc nghiệp vụ |
 | 18 | `rewardAmount` | `Decimal` | NULL | Giá trị số tiền / Tỷ lệ định lượng (VNĐ / %) |
-| 19 | `disciplineForm` | `String` | NULL | Dữ liệu thông tin disciplineForm của bản ghi |
-| 20 | `disciplineDuration` | `String` | NULL | Dữ liệu thông tin disciplineDuration của bản ghi |
+| 19 | `disciplineForm` | `String` | NULL | Hình thức kỷ luật (Khiển trách, Cảnh cáo, Cách chức, Sa thải) |
+| 20 | `disciplineDuration` | `String` | NULL | Thời hạn áp dụng kỷ luật (nếu có) |
 | 21 | `revokeReason` | `String` | NULL | Ghi chú, lý do hoặc diễn giải nghiệp vụ |
 | 22 | `revokedAt` | `DateTime` | NULL | Thời điểm thu hồi quyết định |
 | 23 | `appliedAt` | `DateTime` | NULL | Thời điểm quyết định được áp dụng thực tế vào hồ sơ (khi đến ngày hiệu lực) |
@@ -3692,14 +3692,14 @@ Thông tin gia đình và danh sách người phụ thuộc (lưu trữ hồ sơ
 | 1 | `id` | `String` | PK, Mặc định: `uuid()`, NOT NULL | Khóa chính định danh duy nhất (UUIDv4) |
 | 2 | `employeeId` | `String` | FK, NOT NULL | Khóa ngoại tham chiếu đến bảng Nhân viên (Employee.id) |
 | 3 | `fullName` | `String` | NOT NULL | Họ và tên đầy đủ |
-| 4 | `relation` | `String` | NOT NULL | Dữ liệu thông tin relation của bản ghi |
-| 5 | `dateOfBirth` | `DateTime` | NULL | Dữ liệu thông tin dateOfBirth của bản ghi |
+| 4 | `relation` | `String` | NOT NULL | Mối quan hệ gia đình (Bố, Mẹ, Vợ/Chồng, Con...) |
+| 5 | `dateOfBirth` | `DateTime` | NULL | Ngày sinh của người thân |
 | 6 | `taxCode` | `String` | NULL | Mã số thuế thu nhập cá nhân |
 | 7 | `isDependent` | `Boolean` | Mặc định: `false`, NOT NULL | Cờ trạng thái nhị phân (Đúng/Sai) |
 | 8 | `cccd` | `String` | NULL | Số Căn cước công dân / Mã định danh cá nhân |
-| 9 | `taxDeductionStart` | `DateTime` | NULL | Dữ liệu thông tin taxDeductionStart của bản ghi |
-| 10 | `taxDeductionEnd` | `DateTime` | NULL | Dữ liệu thông tin taxDeductionEnd của bản ghi |
-| 11 | `proofDocument` | `String` | NULL | Dữ liệu thông tin proofDocument của bản ghi |
+| 9 | `taxDeductionStart` | `DateTime` | NULL | Ngày bắt đầu hiệu lực đăng ký phụ thuộc (lưu hồ sơ) |
+| 10 | `taxDeductionEnd` | `DateTime` | NULL | Ngày kết thúc hiệu lực đăng ký phụ thuộc (lưu hồ sơ) |
+| 11 | `proofDocument` | `String` | NULL | Đường dẫn tệp giấy tờ chứng minh quan hệ thân nhân |
 
 #### 2.6.3.10. Bảng `Degree` — Học vấn & Bằng cấp (8 cột)
 
@@ -3709,12 +3709,12 @@ Lịch sử đào tạo học vấn, trình độ chuyên môn (Cử nhân, Kỹ
 | :-: | :--- | :--- | :--- | :--- |
 | 1 | `id` | `String` | PK, Mặc định: `uuid()`, NOT NULL | Khóa chính định danh duy nhất (UUIDv4) |
 | 2 | `employeeId` | `String` | FK, NOT NULL | Khóa ngoại tham chiếu đến bảng Nhân viên (Employee.id) |
-| 3 | `degreeName` | `String` | NOT NULL | Dữ liệu thông tin degreeName của bản ghi |
-| 4 | `major` | `String` | NOT NULL | Dữ liệu thông tin major của bản ghi |
-| 5 | `institution` | `String` | NOT NULL | Dữ liệu thông tin institution của bản ghi |
-| 6 | `gradYear` | `Int` | NULL | Dữ liệu thông tin gradYear của bản ghi |
-| 7 | `classification` | `String` | NULL | Dữ liệu thông tin classification của bản ghi |
-| 8 | `fileUrl` | `String` | NULL | Dữ liệu thông tin fileUrl của bản ghi |
+| 3 | `degreeName` | `String` | NOT NULL | Tên văn bằng (Cử nhân, Kỹ sư, Thạc sĩ...) |
+| 4 | `major` | `String` | NOT NULL | Chuyên ngành đào tạo |
+| 5 | `institution` | `String` | NOT NULL | Cơ sở đào tạo / Trường cấp bằng |
+| 6 | `gradYear` | `Int` | NULL | Năm tốt nghiệp |
+| 7 | `classification` | `String` | NULL | Xếp loại tốt nghiệp (Xuất sắc, Giỏi, Khá...) |
+| 8 | `fileUrl` | `String` | NULL | Đường dẫn tệp bản scan văn bằng |
 
 #### 2.6.3.11. Bảng `Certificate` — Chứng chỉ chuyên môn (7 cột)
 
@@ -3724,7 +3724,7 @@ Chứng chỉ hành nghề, ngoại ngữ, tin học nghiệp vụ.
 | :-: | :--- | :--- | :--- | :--- |
 | 1 | `id` | `String` | PK, Mặc định: `uuid()`, NOT NULL | Khóa chính định danh duy nhất (UUIDv4) |
 | 2 | `employeeId` | `String` | FK, NOT NULL | Khóa ngoại tham chiếu đến bảng Nhân viên (Employee.id) |
-| 3 | `name` | `String` | NOT NULL | Dữ liệu thông tin name của bản ghi |
+| 3 | `name` | `String` | NOT NULL | Tên chứng chỉ chuyên môn / ngoại ngữ / tin học |
 | 4 | `issuedBy` | `String` | NOT NULL | Đơn vị / Tổ chức cấp chứng chỉ |
 | 5 | `issueDate` | `DateTime` | NULL | Ngày cấp chứng chỉ |
 | 6 | `expiryDate` | `DateTime` | NULL | Ngày hết hạn chứng chỉ |
@@ -3738,8 +3738,8 @@ Checklist nhận việc 4 nhóm (`EQUIPMENT`, `ACCOUNT`, `CONTRACT`, `TRAINING`)
 | :-: | :--- | :--- | :--- | :--- |
 | 1 | `id` | `String` | PK, Mặc định: `uuid()`, NOT NULL | Khóa chính định danh duy nhất (UUIDv4) |
 | 2 | `employeeId` | `String` | FK, NOT NULL | Khóa ngoại tham chiếu đến bảng Nhân viên (Employee.id) |
-| 3 | `taskName` | `String` | NOT NULL | Dữ liệu thông tin taskName của bản ghi |
-| 4 | `category` | `String` | NOT NULL | Dữ liệu thông tin category của bản ghi |
+| 3 | `taskName` | `String` | NOT NULL | Tên đầu việc trong danh sách hội nhập hoặc bàn giao thôi việc |
+| 4 | `category` | `String` | NOT NULL | Nhóm phân loại đầu việc (`EQUIPMENT`, `ACCOUNT`, `CONTRACT`, `TRAINING`, `OFFBOARDING_*`) |
 | 5 | `isCompleted` | `Boolean` | Mặc định: `false`, NOT NULL | Cờ trạng thái nhị phân (Đúng/Sai) |
 
 #### 2.6.3.13. Bảng `EmploymentHistory` — Quá trình công tác (8 cột)
@@ -3764,21 +3764,21 @@ Hợp đồng thử việc, xác định thời hạn và không xác định th
 | STT | Tên cột | Kiểu dữ liệu | Ràng buộc / Khóa | Ý nghĩa nghiệp vụ |
 | :-: | :--- | :--- | :--- | :--- |
 | 1 | `id` | `String` | PK, Mặc định: `uuid()`, NOT NULL | Khóa chính định danh duy nhất (UUIDv4) |
-| 2 | `contractNumber` | `String` | NULL | Dữ liệu thông tin contractNumber của bản ghi |
+| 2 | `contractNumber` | `String` | NULL | Số hiệu hợp đồng lao động |
 | 3 | `employeeId` | `String` | FK, NOT NULL | Khóa ngoại tham chiếu đến bảng Nhân viên (Employee.id) |
 | 4 | `contractType` | `ContractType` | NOT NULL | Trạng thái nghiệp vụ theo định dạng danh mục Enum `ContractType` |
 | 5 | `baseSalary` | `Decimal` | NOT NULL | Mức lương cơ bản thỏa thuận ghi trong hợp đồng (VNĐ) |
-| 6 | `allowance` | `Decimal` | Mặc định: `0`, NULL | Dữ liệu thông tin allowance của bản ghi |
+| 6 | `allowance` | `Decimal` | Mặc định: `0`, NULL | Khoản phụ cấp kèm hợp đồng (VNĐ/tháng) |
 | 7 | `insuranceSalary` | `Decimal` | NULL | Giá trị số tiền / Tỷ lệ định lượng (VNĐ / %) |
-| 8 | `paymentMethod` | `String` | Mặc định: `"BANK_TRANSFER"`, NULL | Dữ liệu thông tin paymentMethod của bản ghi |
+| 8 | `paymentMethod` | `String` | Mặc định: `"BANK_TRANSFER"`, NULL | Phương thức trả lương (mặc định `"BANK_TRANSFER"`) |
 | 9 | `startDate` | `DateTime` | NOT NULL | Thời gian ghi nhận mốc nghiệp vụ |
 | 10 | `endDate` | `DateTime` | NULL | Thời gian ghi nhận mốc nghiệp vụ |
-| 11 | `signBy` | `String` | NULL | Dữ liệu thông tin signBy của bản ghi |
+| 11 | `signBy` | `String` | NULL | Họ tên người đại diện doanh nghiệp ký hợp đồng |
 | 12 | `signDate` | `DateTime` | NULL | Thời gian ghi nhận mốc nghiệp vụ |
-| 13 | `workLocation` | `String` | NULL | Dữ liệu thông tin workLocation của bản ghi |
+| 13 | `workLocation` | `String` | NULL | Địa điểm làm việc ghi trên hợp đồng |
 | 14 | `appendixNote` | `String` | NULL | Ghi chú, lý do hoặc diễn giải nghiệp vụ |
 | 15 | `status` | `ContractStatus` | Mặc định: `ACTIVE`, NOT NULL | Trạng thái hoạt động / phê duyệt của bản ghi |
-| 16 | `fileUrl` | `String` | NULL | Dữ liệu thông tin fileUrl của bản ghi |
+| 16 | `fileUrl` | `String` | NULL | Đường dẫn tệp bản scan hợp đồng lao động |
 | 17 | `createdAt` | `DateTime` | Mặc định: `now()`, NOT NULL | Thời điểm khởi tạo bản ghi trong hệ thống |
 
 #### 2.6.3.15. Bảng `ContractAppendix` — Phụ lục hợp đồng (12 cột)
@@ -3788,16 +3788,16 @@ Văn bản sửa đổi, bổ sung điều khoản lương, chức danh của h�
 | STT | Tên cột | Kiểu dữ liệu | Ràng buộc / Khóa | Ý nghĩa nghiệp vụ |
 | :-: | :--- | :--- | :--- | :--- |
 | 1 | `id` | `String` | PK, Mặc định: `uuid()`, NOT NULL | Khóa chính định danh duy nhất (UUIDv4) |
-| 2 | `appendixNumber` | `String` | NOT NULL | Dữ liệu thông tin appendixNumber của bản ghi |
-| 3 | `contractId` | `String` | FK, NOT NULL | Dữ liệu thông tin contractId của bản ghi |
+| 2 | `appendixNumber` | `String` | NOT NULL | Số hiệu phụ lục hợp đồng |
+| 3 | `contractId` | `String` | FK, NOT NULL | Khóa ngoại tham chiếu đến hợp đồng gốc (`Contract.id`) |
 | 4 | `decisionId` | `String` | NULL | Tham chiếu logic mã quyết định liên quan (`Decision.id`, không ràng buộc FK cứng) |
-| 5 | `title` | `String` | NOT NULL | Dữ liệu thông tin title của bản ghi |
+| 5 | `title` | `String` | NOT NULL | Tiêu đề / tên gọi phụ lục hợp đồng |
 | 6 | `changeType` | `String` | Mặc định: `"SALARY_ADJUSTMENT"`, NOT NULL | Trạng thái nghiệp vụ theo định dạng danh mục Enum `String` |
 | 7 | `oldSalary` | `Decimal` | NULL | Giá trị số tiền / Tỷ lệ định lượng (VNĐ / %) |
 | 8 | `newSalary` | `Decimal` | NULL | Giá trị số tiền / Tỷ lệ định lượng (VNĐ / %) |
 | 9 | `effectiveDate` | `DateTime` | Mặc định: `now()`, NOT NULL | Thời gian ghi nhận mốc nghiệp vụ |
-| 10 | `content` | `String` | NULL | Dữ liệu thông tin content của bản ghi |
-| 11 | `fileUrl` | `String` | NULL | Dữ liệu thông tin fileUrl của bản ghi |
+| 10 | `content` | `String` | NULL | Nội dung chi tiết các điều khoản điều chỉnh |
+| 11 | `fileUrl` | `String` | NULL | Đường dẫn tệp bản scan phụ lục hợp đồng |
 | 12 | `createdAt` | `DateTime` | Mặc định: `now()`, NOT NULL | Thời điểm khởi tạo bản ghi trong hệ thống |
 
 #### 2.6.3.16. Bảng `Shift` — Ca làm việc (7 cột)
@@ -3807,11 +3807,11 @@ Cấu hình khung giờ bắt đầu, kết thúc, thời gian nghỉ giữa ca 
 | STT | Tên cột | Kiểu dữ liệu | Ràng buộc / Khóa | Ý nghĩa nghiệp vụ |
 | :-: | :--- | :--- | :--- | :--- |
 | 1 | `id` | `String` | PK, Mặc định: `uuid()`, NOT NULL | Khóa chính định danh duy nhất (UUIDv4) |
-| 2 | `name` | `String` | NOT NULL | Dữ liệu thông tin name của bản ghi |
-| 3 | `startTime` | `String` | NOT NULL | Dữ liệu thông tin startTime của bản ghi |
-| 4 | `endTime` | `String` | NOT NULL | Dữ liệu thông tin endTime của bản ghi |
-| 5 | `breakTime` | `String` | NULL | Dữ liệu thông tin breakTime của bản ghi |
-| 6 | `workHours` | `Decimal` | Mặc định: `8`, NOT NULL | Dữ liệu thông tin workHours của bản ghi |
+| 2 | `name` | `String` | NOT NULL | Tên ca làm việc (ví dụ: Ca Hành chính Văn phòng) |
+| 3 | `startTime` | `String` | NOT NULL | Giờ bắt đầu ca định dạng `HH:mm` (mặc định `08:00`) |
+| 4 | `endTime` | `String` | NOT NULL | Giờ kết thúc ca định dạng `HH:mm` (mặc định `17:30`) |
+| 5 | `breakTime` | `String` | NULL | Khung giờ nghỉ giữa ca (ví dụ `"12:00 - 13:30"`) |
+| 6 | `workHours` | `Decimal` | Mặc định: `8`, NOT NULL | Số giờ làm việc tiêu chuẩn của ca (mặc định `8` giờ) |
 | 7 | `isActive` | `Boolean` | Mặc định: `true`, NOT NULL | Cờ trạng thái nhị phân (Đúng/Sai) |
 
 #### 2.6.3.17. Bảng `Holiday` — Ngày nghỉ Lễ Tết (3 cột)
@@ -3821,8 +3821,8 @@ Danh mục ngày nghỉ Lễ Quốc gia hưởng nguyên 100% lương theo Đi�
 | STT | Tên cột | Kiểu dữ liệu | Ràng buộc / Khóa | Ý nghĩa nghiệp vụ |
 | :-: | :--- | :--- | :--- | :--- |
 | 1 | `id` | `String` | PK, Mặc định: `uuid()`, NOT NULL | Khóa chính định danh duy nhất (UUIDv4) |
-| 2 | `date` | `DateTime` | NOT NULL | Dữ liệu thông tin date của bản ghi |
-| 3 | `name` | `String` | NOT NULL | Dữ liệu thông tin name của bản ghi |
+| 2 | `date` | `DateTime` | UK, NOT NULL | Ngày nghỉ lễ, Tết dương lịch (duy nhất theo ngày, chuẩn `@db.Date`) |
+| 3 | `name` | `String` | NOT NULL | Tên ngày nghỉ lễ, Tết theo Điều 112 BLLĐ 2019 |
 
 #### 2.6.3.18. Bảng `Attendance` — Bảng chấm công chi tiết (7 cột)
 
@@ -3832,10 +3832,10 @@ Bản ghi quẹt thẻ/điểm danh vào ra hàng ngày, tính giờ đi muộn,
 | :-: | :--- | :--- | :--- | :--- |
 | 1 | `id` | `String` | PK, Mặc định: `uuid()`, NOT NULL | Khóa chính định danh duy nhất (UUIDv4) |
 | 2 | `employeeId` | `String` | FK, NOT NULL | Khóa ngoại tham chiếu đến bảng Nhân viên (Employee.id) |
-| 3 | `date` | `DateTime` | NOT NULL | Dữ liệu thông tin date của bản ghi |
-| 4 | `checkIn` | `DateTime` | NULL | Dữ liệu thông tin checkIn của bản ghi |
-| 5 | `checkOut` | `DateTime` | NULL | Dữ liệu thông tin checkOut của bản ghi |
-| 6 | `workingDay` | `Decimal` | Mặc định: `0`, NOT NULL | Dữ liệu thông tin workingDay của bản ghi |
+| 3 | `date` | `DateTime` | NOT NULL | Ngày chấm công thực tế (chuẩn lịch UTC+7, `@db.Date`) |
+| 4 | `checkIn` | `DateTime` | NULL | Thời điểm quẹt thẻ / chấm công vào ca |
+| 5 | `checkOut` | `DateTime` | NULL | Thời điểm quẹt thẻ / chấm công tan ca |
+| 6 | `workingDay` | `Decimal` | Mặc định: `0`, NOT NULL | Số ngày công quy đổi đạt được trong ngày (có nhân hệ số Thứ 7 cách tuần `x2`) |
 | 7 | `status` | `AttendanceStatus` | Mặc định: `NORMAL`, NOT NULL | Trạng thái hoạt động / phê duyệt của bản ghi |
 
 #### 2.6.3.19. Bảng `AttendanceAdjustment` — Giải trình chấm công (9 cột)
@@ -3846,10 +3846,10 @@ Bản ghi quẹt thẻ/điểm danh vào ra hàng ngày, tính giờ đi muộn,
 | :-: | :--- | :--- | :--- | :--- |
 | 1 | `id` | `String` | PK, Mặc định: `uuid()`, NOT NULL | Khóa chính định danh duy nhất (UUIDv4) |
 | 2 | `employeeId` | `String` | FK, NOT NULL | Khóa ngoại tham chiếu đến bảng Nhân viên (Employee.id) |
-| 3 | `date` | `DateTime` | NOT NULL | Dữ liệu thông tin date của bản ghi |
+| 3 | `date` | `DateTime` | NOT NULL | Ngày phát sinh sai lệch cần giải trình chấm công |
 | 4 | `type` | `String` | NOT NULL | Trạng thái nghiệp vụ theo định dạng danh mục Enum `String` |
-| 5 | `oldTime` | `String` | NULL | Dữ liệu thông tin oldTime của bản ghi |
-| 6 | `newTime` | `String` | NOT NULL | Dữ liệu thông tin newTime của bản ghi |
+| 5 | `oldTime` | `String` | NULL | Mốc giờ chấm công ghi nhận ban đầu (nếu có) |
+| 6 | `newTime` | `String` | NOT NULL | Mốc giờ đề xuất xác nhận hoặc ghi chú hạn mức giải trình |
 | 7 | `reason` | `String` | NOT NULL | Ghi chú, lý do hoặc diễn giải nghiệp vụ |
 | 8 | `status` | `RequestStatus` | Mặc định: `PENDING`, NOT NULL | Trạng thái hoạt động / phê duyệt của bản ghi |
 | 9 | `createdAt` | `DateTime` | Mặc định: `now()`, NOT NULL | Thời điểm khởi tạo bản ghi trong hệ thống |
@@ -3917,15 +3917,15 @@ Quản lý số ngày phép được hưởng theo thâm niên (Điều 113-114)
 
 #### 2.6.3.23. Bảng `OTRequest` — Đăng ký làm thêm giờ (7 cột)
 
-Đơn xin làm thêm giờ OT (`requestHours`, `actualHours`), kiểm tra 3 trần BLLĐ (4h/ngày, 40h/tháng, 200h/năm); hệ số 150%, 200%, 300% tính tự động khi chạy bảng lương.
+Đơn xin làm thêm giờ OT (`requestHours`, `actualHours`), kiểm tra 3 trần BLLĐ (4h/ngày thường hoặc 12h/ngày nghỉ/lễ, 40h/tháng, 200h/năm); hệ số 150%, 200%, 300% tính tự động khi chạy bảng lương.
 
 | STT | Tên cột | Kiểu dữ liệu | Ràng buộc / Khóa | Ý nghĩa nghiệp vụ |
 | :-: | :--- | :--- | :--- | :--- |
 | 1 | `id` | `String` | PK, Mặc định: `uuid()`, NOT NULL | Khóa chính định danh duy nhất (UUIDv4) |
 | 2 | `employeeId` | `String` | FK, NOT NULL | Khóa ngoại tham chiếu đến bảng Nhân viên (Employee.id) |
-| 3 | `date` | `DateTime` | NOT NULL | Dữ liệu thông tin date của bản ghi |
-| 4 | `requestHours` | `Decimal` | NOT NULL | Dữ liệu thông tin requestHours của bản ghi |
-| 5 | `actualHours` | `Decimal` | Mặc định: `0`, NOT NULL | Dữ liệu thông tin actualHours của bản ghi |
+| 3 | `date` | `DateTime` | NOT NULL | Ngày thực hiện làm thêm giờ (OT) |
+| 4 | `requestHours` | `Decimal` | NOT NULL | Số giờ OT nhân viên đăng ký đề xuất |
+| 5 | `actualHours` | `Decimal` | Mặc định: `0`, NOT NULL | Số giờ OT thực nhận sau khi đối soát log chấm công và duyệt |
 | 6 | `status` | `RequestStatus` | Mặc định: `PENDING`, NOT NULL | Trạng thái hoạt động / phê duyệt của bản ghi |
 | 7 | `reason` | `String` | NULL | Ghi chú, lý do hoặc diễn giải nghiệp vụ |
 
@@ -3936,13 +3936,13 @@ Kỳ tính lương theo tháng, quản lý trạng thái tính nháp và khóa s
 | STT | Tên cột | Kiểu dữ liệu | Ràng buộc / Khóa | Ý nghĩa nghiệp vụ |
 | :-: | :--- | :--- | :--- | :--- |
 | 1 | `id` | `String` | PK, Mặc định: `uuid()`, NOT NULL | Khóa chính định danh duy nhất (UUIDv4) |
-| 2 | `monthYear` | `String` | UK, NOT NULL | Dữ liệu thông tin monthYear của bản ghi |
-| 3 | `standardWorkingDays` | `Int` | NOT NULL | Dữ liệu thông tin standardWorkingDays của bản ghi |
+| 2 | `monthYear` | `String` | UK, NOT NULL | Định danh kỳ lương theo tháng/năm (ví dụ `"05-2026"`) |
+| 3 | `standardWorkingDays` | `Int` | NOT NULL | Số ngày công chuẩn của kỳ lương (mặc định `26` ngày) |
 | 4 | `status` | `PayrollStatus` | Mặc định: `DRAFT`, NOT NULL | Trạng thái hoạt động / phê duyệt của bản ghi |
 
 #### 2.6.3.25. Bảng `Payslip` — Phiếu lương nhân viên (10 cột)
 
-Phiếu lương chuẩn LLA: lương theo ngày công, phụ cấp cố định, 3 quỹ bảo hiểm (BHXH 8%, BHYT 1.5%, BHTN 1%), Quỹ Công đoàn (100k), `taxDeduction = 0` (không trừ PIT) và Net thực nhận.
+Phiếu lương chuẩn LLA: lương theo ngày công, phụ cấp cố định, 3 quỹ bảo hiểm (BHXH 8%, BHYT 1,5%, BHTN 1%), Quỹ Công đoàn (100k), `taxDeduction = 0` (không trừ PIT) và Net thực nhận.
 
 | STT | Tên cột | Kiểu dữ liệu | Ràng buộc / Khóa | Ý nghĩa nghiệp vụ |
 | :-: | :--- | :--- | :--- | :--- |
@@ -3952,7 +3952,7 @@ Phiếu lương chuẩn LLA: lương theo ngày công, phụ cấp cố định,
 | 4 | `actualWorkingDays` | `Decimal` | NOT NULL | Tổng số ngày công thực tế hưởng lương |
 | 5 | `baseSalary` | `Decimal` | NOT NULL | Mức lương cơ bản thỏa thuận ghi trong hợp đồng (VNĐ) |
 | 6 | `grossSalary` | `Decimal` | NOT NULL | Tổng thu nhập Gross trước khi khấu trừ bảo hiểm, tạm ứng & công đoàn |
-| 7 | `insuranceDeduction` | `Decimal` | Mặc định: `0`, NOT NULL | Tổng khấu trừ 3 quỹ BHXH (8%), BHYT (1.5%), BHTN (1%) |
+| 7 | `insuranceDeduction` | `Decimal` | Mặc định: `0`, NOT NULL | Tổng khấu trừ 3 quỹ BHXH (8%), BHYT (1,5%), BHTN (1%) |
 | 8 | `taxDeduction` | `Decimal` | Mặc định: `0`, NOT NULL | Thuế TNCN (động cơ LLA hiện đặt cố định bằng `0`) |
 | 9 | `netSalary` | `Decimal` | NOT NULL | Thu nhập thực nhận chuyển khoản (`companyPayout - advanceAmount - unionFee`) |
 | 10 | `createdAt` | `DateTime` | Mặc định: `now()`, NOT NULL | Thời điểm khởi tạo phiếu lương |
@@ -3964,7 +3964,7 @@ Bóc tách chi tiết khoản mục, lưu dữ liệu JSON 16 cột LLA (`type =
 | STT | Tên cột | Kiểu dữ liệu | Ràng buộc / Khóa | Ý nghĩa nghiệp vụ |
 | :-: | :--- | :--- | :--- | :--- |
 | 1 | `id` | `String` | PK, Mặc định: `uuid()`, NOT NULL | Khóa chính định danh duy nhất (UUIDv4) |
-| 2 | `payslipId` | `String` | FK, NOT NULL | Dữ liệu thông tin payslipId của bản ghi |
+| 2 | `payslipId` | `String` | FK, NOT NULL | Khóa ngoại tham chiếu đến phiếu lương tổng hợp (`Payslip.id`) |
 | 3 | `type` | `String` | NOT NULL | Trạng thái nghiệp vụ theo định dạng danh mục Enum `String` |
 | 4 | `amount` | `Decimal` | NOT NULL | Giá trị số tiền / Tỷ lệ định lượng (VNĐ / %) |
 | 5 | `description` | `String` | NOT NULL | Ghi chú, lý do hoặc diễn giải nghiệp vụ |
@@ -3976,20 +3976,20 @@ Tin tuyển dụng công khai, chỉ tiêu tuyển, mô tả công việc và h�
 | STT | Tên cột | Kiểu dữ liệu | Ràng buộc / Khóa | Ý nghĩa nghiệp vụ |
 | :-: | :--- | :--- | :--- | :--- |
 | 1 | `id` | `String` | PK, Mặc định: `uuid()`, NOT NULL | Khóa chính định danh duy nhất (UUIDv4) |
-| 2 | `title` | `String` | NOT NULL | Dữ liệu thông tin title của bản ghi |
+| 2 | `title` | `String` | NOT NULL | Tiêu đề tin tuyển dụng công khai |
 | 3 | `description` | `String` | NOT NULL | Ghi chú, lý do hoặc diễn giải nghiệp vụ |
 | 4 | `amount` | `Int` | Mặc định: `1`, NOT NULL | Giá trị số tiền / Tỷ lệ định lượng (VNĐ / %) |
 | 5 | `publishDate` | `DateTime` | NULL | Thời gian ghi nhận mốc nghiệp vụ |
-| 6 | `deadline` | `DateTime` | NULL | Dữ liệu thông tin deadline của bản ghi |
+| 6 | `deadline` | `DateTime` | NULL | Hạn chót tiếp nhận hồ sơ ứng tuyển |
 | 7 | `status` | `String` | Mặc định: `"DRAFT"`, NOT NULL | Trạng thái hoạt động / phê duyệt của bản ghi |
 | 8 | `salaryRange` | `String` | NULL | Giá trị số tiền / Tỷ lệ định lượng (VNĐ / %) |
 | 9 | `jobType` | `String` | Mặc định: `"Full-time"`, NOT NULL | Trạng thái nghiệp vụ theo định dạng danh mục Enum `String` |
-| 10 | `level` | `String` | NULL | Dữ liệu thông tin level của bản ghi |
-| 11 | `location` | `String` | Mặc định: `"Hà Nội"`, NULL | Dữ liệu thông tin location của bản ghi |
+| 10 | `level` | `String` | NULL | Cấp bậc vị trí tuyển dụng (`Intern`, `Fresher`, `Junior`, `Middle`, `Senior`, `Manager`) |
+| 11 | `location` | `String` | Mặc định: `"Hà Nội"`, NULL | Địa điểm làm việc của vị trí tuyển dụng (mặc định `"Hà Nội"`) |
 | 12 | `workplaceType` | `String` | Mặc định: `"On-site"`, NULL | Trạng thái nghiệp vụ theo định dạng danh mục Enum `String` |
-| 13 | `experienceLevel` | `String` | Mặc định: `"Không yêu cầu"`, NULL | Dữ liệu thông tin experienceLevel của bản ghi |
+| 13 | `experienceLevel` | `String` | Mặc định: `"Không yêu cầu"`, NULL | Yêu cầu số năm kinh nghiệm tối thiểu |
 | 14 | `recruitmentReason` | `String` | Mặc định: `"EXPANSION"`, NULL | Ghi chú, lý do hoặc diễn giải nghiệp vụ |
-| 15 | `recruiterName` | `String` | NULL | Dữ liệu thông tin recruiterName của bản ghi |
+| 15 | `recruiterName` | `String` | NULL | Họ tên chuyên viên tuyển dụng phụ trách chiến dịch |
 | 16 | `targetStartDate` | `DateTime` | NULL | Thời gian ghi nhận mốc nghiệp vụ |
 | 17 | `departmentId` | `String` | FK, NULL | Khóa ngoại tham chiếu đến bảng Phòng ban (Department.id) |
 | 18 | `positionId` | `String` | FK, NULL | Khóa ngoại tham chiếu đến bảng Chức danh (Position.id) |
@@ -4001,11 +4001,11 @@ Hồ sơ ứng viên nộp CV, quản lý tiến trình qua 7 trạng thái `Can
 | STT | Tên cột | Kiểu dữ liệu | Ràng buộc / Khóa | Ý nghĩa nghiệp vụ |
 | :-: | :--- | :--- | :--- | :--- |
 | 1 | `id` | `String` | PK, Mặc định: `uuid()`, NOT NULL | Khóa chính định danh duy nhất (UUIDv4) |
-| 2 | `name` | `String` | NOT NULL | Dữ liệu thông tin name của bản ghi |
+| 2 | `name` | `String` | NOT NULL | Họ và tên đầy đủ của ứng viên |
 | 3 | `email` | `String` | NOT NULL | Địa chỉ email công vụ / cá nhân |
 | 4 | `phone` | `String` | NULL | Số điện thoại liên hệ |
-| 5 | `cvUrl` | `String` | NULL | Dữ liệu thông tin cvUrl của bản ghi |
-| 6 | `jobPostingId` | `String` | FK, NOT NULL | Dữ liệu thông tin jobPostingId của bản ghi |
+| 5 | `cvUrl` | `String` | NULL | Đường dẫn tệp hồ sơ CV ứng viên đã tải lên |
+| 6 | `jobPostingId` | `String` | FK, NOT NULL | Khóa ngoại tham chiếu đến tin tuyển dụng ứng tuyển (`JobPosting.id`) |
 | 7 | `status` | `CandidateStatus` | Mặc định: `APPLIED`, NOT NULL | Trạng thái hoạt động / phê duyệt của bản ghi |
 | 8 | `createdAt` | `DateTime` | Mặc định: `now()`, NOT NULL | Thời điểm khởi tạo bản ghi trong hệ thống |
 
@@ -4017,8 +4017,8 @@ Tài khoản đăng nhập cổng tuyển dụng công khai dành cho ứng viê
 | :-: | :--- | :--- | :--- | :--- |
 | 1 | `id` | `String` | PK, Mặc định: `uuid()`, NOT NULL | Khóa chính định danh duy nhất (UUIDv4) |
 | 2 | `email` | `String` | UK, NOT NULL | Địa chỉ email công vụ / cá nhân |
-| 3 | `password` | `String` | NOT NULL | Dữ liệu thông tin password của bản ghi |
-| 4 | `name` | `String` | NOT NULL | Dữ liệu thông tin name của bản ghi |
+| 3 | `password` | `String` | NOT NULL | Mật khẩu tài khoản ứng viên đã băm bằng `bcryptjs` |
+| 4 | `name` | `String` | NOT NULL | Họ và tên hiển thị của tài khoản ứng viên |
 | 5 | `phone` | `String` | NULL | Số điện thoại liên hệ |
 | 6 | `isVerified` | `Boolean` | Mặc định: `true`, NOT NULL | Cờ trạng thái nhị phân (Đúng/Sai) |
 | 7 | `createdAt` | `DateTime` | Mặc định: `now()`, NOT NULL | Thời điểm khởi tạo bản ghi trong hệ thống |
@@ -4039,26 +4039,26 @@ Mã OTP 6 số gửi qua Email để xác thực khi ứng viên đăng ký tài
 
 #### 2.6.3.31. Bảng `PreOnboardingProfile` — Hồ sơ tự kê khai (19 cột)
 
-Dữ liệu sơ yếu lý lịch, CCCD 12 số, số tài khoản ngân hàng và xác nhận đồng thuận xử lý dữ liệu cá nhân do ứng viên tự nhập trước ngày nhận việc.
+Dữ liệu sơ yếu lý lịch, CCCD/CMND 9 hoặc 12 số, số tài khoản ngân hàng và xác nhận đồng thuận xử lý dữ liệu cá nhân do ứng viên tự nhập trước ngày nhận việc.
 
 | STT | Tên cột | Kiểu dữ liệu | Ràng buộc / Khóa | Ý nghĩa nghiệp vụ |
 | :-: | :--- | :--- | :--- | :--- |
 | 1 | `id` | `String` | PK, Mặc định: `uuid()`, NOT NULL | Khóa chính định danh duy nhất (UUIDv4) |
-| 2 | `candidateId` | `String` | UK, FK, NOT NULL | Dữ liệu thông tin candidateId của bản ghi |
+| 2 | `candidateId` | `String` | UK, FK, NOT NULL | Khóa ngoại tham chiếu duy nhất đến ứng viên (`Candidate.id`) |
 | 3 | `cccd` | `String` | NULL | Số Căn cước công dân / Mã định danh cá nhân |
 | 4 | `gender` | `String` | NULL | Giới tính (Nam, Nữ, Khác) |
-| 5 | `dateOfBirth` | `DateTime` | NULL | Dữ liệu thông tin dateOfBirth của bản ghi |
-| 6 | `address` | `String` | NULL | Dữ liệu thông tin address của bản ghi |
-| 7 | `nationality` | `String` | Mặc định: `"Việt Nam"`, NULL | Dữ liệu thông tin nationality của bản ghi |
+| 5 | `dateOfBirth` | `DateTime` | NULL | Ngày tháng năm sinh ứng viên kê khai |
+| 6 | `address` | `String` | NULL | Địa chỉ cư trú hiện tại của ứng viên |
+| 7 | `nationality` | `String` | Mặc định: `"Việt Nam"`, NULL | Quốc tịch (mặc định `"Việt Nam"`) |
 | 8 | `maritalStatus` | `String` | NULL | Trạng thái nghiệp vụ theo định dạng danh mục Enum `String` |
 | 9 | `taxCode` | `String` | NULL | Mã số thuế thu nhập cá nhân |
 | 10 | `bankName` | `String` | NULL | Tên ngân hàng mở tài khoản |
 | 11 | `bankAccount` | `String` | NULL | Số tài khoản ngân hàng nhận lương |
-| 12 | `socialInsurance` | `String` | NULL | Dữ liệu thông tin socialInsurance của bản ghi |
-| 13 | `healthInsurance` | `String` | NULL | Dữ liệu thông tin healthInsurance của bản ghi |
-| 14 | `emergencyContactName` | `String` | NULL | Dữ liệu thông tin emergencyContactName của bản ghi |
-| 15 | `emergencyContactPhone` | `String` | NULL | Dữ liệu thông tin emergencyContactPhone của bản ghi |
-| 16 | `emergencyContactRelation` | `String` | NULL | Dữ liệu thông tin emergencyContactRelation của bản ghi |
+| 12 | `socialInsurance` | `String` | NULL | Mã số Bảo hiểm xã hội (nếu ứng viên đã có) |
+| 13 | `healthInsurance` | `String` | NULL | Số thẻ Bảo hiểm y tế (nếu có) |
+| 14 | `emergencyContactName` | `String` | NULL | Họ tên người liên hệ khẩn cấp do ứng viên khai báo |
+| 15 | `emergencyContactPhone` | `String` | NULL | Số điện thoại người liên hệ khẩn cấp |
+| 16 | `emergencyContactRelation` | `String` | NULL | Mối quan hệ với người liên hệ khẩn cấp |
 | 17 | `dataConsent` | `Boolean` | Mặc định: `true`, NOT NULL | Xác nhận đồng thuận xử lý dữ liệu cá nhân (NĐ 13/2023/NĐ-CP) |
 | 18 | `dataConsentAt` | `DateTime` | NULL | Thời điểm ứng viên tích chọn đồng ý xử lý dữ liệu cá nhân |
 | 19 | `submittedAt` | `DateTime` | Mặc định: `now()`, NOT NULL | Thời điểm ứng viên gửi hoàn tất hồ sơ tự kê khai |
@@ -4070,13 +4070,13 @@ Lịch phỏng vấn chi tiết: Thời gian, phòng họp, Hội đồng phỏn
 | STT | Tên cột | Kiểu dữ liệu | Ràng buộc / Khóa | Ý nghĩa nghiệp vụ |
 | :-: | :--- | :--- | :--- | :--- |
 | 1 | `id` | `String` | PK, Mặc định: `uuid()`, NOT NULL | Khóa chính định danh duy nhất (UUIDv4) |
-| 2 | `candidateId` | `String` | FK, NOT NULL | Dữ liệu thông tin candidateId của bản ghi |
+| 2 | `candidateId` | `String` | FK, NOT NULL | Khóa ngoại tham chiếu đến hồ sơ ứng viên (`Candidate.id`) |
 | 3 | `interviewerId` | `String` | NOT NULL | Tham chiếu logic mã nhân sự phỏng vấn (`Employee.id`, không ràng buộc FK cứng) |
-| 4 | `roundName` | `String` | NOT NULL | Dữ liệu thông tin roundName của bản ghi |
+| 4 | `roundName` | `String` | NOT NULL | Tên vòng phỏng vấn (Vòng 1 Chuyên môn, Vòng 2 Văn hóa...) |
 | 5 | `scheduledAt` | `DateTime` | NOT NULL | Thời gian ghi nhận mốc nghiệp vụ |
 | 6 | `status` | `String` | Mặc định: `"PENDING_CONFIRMATION"`, NOT NULL | Trạng thái hoạt động / phê duyệt của bản ghi |
-| 7 | `location` | `String` | NULL | Dữ liệu thông tin location của bản ghi |
-| 8 | `candidateResponse` | `String` | NULL | Dữ liệu thông tin candidateResponse của bản ghi |
+| 7 | `location` | `String` | NULL | Địa điểm phòng họp trực tiếp hoặc đường dẫn họp trực tuyến (Google Meet / Zoom) |
+| 8 | `candidateResponse` | `String` | NULL | Ghi chú xác nhận hoặc lý do từ chối / đổi lịch của ứng viên |
 | 9 | `respondedAt` | `DateTime` | NULL | Thời gian ghi nhận mốc nghiệp vụ |
 | 10 | `createdAt` | `DateTime` | Mặc định: `now()`, NOT NULL | Thời điểm khởi tạo bản ghi trong hệ thống |
 | 11 | `expiresAt` | `DateTime` | NULL | Thời gian ghi nhận mốc nghiệp vụ |
@@ -4088,9 +4088,9 @@ Lịch phỏng vấn chi tiết: Thời gian, phòng họp, Hội đồng phỏn
 | STT | Tên cột | Kiểu dữ liệu | Ràng buộc / Khóa | Ý nghĩa nghiệp vụ |
 | :-: | :--- | :--- | :--- | :--- |
 | 1 | `id` | `String` | PK, Mặc định: `uuid()`, NOT NULL | Khóa chính định danh duy nhất (UUIDv4) |
-| 2 | `interviewRoundId` | `String` | FK, NOT NULL | Dữ liệu thông tin interviewRoundId của bản ghi |
-| 3 | `score` | `Int` | NOT NULL | Dữ liệu thông tin score của bản ghi |
-| 4 | `comments` | `String` | NULL | Dữ liệu thông tin comments của bản ghi |
+| 2 | `interviewRoundId` | `String` | FK, NOT NULL | Khóa ngoại tham chiếu đến vòng phỏng vấn (`InterviewRound.id`) |
+| 3 | `score` | `Int` | NOT NULL | Điểm đánh giá độc lập của người phỏng vấn (thang nguyên `1–10`) |
+| 4 | `comments` | `String` | NULL | Nhận xét chuyên môn và đánh giá chi tiết về ứng viên |
 
 #### 2.6.3.34. Bảng `JobOffer` — Thư mời nhận việc (12 cột)
 
@@ -4099,7 +4099,7 @@ Thư mời Offer chuẩn Điều 26 BLLĐ (Lương thử việc theo tham số `
 | STT | Tên cột | Kiểu dữ liệu | Ràng buộc / Khóa | Ý nghĩa nghiệp vụ |
 | :-: | :--- | :--- | :--- | :--- |
 | 1 | `id` | `String` | PK, Mặc định: `uuid()`, NOT NULL | Khóa chính định danh duy nhất (UUIDv4) |
-| 2 | `candidateId` | `String` | UK, FK, NOT NULL | Dữ liệu thông tin candidateId của bản ghi |
+| 2 | `candidateId` | `String` | UK, FK, NOT NULL | Khóa ngoại tham chiếu duy nhất đến ứng viên (`Candidate.id`) |
 | 3 | `baseSalary` | `Decimal` | NOT NULL | Mức lương cơ bản thỏa thuận ghi trong hợp đồng (VNĐ) |
 | 4 | `probationRate` | `Int` | Mặc định: `85`, NOT NULL | Giá trị số tiền / Tỷ lệ định lượng (VNĐ / %) |
 | 5 | `startDate` | `DateTime` | NOT NULL | Thời gian ghi nhận mốc nghiệp vụ |
@@ -4192,15 +4192,15 @@ Quản lý thiết bị Laptop, màn hình, thẻ từ: Mã tài sản, số ser
 | :-: | :--- | :--- | :--- | :--- |
 | 1 | `id` | `String` | PK, Mặc định: `uuid()`, NOT NULL | Khóa chính định danh duy nhất (UUIDv4) |
 | 2 | `code` | `String` | UK, NOT NULL | Mã nghiệp vụ duy nhất (Mã nhân viên, mã phòng, mã chức danh...) |
-| 3 | `name` | `String` | NOT NULL | Dữ liệu thông tin name của bản ghi |
-| 4 | `category` | `AssetCategory` | Mặc định: `LAPTOP`, NOT NULL | Dữ liệu thông tin category của bản ghi |
-| 5 | `serialNumber` | `String` | NULL | Dữ liệu thông tin serialNumber của bản ghi |
+| 3 | `name` | `String` | NOT NULL | Tên thiết bị / tài sản doanh nghiệp |
+| 4 | `category` | `AssetCategory` | Mặc định: `LAPTOP`, NOT NULL | Danh mục phân loại tài sản (8 nhóm `AssetCategory`: `LAPTOP`, `DESKTOP`, `MONITOR`, `PHONE`...) |
+| 5 | `serialNumber` | `String` | NULL | Số seri (Serial Number) định danh phần cứng của thiết bị |
 | 6 | `price` | `Decimal` | Mặc định: `0`, NOT NULL | Giá trị số tiền / Tỷ lệ định lượng (VNĐ / %) |
 | 7 | `purchaseDate` | `DateTime` | NULL | Thời gian ghi nhận mốc nghiệp vụ |
-| 8 | `supplier` | `String` | NULL | Dữ liệu thông tin supplier của bản ghi |
+| 8 | `supplier` | `String` | NULL | Tên nhà cung cấp / đơn vị phân phối thiết bị |
 | 9 | `status` | `AssetStatus` | Mặc định: `AVAILABLE`, NOT NULL | Trạng thái hoạt động / phê duyệt của bản ghi |
-| 10 | `condition` | `String` | Mặc định: `"Mới 100%"`, NULL | Dữ liệu thông tin condition của bản ghi |
-| 11 | `location` | `String` | Mặc định: `"Kho CNTT - Tầng 5"`, NULL | Dữ liệu thông tin location của bản ghi |
+| 10 | `condition` | `String` | Mặc định: `"Mới 100%"`, NULL | Tình trạng vật lý hiện tại của thiết bị (mặc định `"Mới 100%"`) |
+| 11 | `location` | `String` | Mặc định: `"Kho CNTT - Tầng 5"`, NULL | Vị trí lưu kho hoặc khu vực quản lý tài sản |
 | 12 | `notes` | `String` | NULL | Ghi chú, lý do hoặc diễn giải nghiệp vụ |
 | 13 | `isDeleted` | `Boolean` | Mặc định: `false`, NOT NULL | Cờ trạng thái nhị phân (Đúng/Sai) |
 | 14 | `createdAt` | `DateTime` | Mặc định: `now()`, NOT NULL | Thời điểm khởi tạo bản ghi trong hệ thống |
@@ -4213,20 +4213,20 @@ Lưu vết bàn giao BM-01 khi nhận việc và thu hồi BM-02 khi thôi việ
 | STT | Tên cột | Kiểu dữ liệu | Ràng buộc / Khóa | Ý nghĩa nghiệp vụ |
 | :-: | :--- | :--- | :--- | :--- |
 | 1 | `id` | `String` | PK, Mặc định: `uuid()`, NOT NULL | Khóa chính định danh duy nhất (UUIDv4) |
-| 2 | `assetId` | `String` | FK, NULL | Dữ liệu thông tin assetId của bản ghi |
+| 2 | `assetId` | `String` | FK, NULL | Khóa ngoại tham chiếu đến thiết bị cụ thể trong kho (`Asset.id`) |
 | 3 | `employeeId` | `String` | FK, NOT NULL | Khóa ngoại tham chiếu đến bảng Nhân viên (Employee.id) |
 | 4 | `assignedDate` | `DateTime` | Mặc định: `now()`, NOT NULL | Thời gian ghi nhận mốc nghiệp vụ |
 | 5 | `returnedDate` | `DateTime` | NULL | Thời gian ghi nhận mốc nghiệp vụ |
 | 6 | `status` | `AssignmentStatus` | Mặc định: `ACTIVE`, NOT NULL | Trạng thái hoạt động / phê duyệt của bản ghi |
-| 7 | `conditionOnAssign` | `String` | Mặc định: `"Hoạt động tốt, nguyên tem bảo hành"`, NULL | Dữ liệu thông tin conditionOnAssign của bản ghi |
-| 8 | `conditionOnReturn` | `String` | NULL | Dữ liệu thông tin conditionOnReturn của bản ghi |
-| 9 | `handoverDocCode` | `String` | NULL | Dữ liệu thông tin handoverDocCode của bản ghi |
+| 7 | `conditionOnAssign` | `String` | Mặc định: `"Hoạt động tốt, nguyên tem bảo hành"`, NULL | Tình trạng thiết bị tại thời điểm lập biên bản bàn giao |
+| 8 | `conditionOnReturn` | `String` | NULL | Tình trạng thiết bị ghi nhận khi thu hồi (`BM-02`) |
+| 9 | `handoverDocCode` | `String` | NULL | Mã số biên bản bàn giao / thu hồi dùng chung cho các thiết bị cùng đợt |
 | 10 | `compensationAmount` | `Decimal` | Mặc định: `0`, NULL | Giá trị số tiền / Tỷ lệ định lượng (VNĐ / %) |
 | 11 | `compensationReason` | `String` | NULL | Ghi chú, lý do hoặc diễn giải nghiệp vụ |
 | 12 | `notes` | `String` | NULL | Ghi chú, lý do hoặc diễn giải nghiệp vụ |
-| 13 | `itemsJson` | `String` | NULL | Dữ liệu thông tin itemsJson của bản ghi |
-| 14 | `handoverPerson` | `String` | Mặc định: `"Đỗ Thị Nguyệt"`, NULL | Dữ liệu thông tin handoverPerson của bản ghi |
-| 15 | `handoverPersonRole` | `String` | Mặc định: `"Hành chính - Kế toán"`, NULL | Dữ liệu thông tin handoverPersonRole của bản ghi |
+| 13 | `itemsJson` | `String` | NULL | Chuỗi JSON lưu phụ kiện đi kèm biên bản bàn giao (nếu có) |
+| 14 | `handoverPerson` | `String` | Mặc định: `"Đỗ Thị Nguyệt"`, NULL | Họ tên người đại diện doanh nghiệp thực hiện bàn giao tài sản |
+| 15 | `handoverPersonRole` | `String` | Mặc định: `"Hành chính - Kế toán"`, NULL | Chức vụ / bộ phận của người thực hiện bàn giao |
 | 16 | `createdAt` | `DateTime` | Mặc định: `now()`, NOT NULL | Thời điểm khởi tạo bản ghi trong hệ thống |
 | 17 | `updatedAt` | `DateTime` | NOT NULL | Thời điểm cập nhật bản ghi gần nhất |
 
@@ -4237,13 +4237,13 @@ Cấu hình tham số nghiệp vụ toàn cục: tỷ lệ BHXH/BHYT/BHTN + tr�
 | STT | Tên cột | Kiểu dữ liệu | Ràng buộc / Khóa | Ý nghĩa nghiệp vụ |
 | :-: | :--- | :--- | :--- | :--- |
 | 1 | `id` | `String` | PK, Mặc định: `uuid()`, NOT NULL | Khóa chính định danh duy nhất (UUIDv4) |
-| 2 | `category` | `String` | NOT NULL | Dữ liệu thông tin category của bản ghi |
-| 3 | `key` | `String` | UK, NOT NULL | Dữ liệu thông tin key của bản ghi |
-| 4 | `name` | `String` | NOT NULL | Dữ liệu thông tin name của bản ghi |
-| 5 | `value` | `String` | NOT NULL | Dữ liệu thông tin value của bản ghi |
+| 2 | `category` | `String` | NOT NULL | Nhóm phân loại tham số (`PAYROLL`, `ATTENDANCE`, `HR`, `RECRUITMENT`, `PERFORMANCE`) |
+| 3 | `key` | `String` | UK, NOT NULL | Mã khóa tham số duy nhất (ví dụ `STANDARD_WORKING_DAYS`, `MAX_BHTN_SALARY`) |
+| 4 | `name` | `String` | NOT NULL | Tên hiển thị tiếng Việt của tham số cấu hình |
+| 5 | `value` | `String` | NOT NULL | Giá trị cấu hình hiện hành (lưu dạng chuỗi và ép kiểu theo `dataType`) |
 | 6 | `dataType` | `String` | Mặc định: `"NUMBER"`, NOT NULL | Trạng thái nghiệp vụ theo định dạng danh mục Enum `String` |
 | 7 | `description` | `String` | NULL | Ghi chú, lý do hoặc diễn giải nghiệp vụ |
-| 8 | `unit` | `String` | NULL | Dữ liệu thông tin unit của bản ghi |
+| 8 | `unit` | `String` | NULL | Đơn vị tính hiển thị (`%`, `VNĐ`, `Ngày`, `Giờ`, `Phút`, `Tháng`...) |
 | 9 | `updatedAt` | `DateTime` | NOT NULL | Thời điểm cập nhật bản ghi gần nhất |
 
 ### 2.6.4. Chính sách toàn vẹn tham chiếu và Chỉ mục (Indexing)
@@ -4269,8 +4269,7 @@ Toàn bộ mã nguồn dự án được tổ chức theo cấu trúc Monorepo g
 ```text
 hrm-backend/                     # Node.js 20 + Express 5 + TS 5 + Prisma 7
 ├── prisma/
-│   ├── schema.prisma            # 41 bảng, 15 enums, 453 cột, 43 khóa ngoại
-│   └── migrations/              # Lịch sử di trú lược đồ PostgreSQL 16
+│   └── schema.prisma            # 41 bảng, 15 enums, 453 cột, 43 khóa ngoại
 ├── scripts/                     # 14 kịch bản tiện ích & dữ liệu mẫu
 │   ├── seed_lla.ts              # Nạp dữ liệu chuẩn Công ty LLA
 │   └── clean_db.ts              # Dọn dẹp dữ liệu môi trường kiểm thử
@@ -4295,14 +4294,15 @@ hrm-backend/                     # Node.js 20 + Express 5 + TS 5 + Prisma 7
     ├── services/                # 2 dịch vụ nghiệp vụ dùng chung
     │   ├── contract.service.ts      # Kiểm tra tuân thủ & hết hạn HĐLĐ
     │   └── recruitment.service.ts   # Kiểm tra CCCD & giao dịch nhận việc
-    └── utils/                   # 7 thư viện xử lý thuật toán & tiện ích lõi
+    └── utils/                   # 8 thư viện xử lý thuật toán & tiện ích lõi
         ├── hrCompensation.ts    # Công chuẩn động, tách chặng, 3 quỹ BH LLA
         ├── hrAnalytics.ts       # Tổng hợp Dashboard, Radar & Báo cáo 7 Tab
         ├── jwt.ts               # Ký/xác thực 3 ngữ cảnh JWT & Signed URL
-        ├── audit.ts             # Ghi nhật ký kiểm toán AuditLog 9 phân hệ
+        ├── audit.ts             # Ghi nhật ký kiểm toán AuditLog 8 phân hệ
         ├── date.ts              # Chuẩn hóa múi giờ UTC+7 (Asia/Ho_Chi_Minh)
         ├── mailer.ts            # Gửi email SMTP (Graceful Degradation)
-        └── recruitment.helper.ts # Sinh mã ứng viên LLA-... & Magic Link
+        ├── recruitment.helper.ts # Sinh mã ứng viên LLA-... & Magic Link
+        └── url.ts               # Chuẩn hóa URL công khai (Render/Local) cho Email
 ```
 
 ### 3.1.2. Cấu trúc cây thư mục mã nguồn Frontend (`hrm-frontend`)
@@ -4331,12 +4331,12 @@ hrm-frontend/                    # Frontend SPA 3 Cổng (React 19 + Vite 8)
         │   ├── offboarding/     # Khởi tạo, Checklist bàn giao & Lịch sử
         │   └── system/          # Tham số động, Báo cáo 7 Tab & Audit Log
         ├── employee/            # Cổng Nhân viên tự phục vụ ESS (9 màn hình)
-        └── candidate/           # Cổng Tuyển dụng công khai (7 tệp màn hình)
+        └── candidate/           # Cổng Tuyển dụng công khai (8 tệp: 7 .jsx, 1 .css)
 ```
 
 ## 3.2. Thiết kế và cài đặt hệ thống RESTful API (25 nhóm tuyến trên 7 miền nghiệp vụ)
 
-Tầng API tuân thủ chuẩn RESTful với định dạng phản hồi JSON thống nhất (`status`, `message`, `data`, `pagination`), mã trạng thái HTTP chuẩn mực (`200`, `201`, `400`, `401`, `403`, `404`, `409`, `429`, `500`) và được tự động tài liệu hóa tại endpoint `/api-docs`. Bảng 3.1 thống kê đầy đủ 25 nhóm tuyến API được gắn kết trong `hrm-backend/src/routes/index.ts`.
+Tầng API tuân thủ chuẩn RESTful trả dữ liệu JSON trực tiếp theo từng tài nguyên (mảng/đối tượng hoặc `{ message }` / `{ error }` nhất quán), kết hợp mã trạng thái HTTP chuẩn mực (`200`, `201`, `400`, `401`, `403`, `404`, `409`, `429`, `500`) và được tự động tài liệu hóa tại endpoint `/api-docs`. Bảng 3.1 thống kê đầy đủ 25 nhóm tuyến API được gắn kết trong `hrm-backend/src/routes/index.ts`.
 
 **Bảng 3.1: Danh mục 25 nhóm RESTful API Route gắn trên `/api` chia theo 7 miền nghiệp vụ**
 
@@ -4344,7 +4344,7 @@ Tầng API tuân thủ chuẩn RESTful với định dạng phản hồi JSON th
 |---|---|---|---|
 | **1. Auth (IAM)** | `/api/auth` | `auth/auth.routes.ts` | Rate Limit + `ADMIN`/`EMPLOYEE` JWT: đăng nhập tách cổng, đổi mật khẩu lần đầu/cá nhân (`tokenVersion += 1`), lấy phiên `/me`. |
 | | `/api/candidate-auth` | `auth/candidate-auth.routes.ts` | Rate Limit + `CANDIDATE` JWT: gửi/xác thực OTP 60s (cờ `freshOtp`), đăng ký/đăng nhập ứng viên công khai. |
-| **2. Recruitment** | `/api/job-postings` | `recruitment/job-posting.routes.ts` | Công khai danh sách tin đang mở; kiểm soát vai trò (`adminOnly` / `EMPLOYEE`) tạo/sửa/đóng mở tin tuyển dụng. |
+| **2. Recruitment** | `/api/job-postings` | `recruitment/job-posting.routes.ts` | Công khai danh sách tin đang mở; phân quyền `adminOnly` cho các thao tác tạo/sửa/đóng mở tin tuyển dụng. |
 | | `/api/candidates` | `recruitment/candidate.routes.ts` | Nộp CV công khai (không OTP), quản lý phễu Kanban 6 cột, tra cứu tiến độ ứng viên, chuyển đổi sang nhân viên. |
 | | `/api/interviews` | `recruitment/interview.routes.ts` | Xếp lịch phỏng vấn nhiều vòng, nhập phiếu đánh giá, phản hồi lịch qua Magic Link. |
 | | `/api/offers` | `recruitment/offer.routes.ts` | Tạo/gửi thư mời nhận việc, phản hồi chấp nhận/từ chối qua Magic Link (`expEpoch`). |
@@ -4366,7 +4366,7 @@ Tầng API tuân thủ chuẩn RESTful với định dạng phản hồi JSON th
 | **7. System** | `/api/settings` | `system/setting.routes.ts` | Quản trị 57 tham số động (`35` khóa công khai `EMPLOYEE_PUBLIC_SETTING_KEYS`) và tra cứu `AuditLog`. |
 | | `/api/reports` | `system/report.routes.ts` | Tổng hợp báo cáo quản trị 7 Tab chuyên sâu và xuất tệp thống kê. |
 | | `/api/dashboard` | `system/dashboard.routes.ts` | Chỉ số KPI nhân sự thời gian thực, Radar 2026 cho Admin và Dashboard cá nhân ESS. |
-| | `/api/files` | `system/files.routes.ts` | Sinh và xác thực Signed URL HMAC-SHA256 thời hạn ngắn, kiểm tra quyền sở hữu `attachmentUrl` chống IDOR. |
+| | `/api/files` | `system/files.routes.ts` | Sinh và xác thực Signed URL JWT HS256 thời hạn ngắn (5 phút), kiểm tra quyền sở hữu tệp chống IDOR. |
 
 ## 3.3. Xây dựng và cài đặt các thuật toán nghiệp vụ cốt lõi
 
@@ -4442,11 +4442,11 @@ Trước khi ADMIN bấm khóa kỳ lương, API tự động quét và cảnh b
 
 ### 3.3.4. Thuật toán đối soát chấm công máy UTC+7, Hạn mức giải trình và 3 trần OT Điều 107
 
-1. **Chuẩn hóa dữ liệu máy chấm công UTC+7 và cấm tự chấm công online:** Hệ thống loại bỏ hoàn toàn nút tự Check-in/Check-out trực tuyến trên cổng ESS nhằm triệt tiêu gian lận chấm công hộ. Dữ liệu chỉ đi vào từ tệp máy chấm công qua `POST /api/attendance/import`, được `utils/date.ts` chuẩn hóa nghiêm ngặt về múi giờ `Asia/Ho_Chi_Minh (UTC+7)` trước khi so khớp giờ vào/ra với cấu hình `Shift` để gán trạng thái (`PRESENT`, `LATE`, `EARLY_LEAVE`, `ABSENT`, `LEAVE`, `HOLIDAY`).
-2. **Kiểm soát 3 loại giải trình với trần 3 lần/tháng:** Khi phát sinh sai lệch (Quên chấm công, Đi muộn, Về sớm), nhân viên gửi `AttendanceAdjustment`. Hệ thống đếm tổng số đơn giải trình hợp lệ (đang chờ duyệt + đã duyệt) trong tháng dương lịch của nhân viên; nếu đã đạt `3 đơn/tháng`, hệ thống từ chối cấp thêm đơn mới để đảm bảo kỷ luật lao động.
-3. **Đồng bộ 2 chiều Nghỉ phép – Chấm công:** Khi đơn `LeaveRequest` được duyệt (`APPROVED`), hệ thống dùng giao dịch `$transaction` trừ `LeaveBalance` và đồng thời cập nhật trạng thái `LEAVE` cho từng ngày tương ứng trong `Attendance`. Nếu đơn đã duyệt sau đó bị thu hồi (`REVOKED`), giao dịch tự động hoàn trả lại đúng số ngày vào `LeaveBalance` và khôi phục bản ghi `Attendance`.
+1. **Chuẩn hóa dữ liệu máy chấm công UTC+7 và cấm tự chấm công online:** Hệ thống loại bỏ hoàn toàn nút tự Check-in/Check-out trực tuyến trên cổng ESS nhằm triệt tiêu gian lận chấm công hộ. Dữ liệu chỉ đi vào từ tệp máy chấm công qua `POST /api/attendance/import-logs`, được `utils/date.ts` chuẩn hóa nghiêm ngặt về múi giờ `Asia/Ho_Chi_Minh (UTC+7)` trước khi so khớp giờ vào/ra với cấu hình `Shift` để gán trạng thái theo enum `AttendanceStatus` (`NORMAL`, `LATE`, `EARLY_LEAVE`, `ABSENT`, `ON_LEAVE`, `HOLIDAY`).
+2. **Kiểm soát 3 nhóm giải trình và hạn mức 3 lần/tháng:** Khi phát sinh sai lệch (3 nhóm nghiệp vụ gồm Xác nhận quên chấm công, Xin phép đi muộn, Xin về sớm — tương ứng 5 loại biểu mẫu trên giao diện), nhân viên gửi `AttendanceAdjustment`. Hệ thống theo dõi hạn mức `3 lần/tháng` (`MAX_LATE_PERMISSION_PER_MONTH`) riêng cho đơn đi muộn và đơn về sớm (đơn xác nhận quên chấm công không bị giới hạn này): từ đơn thứ 4 trở đi vẫn cho gửi kèm ghi chú cảnh báo *"Vượt hạn mức 3 lần - Tính theo giờ thực tế"* và khi duyệt sẽ giữ nguyên trạng thái `LATE`/`EARLY_LEAVE` (không miễn phạt Cột O); riêng đơn xin về sớm được duyệt luôn tính công theo tỷ lệ giờ thực tế `netHours / 8`.
+3. **Đồng bộ 2 chiều Nghỉ phép – Chấm công:** Khi đơn `LeaveRequest` được duyệt (`APPROVED`), hệ thống dùng giao dịch `$transaction` trừ `LeaveBalance` và đồng thời cập nhật trạng thái `ON_LEAVE` cho từng ngày tương ứng trong `Attendance`. Nếu đơn đã duyệt sau đó bị thu hồi (`APPROVED → REJECTED`), giao dịch tự động hoàn trả lại đúng số ngày vào `LeaveBalance` và khôi phục bản ghi `Attendance`.
 4. **Kiểm soát đồng thời 3 trần OT Điều 107 BLLĐ:** Trước khi lưu hoặc duyệt `OTRequest` có thời lượng `Δh` vào ngày `D` thuộc tháng `M`, năm `Y`, hệ thống tính tổng giờ OT hiện hữu (gồm `PENDING` và `APPROVED`):
-   - Kiểm tra trần ngày: Tổng giờ OT trong ngày D + Δh ≤ 4 giờ
+   - Kiểm tra trần ngày: Tổng giờ OT trong ngày D + Δh ≤ 4 giờ (ngày làm việc bình thường) hoặc ≤ 12 giờ (ngày nghỉ hàng tuần, ngày lễ theo Điều 107 BLLĐ 2019); đồng thời chặn nhân viên gửi đơn OT cho ngày quá khứ
    - Kiểm tra trần tháng: Tổng giờ OT trong tháng M + Δh ≤ 40 giờ
    - Kiểm tra trần năm: Tổng giờ OT trong năm Y + Δh ≤ 200 giờ
    Vi phạm bất kỳ điều kiện nào sẽ trả về `HTTP 400` kèm thông báo chính xác số giờ đã sử dụng và số giờ tối đa còn được phép đăng ký.
@@ -4454,8 +4454,8 @@ Trước khi ADMIN bấm khóa kỳ lương, API tự động quét và cảnh b
 ### 3.3.5. Cơ chế Bảo mật đa tầng (`tokenVersion`, Anti-IDOR, Signed URL và Cron 18:00)
 
 - **Kiểm soát `tokenVersion` trong `auth.middleware.ts`:** Mỗi request tới API bảo vệ đều giải mã JWT, kiểm tra `tokenType === 'INTERNAL'` và tách biệt phạm vi truy cập theo cổng/vai trò, sau đó đối chiếu nhanh `account.tokenVersion === decoded.tokenVersion`, `account.isActive === true` và `account.employee?.status !== 'RESIGNED'`. Nếu bất khớp, hệ thống từ chối ngay `HTTP 401` hoặc `HTTP 403`.
-- **Chống IDOR/BOLA ở tầng truy vấn:** Mọi API dành cho nhân viên tự phục vụ đều trích xuất `employeeId` duy nhất từ phiên JWT đã xác thực (`req.user.employeeId`), không cho phép Client ghi đè bằng tham số URL hay body; với tuyến theo ID như `/api/payroll/payslips/:id`, hệ thống xác minh `payslip.employeeId === req.user.employeeId` (trừ khi người gọi thuộc nhóm vai trò quản trị/kế toán được cấp quyền qua `adminOnly` / `requireRole`).
-- **Signed URL bảo mật tệp (`/api/files`):** Đường dẫn tải tệp được ký bằng thuật toán `HMAC-SHA256(filePath + ':' + expires, FILE_SIGN_SECRET)`. Khi Client yêu cầu tải tệp, máy chủ kiểm tra `Date.now() <= expires` và đối chiếu chữ ký bằng `crypto.timingSafeEqual` chống tấn công định thời (Timing Attack) cũng như chặn lỗ hổng Path Traversal (`../`).
+- **Chống IDOR/BOLA ở tầng truy vấn:** Mọi API dành cho nhân viên tự phục vụ đều trích xuất `employeeId` duy nhất từ phiên JWT đã xác thực (`req.user.employeeId`), không cho phép Client ghi đè bằng tham số URL hay body; với tuyến theo ID như `/api/payroll/payslip/:id`, hệ thống xác minh `payslip.employeeId === req.user.employeeId` (trừ khi người gọi mang vai trò quản trị `ADMIN` được cấp quyền qua `adminOnly`).
+- **Signed URL bảo mật tệp (`/api/files/sign`):** Khi Client yêu cầu mở/tải tệp, máy chủ xác thực phiên người dùng và kiểm tra quyền sở hữu tệp (`verifyEmployeeOwnsFile` / `verifyCandidateOwnsCv`, chặn tuyệt đối Path Traversal `../`), sau đó ký một token JWT HS256 thời hạn ngắn 5 phút (`tokenType: "FILE_ACCESS"`, gắn chặt đường dẫn `path`) bằng khóa `JWT_SECRET` thống nhất để trả về đường dẫn tạm thời `signedUrl`.
 - **Cron Job khóa tài khoản 18:00 ngày nghỉ việc:** Trong `hrm-backend/src/index.ts`, tác vụ định kỳ chạy theo giờ Việt Nam (`UTC+7`) kiểm tra toàn bộ nhân viên có `resignationDate ≤ hôm nay` khi đồng hồ điểm `18:00`; tự động đặt `Account.isActive = false` (tôn trọng tham số `AUTO_LOCK_RESIGNED_ACCOUNTS`) và ghi vết vào `AuditLog`; middleware `auth.middleware.ts` đối chiếu trực tiếp `isActive` và `employee.status` ở mỗi request nên lập tức chặn mọi phiên đang mở.
 
 ## 3.4. Triển khai giao diện người dùng (UI/UX) trên 3 Cổng tách biệt
@@ -4464,7 +4464,7 @@ Giao diện người dùng trên nền **React 19.2.8 + Vite 8.2.0** được th
 
 ### 3.4.1. Cổng Quản trị Doanh nghiệp (`/internal/*`)
 
-Cổng Quản trị được tổ chức bằng thanh điều hướng Sidebar phân nhóm theo 11 phân hệ nghiệp vụ (bảo vệ định tuyến tách biệt hoàn toàn khỏi vai trò `EMPLOYEE` và `CANDIDATE`), cung cấp đầy đủ các màn hình vận hành cho Ban Giám đốc, Quản trị hệ thống, Nhân sự, Kế toán và Quản lý bộ phận:
+Cổng Quản trị được tổ chức bằng thanh điều hướng Sidebar phân nhóm theo 11 phân hệ nghiệp vụ (bảo vệ định tuyến tách biệt hoàn toàn khỏi vai trò `EMPLOYEE` và `CANDIDATE`), cung cấp đầy đủ các màn hình vận hành tập trung cho tài khoản Quản trị viên (`ADMIN`):
 
 #### 3.4.1.1. Đăng nhập Quản trị và Dashboard Tổng quan
 
@@ -4502,7 +4502,7 @@ Bao gồm màn hình đối soát hồ sơ Pre-Onboarding (duyệt 1-chạm chuy
 
 #### 3.4.1.5. Phân hệ Hồ sơ Nhân sự 360°, Hợp đồng và Quyết định
 
-Bao gồm danh sách lọc nhân sự đa tiêu chí, hồ sơ chi tiết 15 mục chuyên sâu (nhân thân, bằng cấp, chứng chỉ, lịch sử công tác), quản lý Hợp đồng lao động/Phụ lục kèm cảnh báo sắp hết hạn 30 ngày và hệ thống Quyết định nhân sự 7 loại.
+Bao gồm danh sách lọc nhân sự đa tiêu chí, hồ sơ chi tiết 15 mục chuyên sâu (nhân thân, bằng cấp, chứng chỉ, lịch sử công tác), quản lý Hợp đồng lao động/Phụ lục kèm cảnh báo sắp hết hạn 30 ngày và hệ thống Quyết định nhân sự đầy đủ 8 loại.
 
 > **Hình 3.10:** *Giao diện Danh sách Nhân sự và Chi tiết Hồ sơ nhân sự 360°*
 
@@ -4540,7 +4540,7 @@ Gồm màn hình quản trị Kỳ lương tháng tích hợp hộp thoại ki�
 
 #### 3.4.1.10. Phân hệ Quản lý Tài sản và Thôi việc – Bàn giao
 
-Bao gồm Kho thiết bị (nhập lô SKU/Serial, bảo dưỡng 2 bước), Cấp phát combo/Thu hồi theo biên bản BM-01, BM-02 và quy trình Khởi tạo thôi việc, Checklist bàn giao 4 nhóm kèm chốt chặn tài sản và sổ lịch sử thôi việc.
+Bao gồm Kho thiết bị (nhập lô SKU/Serial, bảo dưỡng 2 bước), Cấp phát đa danh mục (8 nhóm `AssetCategory`)/Combo và Thu hồi theo biên bản BM-01, BM-02 và quy trình Khởi tạo thôi việc, Checklist bàn giao 4 nhóm kèm chốt chặn tài sản và sổ lịch sử thôi việc.
 
 > **Hình 3.19:** *Giao diện Kho Tài sản thiết bị và Cấp phát/Thu hồi theo biên bản BM-01, BM-02*
 
@@ -4548,7 +4548,7 @@ Bao gồm Kho thiết bị (nhập lô SKU/Serial, bảo dưỡng 2 bước), C�
 
 #### 3.4.1.11. Báo cáo Phân tích 7 Tab, Tham số Hệ thống và Nhật ký Kiểm toán
 
-Cung cấp bảng điều khiển phân tích chuyên sâu 7 Tab (Nhân lực, Biến động, Tuyển dụng, Chấm công, Tiền lương, KPI, Tuân thủ), màn hình cấu hình 57 tham số nghiệp vụ động (`SystemParameters`) và tra cứu Nhật ký kiểm toán (`AuditLog`).
+Cung cấp bảng điều khiển phân tích chuyên sâu 7 Tab (*1. Định Biên & Phòng Ban, 2. Quỹ Lương & Chi Phí, 3. Nhân Khẩu & Cơ Cấu, 4. Tài Sản & Thiết Bị, 5. Tuyển Dụng & Quyết Định, 6. Chuyên Cần & Nghỉ Phép, 7. Hiệu Suất & Đánh Giá KPI*), màn hình cấu hình 57 tham số nghiệp vụ động (`SystemParameters`) và tra cứu Nhật ký kiểm toán 8 phân hệ nghiệp vụ (`AuditLog`).
 
 > **Hình 3.21:** *Giao diện Báo cáo Phân tích Nhân sự chuyên sâu 7 Tab*
 
@@ -4612,7 +4612,7 @@ Hỗ trợ đăng ký/đăng nhập ứng viên xác thực mã OTP 6 chữ số
 
 #### 3.4.3.3. Phản hồi Magic Link và Khai báo Pre-Onboarding
 
-Cho phép ứng viên xác nhận hoặc đề xuất đổi lịch phỏng vấn, phản hồi đồng ý/từ chối Thư mời Offer 1-chạm qua Magic Link và hoàn thiện hồ sơ Pre-Onboarding (CCCD 12 số, tài khoản ngân hàng, liên hệ khẩn cấp).
+Cho phép ứng viên xác nhận hoặc đề xuất đổi lịch phỏng vấn, phản hồi đồng ý/từ chối Thư mời Offer 1-chạm qua Magic Link và hoàn thiện hồ sơ Pre-Onboarding (CCCD/CMND 9 hoặc 12 số, tài khoản ngân hàng, liên hệ khẩn cấp).
 
 > **Hình 3.31:** *Giao diện Phản hồi Lịch phỏng vấn/Offer qua Magic Link và Khai báo Pre-Onboarding*
 
@@ -4630,8 +4630,8 @@ Hệ thống được cài đặt, thực nghiệm và kiểm thử hoàn chỉn
 | Thành phần | Thông số / Cấu hình thực tế |
 |---|---|
 | **Hệ điều hành & Môi trường thực thi** | Windows 11 (64-bit), Node.js v20+, npm 10+, PostgreSQL 16 (cổng `5432`) |
-| **Biến môi trường Backend (`.env`)** | `DATABASE_URL`, `PORT=5000`, `JWT_SECRET`, `CANDIDATE_JWT_SECRET`, `FILE_SIGN_SECRET`, `SMTP_HOST`, `SMTP_USER`, `SMTP_PASS` |
-| **Khởi tạo CSDL & Dữ liệu mẫu LLA** | `npx prisma generate` → `npx prisma migrate dev` → `npm run seed` (`scripts/seed_lla.ts`) |
+| **Biến môi trường Backend (`.env`)** | `DATABASE_URL`, `PORT=5000`, `JWT_SECRET`, `FRONTEND_URL`, `ALLOWED_ORIGINS`, `SMTP_HOST`, `SMTP_USER`, `SMTP_PASS` |
+| **Khởi tạo CSDL & Dữ liệu mẫu LLA** | `npx prisma generate` → `npx prisma db push` → `npm run seed` (`scripts/seed_lla.ts`) |
 | **Khởi chạy Backend API & Swagger** | `cd hrm-backend && npm run dev` → lắng nghe tại `http://localhost:5000` (Swagger UI: `/api-docs`) |
 | **Khởi chạy Frontend SPA 3 Cổng** | `cd hrm-frontend && npm run dev` → lắng nghe tại `http://localhost:5173` |
 
@@ -4643,8 +4643,8 @@ Trước khi tiến hành kiểm thử đầu-cuối (E2E) theo luồng nghiệp
 
 | STT | Hạng mục kiểm tra | Công cụ / Lệnh thực thi | Phạm vi kiểm tra | Kết quả |
 |:-:|---|---|---|---|
-| 1 | Kiểm tra kiểu dữ liệu & biên dịch Backend | `npm --prefix hrm-backend run build` (`tsc`) | Toàn bộ 41 tệp TypeScript trong `hrm-backend/src/` (25 routes, 2 services, 3 middlewares, 7 utils, Prisma client) | **Đạt — 0 lỗi biên dịch** |
-| 2 | Đóng gói sản xuất Frontend SPA | `npm --prefix hrm-frontend run build` (`vite build`) | Toàn bộ 74 tệp JSX/JS/CSS (67 `.jsx`, 6 `.js`, 1 `.css`) thuộc 3 Cổng (`internal`, `employee`, `candidate`) | **Đạt — 0 lỗi đóng gói** |
+| 1 | Kiểm tra kiểu dữ liệu & biên dịch Backend | `npm --prefix hrm-backend run build` (`tsc`) | Toàn bộ 42 tệp TypeScript trong `hrm-backend/src/` (25 routes, 2 services, 3 middlewares, 8 utils, Prisma client) | **Đạt — 0 lỗi biên dịch** |
+| 2 | Đóng gói sản xuất Frontend SPA | `npm --prefix hrm-frontend run build` (`vite build`) | Toàn bộ 76 tệp JSX/JS/CSS (68 `.jsx`, 6 `.js`, 2 `.css`) thuộc 3 Cổng (`internal`, `employee`, `candidate`) | **Đạt — 0 lỗi đóng gói** |
 | 3 | Phân tích tĩnh quy chuẩn mã Frontend | `npm --prefix hrm-frontend run lint` (`oxlint`) | Kiểm tra biến chưa dùng, quy tắc React Hooks, lỗi cú pháp tiềm ẩn trên toàn `hrm-frontend/src/` | **Đạt — 0 lỗi, 0 cảnh báo nghiêm trọng** |
 | 4 | Đối soát toàn vẹn lược đồ CSDL & 5 bộ UML | Kịch bản kiểm định tự động `schema.prisma` vs Draw.io | Kiểm chứng 41 bảng, 453 cột, 43 FK, 0 chồng lấn hình học trên 253 tệp sơ đồ Draw.io | **Đạt — Khớp 100%** |
 
@@ -4658,10 +4658,10 @@ Quá trình kiểm thử đầu-cuối (E2E Testing) được thực hiện tr�
 |---|---|---|---|:-:|
 | `TC-01` | IAM / Auth | Tài khoản Employee đăng nhập nhầm vào Cổng Admin (`/internal`) | Hệ thống từ chối truy cập do sai phạm vi cổng đăng nhập (`portal` / `role`) | **PASS** |
 | `TC-02` | IAM / Auth | Tài khoản mới có `mustChangePassword = true` đăng nhập lần đầu, đổi mật khẩu mới và thử dùng lại JWT cũ | Bắt buộc đổi mật khẩu; JWT cũ lập tức bị từ chối `401` do `tokenVersion` đã tăng | **PASS** |
-| `TC-03` | IAM / Security | Nhân viên A dùng JWT ESS gọi `GET /api/payroll/payslips/{id_của_B}` | Chặn lỗ hổng IDOR/BOLA, trả về `403 Forbidden` | **PASS** |
+| `TC-03` | IAM / Security | Nhân viên A dùng JWT ESS gọi `GET /api/payroll/payslip/{id_của_B}` | Chặn lỗ hổng IDOR/BOLA, trả về `403 Forbidden` | **PASS** |
 | `TC-04` | IAM / Files | Truy cập trực tiếp tệp CV/chứng từ bằng Signed URL đã hết hạn hoặc bị sửa 1 ký tự chữ ký | Trả về `403`, không rò rỉ tệp đính kèm | **PASS** |
 | `TC-05` | Tổ chức | Sửa phòng ban A thành con của phòng ban con B (tạo vòng lặp `A → B → A`) | Thuật toán DFS phát hiện chu trình, chặn với `400 Bad Request` | **PASS** |
-| `TC-06` | Tổ chức | Thực hiện Bulk Import Excel danh sách phòng ban/chức danh và kiểm tra hiển thị trên `OrgChart` | Dữ liệu hợp lệ được nạp thành công; cây tổ chức hiển thị đúng cấp bậc và `managerId` | **PASS** |
+| `TC-06` | Tổ chức | Thực hiện Bulk Import Excel danh sách phòng ban/chức danh và kiểm tra hiển thị trên `OrgChart` | Dữ liệu hợp lệ được nạp thành công; cây tổ chức hiển thị đúng cấp bậc và `managerName` | **PASS** |
 | `TC-07` | Tuyển dụng | Ứng viên tìm việc công khai và nộp CV trực tuyến không qua OTP | Tạo bản ghi `Candidate` ở cột đầu Kanban ATS thành công | **PASS** |
 | `TC-08` | Tuyển dụng | ADMIN chuyển ứng viên qua 6 cột Kanban, tạo lịch phỏng vấn & gửi Offer kèm Magic Link; ứng viên bấm Chấp nhận | Trạng thái Offer chuyển `ACCEPTED` theo thời gian thực qua Magic Link | **PASS** |
 | `TC-09` | Onboarding | Ứng viên khai báo Pre-Onboarding; ADMIN duyệt chuyển đổi thành Nhân viên chính thức | 1 giao dịch nguyên tử sinh đồng thời `Employee`, `Account` ESS, `LeaveBalance` và các đầu việc hội nhập (`OnboardingTask`) | **PASS** |
@@ -4669,17 +4669,17 @@ Quá trình kiểm thử đầu-cuối (E2E Testing) được thực hiện tr�
 | `TC-11` | Hợp đồng | Tạo Hợp đồng thử việc và tiếp nối Hợp đồng chính thức giữa tháng 05/2026 | Lưu thành công 2 chặng hiệu lực không chồng lấn, hiển thị đầy đủ trên chi tiết nhân viên | **PASS** |
 | `TC-12` | Chấm công | Kiểm tra cổng ESS có cho phép tự bấm Check-in/Check-out online hay không | Giao diện ESS ở chế độ chỉ đọc; API chặn tự chấm công online | **PASS** |
 | `TC-13` | Chấm công | ADMIN Import tệp Excel log máy chấm công chuẩn hóa UTC+7 | Khớp chính xác giờ vào/ra Việt Nam, tự tính trạng thái đúng giờ/đi muộn/về sớm | **PASS** |
-| `TC-14` | Giải trình | Nhân viên nộp liên tiếp 4 đơn giải trình chấm công trong cùng 1 tháng | 3 đơn đầu được chấp nhận; đơn thứ 4 bị chặn với thông báo vượt trần 3 lần/tháng | **PASS** |
-| `TC-15` | Nghỉ phép | Nhân viên nộp đơn nghỉ phép 2 ngày → ADMIN duyệt → sau đó ADMIN thu hồi đơn | Khi duyệt: trừ 2 phép & cập nhật `LEAVE` sang bảng công; khi thu hồi: hoàn lại đúng 2 phép & khôi phục công | **PASS** |
+| `TC-14` | Giải trình | Nhân viên nộp liên tiếp 4 đơn xin đi muộn trong cùng 1 tháng và Admin duyệt cả 4 đơn | 3 đơn đầu được chuyển trạng thái `NORMAL` miễn phạt Cột O; đơn thứ 4 vẫn lưu kèm cảnh báo *"Vượt hạn mức 3 lần"* và khi duyệt giữ nguyên `LATE` không miễn phạt | **PASS** |
+| `TC-15` | Nghỉ phép | Nhân viên nộp đơn nghỉ phép 2 ngày → ADMIN duyệt → sau đó ADMIN thu hồi đơn | Khi duyệt: trừ 2 phép & cập nhật `ON_LEAVE` sang bảng công; khi thu hồi: hoàn lại đúng 2 phép & khôi phục công | **PASS** |
 | `TC-16` | Nghỉ phép | Kiểm tra tính quỹ phép năm cho nhân sự có thâm niên ≥ 5 năm | Tự động cộng thêm `+1` ngày phép thâm niên theo Điều 114 BLLĐ | **PASS** |
-| `TC-17` | Tăng ca OT | Nộp đơn OT 5 giờ trong 1 ngày (hoặc tổng cộng dồn > 40 giờ/tháng) | Hệ thống chặn ngay lập tức theo 3 trần Điều 107 BLLĐ (4h/ngày, 40h/tháng, 200h/năm) | **PASS** |
+| `TC-17` | Tăng ca OT | Nộp đơn OT 5 giờ trong 1 ngày (hoặc tổng cộng dồn > 40 giờ/tháng) | Hệ thống chặn ngay lập tức theo 3 trần Điều 107 BLLĐ (4h/ngày thường hoặc 12h/ngày nghỉ/lễ, 40h/tháng, 200h/năm) | **PASS** |
 | `TC-18` | KPI | Chọn chu kỳ KPI sẵn có, giao mục tiêu tổng trọng số 100%, nhân viên tự đánh giá, quản lý chốt xếp loại A | Hệ số thưởng KPI Cột G tự động liên kết sang kỳ lương tương ứng | **PASS** |
 | `TC-19` | Tiền lương LLA | Tính lương cho nhân sự có mức đóng BH `120.000.000đ` (vượt cả 2 trần) và 1 nhân sự tách 2 chặng hợp đồng | BHXH/BHYT tính trần `46,8tr`; **BHTN tính trần `106,2tr`**; tách đúng 2 chặng lương; Công đoàn `100k`; `taxDeduction = 0` | **PASS** |
 | `TC-20` | Tiền lương LLA | Tính lương cho nhân sự nghỉ không lương 15 ngày (≥ 14 ngày) và nhân sự có 0 ngày công | Không trích đóng 3 quỹ BH cho nhân sự nghỉ ≥ 14 ngày; không cộng phụ cấp cố định 500k khi công = 0 | **PASS** |
 | `TC-21` | Tiền lương LLA | Bấm chốt kỳ lương khi vẫn còn 1 đơn giải trình `PENDING`, sau đó xử lý xong và xuất 3 tệp Excel | Pre-lock Check cảnh báo chính xác đơn tồn; sau khi chốt `LOCKED`, xuất chuẩn Excel 24 cột, chuyển khoản NH & D02-LT | **PASS** |
-| `TC-22` | Tài sản | Cấp phát laptop (SKU/Serial) cho nhân viên và lập biên bản thu hồi BM-02 | Cập nhật trạng thái tài sản `IN_USE → AVAILABLE`, lưu đủ lịch sử gán/thu hồi | **PASS** |
+| `TC-22` | Tài sản | Cấp phát laptop (SKU/Serial) cho nhân viên và lập biên bản thu hồi BM-02 | Cập nhật trạng thái tài sản `ASSIGNED → AVAILABLE`, lưu đủ lịch sử gán/thu hồi | **PASS** |
 | `TC-23` | Offboarding | Thiết lập nhân sự nghỉ việc ngày hôm nay và kích hoạt tác vụ Cron 18:00 | Tài khoản tự động chuyển `isActive = false` (theo `AUTO_LOCK_RESIGNED_ACCOUNTS`), mọi phiên ESS bị từ chối tức thời | **PASS** |
-| `TC-24` | Báo cáo & Audit | Mở Báo cáo 7 Tab, Dashboard Radar và tra cứu Audit Log sau các thao tác trên | Số liệu tổng hợp khớp CSDL; Audit Log ghi đủ hành động trên 9 phân hệ | **PASS** |
+| `TC-24` | Báo cáo & Audit | Mở Báo cáo 7 Tab, Dashboard Radar và tra cứu Audit Log sau các thao tác trên | Số liệu tổng hợp khớp CSDL; Audit Log ghi đủ hành động trên 8 phân hệ nghiệp vụ | **PASS** |
 
 **Ghi nhận thực nghiệm về hạ tầng gửi Email (SMTP):** Trong quá trình chạy kiểm thử E2E trên môi trường cục bộ, toàn bộ luồng nghiệp vụ sinh mã OTP, tạo lịch phỏng vấn, gửi Offer và tạo tài khoản đều hoạt động ổn định 100% logic; riêng kết nối ra máy chủ Gmail SMTP bên ngoài trả về mã `535 5.7.8 Username and Password not accepted` khi biến môi trường `SMTP_PASS` chưa được cấu hình mật khẩu ứng dụng (App Password) hợp lệ. Nhờ cơ chế **Graceful Degradation** trong `hrm-backend/src/utils/mailer.ts`, lỗi mạng/xác thực SMTP bên ngoài được ghi log rõ ràng mà không làm gián đoạn hay lỗi giao dịch nghiệp vụ cốt lõi; khi cấu hình đúng App Password của doanh nghiệp trên môi trường thực tế, email sẽ được gửi tự động hoàn toàn.
 
@@ -4695,7 +4695,7 @@ Quá trình kiểm thử đầu-cuối (E2E Testing) được thực hiện tr�
 | **CLO2** | Thực hành chuyên sâu, áp dụng công nghệ mới trong thiết kế, triển khai và quản lý dự án | Làm chủ React 19, Vite 8, Express 5, TypeScript 5, Prisma 7 và PostgreSQL 16 để thiết kế, xây dựng đồng bộ 41 bảng CSDL và 25 nhóm API. |
 | **CLO3** | Triển khai phương pháp phân tích, thiết kế và kiểm thử có hệ thống theo chuẩn mực kỹ nghệ phần mềm | Hoàn thiện 5 bộ sơ đồ thiết kế UML 2.5 (253 tệp Draw.io) khớp CSDL; đạt 0 lỗi `tsc`/`vite build`/`oxlint` và vượt qua 55+ kịch bản kiểm thử E2E. |
 | **CLO4** | Giao tiếp học thuật, trình bày báo cáo khoa học và thuyết trình bảo vệ giải pháp kỹ thuật rõ ràng, chuyên nghiệp | Hoàn thiện bộ 14 tài liệu ĐATN chuẩn Quy định 483/QĐ-ĐHXDHN (bản Markdown & Word Times New Roman 13pt) cùng hệ thống tài liệu đặc tả đầy đủ. |
-| **CLO5** | Nhận diện và tích hợp yếu tố pháp lý, an toàn thông tin và đạo đức nghề nghiệp vào thiết kế, vận hành hệ thống | Tích hợp chính xác BLLĐ 2019, Luật BHXH 41/2024/QH15, NĐ 293/2025/NĐ-CP, NĐ 13/2023/NĐ-CP và 6 lớp bảo mật (`tokenVersion`, kiểm soát vai trò (`adminOnly` / `EMPLOYEE`), Anti-IDOR, Signed URL, Audit Log). |
+| **CLO5** | Nhận diện và tích hợp yếu tố pháp lý, an toàn thông tin và đạo đức nghề nghiệp vào thiết kế, vận hành hệ thống | Tích hợp chính xác BLLĐ 2019, Luật BHXH 41/2024/QH15, NĐ 293/2025/NĐ-CP, NĐ 13/2023/NĐ-CP và 6 lớp bảo mật (tách cổng JWT, `tokenVersion`, phân quyền 3 vai trò `ADMIN`/`EMPLOYEE`/`CANDIDATE`, Anti-IDOR, Signed URL, Audit Log). |
 | **CLO6** | Tự học, tự chủ lập kế hoạch, quản lý tiến độ 24 tuần và tự chịu trách nhiệm về sản phẩm đồ án | Hoàn thành đầy đủ 24 tuần theo đúng 3 mốc M1, M2, M3 kèm Nhật ký thực hiện chi tiết (`DATN-02`) và Cam đoan liêm chính học thuật. |
 | **CLO7** | Ứng dụng hiệu quả công cụ số, phân tích dữ liệu và nền tảng số trong học tập, nghiên cứu và nghề nghiệp | Sử dụng thành thạo Git, Draw.io, Swagger/OpenAPI, SheetJS (Excel 24 cột, Bank, D02-LT) và xây dựng hệ thống Dashboard Radar & Báo cáo 7 Tab. |
 | **CLO8** | Khả năng thiết kế giải pháp có tính thực tiễn cao, mở rộng linh hoạt theo tham số động, đóng góp chuyển đổi số doanh nghiệp | Thiết kế bộ tham số động `SystemSetting`, công chuẩn Thứ 7 cách tuần, tách chặng lương LLA và kiến trúc sẵn sàng mở rộng sang doanh nghiệp thực tế. |
@@ -4706,7 +4706,7 @@ Quá trình kiểm thử đầu-cuối (E2E Testing) được thực hiện tr�
 
 | Tiêu chí so sánh | Giải pháp thương mại đóng gói (MISA AMIS / Base HRM) | Hệ thống Enterprise HRM xây dựng trong đồ án |
 |---|---|---|
-| **Khả năng tùy biến quy tắc đặc thù** | Bị giới hạn trong khung cấu hình chung; khó tùy biến sâu công chuẩn Thứ 7 cách tuần, độ trễ BH 3 tháng hoặc tách chặng lương đặc thù LLA. | Tùy biến trực tiếp và chính xác 100% quy tắc công–lương LLA, cập nhật ngay trần BHTN `106,2 triệu` theo NĐ 293/2025/NĐ-CP. |
+| **Khả năng tùy biến quy tắc đặc thù** | Bị giới hạn trong khung cấu hình chung; khó tùy biến sâu công chuẩn Thứ 7 cách tuần, độ trễ BH 3 tháng hoặc tách chặng lương đặc thù LLA. | Tùy biến trực tiếp và chính xác 100% quy tắc công – lương LLA, cập nhật ngay trần BHTN `106,2 triệu` theo NĐ 293/2025/NĐ-CP. |
 | **Kiến trúc tách cổng & Kiểm soát dữ liệu** | Dữ liệu lưu trên hạ tầng đám mây (SaaS) bên thứ ba; chi phí bản quyền tính theo đầu nhân sự hàng năm. | Tự chủ hoàn toàn dữ liệu tại hạ tầng doanh nghiệp (On-Premise / Private Cloud), tách 3 cổng + `tokenVersion` + Anti-IDOR + Signed URL, không phát sinh phí thuê bao theo đầu người. |
 | **Độ rộng hệ sinh thái phụ trợ** | Đã tích hợp sẵn ứng dụng Mobile gốc, kết nối trực tiếp nhiều dòng máy chấm công và chữ ký số thương mại. | Tập trung hoàn thiện xuất sắc lõi Web 3 cổng + Import máy chấm công UTC+7; là nền tảng mở sẵn sàng mở rộng ứng dụng Mobile và e-Contract ở giai đoạn tiếp theo. |
 
@@ -4754,25 +4754,27 @@ Trong giai đoạn tiếp theo, hệ thống có kiến trúc sẵn sàng để 
 
 [5] Chính phủ nước CHXHCN Việt Nam, *Nghị định số 13/2023/NĐ-CP về bảo vệ dữ liệu cá nhân*, ban hành ngày 17/04/2023.
 
-[6] Trường Đại học Xây dựng Hà Nội, *Quy định số 483/QĐ-ĐHXDHN về Tổ chức thực hiện và đánh giá Đồ án tốt nghiệp của Trường Đại học Xây dựng Hà Nội*, ban hành ngày 20/03/2026.
+[6] Quốc hội nước CHXHCN Việt Nam, *Luật Bảo vệ dữ liệu cá nhân số 91/2025/QH15*, ban hành ngày 26/06/2025, hiệu lực từ ngày 01/01/2026.
 
-[7] Object Management Group (OMG), *OMG Unified Modeling Language (OMG UML), Version 2.5.1*, OMG Document Number formal/2017-12-05, Dec. 2017.
+[7] Trường Đại học Xây dựng Hà Nội, *Quy định số 483/QĐ-ĐHXDHN về Tổ chức thực hiện và đánh giá Đồ án tốt nghiệp của Trường Đại học Xây dựng Hà Nội*, ban hành ngày 20/03/2026.
 
-[8] I. Sommerville, *Software Engineering*, 10th ed. Boston, MA, USA: Pearson Education, 2016.
+[8] Object Management Group (OMG), *OMG Unified Modeling Language (OMG UML), Version 2.5.1*, OMG Document Number formal/2017-12-05, Dec. 2017.
 
-[9] M. Fowler, *Patterns of Enterprise Application Architecture*. Boston, MA, USA: Addison-Wesley Professional, 2002.
+[9] I. Sommerville, *Software Engineering*, 10th ed. Boston, MA, USA: Pearson Education, 2016.
 
-[10] OWASP Foundation, *OWASP API Security Top 10 (2023 Edition) — API1:2023 Broken Object Level Authorization & API2:2023 Broken Authentication*, [Online]. Available: https://owasp.org/API-Security/.
+[10] M. Fowler, *Patterns of Enterprise Application Architecture*. Boston, MA, USA: Addison-Wesley Professional, 2002.
 
-[11] M. Jones, J. Bradley, and N. Sakimura, *JSON Web Token (JWT)*, IETF RFC 7519, May 2015.
+[11] OWASP Foundation, *OWASP API Security Top 10 (2023 Edition) — API1:2023 Broken Object Level Authorization & API2:2023 Broken Authentication*, [Online]. Available: https://owasp.org/API-Security/.
 
-[12] PostgreSQL Global Development Group, *PostgreSQL 16 Documentation*, 2024–2026, [Online]. Available: https://www.postgresql.org/docs/16/.
+[12] M. Jones, J. Bradley, and N. Sakimura, *JSON Web Token (JWT)*, IETF RFC 7519, May 2015.
 
-[13] Prisma Data, Inc., *Prisma ORM 7 Documentation & PostgreSQL Driver Adapter (`@prisma/adapter-pg`)*, 2025–2026, [Online]. Available: https://www.prisma.io/docs.
+[13] PostgreSQL Global Development Group, *PostgreSQL 16 Documentation*, 2024–2026, [Online]. Available: https://www.postgresql.org/docs/16/.
 
-[14] Meta Open Source, *React 19 Documentation* & *Vite 8 Next Generation Frontend Tooling*, 2025–2026, [Online]. Available: https://react.dev/ and https://vite.dev/.
+[14] Prisma Data, Inc., *Prisma ORM 7 Documentation & PostgreSQL Driver Adapter (`@prisma/adapter-pg`)*, 2025–2026, [Online]. Available: https://www.prisma.io/docs.
 
-[15] OpenJS Foundation, *Express 5.x API Reference* & Microsoft Corporation, *TypeScript 5 Handbook*, 2025–2026, [Online]. Available: https://expressjs.com/ and https://www.typescriptlang.org/docs/.
+[15] Meta Open Source, *React 19 Documentation* & *Vite 8 Next Generation Frontend Tooling*, 2025–2026, [Online]. Available: https://react.dev/ and https://vite.dev/.
+
+[16] OpenJS Foundation, *Express 5.x API Reference* & Microsoft Corporation, *TypeScript 5 Handbook*, 2025–2026, [Online]. Available: https://expressjs.com/ and https://www.typescriptlang.org/docs/.
 
 ---
 <!-- PAGE_BREAK -->
