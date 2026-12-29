@@ -12,7 +12,7 @@
 |---|---|---|---|
 | **Họ và tên SV** | Lê Hữu Trúc | **Mã SV** | 0106267 |
 | **Lớp** | 67PM2 | **Đợt ĐATN** | Đợt 1 năm học 2026 – 2027 (`DATN2026-1`) |
-| **Tên đề tài** | Phân tích, thiết kế và xây dựng Hệ thống Quản trị Nguồn nhân lực Doanh nghiệp (Enterprise HRM) | **Hội đồng số** | ………… |
+| **Tên đề tài** | Phân tích, thiết kế và xây dựng Hệ thống Quản trị Nguồn nhân lực tích hợp Chấm công, Tính lương và Đánh giá hiệu suất KPI tại Công ty TNHH Thương mại Dịch vụ và Công nghệ LLA | **Hội đồng số** | ………… |
 | **Chủ tịch Hội đồng** | ……………………………… | **Thư ký Hội đồng** | ……………………………… |
 | **Mốc đánh giá** | ☐ M1 &nbsp;&nbsp; ☐ M2 &nbsp;&nbsp; ☐ M3 | **Ngày đánh giá** | …… / …… / 202… |
 
@@ -25,7 +25,7 @@
 | 1 | | Chủ tịch Hội đồng | TV1 | |
 | 2 | | Thư ký Hội đồng | TV2 | |
 | 3 | ThS. Nguyễn Hồng Hạnh | Giảng viên hướng dẫn (Ủy viên) | TV3 | |
-| 4 | | Người phản biện (Ủy viên) | TV4 | |
+| 4 | TS. Phạm Hữu Tùng | Người phản biện (Ủy viên) | TV4 | |
 | 5 | | Ủy viên Hội đồng | TV5 | |
 
 ### 2. Tổng hợp điểm CLO tại mốc đánh giá

@@ -12,12 +12,12 @@
 |---|---|---|---|
 | **Họ và tên sinh viên** | Lê Hữu Trúc | **Mã SV** | 0106267 |
 | **Lớp** | 67PM2 | **Khóa** | 67 (2022 – 2027) |
-| **Ngành / Chuyên ngành** | Công nghệ Thông tin / Kỹ thuật Phần mềm | **Hệ đào tạo** | Kỹ sư – Đại học chính quy (24 tuần) |
-| **Tên đề tài ĐATN** | Phân tích, thiết kế và xây dựng Hệ thống Quản trị Nguồn nhân lực Doanh nghiệp (Enterprise HRM) | **Đợt ĐATN** | Đợt 1 năm học 2026 – 2027 (`DATN2026-1`) |
+| **Ngành / Chuyên ngành** | Công nghệ Thông tin / Công nghệ phần mềm | **Hệ đào tạo** | Kỹ sư – Đại học chính quy (24 tuần) |
+| **Tên đề tài ĐATN** | Phân tích, thiết kế và xây dựng Hệ thống Quản trị Nguồn nhân lực tích hợp Chấm công, Tính lương và Đánh giá hiệu suất KPI tại Công ty TNHH Thương mại Dịch vụ và Công nghệ LLA | **Đợt ĐATN** | Đợt 1 năm học 2026 – 2027 (`DATN2026-1`) |
 | **Khoa** | Công nghệ Thông tin | **Nhóm chuyên môn** | Công nghệ Phần mềm |
 | **GV hướng dẫn** | ThS. Nguyễn Hồng Hạnh | **Email / ĐT** | *(Theo phân công của Khoa)* |
 | **GV đồng hướng dẫn** | *(Không có)* | **Địa điểm thực hiện** | Trường Đại học Xây dựng Hà Nội |
-| **Thời gian thực hiện** | 03/08/2026 – 24/01/2027 (24 tuần) | **Doanh nghiệp khảo sát** | Mô hình doanh nghiệp thực tế (Công ty LLA) |
+| **Thời gian thực hiện** | 03/08/2026 – 24/01/2027 (24 tuần) | **Doanh nghiệp khảo sát** | Công ty TNHH Thương mại Dịch vụ và Công nghệ LLA |
 
 ---
 

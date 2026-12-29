@@ -12,7 +12,7 @@
 |---|---|---|---|
 | **Họ và tên SV** | Lê Hữu Trúc | **Mã SV** | 0106267 |
 | **Lớp / Khóa** | 67PM2 – Khóa 67 | **Đợt ĐATN** | Đợt 1 năm học 2026 – 2027 (`DATN2026-1`) |
-| **Tên đề tài** | Phân tích, thiết kế và xây dựng Hệ thống Quản trị Nguồn nhân lực Doanh nghiệp (Enterprise HRM) | **Thời gian** | 03/08/2026 – 24/01/2027 (24 tuần) |
+| **Tên đề tài** | Phân tích, thiết kế và xây dựng Hệ thống Quản trị Nguồn nhân lực tích hợp Chấm công, Tính lương và Đánh giá hiệu suất KPI tại Công ty TNHH Thương mại Dịch vụ và Công nghệ LLA | **Thời gian** | 03/08/2026 – 24/01/2027 (24 tuần) |
 | **GVHD** | ThS. Nguyễn Hồng Hạnh | **Đơn vị** | Khoa CNTT – Nhóm CM Công nghệ Phần mềm |
 
 ---

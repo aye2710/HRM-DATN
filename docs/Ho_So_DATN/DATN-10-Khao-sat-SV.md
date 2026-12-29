@@ -11,7 +11,7 @@
 | Thông tin | Nội dung | Thông tin | Nội dung |
 |---|---|---|---|
 | **Họ và tên SV (tùy chọn)** | Lê Hữu Trúc | **Mã SV** | 0106267 |
-| **Ngành / CTĐT** | Công nghệ Thông tin – Kỹ thuật Phần mềm (67PM2) | **Đợt ĐATN** | Đợt 1 năm học 2026 – 2027 (`DATN2026-1`) |
+| **Ngành / CTĐT** | Công nghệ Thông tin – Công nghệ phần mềm (67PM2) | **Đợt ĐATN** | Đợt 1 năm học 2026 – 2027 (`DATN2026-1`) |
 | **Ngày khảo sát** | …… / 01 / 2027 | | |
 
 *Hướng dẫn: Chọn mức độ đồng ý theo thang 1–5 (1: Rất không đồng ý; 5: Rất đồng ý).*

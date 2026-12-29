@@ -1,0 +1,85 @@
+<mxfile host="app.diagrams.net" modified="2026-12-29T08:00:00.000Z" agent="Antigravity" version="24.7.17">
+  <diagram id="kien-truc-hrm" name="Kiến trúc 3 tầng - 3 cổng HRM">
+    <mxGraphModel dx="1120" dy="800" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1120" pageHeight="800" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="2" value="&lt;b&gt;KIẾN TRÚC TỔNG THỂ 3 TẦNG VÀ TÁCH BIỆT 3 CỔNG — HỆ THỐNG ENTERPRISE HRM (CÔNG TY LLA)&lt;/b&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#1B365D;strokeColor=#1B365D;fontColor=#FFFFFF;fontFamily=Arial;fontSize=14;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="20" y="16" width="1080" height="42" as="geometry" />
+        </mxCell>
+        <mxCell id="3" value="&lt;b&gt;TẦNG 1: GIAO DIỆN NGƯỜI DÙNG (PRESENTATION LAYER) — React 19.2.8 • Vite 8.2.0 • SPA 3 Cổng tách biệt&lt;/b&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#EFF6FF;strokeColor=#2563EB;strokeWidth=1.5;fontColor=#1E3A8A;fontFamily=Arial;fontSize=12;align=left;verticalAlign=top;spacingTop=8;spacingLeft=14;" vertex="1" parent="1">
+          <mxGeometry x="20" y="74" width="1080" height="170" as="geometry" />
+        </mxCell>
+        <mxCell id="4" value="&lt;b&gt;1. Cổng Quản trị Doanh nghiệp&lt;/b&gt;&lt;br/&gt;&lt;font color='#1D4ED8'&gt;&lt;code&gt;/internal/*&lt;/code&gt; (Vai trò: &lt;b&gt;ADMIN&lt;/b&gt;)&lt;/font&gt;&lt;br/&gt;&lt;br/&gt;• 11 phân hệ quản trị lõi (Tổ chức, ATS, Core HR)&lt;br/&gt;• Chấm công, Phép/OT, KPI, Lương LLA, Tài sản&lt;br/&gt;• Báo cáo 7 Tab, 57 Tham số động &amp;amp; Audit Log" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#2563EB;strokeWidth=1.5;fontColor=#0F172A;fontFamily=Arial;fontSize=11;align=left;verticalAlign=top;spacingTop=8;spacingLeft=10;spacingRight=8;shadow=0;" vertex="1" parent="1">
+          <mxGeometry x="42" y="114" width="330" height="114" as="geometry" />
+        </mxCell>
+        <mxCell id="5" value="&lt;b&gt;2. Cổng Nhân viên Tự phục vụ (ESS)&lt;/b&gt;&lt;br/&gt;&lt;font color='#047857'&gt;&lt;code&gt;/employee/*&lt;/code&gt; (Vai trò: &lt;b&gt;EMPLOYEE&lt;/b&gt;)&lt;/font&gt;&lt;br/&gt;&lt;br/&gt;• Dashboard &amp;amp; Hồ sơ cá nhân 10 Tab (Anti-IDOR)&lt;br/&gt;• Chấm công chỉ đọc, Giải trình, Nghỉ phép &amp;amp; OT&lt;br/&gt;• Tự đánh giá KPI &amp;amp; Phiếu lương điện tử cá nhân" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#059669;strokeWidth=1.5;fontColor=#0F172A;fontFamily=Arial;fontSize=11;align=left;verticalAlign=top;spacingTop=8;spacingLeft=10;spacingRight=8;shadow=0;" vertex="1" parent="1">
+          <mxGeometry x="395" y="114" width="330" height="114" as="geometry" />
+        </mxCell>
+        <mxCell id="6" value="&lt;b&gt;3. Cổng Tuyển dụng Công khai&lt;/b&gt;&lt;br/&gt;&lt;font color='#B45309'&gt;&lt;code&gt;/&lt;/code&gt;, &lt;code&gt;/candidate/*&lt;/code&gt; (Vai trò: &lt;b&gt;CANDIDATE&lt;/b&gt;)&lt;/font&gt;&lt;br/&gt;&lt;br/&gt;• Tìm kiếm việc làm &amp;amp; Nộp hồ sơ CV trực tuyến&lt;br/&gt;• Đăng nhập OTP Email (60s) &amp;amp; Tra cứu tiến độ&lt;br/&gt;• Phản hồi Lịch PV / Offer (Magic Link) &amp;amp; Pre-Onboarding" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#D97706;strokeWidth=1.5;fontColor=#0F172A;fontFamily=Arial;fontSize=11;align=left;verticalAlign=top;spacingTop=8;spacingLeft=10;spacingRight=8;shadow=0;" vertex="1" parent="1">
+          <mxGeometry x="748" y="114" width="330" height="114" as="geometry" />
+        </mxCell>
+        <mxCell id="7" value="&lt;b&gt;LỚP BẢO MẬT &amp;amp; ĐỊNH TUYẾN API (HTTPS / RESTful JSON — 6 Cơ chế Phòng thủ Chiều sâu)&lt;/b&gt;&lt;br/&gt;JWT 3 ngữ cảnh (&lt;code&gt;INTERNAL&lt;/code&gt; &amp;amp; &lt;code&gt;CANDIDATE_JWT_SECRET&lt;/code&gt;)  •  Thu hồi tức thời (&lt;code&gt;tokenVersion&lt;/code&gt;)  •  Phân quyền &lt;code&gt;adminOnly / requireRole&lt;/code&gt;  •  Anti-IDOR  •  Signed URL  •  Audit Log (9 phân hệ)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FEF3C7;strokeColor=#D97706;strokeWidth=1.5;fontColor=#78350F;fontFamily=Arial;fontSize=11.5;align=center;verticalAlign=middle;spacingLeft=10;spacingRight=10;" vertex="1" parent="1">
+          <mxGeometry x="20" y="286" width="1080" height="62" as="geometry" />
+        </mxCell>
+        <mxCell id="8" value="&lt;b&gt;TẦNG 2: XỬ LÝ NGHIỆP VỤ (APPLICATION LAYER) — Node.js 20+ • TypeScript 5.0 • Express 5.2.1 (25 nhóm tuyến API / 161 Endpoint)&lt;/b&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F0FDF4;strokeColor=#16A34A;strokeWidth=1.5;fontColor=#14532D;fontFamily=Arial;fontSize=12;align=left;verticalAlign=top;spacingTop=8;spacingLeft=14;" vertex="1" parent="1">
+          <mxGeometry x="20" y="392" width="1080" height="224" as="geometry" />
+        </mxCell>
+        <mxCell id="9" value="&lt;b&gt;Tổ chức &amp;amp; Core HR&lt;/b&gt;&lt;br/&gt;• Cây tổ chức chống chu trình (DFS)&lt;br/&gt;• Hồ sơ 360°, Thân nhân, Tài liệu&lt;br/&gt;• Hợp đồng, Phụ lục &amp;amp; Quyết định" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#16A34A;strokeWidth=1.2;fontColor=#0F172A;fontFamily=Arial;fontSize=11;align=left;verticalAlign=top;spacingTop=7;spacingLeft=9;spacingRight=8;" vertex="1" parent="1">
+          <mxGeometry x="42" y="430" width="248" height="82" as="geometry" />
+        </mxCell>
+        <mxCell id="10" value="&lt;b&gt;Tuyển dụng ATS &amp;amp; Onboarding&lt;/b&gt;&lt;br/&gt;• Phễu Kanban 6 cột &amp;amp; Chấm điểm PV&lt;br/&gt;• Thư mời Offer &amp;amp; Magic Link&lt;br/&gt;• Pre-Onboarding &amp;amp; Checklist 4 nhóm" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#16A34A;strokeWidth=1.2;fontColor=#0F172A;fontFamily=Arial;fontSize=11;align=left;verticalAlign=top;spacingTop=7;spacingLeft=9;spacingRight=8;" vertex="1" parent="1">
+          <mxGeometry x="305" y="430" width="248" height="82" as="geometry" />
+        </mxCell>
+        <mxCell id="11" value="&lt;b&gt;Chấm công, Phép &amp;amp; OT&lt;/b&gt;&lt;br/&gt;• Import máy UTC+7 &amp;amp; Giải trình (≤3)&lt;br/&gt;• Thứ 7 cách tuần ×2 công (Anchor)&lt;br/&gt;• Kiểm soát 3 trần OT Điều 107 BLLĐ" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#16A34A;strokeWidth=1.2;fontColor=#0F172A;fontFamily=Arial;fontSize=11;align=left;verticalAlign=top;spacingTop=7;spacingLeft=9;spacingRight=8;" vertex="1" parent="1">
+          <mxGeometry x="568" y="430" width="248" height="82" as="geometry" />
+        </mxCell>
+        <mxCell id="12" value="&lt;b&gt;Động cơ Tính lương LLA&lt;/b&gt;&lt;br/&gt;• Tách chặng hợp đồng (Split-Period)&lt;br/&gt;• 3 quỹ BH (46,8tr / BHTN 106,2tr)&lt;br/&gt;• Pre-lock Check, Excel 24 cột, D02-LT" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#16A34A;strokeWidth=1.2;fontColor=#0F172A;fontFamily=Arial;fontSize=11;align=left;verticalAlign=top;spacingTop=7;spacingLeft=9;spacingRight=8;" vertex="1" parent="1">
+          <mxGeometry x="831" y="430" width="247" height="82" as="geometry" />
+        </mxCell>
+        <mxCell id="13" value="&lt;b&gt;Đánh giá Hiệu suất KPI &amp;amp; Quản lý Tài sản&lt;/b&gt;&lt;br/&gt;• Thư viện mẫu KPI, Chu kỳ 3 hướng đo &amp;amp; Xếp loại A/B/C/D&lt;br/&gt;• Kho thiết bị Serial, Biên bản bàn giao BM-01 / thu hồi BM-02" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#16A34A;strokeWidth=1.2;fontColor=#0F172A;fontFamily=Arial;fontSize=11;align=left;verticalAlign=top;spacingTop=7;spacingLeft=9;spacingRight=8;" vertex="1" parent="1">
+          <mxGeometry x="42" y="524" width="336" height="78" as="geometry" />
+        </mxCell>
+        <mxCell id="14" value="&lt;b&gt;Quy trình Thôi việc &amp;amp; Tiến trình nền (Cron Job)&lt;/b&gt;&lt;br/&gt;• Duyệt đơn báo trước Điều 35 &amp;amp; Thu hồi 100% tài sản&lt;br/&gt;• Cron 18:00 khóa tài khoản (&lt;code&gt;isActive = false&lt;/code&gt;) ngày nghỉ" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#16A34A;strokeWidth=1.2;fontColor=#0F172A;fontFamily=Arial;fontSize=11;align=left;verticalAlign=top;spacingTop=7;spacingLeft=9;spacingRight=8;" vertex="1" parent="1">
+          <mxGeometry x="393" y="524" width="336" height="78" as="geometry" />
+        </mxCell>
+        <mxCell id="15" value="&lt;b&gt;Báo cáo, Radar Tuân thủ &amp;amp; Tham số động&lt;/b&gt;&lt;br/&gt;• Radar cảnh báo tuân thủ 2026 &amp;amp; Báo cáo phân tích 7 Tab&lt;br/&gt;• 57 tham số động (&lt;code&gt;SystemSetting&lt;/code&gt;) &amp;amp; Nhật ký kiểm toán" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#16A34A;strokeWidth=1.2;fontColor=#0F172A;fontFamily=Arial;fontSize=11;align=left;verticalAlign=top;spacingTop=7;spacingLeft=9;spacingRight=8;" vertex="1" parent="1">
+          <mxGeometry x="744" y="524" width="334" height="78" as="geometry" />
+        </mxCell>
+        <mxCell id="16" value="&lt;b&gt;TẦNG 3: DỮ LIỆU &amp;amp; HẠ TẦNG TÍCH HỢP (DATA &amp;amp; INFRASTRUCTURE LAYER)&lt;/b&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F8FAFC;strokeColor=#475569;strokeWidth=1.5;fontColor=#1E293B;fontFamily=Arial;fontSize=12;align=left;verticalAlign=top;spacingTop=8;spacingLeft=14;" vertex="1" parent="1">
+          <mxGeometry x="20" y="662" width="1080" height="146" as="geometry" />
+        </mxCell>
+        <mxCell id="17" value="&lt;b&gt;PostgreSQL 16 + Prisma ORM 7.9.1&lt;/b&gt;&lt;br/&gt;&lt;font color='#475569'&gt;(&lt;code&gt;@prisma/adapter-pg&lt;/code&gt; • Chuẩn hóa 3NF)&lt;/font&gt;&lt;br/&gt;&lt;br/&gt;• &lt;b&gt;41 bảng&lt;/b&gt; dữ liệu, &lt;b&gt;453 cột&lt;/b&gt;, &lt;b&gt;43 khóa ngoại&lt;/b&gt;, 15 Enum&lt;br/&gt;• Giao dịch ACID chốt công, khóa kỳ lương &amp;amp; chuyển đổi NV" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#334155;strokeWidth=1.5;fontColor=#0F172A;fontFamily=Arial;fontSize=11;align=left;verticalAlign=top;spacingTop=7;spacingLeft=10;spacingRight=8;" vertex="1" parent="1">
+          <mxGeometry x="42" y="700" width="340" height="94" as="geometry" />
+        </mxCell>
+        <mxCell id="18" value="&lt;b&gt;Lưu trữ Tệp Bảo mật (File Storage)&lt;/b&gt;&lt;br/&gt;&lt;font color='#475569'&gt;(Signed URL ký chữ ký HMAC có thời hạn)&lt;/font&gt;&lt;br/&gt;&lt;br/&gt;• Hồ sơ CV ứng viên, CCCD, Bằng cấp, Hợp đồng PDF&lt;br/&gt;• Minh chứng giải trình công, Biên bản BM-01 / BM-02" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#334155;strokeWidth=1.5;fontColor=#0F172A;fontFamily=Arial;fontSize=11;align=left;verticalAlign=top;spacingTop=7;spacingLeft=10;spacingRight=8;" vertex="1" parent="1">
+          <mxGeometry x="397" y="700" width="330" height="94" as="geometry" />
+        </mxCell>
+        <mxCell id="19" value="&lt;b&gt;Dịch vụ Ngoại vi &amp;amp; Xuất Báo cáo&lt;/b&gt;&lt;br/&gt;&lt;font color='#475569'&gt;(SMTP Email • ExcelJS • Máy chấm công)&lt;/font&gt;&lt;br/&gt;&lt;br/&gt;• Gửi Email OTP, Lịch PV, Offer &amp;amp; Tài khoản nhân viên mới&lt;br/&gt;• Nạp tệp chấm công UTC+7; xuất Excel 24 cột, Bank &amp;amp; D02-LT" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#334155;strokeWidth=1.5;fontColor=#0F172A;fontFamily=Arial;fontSize=11;align=left;verticalAlign=top;spacingTop=7;spacingLeft=10;spacingRight=8;" vertex="1" parent="1">
+          <mxGeometry x="742" y="700" width="336" height="94" as="geometry" />
+        </mxCell>
+        <mxCell id="20" value="JWT (ADMIN)" style="endArrow=classic;startArrow=classic;html=1;strokeColor=#2563EB;strokeWidth=1.6;rounded=0;fontFamily=Arial;fontSize=10;fontColor=#1E3A8A;labelBackgroundColor=#FFFFFF;exitX=0.173;exitY=1;entryX=0.173;entryY=0;" edge="1" parent="1" source="3" target="7">
+          <mxGeometry relative="1" as="geometry"></mxGeometry>
+        </mxCell>
+        <mxCell id="21" value="JWT (EMPLOYEE)" style="endArrow=classic;startArrow=classic;html=1;strokeColor=#059669;strokeWidth=1.6;rounded=0;fontFamily=Arial;fontSize=10;fontColor=#065F46;labelBackgroundColor=#FFFFFF;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="1" source="3" target="7">
+          <mxGeometry relative="1" as="geometry"></mxGeometry>
+        </mxCell>
+        <mxCell id="22" value="JWT (CANDIDATE) / OTP" style="endArrow=classic;startArrow=classic;html=1;strokeColor=#D97706;strokeWidth=1.6;rounded=0;fontFamily=Arial;fontSize=10;fontColor=#92400E;labelBackgroundColor=#FFFFFF;exitX=0.827;exitY=1;entryX=0.827;entryY=0;" edge="1" parent="1" source="3" target="7">
+          <mxGeometry relative="1" as="geometry"></mxGeometry>
+        </mxCell>
+        <mxCell id="23" value="REST API đã xác thực &amp;amp; kiểm soát quyền" style="endArrow=classic;startArrow=classic;html=1;strokeColor=#334155;strokeWidth=1.6;rounded=0;fontFamily=Arial;fontSize=10;fontColor=#1E293B;labelBackgroundColor=#FFFFFF;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="1" source="7" target="8">
+          <mxGeometry relative="1" as="geometry"></mxGeometry>
+        </mxCell>
+        <mxCell id="24" value="Prisma Client / SQL" style="endArrow=classic;startArrow=classic;html=1;strokeColor=#334155;strokeWidth=1.6;rounded=0;fontFamily=Arial;fontSize=10;fontColor=#1E293B;labelBackgroundColor=#FFFFFF;exitX=0.178;exitY=1;entryX=0.178;entryY=0;" edge="1" parent="1" source="8" target="16">
+          <mxGeometry relative="1" as="geometry"></mxGeometry>
+        </mxCell>
+        <mxCell id="25" value="Upload / Signed URL" style="endArrow=classic;startArrow=classic;html=1;strokeColor=#334155;strokeWidth=1.6;rounded=0;fontFamily=Arial;fontSize=10;fontColor=#1E293B;labelBackgroundColor=#FFFFFF;exitX=0.502;exitY=1;entryX=0.502;entryY=0;" edge="1" parent="1" source="8" target="16">
+          <mxGeometry relative="1" as="geometry"></mxGeometry>
+        </mxCell>
+        <mxCell id="26" value="SMTP / ExcelJS" style="endArrow=classic;startArrow=classic;html=1;strokeColor=#334155;strokeWidth=1.6;rounded=0;fontFamily=Arial;fontSize=10;fontColor=#1E293B;labelBackgroundColor=#FFFFFF;exitX=0.824;exitY=1;entryX=0.824;entryY=0;" edge="1" parent="1" source="8" target="16">
+          <mxGeometry relative="1" as="geometry"></mxGeometry>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

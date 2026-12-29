@@ -1,12 +1,12 @@
 <?xml version='1.0' encoding='utf-8'?>
 <mxfile host="app.diagrams.net" modified="2026-12-23T10:50:00.000Z" agent="Antigravity HRM Crow's Foot ERD Generator v2" version="24.7.17" type="device">
   <diagram id="erd_05_att" name="ERD-05 Cham Cong Phep OT">
-    <mxGraphModel dx="1422" dy="800" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1664" pageHeight="2130" math="0" shadow="0" background="#FFFFFF">
+    <mxGraphModel dx="1422" dy="800" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1664" pageHeight="2200" math="0" shadow="0" background="#FFFFFF">
       <root>
         <mxCell id="0" />
         <mxCell id="1" parent="0" />
         <mxCell id="erd_frame" value="" style="rounded=1;arcSize=2;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#CBD5E1;strokeWidth=1.5;" vertex="1" parent="1">
-          <mxGeometry x="18" y="20" width="1628" height="2092" as="geometry" />
+          <mxGeometry x="18" y="20" width="1628" height="2162" as="geometry" />
         </mxCell>
         <mxCell id="erd_banner" value="&lt;b&gt;SƠ ĐỒ ERD PHÂN CỤM 4: CHẤM CÔNG, NGHỈ PHÉP &amp;amp; LÀM THÊM GIỜ OT (9 BẢNG)&lt;/b&gt;" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;fillColor=#0F172A;strokeColor=#0F172A;fontColor=#FFFFFF;fontFamily=Arial;fontSize=12.5;align=center;verticalAlign=middle;" vertex="1" parent="1">
           <mxGeometry x="18" y="20" width="1628" height="44" as="geometry" />
@@ -1068,7 +1068,7 @@
           <mxGeometry x="224" y="74" width="71" height="22" as="geometry" />
         </mxCell>
         <mxCell id="tbl_LeaveBalance" value="" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#1E293B;strokeWidth=1.5;container=1;collapsible=0;recursiveResize=0;" vertex="1" parent="1">
-          <mxGeometry x="476" y="1882" width="296" height="186" as="geometry" />
+          <mxGeometry x="476" y="1952" width="296" height="186" as="geometry" />
         </mxCell>
         <mxCell id="tbl_LeaveBalance_hdr" value="&lt;b&gt;LeaveBalance&lt;/b&gt;" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;fillColor=#047857;strokeColor=#1E293B;strokeWidth=1.2;fontFamily=Arial;fontSize=11.5;fontColor=#FFFFFF;align=center;verticalAlign=middle;" vertex="1" parent="tbl_LeaveBalance" connectable="0">
           <mxGeometry x="0" y="0" width="296" height="30" as="geometry" />
@@ -1164,7 +1164,7 @@
           <mxGeometry relative="1" as="geometry">
             <Array as="points">
               <mxPoint x="832.0" y="1016.1" />
-              <mxPoint x="832.0" y="1975.0" />
+              <mxPoint x="832.0" y="2045.0" />
             </Array>
           </mxGeometry>
         </mxCell>

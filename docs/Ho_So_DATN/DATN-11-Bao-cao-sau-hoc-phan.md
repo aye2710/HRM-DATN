@@ -11,7 +11,7 @@
 | Thông tin | Nội dung | Thông tin | Nội dung |
 |---|---|---|---|
 | **Khoa / Nhóm chuyên môn** | Khoa CNTT – Nhóm CM Công nghệ Phần mềm | **Đợt ĐATN** | Đợt 1 năm học 2026 – 2027 (`DATN2026-1`) |
-| **Ngành / CTĐT** | Công nghệ Thông tin / Kỹ thuật Phần mềm | **Số lượng SV** | ………… |
+| **Ngành / CTĐT** | Công nghệ Thông tin / Công nghệ phần mềm | **Số lượng SV** | ………… |
 | **Người lập báo cáo** | ……………………………… | **Ngày lập** | …… / …… / 2027 |
 
 ---

@@ -11,7 +11,7 @@
 | Thông tin | Nội dung | Thông tin | Nội dung |
 |---|---|---|---|
 | **Khoa / Nhóm chuyên môn** | Khoa CNTT – Nhóm CM Công nghệ Phần mềm | **Đợt áp dụng** | Đợt tiếp theo năm học 2026 – 2027 |
-| **Ngành / CTĐT** | Công nghệ Thông tin / Kỹ thuật Phần mềm | **Ngày lập** | …… / …… / 2027 |
+| **Ngành / CTĐT** | Công nghệ Thông tin / Công nghệ phần mềm | **Ngày lập** | …… / …… / 2027 |
 | **Căn cứ lập kế hoạch** | Báo cáo ĐATN-11, kết quả khảo sát ĐATN-10 và biên bản Hội đồng đợt `DATN2026-1` | | |
 
 ---

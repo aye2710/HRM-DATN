@@ -954,7 +954,7 @@
         <mxCell id="s_hold" value="Tự động gắn cờ Tạm giữ&lt;br/&gt;chi trả lương kỳ tới" style="rounded=1;arcSize=35;whiteSpace=wrap;html=1;fillColor=#E0F2FE;strokeColor=#1E293B;strokeWidth=1.4;fontFamily=Arial;fontSize=11;fontColor=#0F172A;spacing=6;" vertex="1" parent="1">
           <mxGeometry x="337.5" y="433.0" width="175" height="46" as="geometry" />
         </mxCell>
-        <mxCell id="h_ovr" value="Bổ sung đủ hồ sơ hoặc&lt;br/&gt;Duyệt ngoại lệ mở giữ lương" style="rounded=1;arcSize=35;whiteSpace=wrap;html=1;fillColor=#E0F2FE;strokeColor=#1E293B;strokeWidth=1.4;fontFamily=Arial;fontSize=11;fontColor=#0F172A;spacing=6;" vertex="1" parent="1">
+        <mxCell id="h_ovr" value="Bổ sung đủ hồ sơ hoặc&lt;br/&gt;Mở khóa chi trả (PAYMENT_UNLOCKED)" style="rounded=1;arcSize=35;whiteSpace=wrap;html=1;fillColor=#E0F2FE;strokeColor=#1E293B;strokeWidth=1.4;fontFamily=Arial;fontSize=11;fontColor=#0F172A;spacing=6;" vertex="1" parent="1">
           <mxGeometry x="83.0" y="516.0" width="214" height="48" as="geometry" />
         </mxCell>
         <mxCell id="m_hold" value="" style="rhombus;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#1E293B;strokeWidth=1.4;" vertex="1" parent="1">

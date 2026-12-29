@@ -9,8 +9,8 @@
 ---
 
 - **Họ và tên sinh viên:** Lê Hữu Trúc | **Mã SV:** `0106267` | **Lớp:** `67PM2`
-- **Ngành / Chuyên ngành:** Công nghệ Thông tin / Kỹ thuật Phần mềm | **Đợt ĐATN:** `DATN2026-1`
-- **Tên đề tài:** Phân tích, thiết kế và xây dựng Hệ thống Quản trị Nguồn nhân lực Doanh nghiệp (Enterprise HRM)
+- **Ngành / Chuyên ngành:** Công nghệ Thông tin / Công nghệ phần mềm | **Đợt ĐATN:** `DATN2026-1`
+- **Tên đề tài:** Phân tích, thiết kế và xây dựng Hệ thống Quản trị Nguồn nhân lực tích hợp Chấm công, Tính lương và Đánh giá hiệu suất KPI tại Công ty TNHH Thương mại Dịch vụ và Công nghệ LLA
 
 ---
 

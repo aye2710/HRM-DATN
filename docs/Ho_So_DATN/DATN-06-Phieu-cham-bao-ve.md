@@ -12,7 +12,7 @@
 |---|---|---|---|
 | **Họ và tên SV** | Lê Hữu Trúc | **Mã SV** | 0106267 |
 | **Lớp** | 67PM2 | **Đợt ĐATN** | Đợt 1 năm học 2026 – 2027 (`DATN2026-1`) |
-| **Tên đề tài** | Phân tích, thiết kế và xây dựng Hệ thống Quản trị Nguồn nhân lực Doanh nghiệp (Enterprise HRM) | **Ngày bảo vệ** | …… / 01 / 2027 *(23–24/01/2027)* |
+| **Tên đề tài** | Phân tích, thiết kế và xây dựng Hệ thống Quản trị Nguồn nhân lực tích hợp Chấm công, Tính lương và Đánh giá hiệu suất KPI tại Công ty TNHH Thương mại Dịch vụ và Công nghệ LLA | **Ngày bảo vệ** | …… / 01 / 2027 *(23–24/01/2027)* |
 | **Hội đồng số** | ………… | **Thành viên chấm / Chức danh** | ……………………………………………… |
 
 ---
