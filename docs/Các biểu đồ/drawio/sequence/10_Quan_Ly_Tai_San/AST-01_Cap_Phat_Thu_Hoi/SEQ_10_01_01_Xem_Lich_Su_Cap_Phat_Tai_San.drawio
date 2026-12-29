@@ -98,7 +98,7 @@
             <mxPoint x="385.0" y="488" as="targetPoint" />
           </mxGeometry>
         </mxCell>
-        <mxCell id="msg_lbl_4" value="5: Phản hồi danh sách cấp phát kèm&lt;br/&gt;thông số Security Wipe / Bồi thường" style="text;html=1;align=center;verticalAlign=bottom;whiteSpace=wrap;fillColor=#FFFFFF;fillOpacity=90;strokeColor=none;fontFamily=Arial;fontSize=10.5;fontColor=#0F172A;spacingBottom=2;" vertex="1" parent="1">
+        <mxCell id="msg_lbl_4" value="5: Phản hồi danh sách cấp phát &amp; trạng thái biên bản" style="text;html=1;align=center;verticalAlign=bottom;whiteSpace=wrap;fillColor=#FFFFFF;fillOpacity=90;strokeColor=none;fontFamily=Arial;fontSize=10.5;fontColor=#0F172A;spacingBottom=2;" vertex="1" parent="1">
           <mxGeometry x="393.0" y="450" width="229.0" height="36" as="geometry" />
         </mxCell>
         <mxCell id="msg_arrow_5" value="" style="endArrow=block;endFill=1;endSize=7;html=1;rounded=0;strokeColor=#0F172A;strokeWidth=1.35;" edge="1" parent="1">

@@ -1291,19 +1291,19 @@ sequenceDiagram
 
 ---
 
-### 9.2. Sơ đồ Tuần tự cho UC-ONB-02-02: Đánh dấu hoàn thành các hạng mục nhận việc & BOD Override
-> **Mục tiêu ca sử dụng:** Cập nhật trạng thái hoàn tất từng đầu việc hội nhập trên `OnboardingMgmt` hoặc thực hiện ngoại lệ mở khóa giữ lương (`BOD Override` từ màn hình Bảng lương/Hội nhập) khi nhân sự quá hạn 7 ngày lịch bổ sung hồ sơ.  
-> **Tác nhân tương tác:** Quản trị viên (Admin). | **Sự kiện kích hoạt:** Tích chọn hoàn thành hạng mục hoặc nhấn "Mở khóa giữ lương (BOD Override)".
+### 9.2. Sơ đồ Tuần tự cho UC-ONB-02-02: Đánh dấu hoàn thành hạng mục & Chốt hội nhập
+> **Mục tiêu ca sử dụng:** Cập nhật trạng thái hoàn tất từng đầu việc hội nhập và chốt hoàn tất hội nhập (`POST /api/onboarding/complete`, kiểm tra hoàn thành đủ đầu việc trừ khi xác nhận ngoại lệ `allowIncomplete = true`). *(Việc mở khóa tạm giữ lương thực hiện tại Bảng lương `PAY-01-04`).*  
+> **Tác nhân tương tác:** Quản trị viên (ADMIN). | **Sự kiện kích hoạt:** Tích chọn hoàn thành hạng mục hoặc nhấn "Hoàn tất hội nhập".
 
 ```mermaid
 sequenceDiagram
     autonumber
-    actor User as Quản trị viên (Admin)
-    participant UI as Giao diện Hội nhập / Bảng lương
-    participant Ctrl as Bộ điều khiển Hội nhập & Lương
+    actor User as Quản trị viên (ADMIN)
+    participant UI as Giao diện Hội nhập
+    participant Ctrl as Bộ điều khiển Hội nhập
     participant DB as CSDL Checklist & Hồ sơ
 
-    User->>UI: Chọn thao tác (Đánh dấu hoàn thành hạng mục hoặc BOD Override mở khóa giữ lương)
+    User->>UI: Chọn thao tác (Tích hoàn thành hạng mục hoặc Hoàn tất hội nhập)
     UI->>Ctrl: Gửi yêu cầu cập nhật trạng thái hội nhập
     alt Đánh dấu hoàn thành hạng mục
         Ctrl->>DB: Cập nhật trạng thái hạng mục OnboardingTask thành Hoàn tất
@@ -1311,18 +1311,24 @@ sequenceDiagram
         Ctrl->>Ctrl: Tính lại tỷ lệ hoàn thành tổng thể
         Ctrl-->>UI: Phản hồi cập nhật hạng mục thành công
         UI->>UI: Cập nhật tiến độ mới lên màn hình
-    else Thực hiện BOD Override (Mở khóa giữ lương từ Bảng lương)
-        Ctrl->>DB: Ghi nhận cờ ngoại lệ bodPaymentOverride và lý do mở khóa của Ban Giám đốc
-        DB-->>Ctrl: Xác nhận mở khóa giữ lương thành công
-        Ctrl-->>UI: Thông báo đã gỡ trạng thái tạm giữ lương
-        UI->>UI: Hiển thị trạng thái cho phép tính và chi trả lương kỳ tới
+    else Hoàn tất hội nhập (POST /api/onboarding/complete)
+        Ctrl->>DB: Kiểm tra trạng thái ONBOARDING và số đầu việc chưa hoàn thành
+        alt Còn task chưa xong và chưa bật allowIncomplete
+            Ctrl-->>UI: Chặn chốt hội nhập và yêu cầu hoàn tất checklist
+            UI->>UI: Hiển thị cảnh báo các đầu việc còn thiếu
+        else Đủ 100% đầu việc (hoặc xác nhận allowIncomplete = true)
+            Ctrl->>DB: Cập nhật trạng thái nhân viên (INTERNSHIP / PROBATION / ACTIVE) & kích hoạt tài khoản
+            DB-->>Ctrl: Xác nhận hoàn tất hội nhập
+            Ctrl-->>UI: Thông báo hoàn tất hội nhập thành công
+            UI->>UI: Cập nhật danh sách nhân sự hội nhập
+        end
     end
 ```
 
 **Mô tả các bước tương tác trong biểu đồ tuần tự:**
-- **Khởi đầu:** Quản trị viên cập nhật tiến độ đầu việc hoặc xử lý trường hợp bị tạm giữ lương do thiếu hồ sơ quá 7 ngày lịch.
-- **Xử lý nghiệp vụ:** Hệ thống cập nhật trạng thái checklist hoặc ghi nhận phê duyệt ngoại lệ `BOD Override` từ Ban Giám đốc để giải phóng chi trả lương.
-- **Kết thúc:** Trạng thái hội nhập và quyền chi trả lương được cập nhật tức thì.
+- **Khởi đầu:** Quản trị viên đánh dấu hoàn thành đầu việc hội nhập hoặc nhấn "Hoàn tất hội nhập".
+- **Xử lý nghiệp vụ:** Hệ thống cập nhật checklist hoặc kiểm tra đủ 100% đầu việc (hỗ trợ ngoại lệ `allowIncomplete = true`) trước khi chuyển trạng thái nhân viên theo hợp đồng.
+- **Kết thúc:** Tiến độ hội nhập hoặc trạng thái nhân sự được cập nhật tức thời.
 
 ---
 
@@ -1568,7 +1574,7 @@ sequenceDiagram
 
 ### 10.7. Sơ đồ Tuần tự cho UC-CORE-01-07: Nhập hàng loạt hồ sơ nhân sự từ tệp Excel
 > **Mục tiêu ca sử dụng:** Cho phép Quản trị viên / Nhân sự nhập hàng loạt hồ sơ nhân viên từ tệp Excel chuẩn hóa, kiểm tra trùng lặp mã nhân viên/email/CCCD và đối chiếu danh mục phòng ban, vị trí chức danh trước khi lưu.  
-> **Tác nhân tương tác:** Quản trị viên / Nhân sự (Admin / HR). | **Sự kiện kích hoạt:** Chọn tệp Excel nhân sự và nhấn "Nhập dữ liệu".
+> **Tác nhân tương tác:** Quản trị viên (ADMIN). | **Sự kiện kích hoạt:** Chọn tệp Excel nhân sự và nhấn "Nhập dữ liệu".
 
 ```mermaid
 sequenceDiagram
@@ -1673,9 +1679,9 @@ sequenceDiagram
 
 ---
 
-### 11.3. Sơ đồ Tuần tự cho UC-CORE-02-03 & 02-04 & 02-05: Phê duyệt / Thu hồi Quyết định (`CANCELLED`) & Đồng bộ Hồ sơ - Phụ lục - Offboarding
-> **Mục tiêu ca sử dụng:** Thực thi giao dịch nguyên tử khi duyệt quyết định (`APPROVED`: cập nhật Lương/Phòng ban/Chức danh, ghi Lịch sử công tác, tự động sinh Phụ lục HĐLĐ hoặc ghi `resignationDate` và khởi tạo 13 đầu việc Offboarding nếu `TERMINATION` / `DISCIPLINE Sa thải`), hoặc Thu hồi (`CANCELLED`) để hoàn tác nguyên trạng khi chưa hoàn tất thôi việc.  
-> **Tác nhân tương tác:** Quản trị viên (Admin). | **Sự kiện kích hoạt:** Nhấn nút "Phê duyệt" hoặc "Thu hồi quyết định".
+### 11.3. Sơ đồ Tuần tự cho UC-CORE-02-03 & 02-04 & 02-05: Phê duyệt / Thu hồi đơn `PENDING` (`CANCELLED`) & Đồng bộ Hồ sơ - Phụ lục - Offboarding
+> **Mục tiêu ca sử dụng:** Thực thi giao dịch nguyên tử khi duyệt quyết định (`PENDING -> APPROVED`: kiểm tra khóa sổ kỳ lương & định biên; nếu `effectiveDate <= hôm nay` thì áp dụng ngay, tương lai chờ Cron `applyDueDecisions`; ngoại lệ `TERMINATION`/Sa thải của nhân sự đã `RESIGNED` chỉ gắn `appliedAt`), hoặc Thu hồi chỉ áp dụng cho quyết định còn **`PENDING`** (`PENDING -> CANCELLED`).  
+> **Tác nhân tương tác:** Quản trị viên (ADMIN). | **Sự kiện kích hoạt:** Nhấn nút "Phê duyệt" hoặc "Thu hồi quyết định".
 
 ```mermaid
 sequenceDiagram
@@ -1689,27 +1695,38 @@ sequenceDiagram
     UI->>Ctrl: Gửi yêu cầu xử lý quyết định
     Ctrl->>DB: Truy xuất chi tiết quyết định và hồ sơ nhân viên
     DB-->>Ctrl: Trả về trạng thái quyết định và thông số gốc
-    alt Thực hiện Phê duyệt quyết định (DRAFT / PENDING -> APPROVED)
-        Ctrl->>DB: Bắt đầu giao dịch nguyên tử (Atomic Transaction)
-        Ctrl->>DB: Chuyển trạng thái -> APPROVED
-        Ctrl->>DB: Cập nhật Lương, Phòng ban hoặc Chức danh mới vào Hồ sơ nhân viên
-        Ctrl->>DB: Ghi nhận biến động vào Lịch sử công tác (EmploymentHistory)
-        opt Quyết định làm thay đổi lương hoặc chức danh/đơn vị
-            Ctrl->>DB: Tự động sinh Phụ lục Hợp đồng lao động (ContractAppendix)
-        end
-        opt Quyết định TERMINATION hoặc DISCIPLINE (Sa thải)
-            Ctrl->>DB: Ghi nhận resignationDate & tự động tạo 13 đầu việc Offboarding
+    alt Thực hiện Phê duyệt quyết định (PENDING -> APPROVED)
+        Ctrl->>DB: Kiểm tra khóa sổ kỳ lương & định biên phòng ban tiếp nhận
+        Ctrl->>DB: Bắt đầu giao dịch nguyên tử (Atomic Transaction) & chuyển -> APPROVED
+        alt effectiveDate <= hôm nay (và nhân sự chưa RESIGNED)
+            Ctrl->>DB: Cập nhật Lương / Phòng ban / Chức danh, ghi EmploymentHistory
+            opt Quyết định làm thay đổi lương hoặc chức danh/đơn vị
+                Ctrl->>DB: Tự động sinh Phụ lục Hợp đồng lao động (ContractAppendix)
+            end
+            opt Quyết định TERMINATION hoặc DISCIPLINE (Sa thải)
+                Ctrl->>DB: Ghi nhận resignationDate & tự động tạo 13 đầu việc Offboarding
+            end
+        else effectiveDate ở tương lai
+            Ctrl->>DB: Lưu chờ Cron applyDueDecisions áp dụng đúng ngày hiệu lực
+        else Nhân sự đã RESIGNED và là TERMINATION / Sa thải
+            Ctrl->>DB: Chỉ đánh dấu appliedAt (không tự hủy quyết định)
         end
         DB-->>Ctrl: Xác nhận hoàn tất toàn bộ giao dịch
         Ctrl-->>UI: Phản hồi phê duyệt và đồng bộ thành công
         UI->>UI: Cập nhật trạng thái Đã duyệt
-    else Thực hiện Thu hồi quyết định (APPROVED -> CANCELLED)
-        Ctrl->>DB: Kiểm tra nhân sự chưa hoàn tất chốt Offboarding
-        Ctrl->>DB: Khôi phục Lương, Hợp đồng, Phòng ban, Chức danh cũ & gỡ Lịch sử / Phụ lục phát sinh
-        Ctrl->>DB: Chuyển trạng thái quyết định sang CANCELLED kèm lý do
-        DB-->>Ctrl: Xác nhận hoàn tác nguyên trạng thành công
-        Ctrl-->>UI: Phản hồi thu hồi thành công
-        UI->>UI: Cập nhật trạng thái Đã thu hồi (CANCELLED) trên màn hình
+    else Thực hiện Thu hồi quyết định (chỉ khi PENDING -> CANCELLED)
+        alt Quyết định đang ở trạng thái PENDING
+            Ctrl->>DB: Chuyển trạng thái -> CANCELLED kèm revokeReason & revokedAt
+            opt Quyết định TERMINATION
+                Ctrl->>DB: Gỡ resignationDate (nếu không còn đơn khác) & dọn Offboarding mồ côi
+            end
+            DB-->>Ctrl: Xác nhận thu hồi thành công
+            Ctrl-->>UI: Phản hồi thu hồi thành công
+            UI->>UI: Cập nhật trạng thái Đã hủy (CANCELLED)
+        else Quyết định không còn ở trạng thái PENDING (đã APPROVED / REJECTED)
+            Ctrl-->>UI: Chặn thu hồi và báo chỉ cho phép thu hồi đơn PENDING
+            UI->>UI: Hiển thị cảnh báo quy tắc bảo vệ quyết định đã ban hành
+        end
     end
 ```
 
@@ -2291,9 +2308,9 @@ sequenceDiagram
 
 ---
 
-### 16.2. Sơ đồ Tuần tự cho UC-LEA-01-02: Danh mục Loại nghỉ phép (Tự sinh mã), Chính sách SOP-91 & Lịch nghỉ Lễ
-> **Mục tiêu ca sử dụng:** Cấu hình Loại nghỉ phép (tự động sinh mã `LP01, LP02...`), xem Chính sách Nghỉ phép quy chuẩn (`LeavePolicies` SOP-91) và Thêm/Xóa Lịch nghỉ Lễ, Tết (có kiểm tra khóa sổ kỳ lương, không hỗ trợ sửa trực tiếp ngày Lễ).  
-> **Tác nhân tương tác:** Quản trị viên (Admin). | **Sự kiện kích hoạt:** Truy cập Loại nghỉ phép, Chính sách SOP-91 hoặc Lịch nghỉ lễ.
+### 16.2. Sơ đồ Tuần tự cho UC-LEA-01-02: Danh mục Loại nghỉ phép (Tự sinh mã) & Lịch nghỉ Lễ
+> **Mục tiêu ca sử dụng:** Cấu hình Loại nghỉ phép (tự động sinh mã `LP01, LP02...`) và Thêm/Xóa Lịch nghỉ Lễ, Tết (có kiểm tra khóa sổ kỳ lương, không hỗ trợ sửa trực tiếp ngày Lễ). *(Các tham số phép năm & thâm niên được quản trị tập trung tại `SystemParameters`).*  
+> **Tác nhân tương tác:** Quản trị viên (ADMIN). | **Sự kiện kích hoạt:** Truy cập Loại nghỉ phép hoặc Lịch nghỉ lễ.
 
 ```mermaid
 sequenceDiagram
@@ -2303,7 +2320,7 @@ sequenceDiagram
     participant Ctrl as Bộ điều khiển Nghỉ phép
     participant DB as CSDL Loại phép, Ngày lễ & Kỳ lương
 
-    User->>UI: Chọn thao tác (Loại nghỉ phép / Chính sách SOP-91 / Thêm-Xóa Ngày Lễ)
+    User->>UI: Chọn thao tác (Loại nghỉ phép / Thêm-Xóa Ngày Lễ)
     UI->>Ctrl: Gửi yêu cầu thực hiện cấu hình
     alt Tạo / Sửa Loại nghỉ phép
         opt Tạo mới loại phép
@@ -2318,15 +2335,15 @@ sequenceDiagram
         else Kỳ lương đã khóa hoặc trùng ngày Lễ
             Ctrl-->>UI: Báo lỗi không thể thay đổi lịch Lễ
         end
-    else Xem Chính sách Nghỉ phép SOP-91
-        Ctrl->>DB: Nạp tham số phép năm & danh mục loại phép hiện hành
-        Ctrl-->>UI: Hiển thị bảng chính sách SOP-91 trực quan
+    else Xem tham số phép năm & thâm niên
+        Ctrl->>DB: Nạp tham số phép năm từ SystemSetting
+        Ctrl-->>UI: Hiển thị cấu hình phép năm hiện hành
     end
     UI->>UI: Làm mới danh sách Loại phép / Lịch nghỉ lễ
 ```
 
 **Mô tả các bước tương tác trong biểu đồ tuần tự:**
-- **Khởi đầu:** Quản trị viên cấu hình danh mục loại phép, xem chính sách SOP-91 hoặc thêm/xóa ngày nghỉ lễ.
+- **Khởi đầu:** Quản trị viên cấu hình danh mục loại phép, hoặc thêm/xóa ngày nghỉ lễ.
 - **Xử lý nghiệp vụ:** Khi tạo loại phép, hệ thống tự sinh mã `LP01, LP02...`; khi thêm/xóa ngày nghỉ Lễ, hệ thống bắt buộc kiểm tra kỳ lương tháng đó chưa bị khóa (`LOCKED`).
 - **Kết thúc:** Danh mục dùng chung được cập nhật đồng bộ sang chấm công, nghỉ phép và tính lương.
 
@@ -2348,10 +2365,10 @@ sequenceDiagram
     UI->>Ctrl: Gửi lệnh phê duyệt đơn nghỉ phép
     Ctrl->>DB: Kiểm tra trạng thái khóa sổ kỳ lương của tháng nghỉ phép
     DB-->>Ctrl: Trả về trạng thái khóa sổ kỳ lương
-    Ctrl->>Ctrl: Kiểm tra chống tự duyệt (người duyệt khác người nộp đơn)
+    Ctrl->>Ctrl: Kiểm tra chống tự duyệt & điều kiện duyệt BGĐ (requiresDirectorApproval / handoverPerson)
     alt Kỳ lương chưa khóa và hợp lệ quyền duyệt
         Ctrl->>DB: Chuyển trạng thái đơn thành Đã duyệt (APPROVED)
-        Ctrl->>DB: Khấu trừ quỹ phép năm chính thức (nếu là phép năm)
+        Ctrl->>DB: Khấu trừ quỹ phép năm/phép tồn & lưu snapshot deductionBreakdown (JSON)
         Ctrl->>DB: Đồng bộ trạng thái Nghỉ phép (ON_LEAVE) vào Bảng chấm công
         DB-->>Ctrl: Xác nhận hoàn tất đồng bộ
         Ctrl-->>UI: Phản hồi phê duyệt và đồng bộ công thành công
@@ -2389,7 +2406,7 @@ sequenceDiagram
         alt Đơn đang Chờ duyệt (PENDING -> REJECTED)
             Ctrl->>DB: Cập nhật trạng thái Từ chối và giải phóng ngày phép tạm giữ (Soft-lock)
         else Thu hồi đơn Đã duyệt (APPROVED -> REJECTED)
-            Ctrl->>DB: Cập nhật trạng thái Từ chối và hoàn trả số ngày phép đã khấu trừ
+            Ctrl->>DB: Cập nhật trạng thái Từ chối và hoàn phép chính xác theo deductionBreakdown (JSON)
             Ctrl->>DB: Hoàn tác (Rollback) các bản ghi Nghỉ phép (ON_LEAVE) trên Bảng công
         end
         DB-->>Ctrl: Xác nhận hoàn tất cập nhật
@@ -2998,7 +3015,7 @@ sequenceDiagram
 
 ### 21.2. Sơ đồ Tuần tự cho UC-PAY-01-02: Chạy tính toán lương tự động Gross-to-Net (Chuẩn LLA 17 cột UI / 24 cột Excel)
 > **Mục tiêu ca sử dụng:** Tính bảng lương cho toàn bộ nhân sự có hợp đồng hiệu lực trong kỳ (kể cả nhân sự nghỉ việc trong tháng / thanh toán phép dư), áp dụng công chuẩn động, tách chặng hợp đồng, phụ cấp mặc định `500.000đ` khi công > 0, thưởng KPI (Cột G), phạt Cột O chỉ ghi nhận không trừ Net, **3 quỹ bảo hiểm tách riêng (BHXH 8% + BHYT 1.5% trần 46,8 triệu; BHTN 1% trần 106,2 triệu theo NĐ 293/2025/NĐ-CP; độ trễ 3 tháng, mốc ngày 15, nghỉ >= 14 ngày)**, **Quỹ Công đoàn 100.000đ** và **không áp dụng thuế TNCN (`taxDeduction = 0`)**.  
-> **Tác nhân tương tác:** Quản trị viên / Kế toán tiền lương (Admin / HR / Accountant). | **Sự kiện kích hoạt:** Nhấn "Tính lương kỳ này".
+> **Tác nhân tương tác:** Quản trị viên (ADMIN). | **Sự kiện kích hoạt:** Nhấn "Tính lương kỳ này".
 
 ```mermaid
 sequenceDiagram
@@ -3072,7 +3089,7 @@ sequenceDiagram
 ---
 
 ### 21.4. Sơ đồ Tuần tự cho UC-PAY-01-04: Tạm giữ / Mở khóa chi trả lương (Chậm hồ sơ > 7 ngày lịch)
-> **Mục tiêu ca sử dụng:** Tự động tạm giữ chi trả lương đối với nhân viên mới quá **7 ngày lịch** chưa nộp đủ hồ sơ bắt buộc, và hỗ trợ mở khóa chi trả khi đã bổ sung đủ hoặc có phê duyệt BOD Override (khi kỳ lương chưa `LOCKED`).  
+> **Mục tiêu ca sử dụng:** Tự động tạm giữ chi trả lương đối với nhân viên mới quá **7 ngày lịch** chưa nộp đủ hồ sơ bắt buộc, và hỗ trợ mở khóa chi trả khi đã bổ sung đủ hoặc được `ADMIN` mở khóa chi trả `PAYMENT_UNLOCKED` (khi kỳ lương chưa `LOCKED`).  
 > **Tác nhân tương tác:** Quản trị viên (Admin). | **Sự kiện kích hoạt:** Chạy tính lương (tự động giữ) hoặc nhấn "Mở khóa giữ lương".
 
 ```mermaid
@@ -3085,22 +3102,22 @@ sequenceDiagram
 
     User->>UI: Kiểm tra phiếu lương bị gắn cờ Tạm giữ chi trả & chọn Mở khóa / Giữ lương
     UI->>Ctrl: Gửi yêu cầu kiểm tra điều kiện giữ/mở khóa chi trả lương
-    Ctrl->>DB: Kiểm tra kỳ lương chưa KHÓA (DRAFT), tình trạng nộp hồ sơ hoặc BOD Override
+    Ctrl->>DB: Kiểm tra kỳ lương chưa KHÓA (DRAFT), tình trạng nộp hồ sơ hoặc cờ PAYMENT_UNLOCKED
     DB-->>Ctrl: Trả về trạng thái kỳ lương & kết quả đối soát hồ sơ
-    alt Kỳ lương chưa LOCKED và (Đã đủ hồ sơ hoặc có BOD Override)
+    alt Kỳ lương chưa LOCKED và (Đã đủ hồ sơ hoặc mở khóa PAYMENT_UNLOCKED)
         Ctrl->>DB: Gỡ cờ Tạm giữ chi trả lương trên phiếu lương & ghi Audit Log
         DB-->>Ctrl: Xác nhận mở khóa chi trả thành công
         Ctrl-->>UI: Phản hồi đã mở khóa lệnh chi trả lương
         UI->>UI: Cập nhật trạng thái Sẵn sàng chi trả trên bảng lương
     else Chưa đủ hồ sơ quá 7 ngày lịch hoặc kỳ lương đã LOCKED
         Ctrl-->>UI: Duy trì trạng thái Tạm giữ hoặc báo lỗi kỳ lương đã khóa
-        UI->>UI: Hiển thị cảnh báo yêu cầu bổ sung hồ sơ / BOD Override
+        UI->>UI: Hiển thị cảnh báo yêu cầu bổ sung hồ sơ hoặc mở khóa trên Bảng lương
     end
 ```
 
 **Mô tả các bước tương tác trong biểu đồ tuần tự:**
 - **Khởi đầu:** Hệ thống gắn cờ tạm giữ lương khi phát hiện nhân sự mới quá 7 ngày lịch chưa hoàn tất hồ sơ bắt buộc.
-- **Xử lý nghiệp vụ:** Lệnh chi trả chỉ được mở khóa khi hồ sơ hoàn tất hoặc có phê duyệt ngoại lệ BOD Override và kỳ lương chưa khóa.
+- **Xử lý nghiệp vụ:** Lệnh chi trả chỉ được mở khóa khi hồ sơ hoàn tất hoặc được `ADMIN` mở khóa `PAYMENT_UNLOCKED` trên Bảng lương và kỳ lương chưa khóa.
 - **Kết thúc:** Trạng thái giữ/chi trả lương được kiểm soát chặt chẽ.
 
 ---
@@ -3167,12 +3184,12 @@ sequenceDiagram
 
 ### 21.7. Sơ đồ Tuần tự cho UC-PAY-01-07: Kiểm tra chéo dữ liệu trước khi khóa sổ kỳ lương
 > **Mục tiêu ca sử dụng:** Quét tự động toàn bộ các điểm bất thường trước khi khóa sổ kỳ lương (đơn nghỉ phép/giải trình công/OT còn chờ duyệt, nhân sự thiếu tài khoản ngân hàng, nhân sự đang bị tạm giữ lương hoặc chưa tính phiếu lương) giúp Kế toán / HR xử lý dứt điểm trước khi đóng băng kỳ lương.  
-> **Tác nhân tương tác:** Quản trị viên / Kế toán tiền lương (Admin / HR / Accountant). | **Sự kiện kích hoạt:** Nhấn "Kiểm tra trước khóa sổ" trên màn hình Bảng lương.
+> **Tác nhân tương tác:** Quản trị viên (ADMIN). | **Sự kiện kích hoạt:** Nhấn "Kiểm tra trước khóa sổ" trên màn hình Bảng lương.
 
 ```mermaid
 sequenceDiagram
     autonumber
-    actor User as Quản trị viên / Kế toán
+    actor User as Quản trị viên (ADMIN)
     participant UI as Giao diện Bảng lương Tổng hợp
     participant Ctrl as Động cơ Tính lương Gross-Net
     participant DB as CSDL Lương, Công, Phép & OT
@@ -3186,7 +3203,7 @@ sequenceDiagram
     alt Không còn hạng mục cảnh báo tồn đọng
         UI->>UI: Hiển thị trạng thái Sẵn sàng khóa sổ kỳ lương
     else Còn đơn chờ duyệt hoặc thiếu thông tin chi trả
-        UI->>UI: Liệt kê chi tiết từng nhóm cảnh báo để HR / Kế toán rà soát xử lý trước khi khóa
+        UI->>UI: Liệt kê chi tiết từng nhóm cảnh báo để ADMIN rà soát xử lý trước khi khóa
     end
 ```
 
@@ -3199,12 +3216,12 @@ sequenceDiagram
 
 ### 21.8. Sơ đồ Tuần tự cho UC-PAY-01-08: Xuất bảng chuyển khoản ngân hàng & Biểu mẫu BHXH D02-LT
 > **Mục tiêu ca sử dụng:** Kết xuất các biểu mẫu tài chính và bảo hiểm bổ sung cho kỳ lương gồm: (1) Danh sách chuyển khoản ngân hàng (tự động loại trừ các nhân sự đang bị tạm giữ chi trả lương); và (2) Danh sách báo tăng/giảm/điều chỉnh bảo hiểm xã hội theo mẫu D02-LT.  
-> **Tác nhân tương tác:** Quản trị viên / Kế toán tiền lương (Admin / HR / Accountant). | **Sự kiện kích hoạt:** Chọn xuất "Bảng chuyển khoản ngân hàng" hoặc "Biểu mẫu BHXH D02-LT".
+> **Tác nhân tương tác:** Quản trị viên (ADMIN). | **Sự kiện kích hoạt:** Chọn xuất "Bảng chuyển khoản ngân hàng" hoặc "Biểu mẫu BHXH D02-LT".
 
 ```mermaid
 sequenceDiagram
     autonumber
-    actor User as Quản trị viên / Kế toán
+    actor User as Quản trị viên (ADMIN)
     participant UI as Giao diện Bảng lương Tổng hợp
     participant Ctrl as Động cơ Tính lương & Bảo hiểm
     participant DB as CSDL Kỳ lương, Hợp đồng & Nhân sự
@@ -3251,7 +3268,7 @@ sequenceDiagram
     UI->>Ctrl: Gửi yêu cầu lấy danh sách phân bổ tài sản
     Ctrl->>DB: Truy vấn AssetAssignment liên kết Asset, AssetModel & Employee
     DB-->>Ctrl: Trả về danh sách thiết bị đang giữ & lịch sử thu hồi
-    Ctrl-->>UI: Phản hồi danh sách cấp phát kèm thông số Security Wipe / Bồi thường
+    Ctrl-->>UI: Phản hồi danh sách cấp phát & trạng thái biên bản
     UI->>UI: Hiển thị bảng cấp phát theo nhân viên trực quan
 ```
 
@@ -3313,7 +3330,7 @@ sequenceDiagram
     participant DB as CSDL Thiết bị và Biên bản
 
     User->>UI: Chọn 1 hoặc nhiều thiết bị đang giữ (ACTIVE) và nhấn "Thu hồi"
-    UI->>UI: Hiển thị hộp thoại nhập tình trạng sau thu hồi, Security Wipe & ghi chú
+    UI->>UI: Hiển thị hộp thoại nhập tình trạng sau thu hồi & ghi chú
     User->>UI: Xác nhận thu hồi thiết bị
     UI->>Ctrl: Gửi yêu cầu thu hồi đơn lẻ hoặc thu hồi hàng loạt (Batch Return)
     Ctrl->>DB: Kiểm tra các AssetAssignment đều đang ở trạng thái ACTIVE
@@ -3347,11 +3364,11 @@ sequenceDiagram
     participant Ctrl as Bộ điều khiển Tài sản IT
     participant DB as CSDL Thiết bị và Biên bản
 
-    User->>UI: Khi thu hồi, chọn tình trạng Hư hỏng (DAMAGED) / Mất (LOST), nhập Tiền bồi thường & nextAssetStatus
+    User->>UI: Gửi yêu cầu thu hồi hàng loạt qua API batch-return kèm tình trạng, compensationAmount & nextAssetStatus
     UI->>Ctrl: Gửi dữ liệu thu hồi kèm mức bồi thường theo Điều 129 BLLĐ
     Ctrl->>Ctrl: Kiểm tra số tiền bồi thường hợp lệ (>= 0) & trạng thái đích hợp lệ
     alt Hợp lệ
-        Ctrl->>DB: Lưu compensationAmount vào AssetAssignment (DAMAGED/LOST) & cập nhật Asset (DAMAGED/LOST)
+        Ctrl->>DB: Lưu compensationAmount lên 1 dòng đầu tiên của batch-return (chống nhân bội) & cập nhật Asset
         Ctrl->>DB: Ghi Audit Log trách nhiệm vật chất & cập nhật dữ liệu quyết toán
         DB-->>Ctrl: Xác nhận lưu thành công
         Ctrl-->>UI: Phản hồi ghi nhận bồi thường thiệt hại tài sản thành công
@@ -3369,38 +3386,6 @@ sequenceDiagram
 
 ---
 
-### 22.5. Sơ đồ Tuần tự cho UC-AST-01-05: Xác nhận Xóa an toàn dữ liệu công vụ (Security Wipe)
-> **Mục tiêu ca sử dụng:** Ghi nhận cờ xác nhận xóa sạch dữ liệu công vụ (`securityWiped` + ghi chú xóa dữ liệu) trên biên bản thu hồi tài sản `BM-02`, không xóa bản ghi thiết bị khỏi hệ thống.  
-> **Tác nhân tương tác:** Quản trị viên (Admin). | **Sự kiện kích hoạt:** Tích chọn "Đã xóa sạch dữ liệu (Security Wipe)" khi thu hồi thiết bị.
-
-```mermaid
-sequenceDiagram
-    autonumber
-    actor User as Quản trị viên (Admin)
-    participant UI as Giao diện Thu hồi Tài sản
-    participant Ctrl as Bộ điều khiển Tài sản IT
-    participant DB as CSDL Thiết bị và Biên bản
-
-    User->>UI: Tích chọn xác nhận Security Wipe và nhập ghi chú xóa dữ liệu (dataWipeNotes)
-    UI->>Ctrl: Gửi thông tin xác nhận xóa dữ liệu cùng lệnh thu hồi thiết bị (BM-02)
-    Ctrl->>DB: Kiểm tra thiết bị đang được cấp phát cho nhân viên
-    DB-->>Ctrl: Trả về thông tin thiết bị và người giữ
-    alt Xác nhận xóa dữ liệu hợp lệ
-        Ctrl->>DB: Cập nhật cờ Đã xóa dữ liệu (securityWiped = true) và ghi chú trên biên bản
-        Ctrl->>DB: Đưa thiết bị về kho ở trạng thái Sẵn sàng cấp phát
-        DB-->>Ctrl: Xác nhận hoàn tất lưu biên bản thu hồi
-        Ctrl-->>UI: Phản hồi thu hồi và xác nhận Security Wipe thành công
-        UI->>UI: Hiển thị huy hiệu Đã xóa an toàn dữ liệu trên lịch sử thiết bị
-    else Thiếu thông tin thu hồi hợp lệ
-        Ctrl-->>UI: Báo lỗi dữ liệu thu hồi không hợp lệ
-        UI->>UI: Yêu cầu kiểm tra lại thông tin biên bản
-    end
-```
-
-**Mô tả các bước tương tác trong biểu đồ tuần tự:**
-- **Khởi đầu:** Quản trị viên thực hiện thu hồi thiết bị và xác nhận đã xóa sạch dữ liệu công vụ.
-- **Xử lý nghiệp vụ:** Hệ thống gắn cờ `securityWiped` và lưu ghi chú xử lý dữ liệu kèm biên bản `BM-02`, đồng thời đưa thiết bị về kho sẵn sàng cấp phát (không xóa cứng tài sản).
-- **Kết thúc:** Tài sản được thu hồi an toàn và tuân thủ bảo mật dữ liệu.
 
 ---
 
@@ -3736,7 +3721,7 @@ sequenceDiagram
         UI->>UI: Hiển thị popup tóm tắt đối chiếu "Giá trị cũ -> Giá trị mới" để xác nhận lại
         User->>UI: Xác nhận lưu các thay đổi
     end
-    UI->>Ctrl: Gửi danh sách tham số thay đổi (lưu hàng loạt hoặc khôi phục mặc định)
+    UI->>Ctrl: Gửi danh sách tham số thay đổi (PUT /api/settings/bulk; riêng EMPLOYEE chỉ đọc EMPLOYEE_PUBLIC_SETTING_KEYS)
     Ctrl->>Ctrl: Kiểm tra tính hợp lệ kiểu số học & phạm vi từng tham số
     alt Dữ liệu tham số hợp lệ
         Ctrl->>DB: Cập nhật các bản ghi SystemSetting & ghi Audit Log chi tiết cũ/mới
@@ -3787,7 +3772,7 @@ sequenceDiagram
 
 ### 25.4. Sơ đồ Tuần tự cho UC-SYS-01-04: Quét Radar cảnh báo tuân thủ pháp luật lao động 2026
 > **Mục tiêu ca sử dụng:** Quét tự động các rủi ro pháp lý nhân sự trên toàn công ty (hợp đồng sắp hết hạn trong 30 ngày, hợp đồng xác định thời hạn tái ký vượt giới hạn Điều 20 BLLĐ, thời gian thử việc vượt luật, nhân sự chạm ngưỡng giờ làm thêm Điều 107 BLLĐ, hồ sơ hội nhập quá hạn 7 ngày, tài sản chưa thu hồi của nhân sự nghỉ việc) và hiển thị cảnh báo trực quan trên Bảng điều khiển.  
-> **Tác nhân tương tác:** Quản trị viên / Quản lý nhân sự (Admin / HR / Manager). | **Sự kiện kích hoạt:** Mở Bảng điều khiển điều hành hoặc nhấn làm mới Radar tuân thủ.
+> **Tác nhân tương tác:** Quản trị viên (ADMIN). | **Sự kiện kích hoạt:** Mở Bảng điều khiển điều hành hoặc nhấn làm mới Radar tuân thủ.
 
 ```mermaid
 sequenceDiagram
@@ -3827,7 +3812,7 @@ sequenceDiagram
 
     User->>UI: Nhấn "Xem tệp" hoặc "Tải xuống" tài liệu (CV, Hợp đồng, Bằng cấp...)
     UI->>Ctrl: Gửi yêu cầu cấp liên kết truy cập bảo mật kèm đường dẫn tài liệu
-    Ctrl->>DB: Kiểm tra phiên đăng nhập, vai trò và quyền sở hữu đối với tài liệu yêu cầu
+    Ctrl->>DB: Kiểm tra typeof tokenVersion === 'number', isActive, vai trò và quyền sở hữu attachmentUrl (Leave/Profile/KPI)
     DB-->>Ctrl: Trả về kết quả xác thực quyền truy cập tệp
     alt Có quyền truy cập tệp hợp lệ
         Ctrl->>Ctrl: Tạo liên kết có chữ ký bảo mật và thời hạn ngắn
@@ -4290,9 +4275,9 @@ sequenceDiagram
 
 ---
 
-### 28.5. Sơ đồ Tuần tự cho UC-ESS-03-05: In Phiếu lương A4, Ẩn/Hiện số tiền & Gửi thắc mắc lương
-> **Mục tiêu ca sử dụng:** Hỗ trợ bảo mật thông tin lương khi xem tại văn phòng bằng nút **Ẩn/Hiện số tiền**, xuất bản in **Phiếu lương chuẩn A4** và gửi email **Thắc mắc lương** trực tiếp tới bộ phận C&B (`cb@lla.vn`).  
-> **Tác nhân tương tác:** Nhân viên. | **Sự kiện kích hoạt:** Nhấn nút "Ẩn/Hiện số tiền", "In Phiếu lương A4" hoặc "Thắc mắc lương".
+### 28.5. Sơ đồ Tuần tự cho UC-ESS-03-05: Ẩn/Hiện số tiền & Gửi thắc mắc lương
+> **Mục tiêu ca sử dụng:** Hỗ trợ bảo mật thông tin lương khi xem tại văn phòng bằng nút **Ẩn/Hiện số tiền**, và gửi email **Thắc mắc lương** trực tiếp tới bộ phận C&B (`cb@lla.vn`).  
+> **Tác nhân tương tác:** Nhân viên. | **Sự kiện kích hoạt:** Nhấn nút "Ẩn/Hiện số tiền" hoặc "Thắc mắc lương".
 
 ```mermaid
 sequenceDiagram
@@ -4303,8 +4288,6 @@ sequenceDiagram
     User->>UI: Chọn thao tác tiện ích trên giao diện Phiếu lương
     alt Bấm nút Ẩn / Hiện số tiền (Con mắt)
         UI->>UI: Đảo trạng thái che/hiện toàn bộ giá trị tiền tệ thành ký tự bảo mật
-    else Bấm nút In Phiếu lương (A4)
-        UI->>UI: Chuyển bố cục chuẩn in A4 và mở hộp thoại In / Lưu PDF của trình duyệt
     else Bấm nút Gửi thắc mắc lương
         UI->>UI: Mở trình gửi thư (mailto tới cb@lla.vn) điền sẵn mã nhân viên & kỳ lương cần đối soát
     end
@@ -4312,8 +4295,8 @@ sequenceDiagram
 
 **Mô tả các bước tương tác trong biểu đồ tuần tự:**
 - **Khởi đầu:** Nhân viên sử dụng các công cụ hỗ trợ trên màn hình Phiếu lương điện tử.
-- **Xử lý nghiệp vụ:** Thực hiện tức thì trên giao diện client để bảo vệ quyền riêng tư màn hình, in ấn chuẩn A4 hoặc gửi phản hồi tới C&B (`cb@lla.vn`).
-- **Kết thúc:** Thao tác in, che số tiền hoặc gửi thắc mắc hoàn tất thuận tiện.
+- **Xử lý nghiệp vụ:** Thực hiện tức thì trên giao diện client để bảo vệ quyền riêng tư màn hình hoặc gửi phản hồi tới C&B (`cb@lla.vn`).
+- **Kết thúc:** Thao tác che/hiện số tiền hoặc gửi thắc mắc hoàn tất thuận tiện.
 
 ---
 
@@ -4675,7 +4658,7 @@ sequenceDiagram
     UI->>UI: Hiển thị thông báo kiểm tra email và nhập OTP
     User->>UI: Nhập mã OTP 6 số và Mật khẩu mới để hoàn tất đăng ký
     UI->>Ctrl: Gửi thông tin xác thực OTP & đăng ký
-    Ctrl->>DB: Kiểm tra mã OTP khớp và còn trong hạn 5 phút
+    Ctrl->>DB: Đối chiếu lại freshOtp trong DB (chống race condition) & hạn 5 phút
     DB-->>Ctrl: Trả về kết quả xác thực OTP
     alt OTP hợp lệ và còn hạn
         Ctrl->>DB: Tạo tài khoản ứng viên & khởi tạo phiên đăng nhập (tự động đối soát hồ sơ đã nộp theo Email)
@@ -4709,7 +4692,7 @@ sequenceDiagram
 
     User->>UI: Mở Magic Link từ Email (hoặc nhập Email + SĐT/Mã hồ sơ để tra cứu)
     UI->>Ctrl: Gửi yêu cầu kiểm tra Magic Link ở chế độ Chỉ đọc (xem chi tiết lịch PV)
-    Ctrl->>DB: Kiểm tra chữ ký token & thời hạn 24h của InterviewRound
+    Ctrl->>DB: Kiểm tra chữ ký token, expEpoch khớp expiresAt & thời hạn 24h của InterviewRound
     DB-->>Ctrl: Trả về thông tin lịch phỏng vấn
     alt Token hợp lệ và còn hạn 24h
         Ctrl-->>UI: Hiển thị chi tiết lịch PV & 3 nút phản hồi 1-chạm (chưa ghi thay đổi CSDL)
@@ -4746,7 +4729,7 @@ sequenceDiagram
 
     User->>UI: Mở Magic Link trong Email Thư mời nhận việc (Offer)
     UI->>Ctrl: Yêu cầu xác thực token Magic Link Offer
-    Ctrl->>DB: Kiểm tra Offer còn PENDING & chưa quá hạn OFFER_EXPIRY_DAYS
+    Ctrl->>DB: Kiểm tra Offer còn PENDING, expEpoch khớp expiresAt & chưa quá hạn OFFER_EXPIRY_DAYS
     DB-->>Ctrl: Trả về thông tin Offer
     alt Offer hợp lệ và còn hạn
         Ctrl-->>UI: Hiển thị chi tiết Offer (Lương, Chức danh, Ngày nhận việc)
@@ -4966,7 +4949,7 @@ sequenceDiagram
     alt Kỳ lương chưa khóa (DRAFT / mới)
         Ctrl->>DB: Tổng hợp công chuẩn động, tách chặng hợp đồng, phụ cấp 500k, KPI Cột G, OT & Cột O chỉ ghi nhận
         Ctrl->>Ctrl: Áp dụng 3 quỹ BHXH/BHYT/BHTN (trễ 3 tháng, ngày 15, >= 14 ngày), Công đoàn 100k (taxDeduction = 0)
-        opt Nếu nhân sự mới thiếu hồ sơ > 7 ngày lịch và chưa có BOD Override
+        opt Nếu nhân sự mới thiếu hồ sơ > 7 ngày lịch và chưa mở khóa PAYMENT_UNLOCKED
             Ctrl->>Ctrl: Gắn cờ Tạm giữ chi trả lương trên phiếu lương
         end
         Ctrl->>DB: Lưu bảng lương kỳ (DRAFT)
@@ -4975,7 +4958,7 @@ sequenceDiagram
     else Kỳ lương đã khóa (LOCKED)
         Ctrl-->>UI: Từ chối tính lại cho tới khi mở khóa sổ
     end
-    Emp->>UI: Mở mục Phiếu lương điện tử trên cổng ESS (Ẩn/Hiện số tiền, In A4, Thắc mắc C&B)
+    Emp->>UI: Mở mục Phiếu lương điện tử trên cổng ESS (Ẩn/Hiện số tiền, Thắc mắc C&B)
     UI->>Ctrl: Yêu cầu xem chi tiết phiếu lương tháng
     Ctrl->>Ctrl: Xác thực quyền sở hữu Anti-IDOR
     alt Đúng chủ sở hữu phiếu lương
@@ -5051,13 +5034,13 @@ sequenceDiagram
     UI->>Ctrl: Gửi yêu cầu đổi mật khẩu (lần đầu hoặc đổi chủ động)
     Ctrl->>DB: Truy vấn mật khẩu hiện tại và cờ mustChangePassword của tài khoản
     DB-->>Ctrl: Trả về thông tin tài khoản hiện hành
-    alt Đổi mật khẩu lần đầu hợp lệ (Mật khẩu mới != '123456' & >= 6 ký tự)
-        Ctrl->>DB: Băm mật khẩu mới, đặt mustChangePassword = false & cấp lại phiên đăng nhập mới
+    alt Đổi mật khẩu lần đầu hợp lệ (Mật khẩu mới != '123456', != mật khẩu tạm, >= 6 ký tự, không khoảng trắng đầu/cuối)
+        Ctrl->>DB: Băm mật khẩu mới, đặt mustChangePassword = false, tăng tokenVersion += 1 & cấp lại JWT mới
         Ctrl-->>UI: Thông báo kích hoạt tài khoản thành công & vào Portal
-    else Đổi mật khẩu chủ động hợp lệ (Khớp mật khẩu cũ & mật khẩu mới >= 6 ký tự)
-        Ctrl->>DB: Lưu mật khẩu mới đã mã hóa vào CSDL & ghi Audit Log
+    else Đổi mật khẩu chủ động hợp lệ (Khớp mật khẩu cũ, != mật khẩu hiện tại, >= 6 ký tự, không khoảng trắng đầu/cuối)
+        Ctrl->>DB: Lưu mật khẩu mới, tăng tokenVersion += 1 (vô hiệu phiên cũ), cấp JWT mới & ghi Audit Log
         Ctrl-->>UI: Thông báo đổi mật khẩu thành công
-    else Sai mật khẩu cũ, trùng '123456' hoặc xác nhận không khớp
+    else Sai mật khẩu cũ, trùng mật khẩu cũ/'123456', khoảng trắng đầu/cuối hoặc xác nhận không khớp
         Ctrl-->>UI: Trả về thông báo lỗi xác thực mật khẩu
         UI->>UI: Yêu cầu kiểm tra và nhập lại mật khẩu
     end
@@ -5293,7 +5276,7 @@ sequenceDiagram
         Ctrl->>DB: Xóa bản ghi quyết định chưa phát sinh hiệu lực & ghi Nhật ký
         Ctrl-->>UI: Thông báo xóa quyết định thành công
     else Quyết định đã phê duyệt đến ngày hiệu lực
-        Ctrl->>DB: Giao dịch nguyên tử cập nhật Lương / Phòng ban / Chức danh & tạo Phụ lục hợp đồng
+        Ctrl->>DB: Giao dịch cập nhật Lương / Phòng ban / Chức danh & tạo Phụ lục (ngoại lệ TERMINATION/Sa thải của nhân sự đã RESIGNED chỉ đánh dấu appliedAt)
         Ctrl-->>UI: Xác nhận áp dụng quyết định vào hồ sơ nhân sự chính thức
     else Trạng thái quyết định không hợp lệ cho thao tác yêu cầu
         Ctrl-->>UI: Từ chối thao tác và thông báo quy tắc bảo vệ quyết định đã ban hành

@@ -2,7 +2,7 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { createPortal } from 'react-dom';
 import {
   Banknote, ShieldCheck, ArrowDownRight, ArrowUpRight, Eye, EyeOff,
-  Calendar, AlertTriangle, HelpCircle, X, Mail, Printer
+  Calendar, AlertTriangle, HelpCircle, X, Mail
 } from 'lucide-react';
 import axios from 'axios';
 import toast from 'react-hot-toast';
@@ -208,15 +208,6 @@ export const EmployeePayslip = () => {
               >
                 {showAmounts ? <EyeOff size={15} /> : <Eye size={15} />}
                 {showAmounts ? 'Ẩn số' : 'Hiện số'}
-              </button>
-              <button
-                type="button"
-                onClick={() => window.print()}
-                className="btn btn-primary"
-                style={{ height: '38px', fontSize: '0.82rem', display: 'flex', alignItems: 'center', gap: '0.35rem' }}
-              >
-                <Printer size={15} />
-                In phiếu lương
               </button>
             </div>
           }
@@ -704,39 +695,6 @@ export const EmployeePayslip = () => {
         </div>,
         document.body
       )}
-
-      <style>{`
-        @media print {
-          @page {
-            size: A4;
-            margin: 12mm;
-          }
-          html, body, #root, #root > div, main, .app-layout, .main-content {
-            height: auto !important;
-            max-height: none !important;
-            overflow: visible !important;
-            transform: none !important;
-            background: #FFFFFF !important;
-          }
-          body * {
-            visibility: hidden;
-          }
-          .payslip-print-area, .payslip-print-area * {
-            visibility: visible;
-          }
-          .payslip-print-area {
-            position: absolute;
-            left: 0;
-            top: 0;
-            width: 100%;
-            border: none !important;
-            box-shadow: none !important;
-          }
-          .no-print, aside, header {
-            display: none !important;
-          }
-        }
-      `}</style>
     </div>
   );
 };

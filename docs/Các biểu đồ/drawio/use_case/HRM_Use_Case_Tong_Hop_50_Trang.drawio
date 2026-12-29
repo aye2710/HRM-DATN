@@ -38,7 +38,7 @@
         <mxCell id="uc_e3" value="Quản lý nghỉ phép cá nhân" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#2563EB;strokeWidth=1.6;fontFamily=Arial;fontSize=11.5;fontColor=#0F172A;spacing=6;" vertex="1" parent="1">
           <mxGeometry x="286" y="560" width="290" height="54" as="geometry" />
         </mxCell>
-        <mxCell id="uc_e4" value="Tra cứu &amp;amp; In phiếu lương" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#2563EB;strokeWidth=1.6;fontFamily=Arial;fontSize=11.5;fontColor=#0F172A;spacing=6;" vertex="1" parent="1">
+        <mxCell id="uc_e4" value="Tra cứu phiếu lương" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#2563EB;strokeWidth=1.6;fontFamily=Arial;fontSize=11.5;fontColor=#0F172A;spacing=6;" vertex="1" parent="1">
           <mxGeometry x="286" y="626" width="290" height="54" as="geometry" />
         </mxCell>
         <mxCell id="uc_e5" value="Cập nhật &amp;amp; Tự đánh giá KPI" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#2563EB;strokeWidth=1.6;fontFamily=Arial;fontSize=11.5;fontColor=#0F172A;spacing=6;" vertex="1" parent="1">
@@ -89,13 +89,13 @@
         <mxCell id="uc_a11" value="Xem báo cáo &amp;amp; Quản trị hệ thống" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#7C3AED;strokeWidth=1.6;fontFamily=Arial;fontSize=11.5;fontColor=#0F172A;spacing=6;" vertex="1" parent="1">
           <mxGeometry x="286" y="1654" width="290" height="54" as="geometry" />
         </mxCell>
-        <mxCell id="actor_cand" value="&lt;b&gt;Ứng viên&lt;/b&gt;" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fillColor=#DCFCE7;strokeColor=#15803D;strokeWidth=2.2;fontFamily=Arial;fontSize=11.5;fontColor=#0F172A;labelBackgroundColor=#FFFFFF;" vertex="1" parent="1">
+        <mxCell id="actor_cand" value="&lt;b&gt;Ứng viên&lt;br/&gt;(CANDIDATE)&lt;/b&gt;" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fillColor=#DCFCE7;strokeColor=#15803D;strokeWidth=2.2;fontFamily=Arial;fontSize=11.5;fontColor=#0F172A;labelBackgroundColor=#FFFFFF;" vertex="1" parent="1">
           <mxGeometry x="74" y="178.0" width="48" height="88" as="geometry" />
         </mxCell>
-        <mxCell id="actor_emp" value="&lt;b&gt;Nhân viên&lt;/b&gt;" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fillColor=#DBEAFE;strokeColor=#1D4ED8;strokeWidth=2.2;fontFamily=Arial;fontSize=11.5;fontColor=#0F172A;labelBackgroundColor=#FFFFFF;" vertex="1" parent="1">
+        <mxCell id="actor_emp" value="&lt;b&gt;Nhân viên&lt;br/&gt;(EMPLOYEE)&lt;/b&gt;" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fillColor=#DBEAFE;strokeColor=#1D4ED8;strokeWidth=2.2;fontFamily=Arial;fontSize=11.5;fontColor=#0F172A;labelBackgroundColor=#FFFFFF;" vertex="1" parent="1">
           <mxGeometry x="74" y="560.0" width="48" height="88" as="geometry" />
         </mxCell>
-        <mxCell id="actor_admin" value="&lt;b&gt;Quản trị viên&lt;/b&gt;&lt;br/&gt;(Admin / HR / Quản lý&lt;br/&gt;/ Kế toán / IT)" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fillColor=#EDE9FE;strokeColor=#6D28D9;strokeWidth=2.2;fontFamily=Arial;fontSize=11.5;fontColor=#0F172A;labelBackgroundColor=#FFFFFF;" vertex="1" parent="1">
+        <mxCell id="actor_admin" value="&lt;b&gt;Quản trị viên&lt;br/&gt;(ADMIN)&lt;/b&gt;" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fillColor=#EDE9FE;strokeColor=#6D28D9;strokeWidth=2.2;fontFamily=Arial;fontSize=11.5;fontColor=#0F172A;labelBackgroundColor=#FFFFFF;" vertex="1" parent="1">
           <mxGeometry x="74" y="1291.0" width="48" height="88" as="geometry" />
         </mxCell>
         <mxCell id="l1_c_uc_c1" value="" style="endArrow=none;html=1;rounded=0;strokeColor=#15803D;strokeWidth=1.4;exitX=1;exitY=0.45;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="actor_cand" target="uc_c1">
@@ -171,23 +171,23 @@
     </mxGraphModel>
   </diagram>
   <diagram id="diag_8416152" name="C2-01 Xac Thuc Phan Quyen">
-    <mxGraphModel dx="1422" dy="800" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="953" pageHeight="610" math="0" shadow="0" background="#FFFFFF">
+    <mxGraphModel dx="1422" dy="800" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="953" pageHeight="532" math="0" shadow="0" background="#FFFFFF">
       <root>
         <mxCell id="0" />
         <mxCell id="1" parent="0" />
         <mxCell id="boundary" value="" style="rounded=1;arcSize=3;whiteSpace=wrap;html=1;fillColor=#FEF2F2;strokeColor=#DC2626;strokeWidth=2;" vertex="1" parent="1">
-          <mxGeometry x="215" y="32" width="690" height="534" as="geometry" />
+          <mxGeometry x="215" y="32" width="690" height="456.0" as="geometry" />
         </mxCell>
-        <mxCell id="boundary_hdr" value="&lt;b&gt;CẤP 2 - PHÂN HỆ 01: XÁC THỰC &amp;amp; PHÂN QUYỀN&lt;/b&gt;" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;fillColor=#B91C1C;strokeColor=#B91C1C;fontColor=#FFFFFF;fontFamily=Arial;fontSize=12.5;align=center;verticalAlign=middle;" vertex="1" parent="1">
+        <mxCell id="boundary_hdr" value="&lt;b&gt;CẤP 2 - PHÂN HỆ 01: XÁC THỰC &amp;amp; TRUY CẬP&lt;/b&gt;" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;fillColor=#B91C1C;strokeColor=#B91C1C;fontColor=#FFFFFF;fontFamily=Arial;fontSize=12.5;align=center;verticalAlign=middle;" vertex="1" parent="1">
           <mxGeometry x="215" y="32" width="690" height="44" as="geometry" />
         </mxCell>
-        <mxCell id="actor_cand" value="&lt;b&gt;Ứng viên&lt;/b&gt;" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fillColor=#DCFCE7;strokeColor=#15803D;strokeWidth=2;fontFamily=Arial;fontSize=11.5;fontColor=#0F172A;labelBackgroundColor=#FFFFFF;" vertex="1" parent="1">
+        <mxCell id="actor_cand" value="&lt;b&gt;Ứng viên&lt;br/&gt;(CANDIDATE)&lt;/b&gt;" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fillColor=#DCFCE7;strokeColor=#15803D;strokeWidth=2;fontFamily=Arial;fontSize=11.5;fontColor=#0F172A;labelBackgroundColor=#FFFFFF;" vertex="1" parent="1">
           <mxGeometry x="82" y="123.7" width="46" height="84" as="geometry" />
         </mxCell>
-        <mxCell id="actor_emp" value="&lt;b&gt;Nhân viên&lt;/b&gt;" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fillColor=#DBEAFE;strokeColor=#1D4ED8;strokeWidth=2;fontFamily=Arial;fontSize=11.5;fontColor=#0F172A;labelBackgroundColor=#FFFFFF;" vertex="1" parent="1">
+        <mxCell id="actor_emp" value="&lt;b&gt;Nhân viên&lt;br/&gt;(EMPLOYEE)&lt;/b&gt;" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fillColor=#DBEAFE;strokeColor=#1D4ED8;strokeWidth=2;fontFamily=Arial;fontSize=11.5;fontColor=#0F172A;labelBackgroundColor=#FFFFFF;" vertex="1" parent="1">
           <mxGeometry x="82" y="267.0" width="46" height="84" as="geometry" />
         </mxCell>
-        <mxCell id="actor_admin" value="&lt;b&gt;Quản trị viên&lt;/b&gt;" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fillColor=#EDE9FE;strokeColor=#6D28D9;strokeWidth=2;fontFamily=Arial;fontSize=11.5;fontColor=#0F172A;labelBackgroundColor=#FFFFFF;" vertex="1" parent="1">
+        <mxCell id="actor_admin" value="&lt;b&gt;Quản trị viên&lt;br/&gt;(ADMIN)&lt;/b&gt;" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fillColor=#EDE9FE;strokeColor=#6D28D9;strokeWidth=2;fontFamily=Arial;fontSize=11.5;fontColor=#0F172A;labelBackgroundColor=#FFFFFF;" vertex="1" parent="1">
           <mxGeometry x="82" y="410.3" width="46" height="84" as="geometry" />
         </mxCell>
         <mxCell id="uc_u1" value="Đăng ký tài khoản ứng viên" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#DC2626;strokeWidth=1.6;fontFamily=Arial;fontSize=11.5;fontColor=#0F172A;spacing=8;" vertex="1" parent="1">
@@ -201,9 +201,6 @@
         </mxCell>
         <mxCell id="uc_u4" value="Đổi mật khẩu tài khoản" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#DC2626;strokeWidth=1.6;fontFamily=Arial;fontSize=11.5;fontColor=#0F172A;spacing=8;" vertex="1" parent="1">
           <mxGeometry x="255.0" y="374.0" width="235" height="58" as="geometry" />
-        </mxCell>
-        <mxCell id="uc_u5" value="Quản lý phân quyền vai trò" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#DC2626;strokeWidth=1.6;fontFamily=Arial;fontSize=11.5;fontColor=#0F172A;spacing=8;" vertex="1" parent="1">
-          <mxGeometry x="255.0" y="456.0" width="235" height="58" as="geometry" />
         </mxCell>
         <mxCell id="uc_s1" value="Xác thực mã OTP qua email" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#DC2626;strokeWidth=1.4;fontFamily=Arial;fontSize=11;fontColor=#1E293B;spacing=6;" vertex="1" parent="1">
           <mxGeometry x="627.5" y="129.0" width="225" height="56" as="geometry" />
@@ -229,9 +226,6 @@
         <mxCell id="assoc_5" value="" style="endArrow=none;html=1;rounded=0;strokeColor=#6D28D9;strokeWidth=1.4;exitX=1;exitY=0.45;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="actor_admin" target="uc_u4">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="assoc_6" value="" style="endArrow=none;html=1;rounded=0;strokeColor=#6D28D9;strokeWidth=1.4;exitX=1;exitY=0.45;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="actor_admin" target="uc_u5">
-          <mxGeometry relative="1" as="geometry" />
-        </mxCell>
         <mxCell id="rel_0" value="&amp;lt;&amp;lt;include&amp;gt;&amp;gt;" style="dashed=1;dashPattern=6 4;endArrow=open;endFill=0;endSize=9;html=1;rounded=0;strokeColor=#991B1B;strokeWidth=1.35;fontFamily=Arial;fontSize=10;fontStyle=2;fontColor=#991B1B;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="uc_u1" target="uc_s1">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
@@ -252,7 +246,7 @@
         <mxCell id="boundary_hdr" value="&lt;b&gt;CẤP 2 - PHÂN HỆ 02: CƠ CẤU TỔ CHỨC&lt;/b&gt;" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;fillColor=#6D28D9;strokeColor=#6D28D9;fontColor=#FFFFFF;fontFamily=Arial;fontSize=12.5;align=center;verticalAlign=middle;" vertex="1" parent="1">
           <mxGeometry x="215" y="32" width="705" height="44" as="geometry" />
         </mxCell>
-        <mxCell id="actor_admin" value="&lt;b&gt;Quản trị viên&lt;br/&gt;(Admin / HR)&lt;/b&gt;" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fillColor=#EDE9FE;strokeColor=#6D28D9;strokeWidth=2;fontFamily=Arial;fontSize=11.5;fontColor=#0F172A;labelBackgroundColor=#FFFFFF;" vertex="1" parent="1">
+        <mxCell id="actor_admin" value="&lt;b&gt;Quản trị viên&lt;br/&gt;(ADMIN)&lt;/b&gt;" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fillColor=#EDE9FE;strokeColor=#6D28D9;strokeWidth=2;fontFamily=Arial;fontSize=11.5;fontColor=#0F172A;labelBackgroundColor=#FFFFFF;" vertex="1" parent="1">
           <mxGeometry x="82" y="165.0" width="46" height="84" as="geometry" />
         </mxCell>
         <mxCell id="uc_u1" value="Quản lý phòng ban &amp;amp; định biên" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#7C3AED;strokeWidth=1.6;fontFamily=Arial;fontSize=11.5;fontColor=#0F172A;spacing=8;" vertex="1" parent="1">
@@ -296,7 +290,7 @@
         <mxCell id="boundary_hdr" value="&lt;b&gt;CẤP 2 - PHÂN HỆ 03: QUẢN LÝ TUYỂN DỤNG&lt;/b&gt;" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;fillColor=#6D28D9;strokeColor=#6D28D9;fontColor=#FFFFFF;fontFamily=Arial;fontSize=12.5;align=center;verticalAlign=middle;" vertex="1" parent="1">
           <mxGeometry x="215" y="32" width="705" height="44" as="geometry" />
         </mxCell>
-        <mxCell id="actor_admin" value="&lt;b&gt;Quản trị viên&lt;br/&gt;(Admin / HR)&lt;/b&gt;" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fillColor=#EDE9FE;strokeColor=#6D28D9;strokeWidth=2;fontFamily=Arial;fontSize=11.5;fontColor=#0F172A;labelBackgroundColor=#FFFFFF;" vertex="1" parent="1">
+        <mxCell id="actor_admin" value="&lt;b&gt;Quản trị viên&lt;br/&gt;(ADMIN)&lt;/b&gt;" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fillColor=#EDE9FE;strokeColor=#6D28D9;strokeWidth=2;fontFamily=Arial;fontSize=11.5;fontColor=#0F172A;labelBackgroundColor=#FFFFFF;" vertex="1" parent="1">
           <mxGeometry x="82" y="206.0" width="46" height="84" as="geometry" />
         </mxCell>
         <mxCell id="uc_u1" value="Quản lý yêu cầu tuyển dụng" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#7C3AED;strokeWidth=1.6;fontFamily=Arial;fontSize=11.5;fontColor=#0F172A;spacing=8;" vertex="1" parent="1">
@@ -352,11 +346,8 @@
         <mxCell id="boundary_hdr" value="&lt;b&gt;CẤP 2 - PHÂN HỆ 04: HỘI NHẬP NHÂN SỰ MỚI&lt;/b&gt;" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;fillColor=#6D28D9;strokeColor=#6D28D9;fontColor=#FFFFFF;fontFamily=Arial;fontSize=12.5;align=center;verticalAlign=middle;" vertex="1" parent="1">
           <mxGeometry x="215" y="32" width="725" height="44" as="geometry" />
         </mxCell>
-        <mxCell id="actor_admin" value="&lt;b&gt;Quản trị viên&lt;br/&gt;(Admin / HR)&lt;/b&gt;" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fillColor=#EDE9FE;strokeColor=#6D28D9;strokeWidth=2;fontFamily=Arial;fontSize=11.5;fontColor=#0F172A;labelBackgroundColor=#FFFFFF;" vertex="1" parent="1">
-          <mxGeometry x="82" y="115.8" width="46" height="84" as="geometry" />
-        </mxCell>
-        <mxCell id="actor_it" value="&lt;b&gt;Hỗ trợ kỹ thuật&lt;br/&gt;(IT Support)&lt;/b&gt;" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fillColor=#CFFAFE;strokeColor=#0E7490;strokeWidth=2;fontFamily=Arial;fontSize=11.5;fontColor=#0F172A;labelBackgroundColor=#FFFFFF;" vertex="1" parent="1">
-          <mxGeometry x="82" y="243.2" width="46" height="84" as="geometry" />
+        <mxCell id="actor_admin" value="&lt;b&gt;Quản trị viên&lt;br/&gt;(ADMIN)&lt;/b&gt;" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fillColor=#EDE9FE;strokeColor=#6D28D9;strokeWidth=2;fontFamily=Arial;fontSize=11.5;fontColor=#0F172A;labelBackgroundColor=#FFFFFF;" vertex="1" parent="1">
+          <mxGeometry x="82" y="169.5" width="46" height="84" as="geometry" />
         </mxCell>
         <mxCell id="uc_u1" value="Tiếp nhận hồ sơ trước nhận việc" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#7C3AED;strokeWidth=1.6;fontFamily=Arial;fontSize=11.5;fontColor=#0F172A;spacing=8;" vertex="1" parent="1">
           <mxGeometry x="255.0" y="120.5" width="250" height="62" as="geometry" />
@@ -379,9 +370,6 @@
         <mxCell id="assoc_2" value="" style="endArrow=none;html=1;rounded=0;strokeColor=#6D28D9;strokeWidth=1.4;exitX=1;exitY=0.45;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="actor_admin" target="uc_u3">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="assoc_3" value="" style="endArrow=none;html=1;rounded=0;strokeColor=#0E7490;strokeWidth=1.4;exitX=1;exitY=0.45;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="actor_it" target="uc_u2">
-          <mxGeometry relative="1" as="geometry" />
-        </mxCell>
         <mxCell id="rel_0" value="&amp;lt;&amp;lt;include&amp;gt;&amp;gt;" style="dashed=1;dashPattern=6 4;endArrow=open;endFill=0;endSize=9;html=1;rounded=0;strokeColor=#5B21B6;strokeWidth=1.35;fontFamily=Arial;fontSize=10;fontStyle=2;fontColor=#5B21B6;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="uc_u1" target="uc_s1">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
@@ -399,7 +387,7 @@
         <mxCell id="boundary_hdr" value="&lt;b&gt;CẤP 2 - PHÂN HỆ 05: HỒ SƠ, HỢP ĐỒNG &amp;amp; QUYẾT ĐỊNH&lt;/b&gt;" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;fillColor=#6D28D9;strokeColor=#6D28D9;fontColor=#FFFFFF;fontFamily=Arial;fontSize=12.5;align=center;verticalAlign=middle;" vertex="1" parent="1">
           <mxGeometry x="215" y="32" width="705" height="44" as="geometry" />
         </mxCell>
-        <mxCell id="actor_admin" value="&lt;b&gt;Quản trị viên&lt;br/&gt;(Admin / HR / C&amp;amp;B)&lt;/b&gt;" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fillColor=#EDE9FE;strokeColor=#6D28D9;strokeWidth=2;fontFamily=Arial;fontSize=11.5;fontColor=#0F172A;labelBackgroundColor=#FFFFFF;" vertex="1" parent="1">
+        <mxCell id="actor_admin" value="&lt;b&gt;Quản trị viên&lt;br/&gt;(ADMIN)&lt;/b&gt;" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fillColor=#EDE9FE;strokeColor=#6D28D9;strokeWidth=2;fontFamily=Arial;fontSize=11.5;fontColor=#0F172A;labelBackgroundColor=#FFFFFF;" vertex="1" parent="1">
           <mxGeometry x="82" y="208.0" width="46" height="84" as="geometry" />
         </mxCell>
         <mxCell id="uc_u1" value="Quản lý hồ sơ nhân sự" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#7C3AED;strokeWidth=1.6;fontFamily=Arial;fontSize=11.5;fontColor=#0F172A;spacing=8;" vertex="1" parent="1">
@@ -452,7 +440,7 @@
         <mxCell id="boundary_hdr" value="&lt;b&gt;CẤP 2 - PHÂN HỆ 06: CHẤM CÔNG &amp;amp; LÀM THÊM GIỜ&lt;/b&gt;" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;fillColor=#6D28D9;strokeColor=#6D28D9;fontColor=#FFFFFF;fontFamily=Arial;fontSize=12.5;align=center;verticalAlign=middle;" vertex="1" parent="1">
           <mxGeometry x="215" y="32" width="705" height="44" as="geometry" />
         </mxCell>
-        <mxCell id="actor_admin" value="&lt;b&gt;Quản trị viên&lt;br/&gt;(Admin / HR / Quản lý)&lt;/b&gt;" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fillColor=#EDE9FE;strokeColor=#6D28D9;strokeWidth=2;fontFamily=Arial;fontSize=11.5;fontColor=#0F172A;labelBackgroundColor=#FFFFFF;" vertex="1" parent="1">
+        <mxCell id="actor_admin" value="&lt;b&gt;Quản trị viên&lt;br/&gt;(ADMIN)&lt;/b&gt;" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fillColor=#EDE9FE;strokeColor=#6D28D9;strokeWidth=2;fontFamily=Arial;fontSize=11.5;fontColor=#0F172A;labelBackgroundColor=#FFFFFF;" vertex="1" parent="1">
           <mxGeometry x="82" y="208.0" width="46" height="84" as="geometry" />
         </mxCell>
         <mxCell id="uc_u1" value="Quản lý bảng chấm công" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#7C3AED;strokeWidth=1.6;fontFamily=Arial;fontSize=11.5;fontColor=#0F172A;spacing=8;" vertex="1" parent="1">
@@ -498,18 +486,18 @@
     </mxGraphModel>
   </diagram>
   <diagram id="diag_1644593" name="C2-07 Nghi Phep va Le">
-    <mxGraphModel dx="1422" dy="800" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="968" pageHeight="492" math="0" shadow="0" background="#FFFFFF">
+    <mxGraphModel dx="1422" dy="800" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="968" pageHeight="410" math="0" shadow="0" background="#FFFFFF">
       <root>
         <mxCell id="0" />
         <mxCell id="1" parent="0" />
         <mxCell id="boundary" value="" style="rounded=1;arcSize=3;whiteSpace=wrap;html=1;fillColor=#F5F3FF;strokeColor=#7C3AED;strokeWidth=2;" vertex="1" parent="1">
-          <mxGeometry x="215" y="32" width="705" height="416" as="geometry" />
+          <mxGeometry x="215" y="32" width="705" height="334.0" as="geometry" />
         </mxCell>
         <mxCell id="boundary_hdr" value="&lt;b&gt;CẤP 2 - PHÂN HỆ 07: NGHỈ PHÉP &amp;amp; LỊCH NGHỈ LỄ&lt;/b&gt;" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;fillColor=#6D28D9;strokeColor=#6D28D9;fontColor=#FFFFFF;fontFamily=Arial;fontSize=12.5;align=center;verticalAlign=middle;" vertex="1" parent="1">
           <mxGeometry x="215" y="32" width="705" height="44" as="geometry" />
         </mxCell>
-        <mxCell id="actor_admin" value="&lt;b&gt;Quản trị viên&lt;br/&gt;(Admin / HR / Quản lý)&lt;/b&gt;" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fillColor=#EDE9FE;strokeColor=#6D28D9;strokeWidth=2;fontFamily=Arial;fontSize=11.5;fontColor=#0F172A;labelBackgroundColor=#FFFFFF;" vertex="1" parent="1">
-          <mxGeometry x="82" y="208.0" width="46" height="84" as="geometry" />
+        <mxCell id="actor_admin" value="&lt;b&gt;Quản trị viên&lt;br/&gt;(ADMIN)&lt;/b&gt;" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fillColor=#EDE9FE;strokeColor=#6D28D9;strokeWidth=2;fontFamily=Arial;fontSize=11.5;fontColor=#0F172A;labelBackgroundColor=#FFFFFF;" vertex="1" parent="1">
+          <mxGeometry x="82" y="157.0" width="46" height="84" as="geometry" />
         </mxCell>
         <mxCell id="uc_u1" value="Quản lý &amp;amp; Phê duyệt đơn nghỉ phép" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#7C3AED;strokeWidth=1.6;fontFamily=Arial;fontSize=11.5;fontColor=#0F172A;spacing=8;" vertex="1" parent="1">
           <mxGeometry x="255.0" y="106.0" width="250" height="62" as="geometry" />
@@ -517,11 +505,8 @@
         <mxCell id="uc_u2" value="Cấu hình loại nghỉ phép" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#7C3AED;strokeWidth=1.6;fontFamily=Arial;fontSize=11.5;fontColor=#0F172A;spacing=8;" vertex="1" parent="1">
           <mxGeometry x="262.5" y="192.0" width="235" height="58" as="geometry" />
         </mxCell>
-        <mxCell id="uc_u3" value="Quản lý chính sách nghỉ phép" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#7C3AED;strokeWidth=1.6;fontFamily=Arial;fontSize=11.5;fontColor=#0F172A;spacing=8;" vertex="1" parent="1">
-          <mxGeometry x="255.0" y="274.0" width="250" height="62" as="geometry" />
-        </mxCell>
         <mxCell id="uc_u4" value="Quản lý lịch nghỉ lễ, tết" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#7C3AED;strokeWidth=1.6;fontFamily=Arial;fontSize=11.5;fontColor=#0F172A;spacing=8;" vertex="1" parent="1">
-          <mxGeometry x="262.5" y="360.0" width="235" height="58" as="geometry" />
+          <mxGeometry x="262.5" y="274.0" width="235" height="58" as="geometry" />
         </mxCell>
         <mxCell id="uc_s1" value="Cập nhật số dư quỹ phép" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#7C3AED;strokeWidth=1.4;fontFamily=Arial;fontSize=11;fontColor=#1E293B;spacing=6;" vertex="1" parent="1">
           <mxGeometry x="642.5" y="109.0" width="225" height="56" as="geometry" />
@@ -533,9 +518,6 @@
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
         <mxCell id="assoc_1" value="" style="endArrow=none;html=1;rounded=0;strokeColor=#6D28D9;strokeWidth=1.4;exitX=1;exitY=0.45;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="actor_admin" target="uc_u2">
-          <mxGeometry relative="1" as="geometry" />
-        </mxCell>
-        <mxCell id="assoc_2" value="" style="endArrow=none;html=1;rounded=0;strokeColor=#6D28D9;strokeWidth=1.4;exitX=1;exitY=0.45;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="actor_admin" target="uc_u3">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
         <mxCell id="assoc_3" value="" style="endArrow=none;html=1;rounded=0;strokeColor=#6D28D9;strokeWidth=1.4;exitX=1;exitY=0.45;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="actor_admin" target="uc_u4">
@@ -564,7 +546,7 @@
         <mxCell id="boundary_hdr" value="&lt;b&gt;CẤP 2 - PHÂN HỆ 08: ĐÁNH GIÁ HIỆU SUẤT KPI&lt;/b&gt;" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;fillColor=#6D28D9;strokeColor=#6D28D9;fontColor=#FFFFFF;fontFamily=Arial;fontSize=12.5;align=center;verticalAlign=middle;" vertex="1" parent="1">
           <mxGeometry x="215" y="32" width="705" height="44" as="geometry" />
         </mxCell>
-        <mxCell id="actor_admin" value="&lt;b&gt;Quản trị viên / Quản lý&lt;br/&gt;(Admin / HR / Manager)&lt;/b&gt;" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fillColor=#EDE9FE;strokeColor=#6D28D9;strokeWidth=2;fontFamily=Arial;fontSize=11.5;fontColor=#0F172A;labelBackgroundColor=#FFFFFF;" vertex="1" parent="1">
+        <mxCell id="actor_admin" value="&lt;b&gt;Quản trị viên&lt;br/&gt;(ADMIN)&lt;/b&gt;" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fillColor=#EDE9FE;strokeColor=#6D28D9;strokeWidth=2;fontFamily=Arial;fontSize=11.5;fontColor=#0F172A;labelBackgroundColor=#FFFFFF;" vertex="1" parent="1">
           <mxGeometry x="82" y="167.0" width="46" height="84" as="geometry" />
         </mxCell>
         <mxCell id="uc_u1" value="Quản lý mẫu tiêu chí KPI" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#7C3AED;strokeWidth=1.6;fontFamily=Arial;fontSize=11.5;fontColor=#0F172A;spacing=8;" vertex="1" parent="1">
@@ -605,7 +587,7 @@
         <mxCell id="boundary_hdr" value="&lt;b&gt;CẤP 2 - PHÂN HỆ 09: TIỀN LƯƠNG &amp;amp; PHÚC LỢI&lt;/b&gt;" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;fillColor=#6D28D9;strokeColor=#6D28D9;fontColor=#FFFFFF;fontFamily=Arial;fontSize=12.5;align=center;verticalAlign=middle;" vertex="1" parent="1">
           <mxGeometry x="215" y="32" width="705" height="44" as="geometry" />
         </mxCell>
-        <mxCell id="actor_admin" value="&lt;b&gt;Quản trị viên / Kế toán&lt;br/&gt;(Admin / HR / Kế toán)&lt;/b&gt;" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fillColor=#EDE9FE;strokeColor=#6D28D9;strokeWidth=2;fontFamily=Arial;fontSize=11.5;fontColor=#0F172A;labelBackgroundColor=#FFFFFF;" vertex="1" parent="1">
+        <mxCell id="actor_admin" value="&lt;b&gt;Quản trị viên&lt;br/&gt;(ADMIN)&lt;/b&gt;" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fillColor=#EDE9FE;strokeColor=#6D28D9;strokeWidth=2;fontFamily=Arial;fontSize=11.5;fontColor=#0F172A;labelBackgroundColor=#FFFFFF;" vertex="1" parent="1">
           <mxGeometry x="82" y="208.0" width="46" height="84" as="geometry" />
         </mxCell>
         <mxCell id="uc_u1" value="Quản lý kỳ lương &amp;amp; Khóa sổ" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#7C3AED;strokeWidth=1.6;fontFamily=Arial;fontSize=11.5;fontColor=#0F172A;spacing=8;" vertex="1" parent="1">
@@ -658,11 +640,8 @@
         <mxCell id="boundary_hdr" value="&lt;b&gt;CẤP 2 - PHÂN HỆ 10: QUẢN LÝ TÀI SẢN &amp;amp; THIẾT BỊ&lt;/b&gt;" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;fillColor=#6D28D9;strokeColor=#6D28D9;fontColor=#FFFFFF;fontFamily=Arial;fontSize=12.5;align=center;verticalAlign=middle;" vertex="1" parent="1">
           <mxGeometry x="215" y="32" width="705" height="44" as="geometry" />
         </mxCell>
-        <mxCell id="actor_admin" value="&lt;b&gt;Quản trị viên&lt;br/&gt;(Admin / HR)&lt;/b&gt;" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fillColor=#EDE9FE;strokeColor=#6D28D9;strokeWidth=2;fontFamily=Arial;fontSize=11.5;fontColor=#0F172A;labelBackgroundColor=#FFFFFF;" vertex="1" parent="1">
-          <mxGeometry x="82" y="115.8" width="46" height="84" as="geometry" />
-        </mxCell>
-        <mxCell id="actor_it" value="&lt;b&gt;Hỗ trợ kỹ thuật&lt;br/&gt;(IT Support)&lt;/b&gt;" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fillColor=#CFFAFE;strokeColor=#0E7490;strokeWidth=2;fontFamily=Arial;fontSize=11.5;fontColor=#0F172A;labelBackgroundColor=#FFFFFF;" vertex="1" parent="1">
-          <mxGeometry x="82" y="243.2" width="46" height="84" as="geometry" />
+        <mxCell id="actor_admin" value="&lt;b&gt;Quản trị viên&lt;br/&gt;(ADMIN)&lt;/b&gt;" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fillColor=#EDE9FE;strokeColor=#6D28D9;strokeWidth=2;fontFamily=Arial;fontSize=11.5;fontColor=#0F172A;labelBackgroundColor=#FFFFFF;" vertex="1" parent="1">
+          <mxGeometry x="82" y="169.5" width="46" height="84" as="geometry" />
         </mxCell>
         <mxCell id="uc_u1" value="Quản lý kho thiết bị" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#7C3AED;strokeWidth=1.6;fontFamily=Arial;fontSize=11.5;fontColor=#0F172A;spacing=8;" vertex="1" parent="1">
           <mxGeometry x="262.5" y="120.5" width="235" height="58" as="geometry" />
@@ -685,15 +664,6 @@
         <mxCell id="assoc_2" value="" style="endArrow=none;html=1;rounded=0;strokeColor=#6D28D9;strokeWidth=1.4;exitX=1;exitY=0.45;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="actor_admin" target="uc_u3">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="assoc_3" value="" style="endArrow=none;html=1;rounded=0;strokeColor=#0E7490;strokeWidth=1.4;exitX=1;exitY=0.45;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="actor_it" target="uc_u1">
-          <mxGeometry relative="1" as="geometry" />
-        </mxCell>
-        <mxCell id="assoc_4" value="" style="endArrow=none;html=1;rounded=0;strokeColor=#0E7490;strokeWidth=1.4;exitX=1;exitY=0.45;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="actor_it" target="uc_u2">
-          <mxGeometry relative="1" as="geometry" />
-        </mxCell>
-        <mxCell id="assoc_5" value="" style="endArrow=none;html=1;rounded=0;strokeColor=#0E7490;strokeWidth=1.4;exitX=1;exitY=0.45;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="actor_it" target="uc_u3">
-          <mxGeometry relative="1" as="geometry" />
-        </mxCell>
         <mxCell id="rel_0" value="&amp;lt;&amp;lt;include&amp;gt;&amp;gt;" style="dashed=1;dashPattern=6 4;endArrow=open;endFill=0;endSize=9;html=1;rounded=0;strokeColor=#5B21B6;strokeWidth=1.35;fontFamily=Arial;fontSize=10;fontStyle=2;fontColor=#5B21B6;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="uc_u2" target="uc_s1">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
@@ -711,11 +681,8 @@
         <mxCell id="boundary_hdr" value="&lt;b&gt;CẤP 2 - PHÂN HỆ 11: THÔI VIỆC &amp;amp; BÀN GIAO&lt;/b&gt;" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;fillColor=#6D28D9;strokeColor=#6D28D9;fontColor=#FFFFFF;fontFamily=Arial;fontSize=12.5;align=center;verticalAlign=middle;" vertex="1" parent="1">
           <mxGeometry x="215" y="32" width="705" height="44" as="geometry" />
         </mxCell>
-        <mxCell id="actor_admin" value="&lt;b&gt;Quản trị viên&lt;br/&gt;(Admin / HR)&lt;/b&gt;" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fillColor=#EDE9FE;strokeColor=#6D28D9;strokeWidth=2;fontFamily=Arial;fontSize=11.5;fontColor=#0F172A;labelBackgroundColor=#FFFFFF;" vertex="1" parent="1">
-          <mxGeometry x="82" y="152.5" width="46" height="84" as="geometry" />
-        </mxCell>
-        <mxCell id="actor_it" value="&lt;b&gt;Hỗ trợ kỹ thuật&lt;br/&gt;(IT Support)&lt;/b&gt;" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fillColor=#CFFAFE;strokeColor=#0E7490;strokeWidth=2;fontFamily=Arial;fontSize=11.5;fontColor=#0F172A;labelBackgroundColor=#FFFFFF;" vertex="1" parent="1">
-          <mxGeometry x="82" y="353.5" width="46" height="84" as="geometry" />
+        <mxCell id="actor_admin" value="&lt;b&gt;Quản trị viên&lt;br/&gt;(ADMIN)&lt;/b&gt;" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fillColor=#EDE9FE;strokeColor=#6D28D9;strokeWidth=2;fontFamily=Arial;fontSize=11.5;fontColor=#0F172A;labelBackgroundColor=#FFFFFF;" vertex="1" parent="1">
+          <mxGeometry x="82" y="243.0" width="46" height="84" as="geometry" />
         </mxCell>
         <mxCell id="uc_u1" value="Khởi tạo quy trình thôi việc" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#7C3AED;strokeWidth=1.6;fontFamily=Arial;fontSize=11.5;fontColor=#0F172A;spacing=8;" vertex="1" parent="1">
           <mxGeometry x="255.0" y="106.0" width="250" height="62" as="geometry" />
@@ -753,9 +720,6 @@
         <mxCell id="assoc_4" value="" style="endArrow=none;html=1;rounded=0;strokeColor=#6D28D9;strokeWidth=1.4;exitX=1;exitY=0.45;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="actor_admin" target="uc_u5">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="assoc_5" value="" style="endArrow=none;html=1;rounded=0;strokeColor=#0E7490;strokeWidth=1.4;exitX=1;exitY=0.45;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="actor_it" target="uc_u2">
-          <mxGeometry relative="1" as="geometry" />
-        </mxCell>
         <mxCell id="assoc_6" value="" style="endArrow=none;html=1;rounded=0;strokeColor=#B91C1C;strokeWidth=1.4;exitX=0;exitY=0.45;exitDx=0;exitDy=0;exitPerimeter=0;entryX=1;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="actor_sys" target="uc_u5">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
@@ -776,7 +740,7 @@
         <mxCell id="boundary_hdr" value="&lt;b&gt;CẤP 2 - PHÂN HỆ 12: BÁO CÁO &amp;amp; QUẢN TRỊ HỆ THỐNG&lt;/b&gt;" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;fillColor=#6D28D9;strokeColor=#6D28D9;fontColor=#FFFFFF;fontFamily=Arial;fontSize=12.5;align=center;verticalAlign=middle;" vertex="1" parent="1">
           <mxGeometry x="215" y="32" width="705" height="44" as="geometry" />
         </mxCell>
-        <mxCell id="actor_admin" value="&lt;b&gt;Quản trị viên&lt;br/&gt;(Admin / HR / Quản lý)&lt;/b&gt;" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fillColor=#EDE9FE;strokeColor=#6D28D9;strokeWidth=2;fontFamily=Arial;fontSize=11.5;fontColor=#0F172A;labelBackgroundColor=#FFFFFF;" vertex="1" parent="1">
+        <mxCell id="actor_admin" value="&lt;b&gt;Quản trị viên&lt;br/&gt;(ADMIN)&lt;/b&gt;" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fillColor=#EDE9FE;strokeColor=#6D28D9;strokeWidth=2;fontFamily=Arial;fontSize=11.5;fontColor=#0F172A;labelBackgroundColor=#FFFFFF;" vertex="1" parent="1">
           <mxGeometry x="82" y="208.0" width="46" height="84" as="geometry" />
         </mxCell>
         <mxCell id="uc_u1" value="Xem bảng điều khiển tổng quan" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#7C3AED;strokeWidth=1.6;fontFamily=Arial;fontSize=11.5;fontColor=#0F172A;spacing=8;" vertex="1" parent="1">
@@ -832,7 +796,7 @@
         <mxCell id="boundary_hdr" value="&lt;b&gt;CẤP 2 - PHÂN HỆ 13: CỔNG NHÂN VIÊN TỰ PHỤC VỤ&lt;/b&gt;" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;fillColor=#1D4ED8;strokeColor=#1D4ED8;fontColor=#FFFFFF;fontFamily=Arial;fontSize=12.5;align=center;verticalAlign=middle;" vertex="1" parent="1">
           <mxGeometry x="215" y="32" width="350" height="44" as="geometry" />
         </mxCell>
-        <mxCell id="actor_emp" value="&lt;b&gt;Nhân viên&lt;/b&gt;" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fillColor=#DBEAFE;strokeColor=#1D4ED8;strokeWidth=2;fontFamily=Arial;fontSize=11.5;fontColor=#0F172A;labelBackgroundColor=#FFFFFF;" vertex="1" parent="1">
+        <mxCell id="actor_emp" value="&lt;b&gt;Nhân viên&lt;br/&gt;(EMPLOYEE)&lt;/b&gt;" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fillColor=#DBEAFE;strokeColor=#1D4ED8;strokeWidth=2;fontFamily=Arial;fontSize=11.5;fontColor=#0F172A;labelBackgroundColor=#FFFFFF;" vertex="1" parent="1">
           <mxGeometry x="82" y="291.0" width="46" height="84" as="geometry" />
         </mxCell>
         <mxCell id="uc_u1" value="Xem tổng quan cá nhân" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#2563EB;strokeWidth=1.6;fontFamily=Arial;fontSize=11.5;fontColor=#0F172A;spacing=8;" vertex="1" parent="1">
@@ -844,7 +808,7 @@
         <mxCell id="uc_u3" value="Quản lý nghỉ phép cá nhân" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#2563EB;strokeWidth=1.6;fontFamily=Arial;fontSize=11.5;fontColor=#0F172A;spacing=8;" vertex="1" parent="1">
           <mxGeometry x="272.5" y="280.0" width="235" height="58" as="geometry" />
         </mxCell>
-        <mxCell id="uc_u4" value="Tra cứu &amp;amp; In phiếu lương" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#2563EB;strokeWidth=1.6;fontFamily=Arial;fontSize=11.5;fontColor=#0F172A;spacing=8;" vertex="1" parent="1">
+        <mxCell id="uc_u4" value="Tra cứu phiếu lương" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#2563EB;strokeWidth=1.6;fontFamily=Arial;fontSize=11.5;fontColor=#0F172A;spacing=8;" vertex="1" parent="1">
           <mxGeometry x="272.5" y="362.0" width="235" height="58" as="geometry" />
         </mxCell>
         <mxCell id="uc_u5" value="Cập nhật &amp;amp; Tự đánh giá KPI" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#2563EB;strokeWidth=1.6;fontFamily=Arial;fontSize=11.5;fontColor=#0F172A;spacing=8;" vertex="1" parent="1">
@@ -885,7 +849,7 @@
         <mxCell id="boundary_hdr" value="&lt;b&gt;CẤP 2 - PHÂN HỆ 14: CỔNG TUYỂN DỤNG CÔNG KHAI&lt;/b&gt;" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;fillColor=#15803D;strokeColor=#15803D;fontColor=#FFFFFF;fontFamily=Arial;fontSize=12.5;align=center;verticalAlign=middle;" vertex="1" parent="1">
           <mxGeometry x="215" y="32" width="705" height="44" as="geometry" />
         </mxCell>
-        <mxCell id="actor_cand" value="&lt;b&gt;Ứng viên&lt;/b&gt;" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fillColor=#DCFCE7;strokeColor=#15803D;strokeWidth=2;fontFamily=Arial;fontSize=11.5;fontColor=#0F172A;labelBackgroundColor=#FFFFFF;" vertex="1" parent="1">
+        <mxCell id="actor_cand" value="&lt;b&gt;Ứng viên&lt;br/&gt;(CANDIDATE)&lt;/b&gt;" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fillColor=#DCFCE7;strokeColor=#15803D;strokeWidth=2;fontFamily=Arial;fontSize=11.5;fontColor=#0F172A;labelBackgroundColor=#FFFFFF;" vertex="1" parent="1">
           <mxGeometry x="82" y="210.0" width="46" height="84" as="geometry" />
         </mxCell>
         <mxCell id="uc_u1" value="Tìm kiếm việc làm &amp;amp; Nộp hồ sơ" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#16A34A;strokeWidth=1.6;fontFamily=Arial;fontSize=11.5;fontColor=#0F172A;spacing=8;" vertex="1" parent="1">
@@ -932,13 +896,13 @@
         <mxCell id="boundary_hdr" value="&lt;b&gt;CẤP 3: XÁC THỰC &amp;amp; BẢO MẬT TÀI KHOẢN&lt;/b&gt;" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;fillColor=#B91C1C;strokeColor=#B91C1C;fontColor=#FFFFFF;fontFamily=Arial;fontSize=12.5;align=center;verticalAlign=middle;" vertex="1" parent="1">
           <mxGeometry x="215" y="32" width="690" height="44" as="geometry" />
         </mxCell>
-        <mxCell id="actor_cand" value="&lt;b&gt;Ứng viên&lt;/b&gt;" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fillColor=#DCFCE7;strokeColor=#15803D;strokeWidth=2;fontFamily=Arial;fontSize=11.5;fontColor=#0F172A;labelBackgroundColor=#FFFFFF;" vertex="1" parent="1">
+        <mxCell id="actor_cand" value="&lt;b&gt;Ứng viên&lt;br/&gt;(CANDIDATE)&lt;/b&gt;" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fillColor=#DCFCE7;strokeColor=#15803D;strokeWidth=2;fontFamily=Arial;fontSize=11.5;fontColor=#0F172A;labelBackgroundColor=#FFFFFF;" vertex="1" parent="1">
           <mxGeometry x="82" y="123.7" width="46" height="84" as="geometry" />
         </mxCell>
-        <mxCell id="actor_emp" value="&lt;b&gt;Nhân viên&lt;/b&gt;" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fillColor=#DBEAFE;strokeColor=#1D4ED8;strokeWidth=2;fontFamily=Arial;fontSize=11.5;fontColor=#0F172A;labelBackgroundColor=#FFFFFF;" vertex="1" parent="1">
+        <mxCell id="actor_emp" value="&lt;b&gt;Nhân viên&lt;br/&gt;(EMPLOYEE)&lt;/b&gt;" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fillColor=#DBEAFE;strokeColor=#1D4ED8;strokeWidth=2;fontFamily=Arial;fontSize=11.5;fontColor=#0F172A;labelBackgroundColor=#FFFFFF;" vertex="1" parent="1">
           <mxGeometry x="82" y="267.0" width="46" height="84" as="geometry" />
         </mxCell>
-        <mxCell id="actor_admin" value="&lt;b&gt;Quản trị viên&lt;/b&gt;" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fillColor=#EDE9FE;strokeColor=#6D28D9;strokeWidth=2;fontFamily=Arial;fontSize=11.5;fontColor=#0F172A;labelBackgroundColor=#FFFFFF;" vertex="1" parent="1">
+        <mxCell id="actor_admin" value="&lt;b&gt;Quản trị viên&lt;br/&gt;(ADMIN)&lt;/b&gt;" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fillColor=#EDE9FE;strokeColor=#6D28D9;strokeWidth=2;fontFamily=Arial;fontSize=11.5;fontColor=#0F172A;labelBackgroundColor=#FFFFFF;" vertex="1" parent="1">
           <mxGeometry x="82" y="410.3" width="46" height="84" as="geometry" />
         </mxCell>
         <mxCell id="uc_u1" value="Đăng ký tài khoản ứng viên" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#DC2626;strokeWidth=1.6;fontFamily=Arial;fontSize=11.5;fontColor=#0F172A;spacing=8;" vertex="1" parent="1">
@@ -1003,7 +967,7 @@
         <mxCell id="boundary_hdr" value="&lt;b&gt;CẤP 3: QUẢN LÝ PHÒNG BAN&lt;/b&gt;" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;fillColor=#6D28D9;strokeColor=#6D28D9;fontColor=#FFFFFF;fontFamily=Arial;fontSize=12.5;align=center;verticalAlign=middle;" vertex="1" parent="1">
           <mxGeometry x="215" y="32" width="705" height="44" as="geometry" />
         </mxCell>
-        <mxCell id="actor_admin" value="&lt;b&gt;Quản trị viên&lt;br/&gt;(Admin / HR)&lt;/b&gt;" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fillColor=#EDE9FE;strokeColor=#6D28D9;strokeWidth=2;fontFamily=Arial;fontSize=11.5;fontColor=#0F172A;labelBackgroundColor=#FFFFFF;" vertex="1" parent="1">
+        <mxCell id="actor_admin" value="&lt;b&gt;Quản trị viên&lt;br/&gt;(ADMIN)&lt;/b&gt;" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fillColor=#EDE9FE;strokeColor=#6D28D9;strokeWidth=2;fontFamily=Arial;fontSize=11.5;fontColor=#0F172A;labelBackgroundColor=#FFFFFF;" vertex="1" parent="1">
           <mxGeometry x="82" y="288.0" width="46" height="84" as="geometry" />
         </mxCell>
         <mxCell id="uc_u1" value="Xem danh sách phòng ban" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#7C3AED;strokeWidth=1.6;fontFamily=Arial;fontSize=11.5;fontColor=#0F172A;spacing=8;" vertex="1" parent="1">
@@ -1074,7 +1038,7 @@
         <mxCell id="boundary_hdr" value="&lt;b&gt;CẤP 3: QUẢN LÝ VỊ TRÍ CHỨC DANH&lt;/b&gt;" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;fillColor=#6D28D9;strokeColor=#6D28D9;fontColor=#FFFFFF;fontFamily=Arial;fontSize=12.5;align=center;verticalAlign=middle;" vertex="1" parent="1">
           <mxGeometry x="215" y="32" width="705" height="44" as="geometry" />
         </mxCell>
-        <mxCell id="actor_admin" value="&lt;b&gt;Quản trị viên&lt;br/&gt;(Admin / HR)&lt;/b&gt;" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fillColor=#EDE9FE;strokeColor=#6D28D9;strokeWidth=2;fontFamily=Arial;fontSize=11.5;fontColor=#0F172A;labelBackgroundColor=#FFFFFF;" vertex="1" parent="1">
+        <mxCell id="actor_admin" value="&lt;b&gt;Quản trị viên&lt;br/&gt;(ADMIN)&lt;/b&gt;" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fillColor=#EDE9FE;strokeColor=#6D28D9;strokeWidth=2;fontFamily=Arial;fontSize=11.5;fontColor=#0F172A;labelBackgroundColor=#FFFFFF;" vertex="1" parent="1">
           <mxGeometry x="82" y="249.0" width="46" height="84" as="geometry" />
         </mxCell>
         <mxCell id="uc_u1" value="Xem danh mục vị trí chức danh" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#7C3AED;strokeWidth=1.6;fontFamily=Arial;fontSize=11.5;fontColor=#0F172A;spacing=8;" vertex="1" parent="1">
@@ -1133,7 +1097,7 @@
         <mxCell id="boundary_hdr" value="&lt;b&gt;CẤP 3: SƠ ĐỒ CÂY TỔ CHỨC&lt;/b&gt;" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;fillColor=#6D28D9;strokeColor=#6D28D9;fontColor=#FFFFFF;fontFamily=Arial;fontSize=12.5;align=center;verticalAlign=middle;" vertex="1" parent="1">
           <mxGeometry x="215" y="32" width="330" height="44" as="geometry" />
         </mxCell>
-        <mxCell id="actor_admin" value="&lt;b&gt;Quản trị viên&lt;br/&gt;(Admin / HR)&lt;/b&gt;" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fillColor=#EDE9FE;strokeColor=#6D28D9;strokeWidth=2;fontFamily=Arial;fontSize=11.5;fontColor=#0F172A;labelBackgroundColor=#FFFFFF;" vertex="1" parent="1">
+        <mxCell id="actor_admin" value="&lt;b&gt;Quản trị viên&lt;br/&gt;(ADMIN)&lt;/b&gt;" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fillColor=#EDE9FE;strokeColor=#6D28D9;strokeWidth=2;fontFamily=Arial;fontSize=11.5;fontColor=#0F172A;labelBackgroundColor=#FFFFFF;" vertex="1" parent="1">
           <mxGeometry x="82" y="210.0" width="46" height="84" as="geometry" />
         </mxCell>
         <mxCell id="uc_u1" value="Xem sơ đồ phân cấp tổ chức" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#7C3AED;strokeWidth=1.6;fontFamily=Arial;fontSize=11.5;fontColor=#0F172A;spacing=8;" vertex="1" parent="1">
@@ -1174,7 +1138,7 @@
         <mxCell id="boundary_hdr" value="&lt;b&gt;CẤP 3: QUẢN LÝ YÊU CẦU TUYỂN DỤNG&lt;/b&gt;" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;fillColor=#6D28D9;strokeColor=#6D28D9;fontColor=#FFFFFF;fontFamily=Arial;fontSize=12.5;align=center;verticalAlign=middle;" vertex="1" parent="1">
           <mxGeometry x="215" y="32" width="705" height="44" as="geometry" />
         </mxCell>
-        <mxCell id="actor_admin" value="&lt;b&gt;Quản trị viên&lt;br/&gt;(Admin / HR)&lt;/b&gt;" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fillColor=#EDE9FE;strokeColor=#6D28D9;strokeWidth=2;fontFamily=Arial;fontSize=11.5;fontColor=#0F172A;labelBackgroundColor=#FFFFFF;" vertex="1" parent="1">
+        <mxCell id="actor_admin" value="&lt;b&gt;Quản trị viên&lt;br/&gt;(ADMIN)&lt;/b&gt;" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fillColor=#EDE9FE;strokeColor=#6D28D9;strokeWidth=2;fontFamily=Arial;fontSize=11.5;fontColor=#0F172A;labelBackgroundColor=#FFFFFF;" vertex="1" parent="1">
           <mxGeometry x="82" y="249.0" width="46" height="84" as="geometry" />
         </mxCell>
         <mxCell id="uc_u1" value="Xem danh sách yêu cầu tuyển dụng" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#7C3AED;strokeWidth=1.6;fontFamily=Arial;fontSize=11.5;fontColor=#0F172A;spacing=8;" vertex="1" parent="1">
@@ -1227,7 +1191,7 @@
         <mxCell id="boundary_hdr" value="&lt;b&gt;CẤP 3: QUẢN LÝ PHỄU ỨNG VIÊN&lt;/b&gt;" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;fillColor=#6D28D9;strokeColor=#6D28D9;fontColor=#FFFFFF;fontFamily=Arial;fontSize=12.5;align=center;verticalAlign=middle;" vertex="1" parent="1">
           <mxGeometry x="215" y="32" width="705" height="44" as="geometry" />
         </mxCell>
-        <mxCell id="actor_admin" value="&lt;b&gt;Quản trị viên&lt;br/&gt;(Admin / HR)&lt;/b&gt;" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fillColor=#EDE9FE;strokeColor=#6D28D9;strokeWidth=2;fontFamily=Arial;fontSize=11.5;fontColor=#0F172A;labelBackgroundColor=#FFFFFF;" vertex="1" parent="1">
+        <mxCell id="actor_admin" value="&lt;b&gt;Quản trị viên&lt;br/&gt;(ADMIN)&lt;/b&gt;" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fillColor=#EDE9FE;strokeColor=#6D28D9;strokeWidth=2;fontFamily=Arial;fontSize=11.5;fontColor=#0F172A;labelBackgroundColor=#FFFFFF;" vertex="1" parent="1">
           <mxGeometry x="82" y="247.0" width="46" height="84" as="geometry" />
         </mxCell>
         <mxCell id="uc_u1" value="Xem bảng theo dõi ứng viên" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#7C3AED;strokeWidth=1.6;fontFamily=Arial;fontSize=11.5;fontColor=#0F172A;spacing=8;" vertex="1" parent="1">
@@ -1286,7 +1250,7 @@
         <mxCell id="boundary_hdr" value="&lt;b&gt;CẤP 3: LỊCH PHỎNG VẤN &amp;amp; ĐÁNH GIÁ&lt;/b&gt;" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;fillColor=#6D28D9;strokeColor=#6D28D9;fontColor=#FFFFFF;fontFamily=Arial;fontSize=12.5;align=center;verticalAlign=middle;" vertex="1" parent="1">
           <mxGeometry x="215" y="32" width="705" height="44" as="geometry" />
         </mxCell>
-        <mxCell id="actor_admin" value="&lt;b&gt;Quản trị viên&lt;br/&gt;(Admin / HR)&lt;/b&gt;" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fillColor=#EDE9FE;strokeColor=#6D28D9;strokeWidth=2;fontFamily=Arial;fontSize=11.5;fontColor=#0F172A;labelBackgroundColor=#FFFFFF;" vertex="1" parent="1">
+        <mxCell id="actor_admin" value="&lt;b&gt;Quản trị viên&lt;br/&gt;(ADMIN)&lt;/b&gt;" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fillColor=#EDE9FE;strokeColor=#6D28D9;strokeWidth=2;fontFamily=Arial;fontSize=11.5;fontColor=#0F172A;labelBackgroundColor=#FFFFFF;" vertex="1" parent="1">
           <mxGeometry x="82" y="251.0" width="46" height="84" as="geometry" />
         </mxCell>
         <mxCell id="uc_u1" value="Xem danh sách lịch phỏng vấn" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#7C3AED;strokeWidth=1.6;fontFamily=Arial;fontSize=11.5;fontColor=#0F172A;spacing=8;" vertex="1" parent="1">
@@ -1348,7 +1312,7 @@
         <mxCell id="boundary_hdr" value="&lt;b&gt;CẤP 3: QUẢN LÝ THƯ MỜI NHẬN VIỆC&lt;/b&gt;" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;fillColor=#6D28D9;strokeColor=#6D28D9;fontColor=#FFFFFF;fontFamily=Arial;fontSize=12.5;align=center;verticalAlign=middle;" vertex="1" parent="1">
           <mxGeometry x="215" y="32" width="705" height="44" as="geometry" />
         </mxCell>
-        <mxCell id="actor_admin" value="&lt;b&gt;Quản trị viên&lt;br/&gt;(Admin / HR)&lt;/b&gt;" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fillColor=#EDE9FE;strokeColor=#6D28D9;strokeWidth=2;fontFamily=Arial;fontSize=11.5;fontColor=#0F172A;labelBackgroundColor=#FFFFFF;" vertex="1" parent="1">
+        <mxCell id="actor_admin" value="&lt;b&gt;Quản trị viên&lt;br/&gt;(ADMIN)&lt;/b&gt;" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fillColor=#EDE9FE;strokeColor=#6D28D9;strokeWidth=2;fontFamily=Arial;fontSize=11.5;fontColor=#0F172A;labelBackgroundColor=#FFFFFF;" vertex="1" parent="1">
           <mxGeometry x="82" y="210.0" width="46" height="84" as="geometry" />
         </mxCell>
         <mxCell id="uc_u1" value="Xem danh sách thư mời nhận việc" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#7C3AED;strokeWidth=1.6;fontFamily=Arial;fontSize=11.5;fontColor=#0F172A;spacing=8;" vertex="1" parent="1">
@@ -1401,7 +1365,7 @@
         <mxCell id="boundary_hdr" value="&lt;b&gt;CẤP 3: TIẾP NHẬN HỒ SƠ TRƯỚC NHẬN VIỆC&lt;/b&gt;" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;fillColor=#6D28D9;strokeColor=#6D28D9;fontColor=#FFFFFF;fontFamily=Arial;fontSize=12.5;align=center;verticalAlign=middle;" vertex="1" parent="1">
           <mxGeometry x="215" y="32" width="725" height="44" as="geometry" />
         </mxCell>
-        <mxCell id="actor_admin" value="&lt;b&gt;Quản trị viên&lt;br/&gt;(Admin / HR)&lt;/b&gt;" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fillColor=#EDE9FE;strokeColor=#6D28D9;strokeWidth=2;fontFamily=Arial;fontSize=11.5;fontColor=#0F172A;labelBackgroundColor=#FFFFFF;" vertex="1" parent="1">
+        <mxCell id="actor_admin" value="&lt;b&gt;Quản trị viên&lt;br/&gt;(ADMIN)&lt;/b&gt;" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fillColor=#EDE9FE;strokeColor=#6D28D9;strokeWidth=2;fontFamily=Arial;fontSize=11.5;fontColor=#0F172A;labelBackgroundColor=#FFFFFF;" vertex="1" parent="1">
           <mxGeometry x="82" y="212.0" width="46" height="84" as="geometry" />
         </mxCell>
         <mxCell id="uc_u1" value="Xem hồ sơ ứng viên tự kê khai" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#7C3AED;strokeWidth=1.6;fontFamily=Arial;fontSize=11.5;fontColor=#0F172A;spacing=8;" vertex="1" parent="1">
@@ -1444,21 +1408,18 @@
     </mxGraphModel>
   </diagram>
   <diagram id="diag_5480715" name="C3-04-02 Danh Muc Hoi Nhap">
-    <mxGraphModel dx="1422" dy="800" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="593" pageHeight="496" math="0" shadow="0" background="#FFFFFF">
+    <mxGraphModel dx="1422" dy="800" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="593" pageHeight="410" math="0" shadow="0" background="#FFFFFF">
       <root>
         <mxCell id="0" />
         <mxCell id="1" parent="0" />
         <mxCell id="boundary" value="" style="rounded=1;arcSize=3;whiteSpace=wrap;html=1;fillColor=#F5F3FF;strokeColor=#7C3AED;strokeWidth=2;" vertex="1" parent="1">
-          <mxGeometry x="215" y="32" width="330" height="420" as="geometry" />
+          <mxGeometry x="215" y="32" width="330" height="334.0" as="geometry" />
         </mxCell>
         <mxCell id="boundary_hdr" value="&lt;b&gt;CẤP 3: DANH MỤC HỘI NHẬP LIÊN PHÒNG BAN&lt;/b&gt;" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;fillColor=#6D28D9;strokeColor=#6D28D9;fontColor=#FFFFFF;fontFamily=Arial;fontSize=12.5;align=center;verticalAlign=middle;" vertex="1" parent="1">
           <mxGeometry x="215" y="32" width="330" height="44" as="geometry" />
         </mxCell>
-        <mxCell id="actor_admin" value="&lt;b&gt;Quản trị viên&lt;br/&gt;(Admin / HR)&lt;/b&gt;" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fillColor=#EDE9FE;strokeColor=#6D28D9;strokeWidth=2;fontFamily=Arial;fontSize=11.5;fontColor=#0F172A;labelBackgroundColor=#FFFFFF;" vertex="1" parent="1">
-          <mxGeometry x="82" y="131.0" width="46" height="84" as="geometry" />
-        </mxCell>
-        <mxCell id="actor_it" value="&lt;b&gt;Hỗ trợ kỹ thuật&lt;br/&gt;(IT Support)&lt;/b&gt;" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fillColor=#CFFAFE;strokeColor=#0E7490;strokeWidth=2;fontFamily=Arial;fontSize=11.5;fontColor=#0F172A;labelBackgroundColor=#FFFFFF;" vertex="1" parent="1">
-          <mxGeometry x="82" y="289.0" width="46" height="84" as="geometry" />
+        <mxCell id="actor_admin" value="&lt;b&gt;Quản trị viên&lt;br/&gt;(ADMIN)&lt;/b&gt;" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fillColor=#EDE9FE;strokeColor=#6D28D9;strokeWidth=2;fontFamily=Arial;fontSize=11.5;fontColor=#0F172A;labelBackgroundColor=#FFFFFF;" vertex="1" parent="1">
+          <mxGeometry x="82" y="157.0" width="46" height="84" as="geometry" />
         </mxCell>
         <mxCell id="uc_u1" value="Theo dõi tiến độ hội nhập" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#7C3AED;strokeWidth=1.6;fontFamily=Arial;fontSize=11.5;fontColor=#0F172A;spacing=8;" vertex="1" parent="1">
           <mxGeometry x="262.5" y="106.0" width="235" height="58" as="geometry" />
@@ -1469,9 +1430,6 @@
         <mxCell id="uc_u3" value="Hoàn tất quy trình hội nhập" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#7C3AED;strokeWidth=1.6;fontFamily=Arial;fontSize=11.5;fontColor=#0F172A;spacing=8;" vertex="1" parent="1">
           <mxGeometry x="255.0" y="274.0" width="250" height="62" as="geometry" />
         </mxCell>
-        <mxCell id="uc_u4" value="Xử lý ngoại lệ tạm giữ lương" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#7C3AED;strokeWidth=1.6;fontFamily=Arial;fontSize=11.5;fontColor=#0F172A;spacing=8;" vertex="1" parent="1">
-          <mxGeometry x="255.0" y="360.0" width="250" height="62" as="geometry" />
-        </mxCell>
         <mxCell id="assoc_0" value="" style="endArrow=none;html=1;rounded=0;strokeColor=#6D28D9;strokeWidth=1.4;exitX=1;exitY=0.45;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="actor_admin" target="uc_u1">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
@@ -1479,15 +1437,6 @@
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
         <mxCell id="assoc_2" value="" style="endArrow=none;html=1;rounded=0;strokeColor=#6D28D9;strokeWidth=1.4;exitX=1;exitY=0.45;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="actor_admin" target="uc_u3">
-          <mxGeometry relative="1" as="geometry" />
-        </mxCell>
-        <mxCell id="assoc_3" value="" style="endArrow=none;html=1;rounded=0;strokeColor=#6D28D9;strokeWidth=1.4;exitX=1;exitY=0.45;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="actor_admin" target="uc_u4">
-          <mxGeometry relative="1" as="geometry" />
-        </mxCell>
-        <mxCell id="assoc_4" value="" style="endArrow=none;html=1;rounded=0;strokeColor=#0E7490;strokeWidth=1.4;exitX=1;exitY=0.45;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="actor_it" target="uc_u1">
-          <mxGeometry relative="1" as="geometry" />
-        </mxCell>
-        <mxCell id="assoc_5" value="" style="endArrow=none;html=1;rounded=0;strokeColor=#0E7490;strokeWidth=1.4;exitX=1;exitY=0.45;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="actor_it" target="uc_u2">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
       </root>
@@ -1504,7 +1453,7 @@
         <mxCell id="boundary_hdr" value="&lt;b&gt;CẤP 3: QUẢN LÝ HỒ SƠ NHÂN SỰ&lt;/b&gt;" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;fillColor=#6D28D9;strokeColor=#6D28D9;fontColor=#FFFFFF;fontFamily=Arial;fontSize=12.5;align=center;verticalAlign=middle;" vertex="1" parent="1">
           <mxGeometry x="215" y="32" width="705" height="44" as="geometry" />
         </mxCell>
-        <mxCell id="actor_admin" value="&lt;b&gt;Quản trị viên&lt;br/&gt;(Admin / HR / C&amp;amp;B)&lt;/b&gt;" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fillColor=#EDE9FE;strokeColor=#6D28D9;strokeWidth=2;fontFamily=Arial;fontSize=11.5;fontColor=#0F172A;labelBackgroundColor=#FFFFFF;" vertex="1" parent="1">
+        <mxCell id="actor_admin" value="&lt;b&gt;Quản trị viên&lt;br/&gt;(ADMIN)&lt;/b&gt;" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fillColor=#EDE9FE;strokeColor=#6D28D9;strokeWidth=2;fontFamily=Arial;fontSize=11.5;fontColor=#0F172A;labelBackgroundColor=#FFFFFF;" vertex="1" parent="1">
           <mxGeometry x="82" y="294.0" width="46" height="84" as="geometry" />
         </mxCell>
         <mxCell id="uc_u1" value="Xem &amp;amp; Lọc danh sách nhân sự" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#7C3AED;strokeWidth=1.6;fontFamily=Arial;fontSize=11.5;fontColor=#0F172A;spacing=8;" vertex="1" parent="1">
@@ -1563,7 +1512,7 @@
         <mxCell id="boundary_hdr" value="&lt;b&gt;CẤP 3: QUẢN LÝ QUYẾT ĐỊNH NHÂN SỰ&lt;/b&gt;" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;fillColor=#6D28D9;strokeColor=#6D28D9;fontColor=#FFFFFF;fontFamily=Arial;fontSize=12.5;align=center;verticalAlign=middle;" vertex="1" parent="1">
           <mxGeometry x="215" y="32" width="705" height="44" as="geometry" />
         </mxCell>
-        <mxCell id="actor_admin" value="&lt;b&gt;Quản trị viên&lt;br/&gt;(Admin / HR)&lt;/b&gt;" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fillColor=#EDE9FE;strokeColor=#6D28D9;strokeWidth=2;fontFamily=Arial;fontSize=11.5;fontColor=#0F172A;labelBackgroundColor=#FFFFFF;" vertex="1" parent="1">
+        <mxCell id="actor_admin" value="&lt;b&gt;Quản trị viên&lt;br/&gt;(ADMIN)&lt;/b&gt;" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fillColor=#EDE9FE;strokeColor=#6D28D9;strokeWidth=2;fontFamily=Arial;fontSize=11.5;fontColor=#0F172A;labelBackgroundColor=#FFFFFF;" vertex="1" parent="1">
           <mxGeometry x="82" y="253.0" width="46" height="84" as="geometry" />
         </mxCell>
         <mxCell id="uc_u1" value="Xem sổ quyết định nhân sự" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#7C3AED;strokeWidth=1.6;fontFamily=Arial;fontSize=11.5;fontColor=#0F172A;spacing=8;" vertex="1" parent="1">
@@ -1631,7 +1580,7 @@
         <mxCell id="boundary_hdr" value="&lt;b&gt;CẤP 3: QUẢN LÝ HỢP ĐỒNG LAO ĐỘNG&lt;/b&gt;" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;fillColor=#6D28D9;strokeColor=#6D28D9;fontColor=#FFFFFF;fontFamily=Arial;fontSize=12.5;align=center;verticalAlign=middle;" vertex="1" parent="1">
           <mxGeometry x="215" y="32" width="705" height="44" as="geometry" />
         </mxCell>
-        <mxCell id="actor_admin" value="&lt;b&gt;Quản trị viên&lt;br/&gt;(Admin / HR / C&amp;amp;B)&lt;/b&gt;" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fillColor=#EDE9FE;strokeColor=#6D28D9;strokeWidth=2;fontFamily=Arial;fontSize=11.5;fontColor=#0F172A;labelBackgroundColor=#FFFFFF;" vertex="1" parent="1">
+        <mxCell id="actor_admin" value="&lt;b&gt;Quản trị viên&lt;br/&gt;(ADMIN)&lt;/b&gt;" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fillColor=#EDE9FE;strokeColor=#6D28D9;strokeWidth=2;fontFamily=Arial;fontSize=11.5;fontColor=#0F172A;labelBackgroundColor=#FFFFFF;" vertex="1" parent="1">
           <mxGeometry x="82" y="290.0" width="46" height="84" as="geometry" />
         </mxCell>
         <mxCell id="uc_u1" value="Xem danh sách hợp đồng lao động" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#7C3AED;strokeWidth=1.6;fontFamily=Arial;fontSize=11.5;fontColor=#0F172A;spacing=8;" vertex="1" parent="1">
@@ -1696,10 +1645,10 @@
         <mxCell id="boundary_hdr" value="&lt;b&gt;CẤP 3: XÉT DUYỆT YÊU CẦU ĐỔI HỒ SƠ&lt;/b&gt;" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;fillColor=#6D28D9;strokeColor=#6D28D9;fontColor=#FFFFFF;fontFamily=Arial;fontSize=12.5;align=center;verticalAlign=middle;" vertex="1" parent="1">
           <mxGeometry x="215" y="32" width="330" height="44" as="geometry" />
         </mxCell>
-        <mxCell id="actor_emp" value="&lt;b&gt;Nhân viên&lt;/b&gt;" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fillColor=#DBEAFE;strokeColor=#1D4ED8;strokeWidth=2;fontFamily=Arial;fontSize=11.5;fontColor=#0F172A;labelBackgroundColor=#FFFFFF;" vertex="1" parent="1">
+        <mxCell id="actor_emp" value="&lt;b&gt;Nhân viên&lt;br/&gt;(EMPLOYEE)&lt;/b&gt;" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fillColor=#DBEAFE;strokeColor=#1D4ED8;strokeWidth=2;fontFamily=Arial;fontSize=11.5;fontColor=#0F172A;labelBackgroundColor=#FFFFFF;" vertex="1" parent="1">
           <mxGeometry x="82" y="129.0" width="46" height="84" as="geometry" />
         </mxCell>
-        <mxCell id="actor_admin" value="&lt;b&gt;Quản trị viên&lt;br/&gt;(Admin / HR)&lt;/b&gt;" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fillColor=#EDE9FE;strokeColor=#6D28D9;strokeWidth=2;fontFamily=Arial;fontSize=11.5;fontColor=#0F172A;labelBackgroundColor=#FFFFFF;" vertex="1" parent="1">
+        <mxCell id="actor_admin" value="&lt;b&gt;Quản trị viên&lt;br/&gt;(ADMIN)&lt;/b&gt;" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fillColor=#EDE9FE;strokeColor=#6D28D9;strokeWidth=2;fontFamily=Arial;fontSize=11.5;fontColor=#0F172A;labelBackgroundColor=#FFFFFF;" vertex="1" parent="1">
           <mxGeometry x="82" y="283.0" width="46" height="84" as="geometry" />
         </mxCell>
         <mxCell id="uc_u1" value="Gửi yêu cầu đổi thông tin nhạy cảm" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#7C3AED;strokeWidth=1.6;fontFamily=Arial;fontSize=11.5;fontColor=#0F172A;spacing=8;" vertex="1" parent="1">
@@ -1740,7 +1689,7 @@
         <mxCell id="boundary_hdr" value="&lt;b&gt;CẤP 3: QUẢN LÝ BẢNG CHẤM CÔNG&lt;/b&gt;" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;fillColor=#6D28D9;strokeColor=#6D28D9;fontColor=#FFFFFF;fontFamily=Arial;fontSize=12.5;align=center;verticalAlign=middle;" vertex="1" parent="1">
           <mxGeometry x="215" y="32" width="705" height="44" as="geometry" />
         </mxCell>
-        <mxCell id="actor_admin" value="&lt;b&gt;Quản trị viên&lt;br/&gt;(Admin / HR)&lt;/b&gt;" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fillColor=#EDE9FE;strokeColor=#6D28D9;strokeWidth=2;fontFamily=Arial;fontSize=11.5;fontColor=#0F172A;labelBackgroundColor=#FFFFFF;" vertex="1" parent="1">
+        <mxCell id="actor_admin" value="&lt;b&gt;Quản trị viên&lt;br/&gt;(ADMIN)&lt;/b&gt;" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fillColor=#EDE9FE;strokeColor=#6D28D9;strokeWidth=2;fontFamily=Arial;fontSize=11.5;fontColor=#0F172A;labelBackgroundColor=#FFFFFF;" vertex="1" parent="1">
           <mxGeometry x="82" y="255.0" width="46" height="84" as="geometry" />
         </mxCell>
         <mxCell id="uc_u1" value="Xem bảng chấm công tổng hợp" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#7C3AED;strokeWidth=1.6;fontFamily=Arial;fontSize=11.5;fontColor=#0F172A;spacing=8;" vertex="1" parent="1">
@@ -1799,7 +1748,7 @@
         <mxCell id="boundary_hdr" value="&lt;b&gt;CẤP 3: ĐIỀU CHỈNH &amp;amp; GIẢI TRÌNH CÔNG&lt;/b&gt;" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;fillColor=#6D28D9;strokeColor=#6D28D9;fontColor=#FFFFFF;fontFamily=Arial;fontSize=12.5;align=center;verticalAlign=middle;" vertex="1" parent="1">
           <mxGeometry x="215" y="32" width="705" height="44" as="geometry" />
         </mxCell>
-        <mxCell id="actor_admin" value="&lt;b&gt;Quản trị viên&lt;br/&gt;(Admin / HR / Quản lý)&lt;/b&gt;" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fillColor=#EDE9FE;strokeColor=#6D28D9;strokeWidth=2;fontFamily=Arial;fontSize=11.5;fontColor=#0F172A;labelBackgroundColor=#FFFFFF;" vertex="1" parent="1">
+        <mxCell id="actor_admin" value="&lt;b&gt;Quản trị viên&lt;br/&gt;(ADMIN)&lt;/b&gt;" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fillColor=#EDE9FE;strokeColor=#6D28D9;strokeWidth=2;fontFamily=Arial;fontSize=11.5;fontColor=#0F172A;labelBackgroundColor=#FFFFFF;" vertex="1" parent="1">
           <mxGeometry x="82" y="212.0" width="46" height="84" as="geometry" />
         </mxCell>
         <mxCell id="uc_u1" value="Xem danh sách đơn giải trình" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#7C3AED;strokeWidth=1.6;fontFamily=Arial;fontSize=11.5;fontColor=#0F172A;spacing=8;" vertex="1" parent="1">
@@ -1852,7 +1801,7 @@
         <mxCell id="boundary_hdr" value="&lt;b&gt;CẤP 3: QUẢN LÝ CA LÀM VIỆC&lt;/b&gt;" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;fillColor=#6D28D9;strokeColor=#6D28D9;fontColor=#FFFFFF;fontFamily=Arial;fontSize=12.5;align=center;verticalAlign=middle;" vertex="1" parent="1">
           <mxGeometry x="215" y="32" width="330" height="44" as="geometry" />
         </mxCell>
-        <mxCell id="actor_admin" value="&lt;b&gt;Quản trị viên&lt;br/&gt;(Admin / HR)&lt;/b&gt;" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fillColor=#EDE9FE;strokeColor=#6D28D9;strokeWidth=2;fontFamily=Arial;fontSize=11.5;fontColor=#0F172A;labelBackgroundColor=#FFFFFF;" vertex="1" parent="1">
+        <mxCell id="actor_admin" value="&lt;b&gt;Quản trị viên&lt;br/&gt;(ADMIN)&lt;/b&gt;" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fillColor=#EDE9FE;strokeColor=#6D28D9;strokeWidth=2;fontFamily=Arial;fontSize=11.5;fontColor=#0F172A;labelBackgroundColor=#FFFFFF;" vertex="1" parent="1">
           <mxGeometry x="82" y="210.0" width="46" height="84" as="geometry" />
         </mxCell>
         <mxCell id="uc_u1" value="Xem danh mục ca làm việc" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#7C3AED;strokeWidth=1.6;fontFamily=Arial;fontSize=11.5;fontColor=#0F172A;spacing=8;" vertex="1" parent="1">
@@ -1893,7 +1842,7 @@
         <mxCell id="boundary_hdr" value="&lt;b&gt;CẤP 3: QUẢN LÝ LÀM THÊM GIỜ&lt;/b&gt;" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;fillColor=#6D28D9;strokeColor=#6D28D9;fontColor=#FFFFFF;fontFamily=Arial;fontSize=12.5;align=center;verticalAlign=middle;" vertex="1" parent="1">
           <mxGeometry x="215" y="32" width="705" height="44" as="geometry" />
         </mxCell>
-        <mxCell id="actor_admin" value="&lt;b&gt;Quản trị viên / Quản lý&lt;br/&gt;(Admin / HR / Manager)&lt;/b&gt;" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fillColor=#EDE9FE;strokeColor=#6D28D9;strokeWidth=2;fontFamily=Arial;fontSize=11.5;fontColor=#0F172A;labelBackgroundColor=#FFFFFF;" vertex="1" parent="1">
+        <mxCell id="actor_admin" value="&lt;b&gt;Quản trị viên&lt;br/&gt;(ADMIN)&lt;/b&gt;" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fillColor=#EDE9FE;strokeColor=#6D28D9;strokeWidth=2;fontFamily=Arial;fontSize=11.5;fontColor=#0F172A;labelBackgroundColor=#FFFFFF;" vertex="1" parent="1">
           <mxGeometry x="82" y="210.0" width="46" height="84" as="geometry" />
         </mxCell>
         <mxCell id="uc_u1" value="Xem danh sách đăng ký làm thêm" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#7C3AED;strokeWidth=1.6;fontFamily=Arial;fontSize=11.5;fontColor=#0F172A;spacing=8;" vertex="1" parent="1">
@@ -1946,7 +1895,7 @@
         <mxCell id="boundary_hdr" value="&lt;b&gt;CẤP 3: QUẢN LÝ ĐƠN NGHỈ PHÉP&lt;/b&gt;" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;fillColor=#6D28D9;strokeColor=#6D28D9;fontColor=#FFFFFF;fontFamily=Arial;fontSize=12.5;align=center;verticalAlign=middle;" vertex="1" parent="1">
           <mxGeometry x="215" y="32" width="705" height="44" as="geometry" />
         </mxCell>
-        <mxCell id="actor_admin" value="&lt;b&gt;Quản trị viên / Quản lý&lt;br/&gt;(Admin / HR / Manager)&lt;/b&gt;" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fillColor=#EDE9FE;strokeColor=#6D28D9;strokeWidth=2;fontFamily=Arial;fontSize=11.5;fontColor=#0F172A;labelBackgroundColor=#FFFFFF;" vertex="1" parent="1">
+        <mxCell id="actor_admin" value="&lt;b&gt;Quản trị viên&lt;br/&gt;(ADMIN)&lt;/b&gt;" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fillColor=#EDE9FE;strokeColor=#6D28D9;strokeWidth=2;fontFamily=Arial;fontSize=11.5;fontColor=#0F172A;labelBackgroundColor=#FFFFFF;" vertex="1" parent="1">
           <mxGeometry x="82" y="210.0" width="46" height="84" as="geometry" />
         </mxCell>
         <mxCell id="uc_u1" value="Xem danh sách đơn nghỉ phép" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#7C3AED;strokeWidth=1.6;fontFamily=Arial;fontSize=11.5;fontColor=#0F172A;spacing=8;" vertex="1" parent="1">
@@ -1992,35 +1941,29 @@
     </mxGraphModel>
   </diagram>
   <diagram id="diag_2914813" name="C3-07-02 Cau Hinh Phep Le">
-    <mxGraphModel dx="1422" dy="800" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="968" pageHeight="414" math="0" shadow="0" background="#FFFFFF">
+    <mxGraphModel dx="1422" dy="800" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="968" pageHeight="328" math="0" shadow="0" background="#FFFFFF">
       <root>
         <mxCell id="0" />
         <mxCell id="1" parent="0" />
         <mxCell id="boundary" value="" style="rounded=1;arcSize=3;whiteSpace=wrap;html=1;fillColor=#F5F3FF;strokeColor=#7C3AED;strokeWidth=2;" vertex="1" parent="1">
-          <mxGeometry x="215" y="32" width="705" height="338" as="geometry" />
+          <mxGeometry x="215" y="32" width="705" height="252.0" as="geometry" />
         </mxCell>
-        <mxCell id="boundary_hdr" value="&lt;b&gt;CẤP 3: LOẠI NGHỈ, CHÍNH SÁCH &amp;amp; NGÀY LỄ&lt;/b&gt;" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;fillColor=#6D28D9;strokeColor=#6D28D9;fontColor=#FFFFFF;fontFamily=Arial;fontSize=12.5;align=center;verticalAlign=middle;" vertex="1" parent="1">
+        <mxCell id="boundary_hdr" value="&lt;b&gt;CẤP 3: LOẠI NGHỈ &amp;amp; NGÀY LỄ&lt;/b&gt;" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;fillColor=#6D28D9;strokeColor=#6D28D9;fontColor=#FFFFFF;fontFamily=Arial;fontSize=12.5;align=center;verticalAlign=middle;" vertex="1" parent="1">
           <mxGeometry x="215" y="32" width="705" height="44" as="geometry" />
         </mxCell>
-        <mxCell id="actor_admin" value="&lt;b&gt;Quản trị viên&lt;br/&gt;(Admin / HR)&lt;/b&gt;" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fillColor=#EDE9FE;strokeColor=#6D28D9;strokeWidth=2;fontFamily=Arial;fontSize=11.5;fontColor=#0F172A;labelBackgroundColor=#FFFFFF;" vertex="1" parent="1">
-          <mxGeometry x="82" y="169.0" width="46" height="84" as="geometry" />
+        <mxCell id="actor_admin" value="&lt;b&gt;Quản trị viên&lt;br/&gt;(ADMIN)&lt;/b&gt;" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fillColor=#EDE9FE;strokeColor=#6D28D9;strokeWidth=2;fontFamily=Arial;fontSize=11.5;fontColor=#0F172A;labelBackgroundColor=#FFFFFF;" vertex="1" parent="1">
+          <mxGeometry x="82" y="116.0" width="46" height="84" as="geometry" />
         </mxCell>
         <mxCell id="uc_u1" value="Quản lý danh mục loại nghỉ phép" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#7C3AED;strokeWidth=1.6;fontFamily=Arial;fontSize=11.5;fontColor=#0F172A;spacing=8;" vertex="1" parent="1">
           <mxGeometry x="255.0" y="106.0" width="250" height="62" as="geometry" />
         </mxCell>
-        <mxCell id="uc_u2" value="Quản lý chính sách thâm niên phép" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#7C3AED;strokeWidth=1.6;fontFamily=Arial;fontSize=11.5;fontColor=#0F172A;spacing=8;" vertex="1" parent="1">
+        <mxCell id="uc_u3" value="Thêm mới &amp;amp; Xóa ngày nghỉ lễ, tết" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#7C3AED;strokeWidth=1.6;fontFamily=Arial;fontSize=11.5;fontColor=#0F172A;spacing=8;" vertex="1" parent="1">
           <mxGeometry x="255.0" y="192.0" width="250" height="62" as="geometry" />
         </mxCell>
-        <mxCell id="uc_u3" value="Thêm mới &amp;amp; Xóa ngày nghỉ lễ, tết" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#7C3AED;strokeWidth=1.6;fontFamily=Arial;fontSize=11.5;fontColor=#0F172A;spacing=8;" vertex="1" parent="1">
-          <mxGeometry x="255.0" y="278.0" width="250" height="62" as="geometry" />
-        </mxCell>
         <mxCell id="uc_s1" value="Cập nhật công lễ trên bảng công" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#7C3AED;strokeWidth=1.4;fontFamily=Arial;fontSize=11;fontColor=#1E293B;spacing=6;" vertex="1" parent="1">
-          <mxGeometry x="630.0" y="278.0" width="250" height="62" as="geometry" />
+          <mxGeometry x="630.0" y="192.0" width="250" height="62" as="geometry" />
         </mxCell>
         <mxCell id="assoc_0" value="" style="endArrow=none;html=1;rounded=0;strokeColor=#6D28D9;strokeWidth=1.4;exitX=1;exitY=0.45;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="actor_admin" target="uc_u1">
-          <mxGeometry relative="1" as="geometry" />
-        </mxCell>
-        <mxCell id="assoc_1" value="" style="endArrow=none;html=1;rounded=0;strokeColor=#6D28D9;strokeWidth=1.4;exitX=1;exitY=0.45;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="actor_admin" target="uc_u2">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
         <mxCell id="assoc_2" value="" style="endArrow=none;html=1;rounded=0;strokeColor=#6D28D9;strokeWidth=1.4;exitX=1;exitY=0.45;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="actor_admin" target="uc_u3">
@@ -2043,7 +1986,7 @@
         <mxCell id="boundary_hdr" value="&lt;b&gt;CẤP 3: CHẤM ĐIỂM &amp;amp; XẾP LOẠI HIỆU SUẤT&lt;/b&gt;" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;fillColor=#6D28D9;strokeColor=#6D28D9;fontColor=#FFFFFF;fontFamily=Arial;fontSize=12.5;align=center;verticalAlign=middle;" vertex="1" parent="1">
           <mxGeometry x="215" y="32" width="705" height="44" as="geometry" />
         </mxCell>
-        <mxCell id="actor_admin" value="&lt;b&gt;Quản trị viên / Quản lý&lt;br/&gt;(Admin / HR / Manager)&lt;/b&gt;" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fillColor=#EDE9FE;strokeColor=#6D28D9;strokeWidth=2;fontFamily=Arial;fontSize=11.5;fontColor=#0F172A;labelBackgroundColor=#FFFFFF;" vertex="1" parent="1">
+        <mxCell id="actor_admin" value="&lt;b&gt;Quản trị viên&lt;br/&gt;(ADMIN)&lt;/b&gt;" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fillColor=#EDE9FE;strokeColor=#6D28D9;strokeWidth=2;fontFamily=Arial;fontSize=11.5;fontColor=#0F172A;labelBackgroundColor=#FFFFFF;" vertex="1" parent="1">
           <mxGeometry x="82" y="208.0" width="46" height="84" as="geometry" />
         </mxCell>
         <mxCell id="uc_u1" value="Xem bảng tổng hợp đánh giá" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#7C3AED;strokeWidth=1.6;fontFamily=Arial;fontSize=11.5;fontColor=#0F172A;spacing=8;" vertex="1" parent="1">
@@ -2096,7 +2039,7 @@
         <mxCell id="boundary_hdr" value="&lt;b&gt;CẤP 3: QUẢN LÝ MẪU TIÊU CHÍ KPI&lt;/b&gt;" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;fillColor=#6D28D9;strokeColor=#6D28D9;fontColor=#FFFFFF;fontFamily=Arial;fontSize=12.5;align=center;verticalAlign=middle;" vertex="1" parent="1">
           <mxGeometry x="215" y="32" width="690" height="44" as="geometry" />
         </mxCell>
-        <mxCell id="actor_admin" value="&lt;b&gt;Quản trị viên&lt;br/&gt;(Admin / HR)&lt;/b&gt;" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fillColor=#EDE9FE;strokeColor=#6D28D9;strokeWidth=2;fontFamily=Arial;fontSize=11.5;fontColor=#0F172A;labelBackgroundColor=#FFFFFF;" vertex="1" parent="1">
+        <mxCell id="actor_admin" value="&lt;b&gt;Quản trị viên&lt;br/&gt;(ADMIN)&lt;/b&gt;" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fillColor=#EDE9FE;strokeColor=#6D28D9;strokeWidth=2;fontFamily=Arial;fontSize=11.5;fontColor=#0F172A;labelBackgroundColor=#FFFFFF;" vertex="1" parent="1">
           <mxGeometry x="82" y="204.0" width="46" height="84" as="geometry" />
         </mxCell>
         <mxCell id="uc_u1" value="Xem thư viện mẫu tiêu chí" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#7C3AED;strokeWidth=1.6;fontFamily=Arial;fontSize=11.5;fontColor=#0F172A;spacing=8;" vertex="1" parent="1">
@@ -2146,7 +2089,7 @@
         <mxCell id="boundary_hdr" value="&lt;b&gt;CẤP 3: GIAO MỤC TIÊU KPI&lt;/b&gt;" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;fillColor=#6D28D9;strokeColor=#6D28D9;fontColor=#FFFFFF;fontFamily=Arial;fontSize=12.5;align=center;verticalAlign=middle;" vertex="1" parent="1">
           <mxGeometry x="215" y="32" width="330" height="44" as="geometry" />
         </mxCell>
-        <mxCell id="actor_admin" value="&lt;b&gt;Quản trị viên / Quản lý&lt;br/&gt;(Admin / HR / Manager)&lt;/b&gt;" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fillColor=#EDE9FE;strokeColor=#6D28D9;strokeWidth=2;fontFamily=Arial;fontSize=11.5;fontColor=#0F172A;labelBackgroundColor=#FFFFFF;" vertex="1" parent="1">
+        <mxCell id="actor_admin" value="&lt;b&gt;Quản trị viên&lt;br/&gt;(ADMIN)&lt;/b&gt;" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fillColor=#EDE9FE;strokeColor=#6D28D9;strokeWidth=2;fontFamily=Arial;fontSize=11.5;fontColor=#0F172A;labelBackgroundColor=#FFFFFF;" vertex="1" parent="1">
           <mxGeometry x="82" y="212.0" width="46" height="84" as="geometry" />
         </mxCell>
         <mxCell id="uc_u1" value="Xem danh sách chỉ tiêu đã giao" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#7C3AED;strokeWidth=1.6;fontFamily=Arial;fontSize=11.5;fontColor=#0F172A;spacing=8;" vertex="1" parent="1">
@@ -2187,7 +2130,7 @@
         <mxCell id="boundary_hdr" value="&lt;b&gt;CẤP 3: QUẢN LÝ KỲ LƯƠNG &amp;amp; BẢNG LƯƠNG&lt;/b&gt;" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;fillColor=#6D28D9;strokeColor=#6D28D9;fontColor=#FFFFFF;fontFamily=Arial;fontSize=12.5;align=center;verticalAlign=middle;" vertex="1" parent="1">
           <mxGeometry x="215" y="32" width="725" height="44" as="geometry" />
         </mxCell>
-        <mxCell id="actor_admin" value="&lt;b&gt;Quản trị viên / Kế toán&lt;br/&gt;(Admin / HR / Kế toán)&lt;/b&gt;" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fillColor=#EDE9FE;strokeColor=#6D28D9;strokeWidth=2;fontFamily=Arial;fontSize=11.5;fontColor=#0F172A;labelBackgroundColor=#FFFFFF;" vertex="1" parent="1">
+        <mxCell id="actor_admin" value="&lt;b&gt;Quản trị viên&lt;br/&gt;(ADMIN)&lt;/b&gt;" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fillColor=#EDE9FE;strokeColor=#6D28D9;strokeWidth=2;fontFamily=Arial;fontSize=11.5;fontColor=#0F172A;labelBackgroundColor=#FFFFFF;" vertex="1" parent="1">
           <mxGeometry x="82" y="294.0" width="46" height="84" as="geometry" />
         </mxCell>
         <mxCell id="uc_u1" value="Xem bảng lương theo kỳ" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#7C3AED;strokeWidth=1.6;fontFamily=Arial;fontSize=11.5;fontColor=#0F172A;spacing=8;" vertex="1" parent="1">
@@ -2252,11 +2195,8 @@
         <mxCell id="boundary_hdr" value="&lt;b&gt;CẤP 3: BÀN GIAO &amp;amp; THU HỒI TÀI SẢN&lt;/b&gt;" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;fillColor=#6D28D9;strokeColor=#6D28D9;fontColor=#FFFFFF;fontFamily=Arial;fontSize=12.5;align=center;verticalAlign=middle;" vertex="1" parent="1">
           <mxGeometry x="215" y="32" width="705" height="44" as="geometry" />
         </mxCell>
-        <mxCell id="actor_admin" value="&lt;b&gt;Quản trị viên&lt;br/&gt;(Admin / HR)&lt;/b&gt;" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fillColor=#EDE9FE;strokeColor=#6D28D9;strokeWidth=2;fontFamily=Arial;fontSize=11.5;fontColor=#0F172A;labelBackgroundColor=#FFFFFF;" vertex="1" parent="1">
-          <mxGeometry x="82" y="115.8" width="46" height="84" as="geometry" />
-        </mxCell>
-        <mxCell id="actor_it" value="&lt;b&gt;Hỗ trợ kỹ thuật&lt;br/&gt;(IT Support)&lt;/b&gt;" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fillColor=#CFFAFE;strokeColor=#0E7490;strokeWidth=2;fontFamily=Arial;fontSize=11.5;fontColor=#0F172A;labelBackgroundColor=#FFFFFF;" vertex="1" parent="1">
-          <mxGeometry x="82" y="243.2" width="46" height="84" as="geometry" />
+        <mxCell id="actor_admin" value="&lt;b&gt;Quản trị viên&lt;br/&gt;(ADMIN)&lt;/b&gt;" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fillColor=#EDE9FE;strokeColor=#6D28D9;strokeWidth=2;fontFamily=Arial;fontSize=11.5;fontColor=#0F172A;labelBackgroundColor=#FFFFFF;" vertex="1" parent="1">
+          <mxGeometry x="82" y="169.5" width="46" height="84" as="geometry" />
         </mxCell>
         <mxCell id="uc_u1" value="Xem lịch sử cấp phát tài sản" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#7C3AED;strokeWidth=1.6;fontFamily=Arial;fontSize=11.5;fontColor=#0F172A;spacing=8;" vertex="1" parent="1">
           <mxGeometry x="255.0" y="118.5" width="250" height="62" as="geometry" />
@@ -2268,13 +2208,10 @@
           <mxGeometry x="262.5" y="290.5" width="235" height="58" as="geometry" />
         </mxCell>
         <mxCell id="uc_s1" value="Kiểm tra thiết bị sẵn sàng" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#7C3AED;strokeWidth=1.4;fontFamily=Arial;fontSize=11;fontColor=#1E293B;spacing=6;" vertex="1" parent="1">
-          <mxGeometry x="642.5" y="133.0" width="225" height="56" as="geometry" />
+          <mxGeometry x="642.5" y="150.0" width="225" height="56" as="geometry" />
         </mxCell>
         <mxCell id="uc_s2" value="Ghi nhận bồi thường hư hỏng" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#7C3AED;strokeWidth=1.4;fontFamily=Arial;fontSize=11;fontColor=#1E293B;spacing=6;" vertex="1" parent="1">
-          <mxGeometry x="630.0" y="213.0" width="250" height="62" as="geometry" />
-        </mxCell>
-        <mxCell id="uc_s3" value="Xác nhận xóa dữ liệu bảo mật" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#7C3AED;strokeWidth=1.4;fontFamily=Arial;fontSize=11;fontColor=#1E293B;spacing=6;" vertex="1" parent="1">
-          <mxGeometry x="630.0" y="299.0" width="250" height="62" as="geometry" />
+          <mxGeometry x="630.0" y="255.0" width="250" height="62" as="geometry" />
         </mxCell>
         <mxCell id="assoc_0" value="" style="endArrow=none;html=1;rounded=0;strokeColor=#6D28D9;strokeWidth=1.4;exitX=1;exitY=0.45;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="actor_admin" target="uc_u1">
           <mxGeometry relative="1" as="geometry" />
@@ -2285,22 +2222,10 @@
         <mxCell id="assoc_2" value="" style="endArrow=none;html=1;rounded=0;strokeColor=#6D28D9;strokeWidth=1.4;exitX=1;exitY=0.45;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="actor_admin" target="uc_u3">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="assoc_3" value="" style="endArrow=none;html=1;rounded=0;strokeColor=#0E7490;strokeWidth=1.4;exitX=1;exitY=0.45;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="actor_it" target="uc_u1">
-          <mxGeometry relative="1" as="geometry" />
-        </mxCell>
-        <mxCell id="assoc_4" value="" style="endArrow=none;html=1;rounded=0;strokeColor=#0E7490;strokeWidth=1.4;exitX=1;exitY=0.45;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="actor_it" target="uc_u2">
-          <mxGeometry relative="1" as="geometry" />
-        </mxCell>
-        <mxCell id="assoc_5" value="" style="endArrow=none;html=1;rounded=0;strokeColor=#0E7490;strokeWidth=1.4;exitX=1;exitY=0.45;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="actor_it" target="uc_u3">
-          <mxGeometry relative="1" as="geometry" />
-        </mxCell>
         <mxCell id="rel_0" value="&amp;lt;&amp;lt;include&amp;gt;&amp;gt;" style="dashed=1;dashPattern=6 4;endArrow=open;endFill=0;endSize=9;html=1;rounded=0;strokeColor=#5B21B6;strokeWidth=1.35;fontFamily=Arial;fontSize=10;fontStyle=2;fontColor=#5B21B6;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="uc_u2" target="uc_s1">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
         <mxCell id="rel_1" value="&amp;lt;&amp;lt;extend&amp;gt;&amp;gt;" style="dashed=1;dashPattern=6 4;endArrow=open;endFill=0;endSize=9;html=1;rounded=0;strokeColor=#5B21B6;strokeWidth=1.35;fontFamily=Arial;fontSize=10;fontStyle=2;fontColor=#5B21B6;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="uc_s2" target="uc_u3">
-          <mxGeometry relative="1" as="geometry" />
-        </mxCell>
-        <mxCell id="rel_2" value="&amp;lt;&amp;lt;extend&amp;gt;&amp;gt;" style="dashed=1;dashPattern=6 4;endArrow=open;endFill=0;endSize=9;html=1;rounded=0;strokeColor=#5B21B6;strokeWidth=1.35;fontFamily=Arial;fontSize=10;fontStyle=2;fontColor=#5B21B6;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="uc_s3" target="uc_u3">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
       </root>
@@ -2317,11 +2242,8 @@
         <mxCell id="boundary_hdr" value="&lt;b&gt;CẤP 3: QUẢN LÝ KHO THIẾT BỊ&lt;/b&gt;" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;fillColor=#6D28D9;strokeColor=#6D28D9;fontColor=#FFFFFF;fontFamily=Arial;fontSize=12.5;align=center;verticalAlign=middle;" vertex="1" parent="1">
           <mxGeometry x="215" y="32" width="680" height="44" as="geometry" />
         </mxCell>
-        <mxCell id="actor_admin" value="&lt;b&gt;Quản trị viên&lt;br/&gt;(Admin / HR)&lt;/b&gt;" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fillColor=#EDE9FE;strokeColor=#6D28D9;strokeWidth=2;fontFamily=Arial;fontSize=11.5;fontColor=#0F172A;labelBackgroundColor=#FFFFFF;" vertex="1" parent="1">
-          <mxGeometry x="82" y="131.0" width="46" height="84" as="geometry" />
-        </mxCell>
-        <mxCell id="actor_it" value="&lt;b&gt;Hỗ trợ kỹ thuật&lt;br/&gt;(IT Support)&lt;/b&gt;" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fillColor=#CFFAFE;strokeColor=#0E7490;strokeWidth=2;fontFamily=Arial;fontSize=11.5;fontColor=#0F172A;labelBackgroundColor=#FFFFFF;" vertex="1" parent="1">
-          <mxGeometry x="82" y="289.0" width="46" height="84" as="geometry" />
+        <mxCell id="actor_admin" value="&lt;b&gt;Quản trị viên&lt;br/&gt;(ADMIN)&lt;/b&gt;" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fillColor=#EDE9FE;strokeColor=#6D28D9;strokeWidth=2;fontFamily=Arial;fontSize=11.5;fontColor=#0F172A;labelBackgroundColor=#FFFFFF;" vertex="1" parent="1">
+          <mxGeometry x="82" y="200.0" width="46" height="84" as="geometry" />
         </mxCell>
         <mxCell id="uc_u1" value="Xem danh mục &amp;amp; Tình trạng kho thiết bị" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#7C3AED;strokeWidth=1.6;fontFamily=Arial;fontSize=11.5;fontColor=#0F172A;spacing=8;" vertex="1" parent="1">
           <mxGeometry x="255.0" y="106.0" width="250" height="62" as="geometry" />
@@ -2350,18 +2272,6 @@
         <mxCell id="assoc_3" value="" style="endArrow=none;html=1;rounded=0;strokeColor=#6D28D9;strokeWidth=1.4;exitX=1;exitY=0.45;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="actor_admin" target="uc_u4">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="assoc_4" value="" style="endArrow=none;html=1;rounded=0;strokeColor=#0E7490;strokeWidth=1.4;exitX=1;exitY=0.45;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="actor_it" target="uc_u1">
-          <mxGeometry relative="1" as="geometry" />
-        </mxCell>
-        <mxCell id="assoc_5" value="" style="endArrow=none;html=1;rounded=0;strokeColor=#0E7490;strokeWidth=1.4;exitX=1;exitY=0.45;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="actor_it" target="uc_u2">
-          <mxGeometry relative="1" as="geometry" />
-        </mxCell>
-        <mxCell id="assoc_6" value="" style="endArrow=none;html=1;rounded=0;strokeColor=#0E7490;strokeWidth=1.4;exitX=1;exitY=0.45;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="actor_it" target="uc_u3">
-          <mxGeometry relative="1" as="geometry" />
-        </mxCell>
-        <mxCell id="assoc_7" value="" style="endArrow=none;html=1;rounded=0;strokeColor=#0E7490;strokeWidth=1.4;exitX=1;exitY=0.45;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="actor_it" target="uc_u4">
-          <mxGeometry relative="1" as="geometry" />
-        </mxCell>
         <mxCell id="rel_0" value="&amp;lt;&amp;lt;extend&amp;gt;&amp;gt;" style="dashed=1;dashPattern=6 4;endArrow=open;endFill=0;endSize=9;html=1;rounded=0;strokeColor=#5B21B6;strokeWidth=1.35;fontFamily=Arial;fontSize=10;fontStyle=2;fontColor=#5B21B6;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="uc_s1" target="uc_u2">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
@@ -2379,11 +2289,8 @@
         <mxCell id="boundary_hdr" value="&lt;b&gt;CẤP 3: QUY TRÌNH THÔI VIỆC &amp;amp; BÀN GIAO&lt;/b&gt;" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;fillColor=#6D28D9;strokeColor=#6D28D9;fontColor=#FFFFFF;fontFamily=Arial;fontSize=12.5;align=center;verticalAlign=middle;" vertex="1" parent="1">
           <mxGeometry x="215" y="32" width="705" height="44" as="geometry" />
         </mxCell>
-        <mxCell id="actor_admin" value="&lt;b&gt;Quản trị viên&lt;br/&gt;(Admin / HR)&lt;/b&gt;" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fillColor=#EDE9FE;strokeColor=#6D28D9;strokeWidth=2;fontFamily=Arial;fontSize=11.5;fontColor=#0F172A;labelBackgroundColor=#FFFFFF;" vertex="1" parent="1">
-          <mxGeometry x="82" y="152.5" width="46" height="84" as="geometry" />
-        </mxCell>
-        <mxCell id="actor_it" value="&lt;b&gt;Hỗ trợ kỹ thuật&lt;br/&gt;(IT Support)&lt;/b&gt;" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fillColor=#CFFAFE;strokeColor=#0E7490;strokeWidth=2;fontFamily=Arial;fontSize=11.5;fontColor=#0F172A;labelBackgroundColor=#FFFFFF;" vertex="1" parent="1">
-          <mxGeometry x="82" y="353.5" width="46" height="84" as="geometry" />
+        <mxCell id="actor_admin" value="&lt;b&gt;Quản trị viên&lt;br/&gt;(ADMIN)&lt;/b&gt;" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fillColor=#EDE9FE;strokeColor=#6D28D9;strokeWidth=2;fontFamily=Arial;fontSize=11.5;fontColor=#0F172A;labelBackgroundColor=#FFFFFF;" vertex="1" parent="1">
+          <mxGeometry x="82" y="243.0" width="46" height="84" as="geometry" />
         </mxCell>
         <mxCell id="uc_u1" value="Khởi tạo hồ sơ thôi việc" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#7C3AED;strokeWidth=1.6;fontFamily=Arial;fontSize=11.5;fontColor=#0F172A;spacing=8;" vertex="1" parent="1">
           <mxGeometry x="262.5" y="106.0" width="235" height="58" as="geometry" />
@@ -2427,9 +2334,6 @@
         <mxCell id="assoc_4" value="" style="endArrow=none;html=1;rounded=0;strokeColor=#6D28D9;strokeWidth=1.4;exitX=1;exitY=0.45;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="actor_admin" target="uc_u5">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="assoc_5" value="" style="endArrow=none;html=1;rounded=0;strokeColor=#0E7490;strokeWidth=1.4;exitX=1;exitY=0.45;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="actor_it" target="uc_u2">
-          <mxGeometry relative="1" as="geometry" />
-        </mxCell>
         <mxCell id="assoc_6" value="" style="endArrow=none;html=1;rounded=0;strokeColor=#B91C1C;strokeWidth=1.4;exitX=0;exitY=0.45;exitDx=0;exitDy=0;exitPerimeter=0;entryX=1;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="actor_sys" target="uc_s3">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
@@ -2453,7 +2357,7 @@
         <mxCell id="boundary_hdr" value="&lt;b&gt;CẤP 3: TỔNG QUAN, BÁO CÁO &amp;amp; QUẢN TRỊ HỆ THỐNG&lt;/b&gt;" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;fillColor=#6D28D9;strokeColor=#6D28D9;fontColor=#FFFFFF;fontFamily=Arial;fontSize=12.5;align=center;verticalAlign=middle;" vertex="1" parent="1">
           <mxGeometry x="215" y="32" width="680" height="44" as="geometry" />
         </mxCell>
-        <mxCell id="actor_admin" value="&lt;b&gt;Quản trị viên&lt;br/&gt;(Admin / HR / Quản lý)&lt;/b&gt;" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fillColor=#EDE9FE;strokeColor=#6D28D9;strokeWidth=2;fontFamily=Arial;fontSize=11.5;fontColor=#0F172A;labelBackgroundColor=#FFFFFF;" vertex="1" parent="1">
+        <mxCell id="actor_admin" value="&lt;b&gt;Quản trị viên&lt;br/&gt;(ADMIN)&lt;/b&gt;" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fillColor=#EDE9FE;strokeColor=#6D28D9;strokeWidth=2;fontFamily=Arial;fontSize=11.5;fontColor=#0F172A;labelBackgroundColor=#FFFFFF;" vertex="1" parent="1">
           <mxGeometry x="82" y="255.0" width="46" height="84" as="geometry" />
         </mxCell>
         <mxCell id="uc_u1" value="Xem bảng điều khiển điều hành" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#7C3AED;strokeWidth=1.6;fontFamily=Arial;fontSize=11.5;fontColor=#0F172A;spacing=8;" vertex="1" parent="1">
@@ -2515,7 +2419,7 @@
         <mxCell id="boundary_hdr" value="&lt;b&gt;CẤP 3: TỔNG QUAN CÁ NHÂN NHÂN VIÊN&lt;/b&gt;" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;fillColor=#1D4ED8;strokeColor=#1D4ED8;fontColor=#FFFFFF;fontFamily=Arial;fontSize=12.5;align=center;verticalAlign=middle;" vertex="1" parent="1">
           <mxGeometry x="215" y="32" width="330" height="44" as="geometry" />
         </mxCell>
-        <mxCell id="actor_emp" value="&lt;b&gt;Nhân viên&lt;/b&gt;" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fillColor=#DBEAFE;strokeColor=#1D4ED8;strokeWidth=2;fontFamily=Arial;fontSize=11.5;fontColor=#0F172A;labelBackgroundColor=#FFFFFF;" vertex="1" parent="1">
+        <mxCell id="actor_emp" value="&lt;b&gt;Nhân viên&lt;br/&gt;(EMPLOYEE)&lt;/b&gt;" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fillColor=#DBEAFE;strokeColor=#1D4ED8;strokeWidth=2;fontFamily=Arial;fontSize=11.5;fontColor=#0F172A;labelBackgroundColor=#FFFFFF;" vertex="1" parent="1">
           <mxGeometry x="82" y="212.0" width="46" height="84" as="geometry" />
         </mxCell>
         <mxCell id="uc_u1" value="Xem thống kê công &amp;amp; thu nhập" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#2563EB;strokeWidth=1.6;fontFamily=Arial;fontSize=11.5;fontColor=#0F172A;spacing=8;" vertex="1" parent="1">
@@ -2556,7 +2460,7 @@
         <mxCell id="boundary_hdr" value="&lt;b&gt;CẤP 3: PHIẾU LƯƠNG CÁ NHÂN&lt;/b&gt;" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;fillColor=#1D4ED8;strokeColor=#1D4ED8;fontColor=#FFFFFF;fontFamily=Arial;fontSize=12.5;align=center;verticalAlign=middle;" vertex="1" parent="1">
           <mxGeometry x="215" y="32" width="705" height="44" as="geometry" />
         </mxCell>
-        <mxCell id="actor_emp" value="&lt;b&gt;Nhân viên&lt;/b&gt;" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fillColor=#DBEAFE;strokeColor=#1D4ED8;strokeWidth=2;fontFamily=Arial;fontSize=11.5;fontColor=#0F172A;labelBackgroundColor=#FFFFFF;" vertex="1" parent="1">
+        <mxCell id="actor_emp" value="&lt;b&gt;Nhân viên&lt;br/&gt;(EMPLOYEE)&lt;/b&gt;" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fillColor=#DBEAFE;strokeColor=#1D4ED8;strokeWidth=2;fontFamily=Arial;fontSize=11.5;fontColor=#0F172A;labelBackgroundColor=#FFFFFF;" vertex="1" parent="1">
           <mxGeometry x="82" y="253.0" width="46" height="84" as="geometry" />
         </mxCell>
         <mxCell id="uc_u1" value="Xem danh sách phiếu lương các tháng" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#2563EB;strokeWidth=1.6;fontFamily=Arial;fontSize=11.5;fontColor=#0F172A;spacing=8;" vertex="1" parent="1">
@@ -2571,7 +2475,7 @@
         <mxCell id="uc_u4" value="Xem số tiền thực nhận" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#2563EB;strokeWidth=1.6;fontFamily=Arial;fontSize=11.5;fontColor=#0F172A;spacing=8;" vertex="1" parent="1">
           <mxGeometry x="262.5" y="364.0" width="235" height="58" as="geometry" />
         </mxCell>
-        <mxCell id="uc_u5" value="In phiếu lương &amp;amp; Gửi thắc mắc" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#2563EB;strokeWidth=1.6;fontFamily=Arial;fontSize=11.5;fontColor=#0F172A;spacing=8;" vertex="1" parent="1">
+        <mxCell id="uc_u5" value="Ẩn/Hiện số tiền &amp;amp; Gửi thắc mắc" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#2563EB;strokeWidth=1.6;fontFamily=Arial;fontSize=11.5;fontColor=#0F172A;spacing=8;" vertex="1" parent="1">
           <mxGeometry x="255.0" y="446.0" width="250" height="62" as="geometry" />
         </mxCell>
         <mxCell id="uc_s1" value="Kiểm tra quyền xem phiếu lương cá nhân" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#2563EB;strokeWidth=1.4;fontFamily=Arial;fontSize=11;fontColor=#1E293B;spacing=6;" vertex="1" parent="1">
@@ -2609,7 +2513,7 @@
         <mxCell id="boundary_hdr" value="&lt;b&gt;CẤP 3: CHẤM CÔNG, GIẢI TRÌNH &amp;amp; LÀM THÊM GIỜ&lt;/b&gt;" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;fillColor=#1D4ED8;strokeColor=#1D4ED8;fontColor=#FFFFFF;fontFamily=Arial;fontSize=12.5;align=center;verticalAlign=middle;" vertex="1" parent="1">
           <mxGeometry x="215" y="32" width="705" height="44" as="geometry" />
         </mxCell>
-        <mxCell id="actor_emp" value="&lt;b&gt;Nhân viên&lt;/b&gt;" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fillColor=#DBEAFE;strokeColor=#1D4ED8;strokeWidth=2;fontFamily=Arial;fontSize=11.5;fontColor=#0F172A;labelBackgroundColor=#FFFFFF;" vertex="1" parent="1">
+        <mxCell id="actor_emp" value="&lt;b&gt;Nhân viên&lt;br/&gt;(EMPLOYEE)&lt;/b&gt;" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fillColor=#DBEAFE;strokeColor=#1D4ED8;strokeWidth=2;fontFamily=Arial;fontSize=11.5;fontColor=#0F172A;labelBackgroundColor=#FFFFFF;" vertex="1" parent="1">
           <mxGeometry x="82" y="210.0" width="46" height="84" as="geometry" />
         </mxCell>
         <mxCell id="uc_u1" value="Tra cứu lịch sử chấm công" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#2563EB;strokeWidth=1.6;fontFamily=Arial;fontSize=11.5;fontColor=#0F172A;spacing=8;" vertex="1" parent="1">
@@ -2665,7 +2569,7 @@
         <mxCell id="boundary_hdr" value="&lt;b&gt;CẤP 3: QUẢN LÝ NGHỈ PHÉP CÁ NHÂN&lt;/b&gt;" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;fillColor=#1D4ED8;strokeColor=#1D4ED8;fontColor=#FFFFFF;fontFamily=Arial;fontSize=12.5;align=center;verticalAlign=middle;" vertex="1" parent="1">
           <mxGeometry x="215" y="32" width="725" height="44" as="geometry" />
         </mxCell>
-        <mxCell id="actor_emp" value="&lt;b&gt;Nhân viên&lt;/b&gt;" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fillColor=#DBEAFE;strokeColor=#1D4ED8;strokeWidth=2;fontFamily=Arial;fontSize=11.5;fontColor=#0F172A;labelBackgroundColor=#FFFFFF;" vertex="1" parent="1">
+        <mxCell id="actor_emp" value="&lt;b&gt;Nhân viên&lt;br/&gt;(EMPLOYEE)&lt;/b&gt;" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fillColor=#DBEAFE;strokeColor=#1D4ED8;strokeWidth=2;fontFamily=Arial;fontSize=11.5;fontColor=#0F172A;labelBackgroundColor=#FFFFFF;" vertex="1" parent="1">
           <mxGeometry x="82" y="208.0" width="46" height="84" as="geometry" />
         </mxCell>
         <mxCell id="uc_u1" value="Tra cứu quỹ phép năm &amp;amp; thâm niên" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#2563EB;strokeWidth=1.6;fontFamily=Arial;fontSize=11.5;fontColor=#0F172A;spacing=8;" vertex="1" parent="1">
@@ -2712,7 +2616,7 @@
         <mxCell id="boundary_hdr" value="&lt;b&gt;CẤP 3: MỤC TIÊU &amp;amp; TỰ ĐÁNH GIÁ KPI&lt;/b&gt;" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;fillColor=#1D4ED8;strokeColor=#1D4ED8;fontColor=#FFFFFF;fontFamily=Arial;fontSize=12.5;align=center;verticalAlign=middle;" vertex="1" parent="1">
           <mxGeometry x="215" y="32" width="705" height="44" as="geometry" />
         </mxCell>
-        <mxCell id="actor_emp" value="&lt;b&gt;Nhân viên&lt;/b&gt;" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fillColor=#DBEAFE;strokeColor=#1D4ED8;strokeWidth=2;fontFamily=Arial;fontSize=11.5;fontColor=#0F172A;labelBackgroundColor=#FFFFFF;" vertex="1" parent="1">
+        <mxCell id="actor_emp" value="&lt;b&gt;Nhân viên&lt;br/&gt;(EMPLOYEE)&lt;/b&gt;" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fillColor=#DBEAFE;strokeColor=#1D4ED8;strokeWidth=2;fontFamily=Arial;fontSize=11.5;fontColor=#0F172A;labelBackgroundColor=#FFFFFF;" vertex="1" parent="1">
           <mxGeometry x="82" y="210.0" width="46" height="84" as="geometry" />
         </mxCell>
         <mxCell id="uc_u1" value="Xem mục tiêu KPI được giao" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#2563EB;strokeWidth=1.6;fontFamily=Arial;fontSize=11.5;fontColor=#0F172A;spacing=8;" vertex="1" parent="1">
@@ -2759,7 +2663,7 @@
         <mxCell id="boundary_hdr" value="&lt;b&gt;CẤP 3: HỒ SƠ CÁ NHÂN NHÂN VIÊN&lt;/b&gt;" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;fillColor=#1D4ED8;strokeColor=#1D4ED8;fontColor=#FFFFFF;fontFamily=Arial;fontSize=12.5;align=center;verticalAlign=middle;" vertex="1" parent="1">
           <mxGeometry x="215" y="32" width="725" height="44" as="geometry" />
         </mxCell>
-        <mxCell id="actor_emp" value="&lt;b&gt;Nhân viên&lt;/b&gt;" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fillColor=#DBEAFE;strokeColor=#1D4ED8;strokeWidth=2;fontFamily=Arial;fontSize=11.5;fontColor=#0F172A;labelBackgroundColor=#FFFFFF;" vertex="1" parent="1">
+        <mxCell id="actor_emp" value="&lt;b&gt;Nhân viên&lt;br/&gt;(EMPLOYEE)&lt;/b&gt;" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fillColor=#DBEAFE;strokeColor=#1D4ED8;strokeWidth=2;fontFamily=Arial;fontSize=11.5;fontColor=#0F172A;labelBackgroundColor=#FFFFFF;" vertex="1" parent="1">
           <mxGeometry x="82" y="251.0" width="46" height="84" as="geometry" />
         </mxCell>
         <mxCell id="uc_u1" value="Xem chi tiết lý lịch cá nhân" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#2563EB;strokeWidth=1.6;fontFamily=Arial;fontSize=11.5;fontColor=#0F172A;spacing=8;" vertex="1" parent="1">
@@ -2812,7 +2716,7 @@
         <mxCell id="boundary_hdr" value="&lt;b&gt;CẤP 3: NỘP HỒ SƠ, TRA CỨU &amp;amp; PHẢN HỒI THƯ MỜI&lt;/b&gt;" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;fillColor=#15803D;strokeColor=#15803D;fontColor=#FFFFFF;fontFamily=Arial;fontSize=12.5;align=center;verticalAlign=middle;" vertex="1" parent="1">
           <mxGeometry x="215" y="32" width="705" height="44" as="geometry" />
         </mxCell>
-        <mxCell id="actor_cand" value="&lt;b&gt;Ứng viên&lt;/b&gt;" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fillColor=#DCFCE7;strokeColor=#15803D;strokeWidth=2;fontFamily=Arial;fontSize=11.5;fontColor=#0F172A;labelBackgroundColor=#FFFFFF;" vertex="1" parent="1">
+        <mxCell id="actor_cand" value="&lt;b&gt;Ứng viên&lt;br/&gt;(CANDIDATE)&lt;/b&gt;" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fillColor=#DCFCE7;strokeColor=#15803D;strokeWidth=2;fontFamily=Arial;fontSize=11.5;fontColor=#0F172A;labelBackgroundColor=#FFFFFF;" vertex="1" parent="1">
           <mxGeometry x="82" y="210.0" width="46" height="84" as="geometry" />
         </mxCell>
         <mxCell id="uc_u1" value="Tìm kiếm việc làm &amp;amp; Nộp hồ sơ" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#16A34A;strokeWidth=1.6;fontFamily=Arial;fontSize=11.5;fontColor=#0F172A;spacing=8;" vertex="1" parent="1">

@@ -38,7 +38,7 @@
         <mxCell id="uc_e3" value="Quản lý nghỉ phép cá nhân" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#2563EB;strokeWidth=1.6;fontFamily=Arial;fontSize=11.5;fontColor=#0F172A;spacing=6;" vertex="1" parent="1">
           <mxGeometry x="286" y="560" width="290" height="54" as="geometry" />
         </mxCell>
-        <mxCell id="uc_e4" value="Tra cứu &amp;amp; In phiếu lương" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#2563EB;strokeWidth=1.6;fontFamily=Arial;fontSize=11.5;fontColor=#0F172A;spacing=6;" vertex="1" parent="1">
+        <mxCell id="uc_e4" value="Tra cứu phiếu lương" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#2563EB;strokeWidth=1.6;fontFamily=Arial;fontSize=11.5;fontColor=#0F172A;spacing=6;" vertex="1" parent="1">
           <mxGeometry x="286" y="626" width="290" height="54" as="geometry" />
         </mxCell>
         <mxCell id="uc_e5" value="Cập nhật &amp;amp; Tự đánh giá KPI" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#2563EB;strokeWidth=1.6;fontFamily=Arial;fontSize=11.5;fontColor=#0F172A;spacing=6;" vertex="1" parent="1">
@@ -89,13 +89,13 @@
         <mxCell id="uc_a11" value="Xem báo cáo &amp;amp; Quản trị hệ thống" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#7C3AED;strokeWidth=1.6;fontFamily=Arial;fontSize=11.5;fontColor=#0F172A;spacing=6;" vertex="1" parent="1">
           <mxGeometry x="286" y="1654" width="290" height="54" as="geometry" />
         </mxCell>
-        <mxCell id="actor_cand" value="&lt;b&gt;Ứng viên&lt;/b&gt;" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fillColor=#DCFCE7;strokeColor=#15803D;strokeWidth=2.2;fontFamily=Arial;fontSize=11.5;fontColor=#0F172A;labelBackgroundColor=#FFFFFF;" vertex="1" parent="1">
+        <mxCell id="actor_cand" value="&lt;b&gt;Ứng viên&lt;br/&gt;(CANDIDATE)&lt;/b&gt;" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fillColor=#DCFCE7;strokeColor=#15803D;strokeWidth=2.2;fontFamily=Arial;fontSize=11.5;fontColor=#0F172A;labelBackgroundColor=#FFFFFF;" vertex="1" parent="1">
           <mxGeometry x="74" y="178.0" width="48" height="88" as="geometry" />
         </mxCell>
-        <mxCell id="actor_emp" value="&lt;b&gt;Nhân viên&lt;/b&gt;" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fillColor=#DBEAFE;strokeColor=#1D4ED8;strokeWidth=2.2;fontFamily=Arial;fontSize=11.5;fontColor=#0F172A;labelBackgroundColor=#FFFFFF;" vertex="1" parent="1">
+        <mxCell id="actor_emp" value="&lt;b&gt;Nhân viên&lt;br/&gt;(EMPLOYEE)&lt;/b&gt;" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fillColor=#DBEAFE;strokeColor=#1D4ED8;strokeWidth=2.2;fontFamily=Arial;fontSize=11.5;fontColor=#0F172A;labelBackgroundColor=#FFFFFF;" vertex="1" parent="1">
           <mxGeometry x="74" y="560.0" width="48" height="88" as="geometry" />
         </mxCell>
-        <mxCell id="actor_admin" value="&lt;b&gt;Quản trị viên&lt;/b&gt;&lt;br/&gt;(Admin / HR / Quản lý&lt;br/&gt;/ Kế toán / IT)" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fillColor=#EDE9FE;strokeColor=#6D28D9;strokeWidth=2.2;fontFamily=Arial;fontSize=11.5;fontColor=#0F172A;labelBackgroundColor=#FFFFFF;" vertex="1" parent="1">
+        <mxCell id="actor_admin" value="&lt;b&gt;Quản trị viên&lt;br/&gt;(ADMIN)&lt;/b&gt;" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fillColor=#EDE9FE;strokeColor=#6D28D9;strokeWidth=2.2;fontFamily=Arial;fontSize=11.5;fontColor=#0F172A;labelBackgroundColor=#FFFFFF;" vertex="1" parent="1">
           <mxGeometry x="74" y="1291.0" width="48" height="88" as="geometry" />
         </mxCell>
         <mxCell id="l1_c_uc_c1" value="" style="endArrow=none;html=1;rounded=0;strokeColor=#15803D;strokeWidth=1.4;exitX=1;exitY=0.45;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="actor_cand" target="uc_c1">

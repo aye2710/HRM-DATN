@@ -1,0 +1,853 @@
+<?xml version='1.0' encoding='utf-8'?>
+<mxfile host="app.diagrams.net" modified="2026-12-25T08:00:00.000Z" agent="Antigravity HRM UML 2.5 Class Generator" version="24.7.17" type="device">
+  <diagram id="cls_01_master_46" name="CLS-01 Tong The 41 Lop">
+    <mxGraphModel dx="1422" dy="800" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="2692" pageHeight="1920" math="0" shadow="0" background="#FFFFFF">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="cls_frame" value="" style="rounded=1;arcSize=2;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#CBD5E1;strokeWidth=1.5;" vertex="1" parent="1">
+          <mxGeometry x="18" y="20" width="2656" height="1882" as="geometry" />
+        </mxCell>
+        <mxCell id="cls_banner" value="&lt;b&gt;SƠ ĐỒ LỚP TỔNG THỂ HỆ THỐNG HRM (MASTER CLASS DIAGRAM — 41 LỚP THỰC THỂ MIỀN &amp;amp; 43 QUAN HỆ UML 2.5)&lt;/b&gt;" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;fillColor=#0F172A;strokeColor=#0F172A;fontColor=#FFFFFF;fontFamily=Arial;fontSize=12.5;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="18" y="20" width="2656" height="44" as="geometry" />
+        </mxCell>
+        <mxCell id="cls_Role" value="" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#1E293B;strokeWidth=1.5;container=1;collapsible=0;recursiveResize=0;" vertex="1" parent="1">
+          <mxGeometry x="58" y="116" width="296" height="114" as="geometry" />
+        </mxCell>
+        <mxCell id="cls_Role_hdr" value="&lt;b&gt;Role&lt;/b&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#1D4ED8;strokeColor=#1E293B;strokeWidth=1.2;fontFamily=Arial;fontSize=10.5;fontColor=#FFFFFF;align=center;verticalAlign=middle;" vertex="1" parent="cls_Role" connectable="0">
+          <mxGeometry x="0" y="0" width="296" height="28" as="geometry" />
+        </mxCell>
+        <mxCell id="cls_Role_attrs" value="- id: String&lt;br/&gt;- name: String&lt;br/&gt;- description: String" style="rounded=0;whiteSpace=nowrap;html=1;fillColor=#FFFFFF;strokeColor=#1E293B;strokeWidth=1.0;fontFamily=Arial;fontSize=9.0;fontColor=#0F172A;align=left;verticalAlign=top;spacingLeft=7;spacingTop=4;spacingRight=6;" vertex="1" parent="cls_Role" connectable="0">
+          <mxGeometry x="0" y="28" width="296" height="59" as="geometry" />
+        </mxCell>
+        <mxCell id="cls_Role_meths" value="+ isAdmin(): Boolean" style="rounded=0;whiteSpace=nowrap;html=1;fillColor=#F8FAFC;strokeColor=#1E293B;strokeWidth=1.0;fontFamily=Arial;fontSize=9.0;fontColor=#1E293B;align=left;verticalAlign=top;spacingLeft=7;spacingTop=4;spacingRight=6;" vertex="1" parent="cls_Role" connectable="0">
+          <mxGeometry x="0" y="87" width="296" height="25" as="geometry" />
+        </mxCell>
+        <mxCell id="cls_AuditLog" value="" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#1E293B;strokeWidth=1.5;container=1;collapsible=0;recursiveResize=0;" vertex="1" parent="1">
+          <mxGeometry x="1198" y="116" width="296" height="148" as="geometry" />
+        </mxCell>
+        <mxCell id="cls_AuditLog_hdr" value="&lt;b&gt;AuditLog&lt;/b&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#1D4ED8;strokeColor=#1E293B;strokeWidth=1.2;fontFamily=Arial;fontSize=10.5;fontColor=#FFFFFF;align=center;verticalAlign=middle;" vertex="1" parent="cls_AuditLog" connectable="0">
+          <mxGeometry x="0" y="0" width="296" height="28" as="geometry" />
+        </mxCell>
+        <mxCell id="cls_AuditLog_attrs" value="- id: String&lt;br/&gt;- action: String&lt;br/&gt;- tableName: String&lt;br/&gt;- recordId: String&lt;br/&gt;- accountId: String" style="rounded=0;whiteSpace=nowrap;html=1;fillColor=#FFFFFF;strokeColor=#1E293B;strokeWidth=1.0;fontFamily=Arial;fontSize=9.0;fontColor=#0F172A;align=left;verticalAlign=top;spacingLeft=7;spacingTop=4;spacingRight=6;" vertex="1" parent="cls_AuditLog" connectable="0">
+          <mxGeometry x="0" y="28" width="296" height="93" as="geometry" />
+        </mxCell>
+        <mxCell id="cls_AuditLog_meths" value="+ createAuditLog(): Void" style="rounded=0;whiteSpace=nowrap;html=1;fillColor=#F8FAFC;strokeColor=#1E293B;strokeWidth=1.0;fontFamily=Arial;fontSize=9.0;fontColor=#1E293B;align=left;verticalAlign=top;spacingLeft=7;spacingTop=4;spacingRight=6;" vertex="1" parent="cls_AuditLog" connectable="0">
+          <mxGeometry x="0" y="121" width="296" height="25" as="geometry" />
+        </mxCell>
+        <mxCell id="cls_JobPosting" value="" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#1E293B;strokeWidth=1.5;container=1;collapsible=0;recursiveResize=0;" vertex="1" parent="1">
+          <mxGeometry x="1578" y="116" width="296" height="182" as="geometry" />
+        </mxCell>
+        <mxCell id="cls_JobPosting_hdr" value="&lt;b&gt;JobPosting&lt;/b&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#6D28D9;strokeColor=#1E293B;strokeWidth=1.2;fontFamily=Arial;fontSize=10.5;fontColor=#FFFFFF;align=center;verticalAlign=middle;" vertex="1" parent="cls_JobPosting" connectable="0">
+          <mxGeometry x="0" y="0" width="296" height="28" as="geometry" />
+        </mxCell>
+        <mxCell id="cls_JobPosting_attrs" value="- id: String&lt;br/&gt;- departmentId: String&lt;br/&gt;- positionId: String&lt;br/&gt;- title: String&lt;br/&gt;- description: String" style="rounded=0;whiteSpace=nowrap;html=1;fillColor=#FFFFFF;strokeColor=#1E293B;strokeWidth=1.0;fontFamily=Arial;fontSize=9.0;fontColor=#0F172A;align=left;verticalAlign=top;spacingLeft=7;spacingTop=4;spacingRight=6;" vertex="1" parent="cls_JobPosting" connectable="0">
+          <mxGeometry x="0" y="28" width="296" height="93" as="geometry" />
+        </mxCell>
+        <mxCell id="cls_JobPosting_meths" value="+ checkQuotaAvailability(): Boolean&lt;br/&gt;+ publish(): Void&lt;br/&gt;+ autoCloseIfFilled(): Void" style="rounded=0;whiteSpace=nowrap;html=1;fillColor=#F8FAFC;strokeColor=#1E293B;strokeWidth=1.0;fontFamily=Arial;fontSize=9.0;fontColor=#1E293B;align=left;verticalAlign=top;spacingLeft=7;spacingTop=4;spacingRight=6;" vertex="1" parent="cls_JobPosting" connectable="0">
+          <mxGeometry x="0" y="121" width="296" height="59" as="geometry" />
+        </mxCell>
+        <mxCell id="cls_Candidate" value="" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#1E293B;strokeWidth=1.5;container=1;collapsible=0;recursiveResize=0;" vertex="1" parent="1">
+          <mxGeometry x="1958" y="116" width="296" height="182" as="geometry" />
+        </mxCell>
+        <mxCell id="cls_Candidate_hdr" value="&lt;b&gt;Candidate&lt;/b&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#6D28D9;strokeColor=#1E293B;strokeWidth=1.2;fontFamily=Arial;fontSize=10.5;fontColor=#FFFFFF;align=center;verticalAlign=middle;" vertex="1" parent="cls_Candidate" connectable="0">
+          <mxGeometry x="0" y="0" width="296" height="28" as="geometry" />
+        </mxCell>
+        <mxCell id="cls_Candidate_attrs" value="- id: String&lt;br/&gt;- jobPostingId: String&lt;br/&gt;- name: String&lt;br/&gt;- email: String&lt;br/&gt;- phone: String" style="rounded=0;whiteSpace=nowrap;html=1;fillColor=#FFFFFF;strokeColor=#1E293B;strokeWidth=1.0;fontFamily=Arial;fontSize=9.0;fontColor=#0F172A;align=left;verticalAlign=top;spacingLeft=7;spacingTop=4;spacingRight=6;" vertex="1" parent="cls_Candidate" connectable="0">
+          <mxGeometry x="0" y="28" width="296" height="93" as="geometry" />
+        </mxCell>
+        <mxCell id="cls_Candidate_meths" value="+ getTrackingCode(): String&lt;br/&gt;+ validateTransition(newStage): Boolean&lt;br/&gt;+ moveToNextStage(newStage): Void" style="rounded=0;whiteSpace=nowrap;html=1;fillColor=#F8FAFC;strokeColor=#1E293B;strokeWidth=1.0;fontFamily=Arial;fontSize=9.0;fontColor=#1E293B;align=left;verticalAlign=top;spacingLeft=7;spacingTop=4;spacingRight=6;" vertex="1" parent="cls_Candidate" connectable="0">
+          <mxGeometry x="0" y="121" width="296" height="59" as="geometry" />
+        </mxCell>
+        <mxCell id="cls_CandidateUser" value="" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#1E293B;strokeWidth=1.5;container=1;collapsible=0;recursiveResize=0;" vertex="1" parent="1">
+          <mxGeometry x="2338" y="116" width="296" height="148" as="geometry" />
+        </mxCell>
+        <mxCell id="cls_CandidateUser_hdr" value="&lt;b&gt;CandidateUser&lt;/b&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#6D28D9;strokeColor=#1E293B;strokeWidth=1.2;fontFamily=Arial;fontSize=10.5;fontColor=#FFFFFF;align=center;verticalAlign=middle;" vertex="1" parent="cls_CandidateUser" connectable="0">
+          <mxGeometry x="0" y="0" width="296" height="28" as="geometry" />
+        </mxCell>
+        <mxCell id="cls_CandidateUser_attrs" value="- id: String&lt;br/&gt;- email: String&lt;br/&gt;- password: String&lt;br/&gt;- name: String&lt;br/&gt;- phone: String" style="rounded=0;whiteSpace=nowrap;html=1;fillColor=#FFFFFF;strokeColor=#1E293B;strokeWidth=1.0;fontFamily=Arial;fontSize=9.0;fontColor=#0F172A;align=left;verticalAlign=top;spacingLeft=7;spacingTop=4;spacingRight=6;" vertex="1" parent="cls_CandidateUser" connectable="0">
+          <mxGeometry x="0" y="28" width="296" height="93" as="geometry" />
+        </mxCell>
+        <mxCell id="cls_CandidateUser_meths" value="+ verifyPassword(pwd): Boolean" style="rounded=0;whiteSpace=nowrap;html=1;fillColor=#F8FAFC;strokeColor=#1E293B;strokeWidth=1.0;fontFamily=Arial;fontSize=9.0;fontColor=#1E293B;align=left;verticalAlign=top;spacingLeft=7;spacingTop=4;spacingRight=6;" vertex="1" parent="cls_CandidateUser" connectable="0">
+          <mxGeometry x="0" y="121" width="296" height="25" as="geometry" />
+        </mxCell>
+        <mxCell id="cls_Account" value="" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#1E293B;strokeWidth=1.5;container=1;collapsible=0;recursiveResize=0;" vertex="1" parent="1">
+          <mxGeometry x="58" y="376" width="296" height="182" as="geometry" />
+        </mxCell>
+        <mxCell id="cls_Account_hdr" value="&lt;b&gt;Account&lt;/b&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#1D4ED8;strokeColor=#1E293B;strokeWidth=1.2;fontFamily=Arial;fontSize=10.5;fontColor=#FFFFFF;align=center;verticalAlign=middle;" vertex="1" parent="cls_Account" connectable="0">
+          <mxGeometry x="0" y="0" width="296" height="28" as="geometry" />
+        </mxCell>
+        <mxCell id="cls_Account_attrs" value="- id: String&lt;br/&gt;- username: String&lt;br/&gt;- employeeId: String&lt;br/&gt;- roleId: String&lt;br/&gt;- password: String" style="rounded=0;whiteSpace=nowrap;html=1;fillColor=#FFFFFF;strokeColor=#1E293B;strokeWidth=1.0;fontFamily=Arial;fontSize=9.0;fontColor=#0F172A;align=left;verticalAlign=top;spacingLeft=7;spacingTop=4;spacingRight=6;" vertex="1" parent="cls_Account" connectable="0">
+          <mxGeometry x="0" y="28" width="296" height="93" as="geometry" />
+        </mxCell>
+        <mxCell id="cls_Account_meths" value="+ verifyBcryptPassword(pwd): Boolean&lt;br/&gt;+ incrementTokenVersion(): Void&lt;br/&gt;+ lockOnResignationCutoff(): Void" style="rounded=0;whiteSpace=nowrap;html=1;fillColor=#F8FAFC;strokeColor=#1E293B;strokeWidth=1.0;fontFamily=Arial;fontSize=9.0;fontColor=#1E293B;align=left;verticalAlign=top;spacingLeft=7;spacingTop=4;spacingRight=6;" vertex="1" parent="cls_Account" connectable="0">
+          <mxGeometry x="0" y="121" width="296" height="59" as="geometry" />
+        </mxCell>
+        <mxCell id="cls_Department" value="" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#1E293B;strokeWidth=1.5;container=1;collapsible=0;recursiveResize=0;" vertex="1" parent="1">
+          <mxGeometry x="438" y="376" width="296" height="182" as="geometry" />
+        </mxCell>
+        <mxCell id="cls_Department_hdr" value="&lt;b&gt;Department&lt;/b&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#1D4ED8;strokeColor=#1E293B;strokeWidth=1.2;fontFamily=Arial;fontSize=10.5;fontColor=#FFFFFF;align=center;verticalAlign=middle;" vertex="1" parent="cls_Department" connectable="0">
+          <mxGeometry x="0" y="0" width="296" height="28" as="geometry" />
+        </mxCell>
+        <mxCell id="cls_Department_attrs" value="- id: String&lt;br/&gt;- code: String&lt;br/&gt;- parentId: String&lt;br/&gt;- name: String" style="rounded=0;whiteSpace=nowrap;html=1;fillColor=#FFFFFF;strokeColor=#1E293B;strokeWidth=1.0;fontFamily=Arial;fontSize=9.0;fontColor=#0F172A;align=left;verticalAlign=top;spacingLeft=7;spacingTop=4;spacingRight=6;" vertex="1" parent="cls_Department" connectable="0">
+          <mxGeometry x="0" y="28" width="296" height="93" as="geometry" />
+        </mxCell>
+        <mxCell id="cls_Department_meths" value="+ validateQuota(): Boolean&lt;br/&gt;+ calculateFillRate(): Float&lt;br/&gt;+ checkHierarchyLoop(parentId): Boolean" style="rounded=0;whiteSpace=nowrap;html=1;fillColor=#F8FAFC;strokeColor=#1E293B;strokeWidth=1.0;fontFamily=Arial;fontSize=9.0;fontColor=#1E293B;align=left;verticalAlign=top;spacingLeft=7;spacingTop=4;spacingRight=6;" vertex="1" parent="cls_Department" connectable="0">
+          <mxGeometry x="0" y="121" width="296" height="59" as="geometry" />
+        </mxCell>
+        <mxCell id="cls_Position" value="" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#1E293B;strokeWidth=1.5;container=1;collapsible=0;recursiveResize=0;" vertex="1" parent="1">
+          <mxGeometry x="818" y="376" width="296" height="182" as="geometry" />
+        </mxCell>
+        <mxCell id="cls_Position_hdr" value="&lt;b&gt;Position&lt;/b&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#1D4ED8;strokeColor=#1E293B;strokeWidth=1.2;fontFamily=Arial;fontSize=10.5;fontColor=#FFFFFF;align=center;verticalAlign=middle;" vertex="1" parent="cls_Position" connectable="0">
+          <mxGeometry x="0" y="0" width="296" height="28" as="geometry" />
+        </mxCell>
+        <mxCell id="cls_Position_attrs" value="- id: String&lt;br/&gt;- code: String&lt;br/&gt;- departmentId: String&lt;br/&gt;- title: String&lt;br/&gt;- description: String" style="rounded=0;whiteSpace=nowrap;html=1;fillColor=#FFFFFF;strokeColor=#1E293B;strokeWidth=1.0;fontFamily=Arial;fontSize=9.0;fontColor=#0F172A;align=left;verticalAlign=top;spacingLeft=7;spacingTop=4;spacingRight=6;" vertex="1" parent="cls_Position" connectable="0">
+          <mxGeometry x="0" y="28" width="296" height="93" as="geometry" />
+        </mxCell>
+        <mxCell id="cls_Position_meths" value="+ validateSalaryRange(): Boolean&lt;br/&gt;+ isSalaryInRange(salary): Boolean&lt;br/&gt;+ updateSalaryRange(min, max): Void" style="rounded=0;whiteSpace=nowrap;html=1;fillColor=#F8FAFC;strokeColor=#1E293B;strokeWidth=1.0;fontFamily=Arial;fontSize=9.0;fontColor=#1E293B;align=left;verticalAlign=top;spacingLeft=7;spacingTop=4;spacingRight=6;" vertex="1" parent="cls_Position" connectable="0">
+          <mxGeometry x="0" y="121" width="296" height="59" as="geometry" />
+        </mxCell>
+        <mxCell id="cls_Employee" value="" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#1E293B;strokeWidth=1.5;container=1;collapsible=0;recursiveResize=0;" vertex="1" parent="1">
+          <mxGeometry x="1198" y="376" width="296" height="182" as="geometry" />
+        </mxCell>
+        <mxCell id="cls_Employee_hdr" value="&lt;b&gt;Employee&lt;/b&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#1D4ED8;strokeColor=#1E293B;strokeWidth=1.2;fontFamily=Arial;fontSize=10.5;fontColor=#FFFFFF;align=center;verticalAlign=middle;" vertex="1" parent="cls_Employee" connectable="0">
+          <mxGeometry x="0" y="0" width="296" height="28" as="geometry" />
+        </mxCell>
+        <mxCell id="cls_Employee_attrs" value="- id: String&lt;br/&gt;- code: String&lt;br/&gt;- cccd: String&lt;br/&gt;- email: String&lt;br/&gt;- managerId: String" style="rounded=0;whiteSpace=nowrap;html=1;fillColor=#FFFFFF;strokeColor=#1E293B;strokeWidth=1.0;fontFamily=Arial;fontSize=9.0;fontColor=#0F172A;align=left;verticalAlign=top;spacingLeft=7;spacingTop=4;spacingRight=6;" vertex="1" parent="cls_Employee" connectable="0">
+          <mxGeometry x="0" y="28" width="296" height="93" as="geometry" />
+        </mxCell>
+        <mxCell id="cls_Employee_meths" value="+ calculateSeniorityMonths(): Int&lt;br/&gt;+ calculateAnnualLeaveEntitlement(): Float&lt;br/&gt;+ isProbationPeriod(): Boolean" style="rounded=0;whiteSpace=nowrap;html=1;fillColor=#F8FAFC;strokeColor=#1E293B;strokeWidth=1.0;fontFamily=Arial;fontSize=9.0;fontColor=#1E293B;align=left;verticalAlign=top;spacingLeft=7;spacingTop=4;spacingRight=6;" vertex="1" parent="cls_Employee" connectable="0">
+          <mxGeometry x="0" y="121" width="296" height="59" as="geometry" />
+        </mxCell>
+        <mxCell id="cls_InterviewRound" value="" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#1E293B;strokeWidth=1.5;container=1;collapsible=0;recursiveResize=0;" vertex="1" parent="1">
+          <mxGeometry x="1578" y="376" width="296" height="182" as="geometry" />
+        </mxCell>
+        <mxCell id="cls_InterviewRound_hdr" value="&lt;b&gt;InterviewRound&lt;/b&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#6D28D9;strokeColor=#1E293B;strokeWidth=1.2;fontFamily=Arial;fontSize=10.5;fontColor=#FFFFFF;align=center;verticalAlign=middle;" vertex="1" parent="cls_InterviewRound" connectable="0">
+          <mxGeometry x="0" y="0" width="296" height="28" as="geometry" />
+        </mxCell>
+        <mxCell id="cls_InterviewRound_attrs" value="- id: String&lt;br/&gt;- candidateId: String&lt;br/&gt;- interviewerId: String&lt;br/&gt;- roundName: String&lt;br/&gt;- scheduledAt: DateTime" style="rounded=0;whiteSpace=nowrap;html=1;fillColor=#FFFFFF;strokeColor=#1E293B;strokeWidth=1.0;fontFamily=Arial;fontSize=9.0;fontColor=#0F172A;align=left;verticalAlign=top;spacingLeft=7;spacingTop=4;spacingRight=6;" vertex="1" parent="cls_InterviewRound" connectable="0">
+          <mxGeometry x="0" y="28" width="296" height="93" as="geometry" />
+        </mxCell>
+        <mxCell id="cls_InterviewRound_meths" value="+ confirmOrDecline(action): Void&lt;br/&gt;+ markNoShow(action): Void&lt;br/&gt;+ autoExpireIfOverdue(): Void" style="rounded=0;whiteSpace=nowrap;html=1;fillColor=#F8FAFC;strokeColor=#1E293B;strokeWidth=1.0;fontFamily=Arial;fontSize=9.0;fontColor=#1E293B;align=left;verticalAlign=top;spacingLeft=7;spacingTop=4;spacingRight=6;" vertex="1" parent="cls_InterviewRound" connectable="0">
+          <mxGeometry x="0" y="121" width="296" height="59" as="geometry" />
+        </mxCell>
+        <mxCell id="cls_JobOffer" value="" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#1E293B;strokeWidth=1.5;container=1;collapsible=0;recursiveResize=0;" vertex="1" parent="1">
+          <mxGeometry x="1958" y="376" width="296" height="182" as="geometry" />
+        </mxCell>
+        <mxCell id="cls_JobOffer_hdr" value="&lt;b&gt;JobOffer&lt;/b&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#6D28D9;strokeColor=#1E293B;strokeWidth=1.2;fontFamily=Arial;fontSize=10.5;fontColor=#FFFFFF;align=center;verticalAlign=middle;" vertex="1" parent="cls_JobOffer" connectable="0">
+          <mxGeometry x="0" y="0" width="296" height="28" as="geometry" />
+        </mxCell>
+        <mxCell id="cls_JobOffer_attrs" value="- id: String&lt;br/&gt;- candidateId: String&lt;br/&gt;- baseSalary: Decimal&lt;br/&gt;- probationRate: Int&lt;br/&gt;- startDate: DateTime" style="rounded=0;whiteSpace=nowrap;html=1;fillColor=#FFFFFF;strokeColor=#1E293B;strokeWidth=1.0;fontFamily=Arial;fontSize=9.0;fontColor=#0F172A;align=left;verticalAlign=top;spacingLeft=7;spacingTop=4;spacingRight=6;" vertex="1" parent="cls_JobOffer" connectable="0">
+          <mxGeometry x="0" y="28" width="296" height="93" as="geometry" />
+        </mxCell>
+        <mxCell id="cls_JobOffer_meths" value="+ validateProbationSalaryRate(): Boolean&lt;br/&gt;+ sendMagicLink(): Void&lt;br/&gt;+ acceptOffer(cccd, joinDate): Employee" style="rounded=0;whiteSpace=nowrap;html=1;fillColor=#F8FAFC;strokeColor=#1E293B;strokeWidth=1.0;fontFamily=Arial;fontSize=9.0;fontColor=#1E293B;align=left;verticalAlign=top;spacingLeft=7;spacingTop=4;spacingRight=6;" vertex="1" parent="cls_JobOffer" connectable="0">
+          <mxGeometry x="0" y="121" width="296" height="59" as="geometry" />
+        </mxCell>
+        <mxCell id="cls_CandidateVerificationOtp" value="" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#1E293B;strokeWidth=1.5;container=1;collapsible=0;recursiveResize=0;" vertex="1" parent="1">
+          <mxGeometry x="2338" y="376" width="296" height="165" as="geometry" />
+        </mxCell>
+        <mxCell id="cls_CandidateVerificationOtp_hdr" value="&lt;b&gt;CandidateVerificationOtp&lt;/b&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#6D28D9;strokeColor=#1E293B;strokeWidth=1.2;fontFamily=Arial;fontSize=10.5;fontColor=#FFFFFF;align=center;verticalAlign=middle;" vertex="1" parent="cls_CandidateVerificationOtp" connectable="0">
+          <mxGeometry x="0" y="0" width="296" height="28" as="geometry" />
+        </mxCell>
+        <mxCell id="cls_CandidateVerificationOtp_attrs" value="- id: String&lt;br/&gt;- email: String&lt;br/&gt;- otp: String&lt;br/&gt;- failedAttempts: Int&lt;br/&gt;- expiresAt: DateTime" style="rounded=0;whiteSpace=nowrap;html=1;fillColor=#FFFFFF;strokeColor=#1E293B;strokeWidth=1.0;fontFamily=Arial;fontSize=9.0;fontColor=#0F172A;align=left;verticalAlign=top;spacingLeft=7;spacingTop=4;spacingRight=6;" vertex="1" parent="cls_CandidateVerificationOtp" connectable="0">
+          <mxGeometry x="0" y="28" width="296" height="93" as="geometry" />
+        </mxCell>
+        <mxCell id="cls_CandidateVerificationOtp_meths" value="+ isExpired(): Boolean&lt;br/&gt;+ canResendAfterCooldown60s(): Boolean" style="rounded=0;whiteSpace=nowrap;html=1;fillColor=#F8FAFC;strokeColor=#1E293B;strokeWidth=1.0;fontFamily=Arial;fontSize=9.0;fontColor=#1E293B;align=left;verticalAlign=top;spacingLeft=7;spacingTop=4;spacingRight=6;" vertex="1" parent="cls_CandidateVerificationOtp" connectable="0">
+          <mxGeometry x="0" y="121" width="296" height="42" as="geometry" />
+        </mxCell>
+        <mxCell id="cls_Contract" value="" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#1E293B;strokeWidth=1.5;container=1;collapsible=0;recursiveResize=0;" vertex="1" parent="1">
+          <mxGeometry x="58" y="636" width="296" height="182" as="geometry" />
+        </mxCell>
+        <mxCell id="cls_Contract_hdr" value="&lt;b&gt;Contract&lt;/b&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#0369A1;strokeColor=#1E293B;strokeWidth=1.2;fontFamily=Arial;fontSize=10.5;fontColor=#FFFFFF;align=center;verticalAlign=middle;" vertex="1" parent="cls_Contract" connectable="0">
+          <mxGeometry x="0" y="0" width="296" height="28" as="geometry" />
+        </mxCell>
+        <mxCell id="cls_Contract_attrs" value="- id: String&lt;br/&gt;- employeeId: String&lt;br/&gt;- contractNumber: String&lt;br/&gt;- contractType: ContractType&lt;br/&gt;- baseSalary: Decimal" style="rounded=0;whiteSpace=nowrap;html=1;fillColor=#FFFFFF;strokeColor=#1E293B;strokeWidth=1.0;fontFamily=Arial;fontSize=9.0;fontColor=#0F172A;align=left;verticalAlign=top;spacingLeft=7;spacingTop=4;spacingRight=6;" vertex="1" parent="cls_Contract" connectable="0">
+          <mxGeometry x="0" y="28" width="296" height="93" as="geometry" />
+        </mxCell>
+        <mxCell id="cls_Contract_meths" value="+ isExpiringIn30Days(): Boolean&lt;br/&gt;+ validateProbationDuration(): Boolean&lt;br/&gt;+ validateConsecutiveFixedTerm(): Boolean" style="rounded=0;whiteSpace=nowrap;html=1;fillColor=#F8FAFC;strokeColor=#1E293B;strokeWidth=1.0;fontFamily=Arial;fontSize=9.0;fontColor=#1E293B;align=left;verticalAlign=top;spacingLeft=7;spacingTop=4;spacingRight=6;" vertex="1" parent="cls_Contract" connectable="0">
+          <mxGeometry x="0" y="121" width="296" height="59" as="geometry" />
+        </mxCell>
+        <mxCell id="cls_ContractAppendix" value="" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#1E293B;strokeWidth=1.5;container=1;collapsible=0;recursiveResize=0;" vertex="1" parent="1">
+          <mxGeometry x="438" y="636" width="296" height="165" as="geometry" />
+        </mxCell>
+        <mxCell id="cls_ContractAppendix_hdr" value="&lt;b&gt;ContractAppendix&lt;/b&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#0369A1;strokeColor=#1E293B;strokeWidth=1.2;fontFamily=Arial;fontSize=10.5;fontColor=#FFFFFF;align=center;verticalAlign=middle;" vertex="1" parent="cls_ContractAppendix" connectable="0">
+          <mxGeometry x="0" y="0" width="296" height="28" as="geometry" />
+        </mxCell>
+        <mxCell id="cls_ContractAppendix_attrs" value="- id: String&lt;br/&gt;- contractId: String&lt;br/&gt;- appendixNumber: String&lt;br/&gt;- decisionId: String&lt;br/&gt;- title: String" style="rounded=0;whiteSpace=nowrap;html=1;fillColor=#FFFFFF;strokeColor=#1E293B;strokeWidth=1.0;fontFamily=Arial;fontSize=9.0;fontColor=#0F172A;align=left;verticalAlign=top;spacingLeft=7;spacingTop=4;spacingRight=6;" vertex="1" parent="cls_ContractAppendix" connectable="0">
+          <mxGeometry x="0" y="28" width="296" height="93" as="geometry" />
+        </mxCell>
+        <mxCell id="cls_ContractAppendix_meths" value="+ validateEffectiveDate(): Boolean&lt;br/&gt;+ applyTerms(): Void" style="rounded=0;whiteSpace=nowrap;html=1;fillColor=#F8FAFC;strokeColor=#1E293B;strokeWidth=1.0;fontFamily=Arial;fontSize=9.0;fontColor=#1E293B;align=left;verticalAlign=top;spacingLeft=7;spacingTop=4;spacingRight=6;" vertex="1" parent="cls_ContractAppendix" connectable="0">
+          <mxGeometry x="0" y="121" width="296" height="42" as="geometry" />
+        </mxCell>
+        <mxCell id="cls_Decision" value="" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#1E293B;strokeWidth=1.5;container=1;collapsible=0;recursiveResize=0;" vertex="1" parent="1">
+          <mxGeometry x="818" y="636" width="296" height="182" as="geometry" />
+        </mxCell>
+        <mxCell id="cls_Decision_hdr" value="&lt;b&gt;Decision&lt;/b&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#0369A1;strokeColor=#1E293B;strokeWidth=1.2;fontFamily=Arial;fontSize=10.5;fontColor=#FFFFFF;align=center;verticalAlign=middle;" vertex="1" parent="cls_Decision" connectable="0">
+          <mxGeometry x="0" y="0" width="296" height="28" as="geometry" />
+        </mxCell>
+        <mxCell id="cls_Decision_attrs" value="- id: String&lt;br/&gt;- decisionNumber: String&lt;br/&gt;- employeeId: String&lt;br/&gt;- newDepartmentId: String&lt;br/&gt;- newPositionId: String" style="rounded=0;whiteSpace=nowrap;html=1;fillColor=#FFFFFF;strokeColor=#1E293B;strokeWidth=1.0;fontFamily=Arial;fontSize=9.0;fontColor=#0F172A;align=left;verticalAlign=top;spacingLeft=7;spacingTop=4;spacingRight=6;" vertex="1" parent="cls_Decision" connectable="0">
+          <mxGeometry x="0" y="28" width="296" height="93" as="geometry" />
+        </mxCell>
+        <mxCell id="cls_Decision_meths" value="+ approveDecision(): Void&lt;br/&gt;+ rejectDecision(reason): Void&lt;br/&gt;+ cancelDecision(reason): Void" style="rounded=0;whiteSpace=nowrap;html=1;fillColor=#F8FAFC;strokeColor=#1E293B;strokeWidth=1.0;fontFamily=Arial;fontSize=9.0;fontColor=#1E293B;align=left;verticalAlign=top;spacingLeft=7;spacingTop=4;spacingRight=6;" vertex="1" parent="cls_Decision" connectable="0">
+          <mxGeometry x="0" y="121" width="296" height="59" as="geometry" />
+        </mxCell>
+        <mxCell id="cls_ProfileChangeRequest" value="" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#1E293B;strokeWidth=1.5;container=1;collapsible=0;recursiveResize=0;" vertex="1" parent="1">
+          <mxGeometry x="1198" y="636" width="296" height="165" as="geometry" />
+        </mxCell>
+        <mxCell id="cls_ProfileChangeRequest_hdr" value="&lt;b&gt;ProfileChangeRequest&lt;/b&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#0369A1;strokeColor=#1E293B;strokeWidth=1.2;fontFamily=Arial;fontSize=10.5;fontColor=#FFFFFF;align=center;verticalAlign=middle;" vertex="1" parent="cls_ProfileChangeRequest" connectable="0">
+          <mxGeometry x="0" y="0" width="296" height="28" as="geometry" />
+        </mxCell>
+        <mxCell id="cls_ProfileChangeRequest_attrs" value="- id: String&lt;br/&gt;- employeeId: String&lt;br/&gt;- requestType: String&lt;br/&gt;- proposedData: String&lt;br/&gt;- attachmentUrl: String" style="rounded=0;whiteSpace=nowrap;html=1;fillColor=#FFFFFF;strokeColor=#1E293B;strokeWidth=1.0;fontFamily=Arial;fontSize=9.0;fontColor=#0F172A;align=left;verticalAlign=top;spacingLeft=7;spacingTop=4;spacingRight=6;" vertex="1" parent="cls_ProfileChangeRequest" connectable="0">
+          <mxGeometry x="0" y="28" width="296" height="93" as="geometry" />
+        </mxCell>
+        <mxCell id="cls_ProfileChangeRequest_meths" value="+ approveAndApply(): Void&lt;br/&gt;+ reject(reason): Void" style="rounded=0;whiteSpace=nowrap;html=1;fillColor=#F8FAFC;strokeColor=#1E293B;strokeWidth=1.0;fontFamily=Arial;fontSize=9.0;fontColor=#1E293B;align=left;verticalAlign=top;spacingLeft=7;spacingTop=4;spacingRight=6;" vertex="1" parent="cls_ProfileChangeRequest" connectable="0">
+          <mxGeometry x="0" y="121" width="296" height="42" as="geometry" />
+        </mxCell>
+        <mxCell id="cls_CandidateFeedback" value="" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#1E293B;strokeWidth=1.5;container=1;collapsible=0;recursiveResize=0;" vertex="1" parent="1">
+          <mxGeometry x="1578" y="636" width="296" height="131" as="geometry" />
+        </mxCell>
+        <mxCell id="cls_CandidateFeedback_hdr" value="&lt;b&gt;CandidateFeedback&lt;/b&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#6D28D9;strokeColor=#1E293B;strokeWidth=1.2;fontFamily=Arial;fontSize=10.5;fontColor=#FFFFFF;align=center;verticalAlign=middle;" vertex="1" parent="cls_CandidateFeedback" connectable="0">
+          <mxGeometry x="0" y="0" width="296" height="28" as="geometry" />
+        </mxCell>
+        <mxCell id="cls_CandidateFeedback_attrs" value="- id: String&lt;br/&gt;- interviewRoundId: String&lt;br/&gt;- score: Int&lt;br/&gt;- comments: String" style="rounded=0;whiteSpace=nowrap;html=1;fillColor=#FFFFFF;strokeColor=#1E293B;strokeWidth=1.0;fontFamily=Arial;fontSize=9.0;fontColor=#0F172A;align=left;verticalAlign=top;spacingLeft=7;spacingTop=4;spacingRight=6;" vertex="1" parent="cls_CandidateFeedback" connectable="0">
+          <mxGeometry x="0" y="28" width="296" height="76" as="geometry" />
+        </mxCell>
+        <mxCell id="cls_CandidateFeedback_meths" value="+ submitScore(score, comments): Void" style="rounded=0;whiteSpace=nowrap;html=1;fillColor=#F8FAFC;strokeColor=#1E293B;strokeWidth=1.0;fontFamily=Arial;fontSize=9.0;fontColor=#1E293B;align=left;verticalAlign=top;spacingLeft=7;spacingTop=4;spacingRight=6;" vertex="1" parent="cls_CandidateFeedback" connectable="0">
+          <mxGeometry x="0" y="104" width="296" height="25" as="geometry" />
+        </mxCell>
+        <mxCell id="cls_PreOnboardingProfile" value="" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#1E293B;strokeWidth=1.5;container=1;collapsible=0;recursiveResize=0;" vertex="1" parent="1">
+          <mxGeometry x="1958" y="636" width="296" height="148" as="geometry" />
+        </mxCell>
+        <mxCell id="cls_PreOnboardingProfile_hdr" value="&lt;b&gt;PreOnboardingProfile&lt;/b&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#6D28D9;strokeColor=#1E293B;strokeWidth=1.2;fontFamily=Arial;fontSize=10.5;fontColor=#FFFFFF;align=center;verticalAlign=middle;" vertex="1" parent="cls_PreOnboardingProfile" connectable="0">
+          <mxGeometry x="0" y="0" width="296" height="28" as="geometry" />
+        </mxCell>
+        <mxCell id="cls_PreOnboardingProfile_attrs" value="- id: String&lt;br/&gt;- candidateId: String&lt;br/&gt;- cccd: String&lt;br/&gt;- gender: String&lt;br/&gt;- dateOfBirth: DateTime" style="rounded=0;whiteSpace=nowrap;html=1;fillColor=#FFFFFF;strokeColor=#1E293B;strokeWidth=1.0;fontFamily=Arial;fontSize=9.0;fontColor=#0F172A;align=left;verticalAlign=top;spacingLeft=7;spacingTop=4;spacingRight=6;" vertex="1" parent="cls_PreOnboardingProfile" connectable="0">
+          <mxGeometry x="0" y="28" width="296" height="93" as="geometry" />
+        </mxCell>
+        <mxCell id="cls_PreOnboardingProfile_meths" value="+ submitProfile(): Void" style="rounded=0;whiteSpace=nowrap;html=1;fillColor=#F8FAFC;strokeColor=#1E293B;strokeWidth=1.0;fontFamily=Arial;fontSize=9.0;fontColor=#1E293B;align=left;verticalAlign=top;spacingLeft=7;spacingTop=4;spacingRight=6;" vertex="1" parent="cls_PreOnboardingProfile" connectable="0">
+          <mxGeometry x="0" y="121" width="296" height="25" as="geometry" />
+        </mxCell>
+        <mxCell id="cls_OnboardingTask" value="" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#1E293B;strokeWidth=1.5;container=1;collapsible=0;recursiveResize=0;" vertex="1" parent="1">
+          <mxGeometry x="2338" y="636" width="296" height="165" as="geometry" />
+        </mxCell>
+        <mxCell id="cls_OnboardingTask_hdr" value="&lt;b&gt;OnboardingTask&lt;/b&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#0369A1;strokeColor=#1E293B;strokeWidth=1.2;fontFamily=Arial;fontSize=10.5;fontColor=#FFFFFF;align=center;verticalAlign=middle;" vertex="1" parent="cls_OnboardingTask" connectable="0">
+          <mxGeometry x="0" y="0" width="296" height="28" as="geometry" />
+        </mxCell>
+        <mxCell id="cls_OnboardingTask_attrs" value="- id: String&lt;br/&gt;- employeeId: String&lt;br/&gt;- taskName: String&lt;br/&gt;- category: String&lt;br/&gt;- isCompleted: Boolean" style="rounded=0;whiteSpace=nowrap;html=1;fillColor=#FFFFFF;strokeColor=#1E293B;strokeWidth=1.0;fontFamily=Arial;fontSize=9.0;fontColor=#0F172A;align=left;verticalAlign=top;spacingLeft=7;spacingTop=4;spacingRight=6;" vertex="1" parent="cls_OnboardingTask" connectable="0">
+          <mxGeometry x="0" y="28" width="296" height="93" as="geometry" />
+        </mxCell>
+        <mxCell id="cls_OnboardingTask_meths" value="+ toggleComplete(): Void&lt;br/&gt;+ bodOverrideUnlock(reason): Void" style="rounded=0;whiteSpace=nowrap;html=1;fillColor=#F8FAFC;strokeColor=#1E293B;strokeWidth=1.0;fontFamily=Arial;fontSize=9.0;fontColor=#1E293B;align=left;verticalAlign=top;spacingLeft=7;spacingTop=4;spacingRight=6;" vertex="1" parent="cls_OnboardingTask" connectable="0">
+          <mxGeometry x="0" y="121" width="296" height="42" as="geometry" />
+        </mxCell>
+        <mxCell id="cls_Relative" value="" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#1E293B;strokeWidth=1.5;container=1;collapsible=0;recursiveResize=0;" vertex="1" parent="1">
+          <mxGeometry x="58" y="896" width="296" height="148" as="geometry" />
+        </mxCell>
+        <mxCell id="cls_Relative_hdr" value="&lt;b&gt;Relative&lt;/b&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#0369A1;strokeColor=#1E293B;strokeWidth=1.2;fontFamily=Arial;fontSize=10.5;fontColor=#FFFFFF;align=center;verticalAlign=middle;" vertex="1" parent="cls_Relative" connectable="0">
+          <mxGeometry x="0" y="0" width="296" height="28" as="geometry" />
+        </mxCell>
+        <mxCell id="cls_Relative_attrs" value="- id: String&lt;br/&gt;- employeeId: String&lt;br/&gt;- fullName: String&lt;br/&gt;- relation: String&lt;br/&gt;- dateOfBirth: DateTime" style="rounded=0;whiteSpace=nowrap;html=1;fillColor=#FFFFFF;strokeColor=#1E293B;strokeWidth=1.0;fontFamily=Arial;fontSize=9.0;fontColor=#0F172A;align=left;verticalAlign=top;spacingLeft=7;spacingTop=4;spacingRight=6;" vertex="1" parent="cls_Relative" connectable="0">
+          <mxGeometry x="0" y="28" width="296" height="93" as="geometry" />
+        </mxCell>
+        <mxCell id="cls_Relative_meths" value="+ isEmergency(): Boolean" style="rounded=0;whiteSpace=nowrap;html=1;fillColor=#F8FAFC;strokeColor=#1E293B;strokeWidth=1.0;fontFamily=Arial;fontSize=9.0;fontColor=#1E293B;align=left;verticalAlign=top;spacingLeft=7;spacingTop=4;spacingRight=6;" vertex="1" parent="cls_Relative" connectable="0">
+          <mxGeometry x="0" y="121" width="296" height="25" as="geometry" />
+        </mxCell>
+        <mxCell id="cls_Degree" value="" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#1E293B;strokeWidth=1.5;container=1;collapsible=0;recursiveResize=0;" vertex="1" parent="1">
+          <mxGeometry x="438" y="896" width="296" height="148" as="geometry" />
+        </mxCell>
+        <mxCell id="cls_Degree_hdr" value="&lt;b&gt;Degree&lt;/b&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#0369A1;strokeColor=#1E293B;strokeWidth=1.2;fontFamily=Arial;fontSize=10.5;fontColor=#FFFFFF;align=center;verticalAlign=middle;" vertex="1" parent="cls_Degree" connectable="0">
+          <mxGeometry x="0" y="0" width="296" height="28" as="geometry" />
+        </mxCell>
+        <mxCell id="cls_Degree_attrs" value="- id: String&lt;br/&gt;- employeeId: String&lt;br/&gt;- degreeName: String&lt;br/&gt;- major: String&lt;br/&gt;- institution: String" style="rounded=0;whiteSpace=nowrap;html=1;fillColor=#FFFFFF;strokeColor=#1E293B;strokeWidth=1.0;fontFamily=Arial;fontSize=9.0;fontColor=#0F172A;align=left;verticalAlign=top;spacingLeft=7;spacingTop=4;spacingRight=6;" vertex="1" parent="cls_Degree" connectable="0">
+          <mxGeometry x="0" y="28" width="296" height="93" as="geometry" />
+        </mxCell>
+        <mxCell id="cls_Degree_meths" value="+ getSignedFileUrl(): String" style="rounded=0;whiteSpace=nowrap;html=1;fillColor=#F8FAFC;strokeColor=#1E293B;strokeWidth=1.0;fontFamily=Arial;fontSize=9.0;fontColor=#1E293B;align=left;verticalAlign=top;spacingLeft=7;spacingTop=4;spacingRight=6;" vertex="1" parent="cls_Degree" connectable="0">
+          <mxGeometry x="0" y="121" width="296" height="25" as="geometry" />
+        </mxCell>
+        <mxCell id="cls_Certificate" value="" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#1E293B;strokeWidth=1.5;container=1;collapsible=0;recursiveResize=0;" vertex="1" parent="1">
+          <mxGeometry x="818" y="896" width="296" height="148" as="geometry" />
+        </mxCell>
+        <mxCell id="cls_Certificate_hdr" value="&lt;b&gt;Certificate&lt;/b&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#0369A1;strokeColor=#1E293B;strokeWidth=1.2;fontFamily=Arial;fontSize=10.5;fontColor=#FFFFFF;align=center;verticalAlign=middle;" vertex="1" parent="cls_Certificate" connectable="0">
+          <mxGeometry x="0" y="0" width="296" height="28" as="geometry" />
+        </mxCell>
+        <mxCell id="cls_Certificate_attrs" value="- id: String&lt;br/&gt;- employeeId: String&lt;br/&gt;- name: String&lt;br/&gt;- issuedBy: String&lt;br/&gt;- issueDate: DateTime" style="rounded=0;whiteSpace=nowrap;html=1;fillColor=#FFFFFF;strokeColor=#1E293B;strokeWidth=1.0;fontFamily=Arial;fontSize=9.0;fontColor=#0F172A;align=left;verticalAlign=top;spacingLeft=7;spacingTop=4;spacingRight=6;" vertex="1" parent="cls_Certificate" connectable="0">
+          <mxGeometry x="0" y="28" width="296" height="93" as="geometry" />
+        </mxCell>
+        <mxCell id="cls_Certificate_meths" value="+ isExpired(): Boolean" style="rounded=0;whiteSpace=nowrap;html=1;fillColor=#F8FAFC;strokeColor=#1E293B;strokeWidth=1.0;fontFamily=Arial;fontSize=9.0;fontColor=#1E293B;align=left;verticalAlign=top;spacingLeft=7;spacingTop=4;spacingRight=6;" vertex="1" parent="cls_Certificate" connectable="0">
+          <mxGeometry x="0" y="121" width="296" height="25" as="geometry" />
+        </mxCell>
+        <mxCell id="cls_EmploymentHistory" value="" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#1E293B;strokeWidth=1.5;container=1;collapsible=0;recursiveResize=0;" vertex="1" parent="1">
+          <mxGeometry x="1198" y="896" width="296" height="148" as="geometry" />
+        </mxCell>
+        <mxCell id="cls_EmploymentHistory_hdr" value="&lt;b&gt;EmploymentHistory&lt;/b&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#0369A1;strokeColor=#1E293B;strokeWidth=1.2;fontFamily=Arial;fontSize=10.5;fontColor=#FFFFFF;align=center;verticalAlign=middle;" vertex="1" parent="cls_EmploymentHistory" connectable="0">
+          <mxGeometry x="0" y="0" width="296" height="28" as="geometry" />
+        </mxCell>
+        <mxCell id="cls_EmploymentHistory_attrs" value="- id: String&lt;br/&gt;- employeeId: String&lt;br/&gt;- departmentId: String&lt;br/&gt;- positionId: String&lt;br/&gt;- changeReason: String" style="rounded=0;whiteSpace=nowrap;html=1;fillColor=#FFFFFF;strokeColor=#1E293B;strokeWidth=1.0;fontFamily=Arial;fontSize=9.0;fontColor=#0F172A;align=left;verticalAlign=top;spacingLeft=7;spacingTop=4;spacingRight=6;" vertex="1" parent="cls_EmploymentHistory" connectable="0">
+          <mxGeometry x="0" y="28" width="296" height="93" as="geometry" />
+        </mxCell>
+        <mxCell id="cls_EmploymentHistory_meths" value="+ recordMilestone(): Void" style="rounded=0;whiteSpace=nowrap;html=1;fillColor=#F8FAFC;strokeColor=#1E293B;strokeWidth=1.0;fontFamily=Arial;fontSize=9.0;fontColor=#1E293B;align=left;verticalAlign=top;spacingLeft=7;spacingTop=4;spacingRight=6;" vertex="1" parent="cls_EmploymentHistory" connectable="0">
+          <mxGeometry x="0" y="121" width="296" height="25" as="geometry" />
+        </mxCell>
+        <mxCell id="cls_Attendance" value="" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#1E293B;strokeWidth=1.5;container=1;collapsible=0;recursiveResize=0;" vertex="1" parent="1">
+          <mxGeometry x="1578" y="896" width="296" height="182" as="geometry" />
+        </mxCell>
+        <mxCell id="cls_Attendance_hdr" value="&lt;b&gt;Attendance&lt;/b&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#047857;strokeColor=#1E293B;strokeWidth=1.2;fontFamily=Arial;fontSize=10.5;fontColor=#FFFFFF;align=center;verticalAlign=middle;" vertex="1" parent="cls_Attendance" connectable="0">
+          <mxGeometry x="0" y="0" width="296" height="28" as="geometry" />
+        </mxCell>
+        <mxCell id="cls_Attendance_attrs" value="- id: String&lt;br/&gt;- employeeId: String&lt;br/&gt;- date: DateTime&lt;br/&gt;- checkIn: DateTime&lt;br/&gt;- checkOut: DateTime" style="rounded=0;whiteSpace=nowrap;html=1;fillColor=#FFFFFF;strokeColor=#1E293B;strokeWidth=1.0;fontFamily=Arial;fontSize=9.0;fontColor=#0F172A;align=left;verticalAlign=top;spacingLeft=7;spacingTop=4;spacingRight=6;" vertex="1" parent="cls_Attendance" connectable="0">
+          <mxGeometry x="0" y="28" width="296" height="93" as="geometry" />
+        </mxCell>
+        <mxCell id="cls_Attendance_meths" value="+ importMachineLogs(rows): Void&lt;br/&gt;+ manualAdjust(workingDay, status): Void&lt;br/&gt;+ calculateWorkUnits(shift): Decimal" style="rounded=0;whiteSpace=nowrap;html=1;fillColor=#F8FAFC;strokeColor=#1E293B;strokeWidth=1.0;fontFamily=Arial;fontSize=9.0;fontColor=#1E293B;align=left;verticalAlign=top;spacingLeft=7;spacingTop=4;spacingRight=6;" vertex="1" parent="cls_Attendance" connectable="0">
+          <mxGeometry x="0" y="121" width="296" height="59" as="geometry" />
+        </mxCell>
+        <mxCell id="cls_AttendanceAdjustment" value="" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#1E293B;strokeWidth=1.5;container=1;collapsible=0;recursiveResize=0;" vertex="1" parent="1">
+          <mxGeometry x="1958" y="896" width="296" height="165" as="geometry" />
+        </mxCell>
+        <mxCell id="cls_AttendanceAdjustment_hdr" value="&lt;b&gt;AttendanceAdjustment&lt;/b&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#047857;strokeColor=#1E293B;strokeWidth=1.2;fontFamily=Arial;fontSize=10.5;fontColor=#FFFFFF;align=center;verticalAlign=middle;" vertex="1" parent="cls_AttendanceAdjustment" connectable="0">
+          <mxGeometry x="0" y="0" width="296" height="28" as="geometry" />
+        </mxCell>
+        <mxCell id="cls_AttendanceAdjustment_attrs" value="- id: String&lt;br/&gt;- employeeId: String&lt;br/&gt;- date: DateTime&lt;br/&gt;- type: String&lt;br/&gt;- oldTime: String" style="rounded=0;whiteSpace=nowrap;html=1;fillColor=#FFFFFF;strokeColor=#1E293B;strokeWidth=1.0;fontFamily=Arial;fontSize=9.0;fontColor=#0F172A;align=left;verticalAlign=top;spacingLeft=7;spacingTop=4;spacingRight=6;" vertex="1" parent="cls_AttendanceAdjustment" connectable="0">
+          <mxGeometry x="0" y="28" width="296" height="93" as="geometry" />
+        </mxCell>
+        <mxCell id="cls_AttendanceAdjustment_meths" value="+ submitExplanation(): Void&lt;br/&gt;+ approveOrReject(status): Void" style="rounded=0;whiteSpace=nowrap;html=1;fillColor=#F8FAFC;strokeColor=#1E293B;strokeWidth=1.0;fontFamily=Arial;fontSize=9.0;fontColor=#1E293B;align=left;verticalAlign=top;spacingLeft=7;spacingTop=4;spacingRight=6;" vertex="1" parent="cls_AttendanceAdjustment" connectable="0">
+          <mxGeometry x="0" y="121" width="296" height="42" as="geometry" />
+        </mxCell>
+        <mxCell id="cls_Shift" value="" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#1E293B;strokeWidth=1.5;container=1;collapsible=0;recursiveResize=0;" vertex="1" parent="1">
+          <mxGeometry x="2338" y="896" width="296" height="148" as="geometry" />
+        </mxCell>
+        <mxCell id="cls_Shift_hdr" value="&lt;b&gt;Shift&lt;/b&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#047857;strokeColor=#1E293B;strokeWidth=1.2;fontFamily=Arial;fontSize=10.5;fontColor=#FFFFFF;align=center;verticalAlign=middle;" vertex="1" parent="cls_Shift" connectable="0">
+          <mxGeometry x="0" y="0" width="296" height="28" as="geometry" />
+        </mxCell>
+        <mxCell id="cls_Shift_attrs" value="- id: String&lt;br/&gt;- name: String&lt;br/&gt;- startTime: String&lt;br/&gt;- endTime: String&lt;br/&gt;- breakTime: String" style="rounded=0;whiteSpace=nowrap;html=1;fillColor=#FFFFFF;strokeColor=#1E293B;strokeWidth=1.0;fontFamily=Arial;fontSize=9.0;fontColor=#0F172A;align=left;verticalAlign=top;spacingLeft=7;spacingTop=4;spacingRight=6;" vertex="1" parent="cls_Shift" connectable="0">
+          <mxGeometry x="0" y="28" width="296" height="93" as="geometry" />
+        </mxCell>
+        <mxCell id="cls_Shift_meths" value="+ calculateStandardMinutes(): Int" style="rounded=0;whiteSpace=nowrap;html=1;fillColor=#F8FAFC;strokeColor=#1E293B;strokeWidth=1.0;fontFamily=Arial;fontSize=9.0;fontColor=#1E293B;align=left;verticalAlign=top;spacingLeft=7;spacingTop=4;spacingRight=6;" vertex="1" parent="cls_Shift" connectable="0">
+          <mxGeometry x="0" y="121" width="296" height="25" as="geometry" />
+        </mxCell>
+        <mxCell id="cls_LeaveTypeConfig" value="" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#1E293B;strokeWidth=1.5;container=1;collapsible=0;recursiveResize=0;" vertex="1" parent="1">
+          <mxGeometry x="58" y="1156" width="296" height="148" as="geometry" />
+        </mxCell>
+        <mxCell id="cls_LeaveTypeConfig_hdr" value="&lt;b&gt;LeaveTypeConfig&lt;/b&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#047857;strokeColor=#1E293B;strokeWidth=1.2;fontFamily=Arial;fontSize=10.5;fontColor=#FFFFFF;align=center;verticalAlign=middle;" vertex="1" parent="cls_LeaveTypeConfig" connectable="0">
+          <mxGeometry x="0" y="0" width="296" height="28" as="geometry" />
+        </mxCell>
+        <mxCell id="cls_LeaveTypeConfig_attrs" value="- id: String&lt;br/&gt;- code: String&lt;br/&gt;- name: String&lt;br/&gt;- defaultDays: Int&lt;br/&gt;- paid: Boolean" style="rounded=0;whiteSpace=nowrap;html=1;fillColor=#FFFFFF;strokeColor=#1E293B;strokeWidth=1.0;fontFamily=Arial;fontSize=9.0;fontColor=#0F172A;align=left;verticalAlign=top;spacingLeft=7;spacingTop=4;spacingRight=6;" vertex="1" parent="cls_LeaveTypeConfig" connectable="0">
+          <mxGeometry x="0" y="28" width="296" height="93" as="geometry" />
+        </mxCell>
+        <mxCell id="cls_LeaveTypeConfig_meths" value="+ generateNextCode(): String" style="rounded=0;whiteSpace=nowrap;html=1;fillColor=#F8FAFC;strokeColor=#1E293B;strokeWidth=1.0;fontFamily=Arial;fontSize=9.0;fontColor=#1E293B;align=left;verticalAlign=top;spacingLeft=7;spacingTop=4;spacingRight=6;" vertex="1" parent="cls_LeaveTypeConfig" connectable="0">
+          <mxGeometry x="0" y="121" width="296" height="25" as="geometry" />
+        </mxCell>
+        <mxCell id="cls_LeaveRequest" value="" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#1E293B;strokeWidth=1.5;container=1;collapsible=0;recursiveResize=0;" vertex="1" parent="1">
+          <mxGeometry x="438" y="1156" width="296" height="182" as="geometry" />
+        </mxCell>
+        <mxCell id="cls_LeaveRequest_hdr" value="&lt;b&gt;LeaveRequest&lt;/b&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#047857;strokeColor=#1E293B;strokeWidth=1.2;fontFamily=Arial;fontSize=10.5;fontColor=#FFFFFF;align=center;verticalAlign=middle;" vertex="1" parent="cls_LeaveRequest" connectable="0">
+          <mxGeometry x="0" y="0" width="296" height="28" as="geometry" />
+        </mxCell>
+        <mxCell id="cls_LeaveRequest_attrs" value="- id: String&lt;br/&gt;- employeeId: String&lt;br/&gt;- leaveTypeId: String&lt;br/&gt;- leaveType: LeaveType&lt;br/&gt;- session: String&lt;br/&gt;- deductionBreakdown: Json&lt;br/&gt;- requiresDirectorApproval: Boolean&lt;br/&gt;- handoverPerson: String&lt;br/&gt;- attachmentUrl: String" style="rounded=0;whiteSpace=nowrap;html=1;fillColor=#FFFFFF;strokeColor=#1E293B;strokeWidth=1.0;fontFamily=Arial;fontSize=9.0;fontColor=#0F172A;align=left;verticalAlign=top;spacingLeft=7;spacingTop=4;spacingRight=6;" vertex="1" parent="cls_LeaveRequest" connectable="0">
+          <mxGeometry x="0" y="28" width="296" height="93" as="geometry" />
+        </mxCell>
+        <mxCell id="cls_LeaveRequest_meths" value="+ validateAgainstBalance(...): Boolean&lt;br/&gt;+ checkOverlapAndPayrollLock(): Boolean&lt;br/&gt;+ approve(): Void" style="rounded=0;whiteSpace=nowrap;html=1;fillColor=#F8FAFC;strokeColor=#1E293B;strokeWidth=1.0;fontFamily=Arial;fontSize=9.0;fontColor=#1E293B;align=left;verticalAlign=top;spacingLeft=7;spacingTop=4;spacingRight=6;" vertex="1" parent="cls_LeaveRequest" connectable="0">
+          <mxGeometry x="0" y="121" width="296" height="59" as="geometry" />
+        </mxCell>
+        <mxCell id="cls_LeaveBalance" value="" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#1E293B;strokeWidth=1.5;container=1;collapsible=0;recursiveResize=0;" vertex="1" parent="1">
+          <mxGeometry x="818" y="1156" width="296" height="182" as="geometry" />
+        </mxCell>
+        <mxCell id="cls_LeaveBalance_hdr" value="&lt;b&gt;LeaveBalance&lt;/b&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#047857;strokeColor=#1E293B;strokeWidth=1.2;fontFamily=Arial;fontSize=10.5;fontColor=#FFFFFF;align=center;verticalAlign=middle;" vertex="1" parent="cls_LeaveBalance" connectable="0">
+          <mxGeometry x="0" y="0" width="296" height="28" as="geometry" />
+        </mxCell>
+        <mxCell id="cls_LeaveBalance_attrs" value="- id: String&lt;br/&gt;- employeeId: String&lt;br/&gt;- year: Int&lt;br/&gt;- totalDays: Decimal&lt;br/&gt;- usedDays: Decimal" style="rounded=0;whiteSpace=nowrap;html=1;fillColor=#FFFFFF;strokeColor=#1E293B;strokeWidth=1.0;fontFamily=Arial;fontSize=9.0;fontColor=#0F172A;align=left;verticalAlign=top;spacingLeft=7;spacingTop=4;spacingRight=6;" vertex="1" parent="cls_LeaveBalance" connectable="0">
+          <mxGeometry x="0" y="28" width="296" height="93" as="geometry" />
+        </mxCell>
+        <mxCell id="cls_LeaveBalance_meths" value="+ deductDays(days): Boolean&lt;br/&gt;+ revertDays(days): Void&lt;br/&gt;+ calculateRemaining(): Decimal" style="rounded=0;whiteSpace=nowrap;html=1;fillColor=#F8FAFC;strokeColor=#1E293B;strokeWidth=1.0;fontFamily=Arial;fontSize=9.0;fontColor=#1E293B;align=left;verticalAlign=top;spacingLeft=7;spacingTop=4;spacingRight=6;" vertex="1" parent="cls_LeaveBalance" connectable="0">
+          <mxGeometry x="0" y="121" width="296" height="59" as="geometry" />
+        </mxCell>
+        <mxCell id="cls_Holiday" value="" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#1E293B;strokeWidth=1.5;container=1;collapsible=0;recursiveResize=0;" vertex="1" parent="1">
+          <mxGeometry x="1578" y="1156" width="296" height="114" as="geometry" />
+        </mxCell>
+        <mxCell id="cls_Holiday_hdr" value="&lt;b&gt;Holiday&lt;/b&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#047857;strokeColor=#1E293B;strokeWidth=1.2;fontFamily=Arial;fontSize=10.5;fontColor=#FFFFFF;align=center;verticalAlign=middle;" vertex="1" parent="cls_Holiday" connectable="0">
+          <mxGeometry x="0" y="0" width="296" height="28" as="geometry" />
+        </mxCell>
+        <mxCell id="cls_Holiday_attrs" value="- id: String&lt;br/&gt;- date: DateTime&lt;br/&gt;- name: String" style="rounded=0;whiteSpace=nowrap;html=1;fillColor=#FFFFFF;strokeColor=#1E293B;strokeWidth=1.0;fontFamily=Arial;fontSize=9.0;fontColor=#0F172A;align=left;verticalAlign=top;spacingLeft=7;spacingTop=4;spacingRight=6;" vertex="1" parent="cls_Holiday" connectable="0">
+          <mxGeometry x="0" y="28" width="296" height="59" as="geometry" />
+        </mxCell>
+        <mxCell id="cls_Holiday_meths" value="+ isPayrollLocked(date): Boolean" style="rounded=0;whiteSpace=nowrap;html=1;fillColor=#F8FAFC;strokeColor=#1E293B;strokeWidth=1.0;fontFamily=Arial;fontSize=9.0;fontColor=#1E293B;align=left;verticalAlign=top;spacingLeft=7;spacingTop=4;spacingRight=6;" vertex="1" parent="cls_Holiday" connectable="0">
+          <mxGeometry x="0" y="87" width="296" height="25" as="geometry" />
+        </mxCell>
+        <mxCell id="cls_OTRequest" value="" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#1E293B;strokeWidth=1.5;container=1;collapsible=0;recursiveResize=0;" vertex="1" parent="1">
+          <mxGeometry x="1958" y="1156" width="296" height="182" as="geometry" />
+        </mxCell>
+        <mxCell id="cls_OTRequest_hdr" value="&lt;b&gt;OTRequest&lt;/b&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#047857;strokeColor=#1E293B;strokeWidth=1.2;fontFamily=Arial;fontSize=10.5;fontColor=#FFFFFF;align=center;verticalAlign=middle;" vertex="1" parent="cls_OTRequest" connectable="0">
+          <mxGeometry x="0" y="0" width="296" height="28" as="geometry" />
+        </mxCell>
+        <mxCell id="cls_OTRequest_attrs" value="- id: String&lt;br/&gt;- employeeId: String&lt;br/&gt;- date: DateTime&lt;br/&gt;- requestHours: Decimal&lt;br/&gt;- actualHours: Decimal" style="rounded=0;whiteSpace=nowrap;html=1;fillColor=#FFFFFF;strokeColor=#1E293B;strokeWidth=1.0;fontFamily=Arial;fontSize=9.0;fontColor=#0F172A;align=left;verticalAlign=top;spacingLeft=7;spacingTop=4;spacingRight=6;" vertex="1" parent="cls_OTRequest" connectable="0">
+          <mxGeometry x="0" y="28" width="296" height="93" as="geometry" />
+        </mxCell>
+        <mxCell id="cls_OTRequest_meths" value="+ validateAllCaps(...): Boolean&lt;br/&gt;+ reconcileCheckoutLog(): String&lt;br/&gt;+ approve(actualHours): Void" style="rounded=0;whiteSpace=nowrap;html=1;fillColor=#F8FAFC;strokeColor=#1E293B;strokeWidth=1.0;fontFamily=Arial;fontSize=9.0;fontColor=#1E293B;align=left;verticalAlign=top;spacingLeft=7;spacingTop=4;spacingRight=6;" vertex="1" parent="cls_OTRequest" connectable="0">
+          <mxGeometry x="0" y="121" width="296" height="59" as="geometry" />
+        </mxCell>
+        <mxCell id="cls_SystemSetting" value="" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#1E293B;strokeWidth=1.5;container=1;collapsible=0;recursiveResize=0;" vertex="1" parent="1">
+          <mxGeometry x="2338" y="1156" width="296" height="165" as="geometry" />
+        </mxCell>
+        <mxCell id="cls_SystemSetting_hdr" value="&lt;b&gt;SystemSetting&lt;/b&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#0E7490;strokeColor=#1E293B;strokeWidth=1.2;fontFamily=Arial;fontSize=10.5;fontColor=#FFFFFF;align=center;verticalAlign=middle;" vertex="1" parent="cls_SystemSetting" connectable="0">
+          <mxGeometry x="0" y="0" width="296" height="28" as="geometry" />
+        </mxCell>
+        <mxCell id="cls_SystemSetting_attrs" value="- id: String&lt;br/&gt;- key: String&lt;br/&gt;- category: String&lt;br/&gt;- name: String&lt;br/&gt;- value: String" style="rounded=0;whiteSpace=nowrap;html=1;fillColor=#FFFFFF;strokeColor=#1E293B;strokeWidth=1.0;fontFamily=Arial;fontSize=9.0;fontColor=#0F172A;align=left;verticalAlign=top;spacingLeft=7;spacingTop=4;spacingRight=6;" vertex="1" parent="cls_SystemSetting" connectable="0">
+          <mxGeometry x="0" y="28" width="296" height="93" as="geometry" />
+        </mxCell>
+        <mxCell id="cls_SystemSetting_meths" value="+ bulkUpdateValidated(updates): Void&lt;br/&gt;+ resetLegalDefaults(): Void" style="rounded=0;whiteSpace=nowrap;html=1;fillColor=#F8FAFC;strokeColor=#1E293B;strokeWidth=1.0;fontFamily=Arial;fontSize=9.0;fontColor=#1E293B;align=left;verticalAlign=top;spacingLeft=7;spacingTop=4;spacingRight=6;" vertex="1" parent="cls_SystemSetting" connectable="0">
+          <mxGeometry x="0" y="121" width="296" height="42" as="geometry" />
+        </mxCell>
+        <mxCell id="cls_PayrollPeriod" value="" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#1E293B;strokeWidth=1.5;container=1;collapsible=0;recursiveResize=0;" vertex="1" parent="1">
+          <mxGeometry x="58" y="1416" width="296" height="165" as="geometry" />
+        </mxCell>
+        <mxCell id="cls_PayrollPeriod_hdr" value="&lt;b&gt;PayrollPeriod&lt;/b&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#B45309;strokeColor=#1E293B;strokeWidth=1.2;fontFamily=Arial;fontSize=10.5;fontColor=#FFFFFF;align=center;verticalAlign=middle;" vertex="1" parent="cls_PayrollPeriod" connectable="0">
+          <mxGeometry x="0" y="0" width="296" height="28" as="geometry" />
+        </mxCell>
+        <mxCell id="cls_PayrollPeriod_attrs" value="- id: String&lt;br/&gt;- monthYear: String&lt;br/&gt;- standardWorkingDays: Int&lt;br/&gt;- status: PayrollStatus" style="rounded=0;whiteSpace=nowrap;html=1;fillColor=#FFFFFF;strokeColor=#1E293B;strokeWidth=1.0;fontFamily=Arial;fontSize=9.0;fontColor=#0F172A;align=left;verticalAlign=top;spacingLeft=7;spacingTop=4;spacingRight=6;" vertex="1" parent="cls_PayrollPeriod" connectable="0">
+          <mxGeometry x="0" y="28" width="296" height="76" as="geometry" />
+        </mxCell>
+        <mxCell id="cls_PayrollPeriod_meths" value="+ openOrRecalculatePeriod(): Void&lt;br/&gt;+ preLockCheck(): Object&lt;br/&gt;+ toggleLockPeriod(): Void" style="rounded=0;whiteSpace=nowrap;html=1;fillColor=#F8FAFC;strokeColor=#1E293B;strokeWidth=1.0;fontFamily=Arial;fontSize=9.0;fontColor=#1E293B;align=left;verticalAlign=top;spacingLeft=7;spacingTop=4;spacingRight=6;" vertex="1" parent="cls_PayrollPeriod" connectable="0">
+          <mxGeometry x="0" y="104" width="296" height="59" as="geometry" />
+        </mxCell>
+        <mxCell id="cls_Payslip" value="" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#1E293B;strokeWidth=1.5;container=1;collapsible=0;recursiveResize=0;" vertex="1" parent="1">
+          <mxGeometry x="438" y="1416" width="296" height="182" as="geometry" />
+        </mxCell>
+        <mxCell id="cls_Payslip_hdr" value="&lt;b&gt;Payslip&lt;/b&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#B45309;strokeColor=#1E293B;strokeWidth=1.2;fontFamily=Arial;fontSize=10.5;fontColor=#FFFFFF;align=center;verticalAlign=middle;" vertex="1" parent="cls_Payslip" connectable="0">
+          <mxGeometry x="0" y="0" width="296" height="28" as="geometry" />
+        </mxCell>
+        <mxCell id="cls_Payslip_attrs" value="- id: String&lt;br/&gt;- employeeId: String&lt;br/&gt;- payrollPeriodId: String&lt;br/&gt;- actualWorkingDays: Decimal&lt;br/&gt;- baseSalary: Decimal&lt;br/&gt;- createdAt: DateTime" style="rounded=0;whiteSpace=nowrap;html=1;fillColor=#FFFFFF;strokeColor=#1E293B;strokeWidth=1.0;fontFamily=Arial;fontSize=9.0;fontColor=#0F172A;align=left;verticalAlign=top;spacingLeft=7;spacingTop=4;spacingRight=6;" vertex="1" parent="cls_Payslip" connectable="0">
+          <mxGeometry x="0" y="28" width="296" height="93" as="geometry" />
+        </mxCell>
+        <mxCell id="cls_Payslip_meths" value="+ computeMonthlySplitCompensation(): Void&lt;br/&gt;+ computeInsurance3Funds(...): Decimal&lt;br/&gt;+ computeUnionFee(...): Decimal" style="rounded=0;whiteSpace=nowrap;html=1;fillColor=#F8FAFC;strokeColor=#1E293B;strokeWidth=1.0;fontFamily=Arial;fontSize=9.0;fontColor=#1E293B;align=left;verticalAlign=top;spacingLeft=7;spacingTop=4;spacingRight=6;" vertex="1" parent="cls_Payslip" connectable="0">
+          <mxGeometry x="0" y="121" width="296" height="59" as="geometry" />
+        </mxCell>
+        <mxCell id="cls_PayslipDetail" value="" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#1E293B;strokeWidth=1.5;container=1;collapsible=0;recursiveResize=0;" vertex="1" parent="1">
+          <mxGeometry x="818" y="1416" width="296" height="165" as="geometry" />
+        </mxCell>
+        <mxCell id="cls_PayslipDetail_hdr" value="&lt;b&gt;PayslipDetail&lt;/b&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#B45309;strokeColor=#1E293B;strokeWidth=1.2;fontFamily=Arial;fontSize=10.5;fontColor=#FFFFFF;align=center;verticalAlign=middle;" vertex="1" parent="cls_PayslipDetail" connectable="0">
+          <mxGeometry x="0" y="0" width="296" height="28" as="geometry" />
+        </mxCell>
+        <mxCell id="cls_PayslipDetail_attrs" value="- id: String&lt;br/&gt;- payslipId: String&lt;br/&gt;- type: String&lt;br/&gt;- amount: Decimal&lt;br/&gt;- description: String" style="rounded=0;whiteSpace=nowrap;html=1;fillColor=#FFFFFF;strokeColor=#1E293B;strokeWidth=1.0;fontFamily=Arial;fontSize=9.0;fontColor=#0F172A;align=left;verticalAlign=top;spacingLeft=7;spacingTop=4;spacingRight=6;" vertex="1" parent="cls_PayslipDetail" connectable="0">
+          <mxGeometry x="0" y="28" width="296" height="93" as="geometry" />
+        </mxCell>
+        <mxCell id="cls_PayslipDetail_meths" value="+ parseLlaMetaJson(): Object&lt;br/&gt;+ isPaymentLocked(): Boolean" style="rounded=0;whiteSpace=nowrap;html=1;fillColor=#F8FAFC;strokeColor=#1E293B;strokeWidth=1.0;fontFamily=Arial;fontSize=9.0;fontColor=#1E293B;align=left;verticalAlign=top;spacingLeft=7;spacingTop=4;spacingRight=6;" vertex="1" parent="cls_PayslipDetail" connectable="0">
+          <mxGeometry x="0" y="121" width="296" height="42" as="geometry" />
+        </mxCell>
+        <mxCell id="cls_Asset" value="" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#1E293B;strokeWidth=1.5;container=1;collapsible=0;recursiveResize=0;" vertex="1" parent="1">
+          <mxGeometry x="1958" y="1416" width="296" height="182" as="geometry" />
+        </mxCell>
+        <mxCell id="cls_Asset_hdr" value="&lt;b&gt;Asset&lt;/b&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#0E7490;strokeColor=#1E293B;strokeWidth=1.2;fontFamily=Arial;fontSize=10.5;fontColor=#FFFFFF;align=center;verticalAlign=middle;" vertex="1" parent="cls_Asset" connectable="0">
+          <mxGeometry x="0" y="0" width="296" height="28" as="geometry" />
+        </mxCell>
+        <mxCell id="cls_Asset_attrs" value="- id: String&lt;br/&gt;- code: String&lt;br/&gt;- name: String&lt;br/&gt;- category: AssetCategory&lt;br/&gt;- serialNumber: String" style="rounded=0;whiteSpace=nowrap;html=1;fillColor=#FFFFFF;strokeColor=#1E293B;strokeWidth=1.0;fontFamily=Arial;fontSize=9.0;fontColor=#0F172A;align=left;verticalAlign=top;spacingLeft=7;spacingTop=4;spacingRight=6;" vertex="1" parent="cls_Asset" connectable="0">
+          <mxGeometry x="0" y="28" width="296" height="93" as="geometry" />
+        </mxCell>
+        <mxCell id="cls_Asset_meths" value="+ claimAvailableAtomically(): Boolean&lt;br/&gt;+ startMaintenance(): Void&lt;br/&gt;+ completeMaintenance(cost): Void" style="rounded=0;whiteSpace=nowrap;html=1;fillColor=#F8FAFC;strokeColor=#1E293B;strokeWidth=1.0;fontFamily=Arial;fontSize=9.0;fontColor=#1E293B;align=left;verticalAlign=top;spacingLeft=7;spacingTop=4;spacingRight=6;" vertex="1" parent="cls_Asset" connectable="0">
+          <mxGeometry x="0" y="121" width="296" height="59" as="geometry" />
+        </mxCell>
+        <mxCell id="cls_AssetAssignment" value="" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#1E293B;strokeWidth=1.5;container=1;collapsible=0;recursiveResize=0;" vertex="1" parent="1">
+          <mxGeometry x="2338" y="1416" width="296" height="182" as="geometry" />
+        </mxCell>
+        <mxCell id="cls_AssetAssignment_hdr" value="&lt;b&gt;AssetAssignment&lt;/b&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#0E7490;strokeColor=#1E293B;strokeWidth=1.2;fontFamily=Arial;fontSize=10.5;fontColor=#FFFFFF;align=center;verticalAlign=middle;" vertex="1" parent="cls_AssetAssignment" connectable="0">
+          <mxGeometry x="0" y="0" width="296" height="28" as="geometry" />
+        </mxCell>
+        <mxCell id="cls_AssetAssignment_attrs" value="- id: String&lt;br/&gt;- assetId: String&lt;br/&gt;- employeeId: String&lt;br/&gt;- assignedDate: DateTime&lt;br/&gt;- returnedDate: DateTime" style="rounded=0;whiteSpace=nowrap;html=1;fillColor=#FFFFFF;strokeColor=#1E293B;strokeWidth=1.0;fontFamily=Arial;fontSize=9.0;fontColor=#0F172A;align=left;verticalAlign=top;spacingLeft=7;spacingTop=4;spacingRight=6;" vertex="1" parent="cls_AssetAssignment" connectable="0">
+          <mxGeometry x="0" y="28" width="296" height="93" as="geometry" />
+        </mxCell>
+        <mxCell id="cls_AssetAssignment_meths" value="+ assignWorkstationCombo(...): AssetAssignment&lt;br/&gt;+ batchReturn(...): Void&lt;br/&gt;+ confirmSecurityWipe(notes): Void" style="rounded=0;whiteSpace=nowrap;html=1;fillColor=#F8FAFC;strokeColor=#1E293B;strokeWidth=1.0;fontFamily=Arial;fontSize=9.0;fontColor=#1E293B;align=left;verticalAlign=top;spacingLeft=7;spacingTop=4;spacingRight=6;" vertex="1" parent="cls_AssetAssignment" connectable="0">
+          <mxGeometry x="0" y="121" width="296" height="59" as="geometry" />
+        </mxCell>
+        <mxCell id="cls_ReviewCycle" value="" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#1E293B;strokeWidth=1.5;container=1;collapsible=0;recursiveResize=0;" vertex="1" parent="1">
+          <mxGeometry x="58" y="1676" width="296" height="148" as="geometry" />
+        </mxCell>
+        <mxCell id="cls_ReviewCycle_hdr" value="&lt;b&gt;ReviewCycle&lt;/b&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#B45309;strokeColor=#1E293B;strokeWidth=1.2;fontFamily=Arial;fontSize=10.5;fontColor=#FFFFFF;align=center;verticalAlign=middle;" vertex="1" parent="cls_ReviewCycle" connectable="0">
+          <mxGeometry x="0" y="0" width="296" height="28" as="geometry" />
+        </mxCell>
+        <mxCell id="cls_ReviewCycle_attrs" value="- id: String&lt;br/&gt;- name: String&lt;br/&gt;- startDate: DateTime&lt;br/&gt;- endDate: DateTime&lt;br/&gt;- status: String" style="rounded=0;whiteSpace=nowrap;html=1;fillColor=#FFFFFF;strokeColor=#1E293B;strokeWidth=1.0;fontFamily=Arial;fontSize=9.0;fontColor=#0F172A;align=left;verticalAlign=top;spacingLeft=7;spacingTop=4;spacingRight=6;" vertex="1" parent="cls_ReviewCycle" connectable="0">
+          <mxGeometry x="0" y="28" width="296" height="93" as="geometry" />
+        </mxCell>
+        <mxCell id="cls_ReviewCycle_meths" value="+ isWithinReviewWindow(): Boolean" style="rounded=0;whiteSpace=nowrap;html=1;fillColor=#F8FAFC;strokeColor=#1E293B;strokeWidth=1.0;fontFamily=Arial;fontSize=9.0;fontColor=#1E293B;align=left;verticalAlign=top;spacingLeft=7;spacingTop=4;spacingRight=6;" vertex="1" parent="cls_ReviewCycle" connectable="0">
+          <mxGeometry x="0" y="121" width="296" height="25" as="geometry" />
+        </mxCell>
+        <mxCell id="cls_PerformanceReview" value="" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#1E293B;strokeWidth=1.5;container=1;collapsible=0;recursiveResize=0;" vertex="1" parent="1">
+          <mxGeometry x="438" y="1676" width="296" height="182" as="geometry" />
+        </mxCell>
+        <mxCell id="cls_PerformanceReview_hdr" value="&lt;b&gt;PerformanceReview&lt;/b&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#B45309;strokeColor=#1E293B;strokeWidth=1.2;fontFamily=Arial;fontSize=10.5;fontColor=#FFFFFF;align=center;verticalAlign=middle;" vertex="1" parent="cls_PerformanceReview" connectable="0">
+          <mxGeometry x="0" y="0" width="296" height="28" as="geometry" />
+        </mxCell>
+        <mxCell id="cls_PerformanceReview_attrs" value="- id: String&lt;br/&gt;- employeeId: String&lt;br/&gt;- reviewCycleId: String&lt;br/&gt;- score: Decimal&lt;br/&gt;- kpiScore: Decimal" style="rounded=0;whiteSpace=nowrap;html=1;fillColor=#FFFFFF;strokeColor=#1E293B;strokeWidth=1.0;fontFamily=Arial;fontSize=9.0;fontColor=#0F172A;align=left;verticalAlign=top;spacingLeft=7;spacingTop=4;spacingRight=6;" vertex="1" parent="cls_PerformanceReview" connectable="0">
+          <mxGeometry x="0" y="28" width="296" height="93" as="geometry" />
+        </mxCell>
+        <mxCell id="cls_PerformanceReview_meths" value="+ submitSelfReview(...): Void&lt;br/&gt;+ scoreAndComplete(...): Void&lt;br/&gt;+ gradeByThreshold(aMin, bMin, cMin): String" style="rounded=0;whiteSpace=nowrap;html=1;fillColor=#F8FAFC;strokeColor=#1E293B;strokeWidth=1.0;fontFamily=Arial;fontSize=9.0;fontColor=#1E293B;align=left;verticalAlign=top;spacingLeft=7;spacingTop=4;spacingRight=6;" vertex="1" parent="cls_PerformanceReview" connectable="0">
+          <mxGeometry x="0" y="121" width="296" height="59" as="geometry" />
+        </mxCell>
+        <mxCell id="cls_KPI" value="" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#1E293B;strokeWidth=1.5;container=1;collapsible=0;recursiveResize=0;" vertex="1" parent="1">
+          <mxGeometry x="818" y="1676" width="296" height="148" as="geometry" />
+        </mxCell>
+        <mxCell id="cls_KPI_hdr" value="&lt;b&gt;KPI&lt;/b&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#B45309;strokeColor=#1E293B;strokeWidth=1.2;fontFamily=Arial;fontSize=10.5;fontColor=#FFFFFF;align=center;verticalAlign=middle;" vertex="1" parent="cls_KPI" connectable="0">
+          <mxGeometry x="0" y="0" width="296" height="28" as="geometry" />
+        </mxCell>
+        <mxCell id="cls_KPI_attrs" value="- id: String&lt;br/&gt;- employeeId: String&lt;br/&gt;- reviewCycleId: String&lt;br/&gt;- description: String&lt;br/&gt;- target: Decimal" style="rounded=0;whiteSpace=nowrap;html=1;fillColor=#FFFFFF;strokeColor=#1E293B;strokeWidth=1.0;fontFamily=Arial;fontSize=9.0;fontColor=#0F172A;align=left;verticalAlign=top;spacingLeft=7;spacingTop=4;spacingRight=6;" vertex="1" parent="cls_KPI" connectable="0">
+          <mxGeometry x="0" y="28" width="296" height="93" as="geometry" />
+        </mxCell>
+        <mxCell id="cls_KPI_meths" value="+ calculateKpiProgress(): Decimal" style="rounded=0;whiteSpace=nowrap;html=1;fillColor=#F8FAFC;strokeColor=#1E293B;strokeWidth=1.0;fontFamily=Arial;fontSize=9.0;fontColor=#1E293B;align=left;verticalAlign=top;spacingLeft=7;spacingTop=4;spacingRight=6;" vertex="1" parent="cls_KPI" connectable="0">
+          <mxGeometry x="0" y="121" width="296" height="25" as="geometry" />
+        </mxCell>
+        <mxCell id="cls_KPITemplate" value="" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#1E293B;strokeWidth=1.5;container=1;collapsible=0;recursiveResize=0;" vertex="1" parent="1">
+          <mxGeometry x="1198" y="1676" width="296" height="148" as="geometry" />
+        </mxCell>
+        <mxCell id="cls_KPITemplate_hdr" value="&lt;b&gt;KPITemplate&lt;/b&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#B45309;strokeColor=#1E293B;strokeWidth=1.2;fontFamily=Arial;fontSize=10.5;fontColor=#FFFFFF;align=center;verticalAlign=middle;" vertex="1" parent="cls_KPITemplate" connectable="0">
+          <mxGeometry x="0" y="0" width="296" height="28" as="geometry" />
+        </mxCell>
+        <mxCell id="cls_KPITemplate_attrs" value="- id: String&lt;br/&gt;- positionId: String&lt;br/&gt;- name: String&lt;br/&gt;- department: String&lt;br/&gt;- criteria: Int" style="rounded=0;whiteSpace=nowrap;html=1;fillColor=#FFFFFF;strokeColor=#1E293B;strokeWidth=1.0;fontFamily=Arial;fontSize=9.0;fontColor=#0F172A;align=left;verticalAlign=top;spacingLeft=7;spacingTop=4;spacingRight=6;" vertex="1" parent="cls_KPITemplate" connectable="0">
+          <mxGeometry x="0" y="28" width="296" height="93" as="geometry" />
+        </mxCell>
+        <mxCell id="cls_KPITemplate_meths" value="+ assignToEmployees(...): List~KPI~" style="rounded=0;whiteSpace=nowrap;html=1;fillColor=#F8FAFC;strokeColor=#1E293B;strokeWidth=1.0;fontFamily=Arial;fontSize=9.0;fontColor=#1E293B;align=left;verticalAlign=top;spacingLeft=7;spacingTop=4;spacingRight=6;" vertex="1" parent="cls_KPITemplate" connectable="0">
+          <mxGeometry x="0" y="121" width="296" height="25" as="geometry" />
+        </mxCell>
+        <mxCell id="rel_1_Employee_Account" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#334155;strokeWidth=1.2;startArrow=diamondThin;startFill=1;startSize=11;endArrow=open;endFill=0;endSize=8;exitX=0.18;exitY=1.0;exitDx=0;exitDy=0;entryX=0.5;entryY=1.0;entryDx=0;entryDy=0;" edge="1" parent="1" source="cls_Employee" target="cls_Account">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1251.3" y="597.0" />
+              <mxPoint x="206.0" y="597.0" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="rel_2_Role_Account" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#334155;strokeWidth=1.2;startArrow=diamondThin;startFill=0;startSize=11;endArrow=open;endFill=0;endSize=8;exitX=0.5;exitY=1.0;exitDx=0;exitDy=0;entryX=0.5;entryY=0.0;entryDx=0;entryDy=0;" edge="1" parent="1" source="cls_Role" target="cls_Account">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="rel_3_Asset_AssetAssignment" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#334155;strokeWidth=1.2;startArrow=diamondThin;startFill=1;startSize=11;endArrow=open;endFill=0;endSize=8;exitX=1.0;exitY=0.5;exitDx=0;exitDy=0;entryX=0.0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="cls_Asset" target="cls_AssetAssignment">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="rel_4_Employee_AssetAssignment" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#334155;strokeWidth=1.2;startArrow=diamondThin;startFill=0;startSize=11;endArrow=open;endFill=0;endSize=8;exitX=0.782;exitY=1.0;exitDx=0;exitDy=0;entryX=0.5;entryY=0.0;entryDx=0;entryDy=0;" edge="1" parent="1" source="cls_Employee" target="cls_AssetAssignment">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1429.6" y="605.0" />
+              <mxPoint x="2296.0" y="605.0" />
+              <mxPoint x="2296.0" y="1377.0" />
+              <mxPoint x="2486.0" y="1377.0" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="rel_5_Employee_Attendance" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#334155;strokeWidth=1.2;startArrow=diamondThin;startFill=0;startSize=11;endArrow=open;endFill=0;endSize=8;exitX=0.669;exitY=1.0;exitDx=0;exitDy=0;entryX=0.5;entryY=0.0;entryDx=0;entryDy=0;" edge="1" parent="1" source="cls_Employee" target="cls_Attendance">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1396.1" y="589.0" />
+              <mxPoint x="1536.0" y="589.0" />
+              <mxPoint x="1536.0" y="857.0" />
+              <mxPoint x="1726.0" y="857.0" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="rel_6_Employee_AttendanceAdjustment" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#334155;strokeWidth=1.2;startArrow=diamondThin;startFill=0;startSize=11;endArrow=open;endFill=0;endSize=8;exitX=0.707;exitY=1.0;exitDx=0;exitDy=0;entryX=0.5;entryY=0.0;entryDx=0;entryDy=0;" edge="1" parent="1" source="cls_Employee" target="cls_AttendanceAdjustment">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1407.3" y="613.0" />
+              <mxPoint x="1916.0" y="613.0" />
+              <mxPoint x="1916.0" y="865.0" />
+              <mxPoint x="2106.0" y="865.0" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="rel_7_JobPosting_Candidate" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#334155;strokeWidth=1.2;startArrow=diamondThin;startFill=0;startSize=11;endArrow=open;endFill=0;endSize=8;exitX=1.0;exitY=0.5;exitDx=0;exitDy=0;entryX=0.0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="cls_JobPosting" target="cls_Candidate">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="rel_8_InterviewRound_CandidateFeedback" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#334155;strokeWidth=1.2;startArrow=diamondThin;startFill=1;startSize=11;endArrow=open;endFill=0;endSize=8;exitX=0.5;exitY=1.0;exitDx=0;exitDy=0;entryX=0.5;entryY=0.0;entryDx=0;entryDy=0;" edge="1" parent="1" source="cls_InterviewRound" target="cls_CandidateFeedback">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="rel_9_Employee_Certificate" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#334155;strokeWidth=1.2;startArrow=diamondThin;startFill=1;startSize=11;endArrow=open;endFill=0;endSize=8;exitX=0.481;exitY=1.0;exitDx=0;exitDy=0;entryX=0.5;entryY=0.0;entryDx=0;entryDy=0;" edge="1" parent="1" source="cls_Employee" target="cls_Certificate">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1340.4" y="581.0" />
+              <mxPoint x="1156.0" y="581.0" />
+              <mxPoint x="1156.0" y="849.0" />
+              <mxPoint x="966.0" y="849.0" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="rel_10_Employee_Contract" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#334155;strokeWidth=1.2;startArrow=diamondThin;startFill=1;startSize=11;endArrow=open;endFill=0;endSize=8;exitX=0.218;exitY=1.0;exitDx=0;exitDy=0;entryX=0.5;entryY=0.0;entryDx=0;entryDy=0;" edge="1" parent="1" source="cls_Employee" target="cls_Contract">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1262.4" y="624.0" />
+              <mxPoint x="206.0" y="624.0" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="rel_11_Contract_ContractAppendix" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#334155;strokeWidth=1.2;startArrow=diamondThin;startFill=1;startSize=11;endArrow=open;endFill=0;endSize=8;exitX=1.0;exitY=0.5;exitDx=0;exitDy=0;entryX=0.0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="cls_Contract" target="cls_ContractAppendix">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="396.0" y="727.0" />
+              <mxPoint x="396.0" y="718.5" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="rel_12_Employee_Decision" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#334155;strokeWidth=1.2;startArrow=diamondThin;startFill=0;startSize=11;endArrow=open;endFill=0;endSize=8;exitX=0.519;exitY=1.0;exitDx=0;exitDy=0;entryX=0.82;entryY=0.0;entryDx=0;entryDy=0;" edge="1" parent="1" source="cls_Employee" target="cls_Decision">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1351.6" y="570.0" />
+              <mxPoint x="1060.7" y="570.0" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="rel_13_Department_Decision" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#334155;strokeWidth=1.2;startArrow=diamondThin;startFill=0;startSize=11;endArrow=open;endFill=0;endSize=8;exitX=0.18;exitY=1.0;exitDx=0;exitDy=0;entryX=0.18;entryY=0.0;entryDx=0;entryDy=0;" edge="1" parent="1" source="cls_Department" target="cls_Decision">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="491.3" y="625.0" />
+              <mxPoint x="871.3" y="625.0" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="rel_14_Position_Decision" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#334155;strokeWidth=1.2;startArrow=diamondThin;startFill=0;startSize=11;endArrow=open;endFill=0;endSize=8;exitX=0.18;exitY=1.0;exitDx=0;exitDy=0;entryX=0.5;entryY=0.0;entryDx=0;entryDy=0;" edge="1" parent="1" source="cls_Position" target="cls_Decision">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="871.3" y="597.0" />
+              <mxPoint x="966.0" y="597.0" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="rel_15_Employee_Degree" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#334155;strokeWidth=1.2;startArrow=diamondThin;startFill=1;startSize=11;endArrow=open;endFill=0;endSize=8;exitX=0.293;exitY=1.0;exitDx=0;exitDy=0;entryX=0.5;entryY=0.0;entryDx=0;entryDy=0;" edge="1" parent="1" source="cls_Employee" target="cls_Degree">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1284.7" y="571.0" />
+              <mxPoint x="776.0" y="571.0" />
+              <mxPoint x="776.0" y="873.0" />
+              <mxPoint x="586.0" y="873.0" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="rel_16_Department_Department" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#334155;strokeWidth=1.2;startArrow=diamondThin;startFill=0;startSize=11;endArrow=open;endFill=0;endSize=8;exitX=0.3;exitY=0.0;exitDx=0;exitDy=0;entryX=0.7;entryY=0.0;entryDx=0;entryDy=0;" edge="1" parent="1" source="cls_Department" target="cls_Department">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="526.8" y="352" />
+              <mxPoint x="645.2" y="352" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="rel_17_Employee_Employee" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#334155;strokeWidth=1.2;startArrow=diamondThin;startFill=0;startSize=11;endArrow=open;endFill=0;endSize=8;exitX=0.3;exitY=0.0;exitDx=0;exitDy=0;entryX=0.7;entryY=0.0;entryDx=0;entryDy=0;" edge="1" parent="1" source="cls_Employee" target="cls_Employee">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1286.8" y="352" />
+              <mxPoint x="1405.2" y="352" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="rel_18_Department_Employee" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#334155;strokeWidth=1.2;startArrow=diamondThin;startFill=0;startSize=11;endArrow=open;endFill=0;endSize=8;exitX=0.5;exitY=1.0;exitDx=0;exitDy=0;entryX=0.331;entryY=1.0;entryDx=0;entryDy=0;" edge="1" parent="1" source="cls_Department" target="cls_Employee">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="586.0" y="625.0" />
+              <mxPoint x="1295.9" y="625.0" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="rel_19_Position_Employee" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#334155;strokeWidth=1.2;startArrow=diamondThin;startFill=0;startSize=11;endArrow=open;endFill=0;endSize=8;exitX=1.0;exitY=0.5;exitDx=0;exitDy=0;entryX=0.0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="cls_Position" target="cls_Employee">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="rel_20_Employee_EmploymentHistory" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#334155;strokeWidth=1.2;startArrow=diamondThin;startFill=1;startSize=11;endArrow=open;endFill=0;endSize=8;exitX=1.0;exitY=0.5;exitDx=0;exitDy=0;entryX=1.0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="cls_Employee" target="cls_EmploymentHistory">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1545.0" y="467.0" />
+              <mxPoint x="1545.0" y="970.0" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="rel_21_Department_EmploymentHistory" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#334155;strokeWidth=1.2;startArrow=diamondThin;startFill=0;startSize=11;endArrow=open;endFill=0;endSize=8;exitX=0.82;exitY=1.0;exitDx=0;exitDy=0;entryX=0.18;entryY=0.0;entryDx=0;entryDy=0;" edge="1" parent="1" source="cls_Department" target="cls_EmploymentHistory">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="680.7" y="571.0" />
+              <mxPoint x="1164.0" y="571.0" />
+              <mxPoint x="1164.0" y="841.0" />
+              <mxPoint x="1251.3" y="841.0" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="rel_22_Position_EmploymentHistory" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#334155;strokeWidth=1.2;startArrow=diamondThin;startFill=0;startSize=11;endArrow=open;endFill=0;endSize=8;exitX=0.5;exitY=1.0;exitDx=0;exitDy=0;entryX=0.82;entryY=0.0;entryDx=0;entryDy=0;" edge="1" parent="1" source="cls_Position" target="cls_EmploymentHistory">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="966.0" y="623.0" />
+              <mxPoint x="1148.0" y="623.0" />
+              <mxPoint x="1148.0" y="881.0" />
+              <mxPoint x="1440.7" y="881.0" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="rel_23_Candidate_InterviewRound" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#334155;strokeWidth=1.2;startArrow=diamondThin;startFill=1;startSize=11;endArrow=open;endFill=0;endSize=8;exitX=0.18;exitY=1.0;exitDx=0;exitDy=0;entryX=0.5;entryY=0.0;entryDx=0;entryDy=0;" edge="1" parent="1" source="cls_Candidate" target="cls_InterviewRound">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="2011.3" y="337.0" />
+              <mxPoint x="1726.0" y="337.0" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="rel_24_Candidate_JobOffer" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#334155;strokeWidth=1.2;startArrow=diamondThin;startFill=1;startSize=11;endArrow=open;endFill=0;endSize=8;exitX=0.82;exitY=1.0;exitDx=0;exitDy=0;entryX=0.5;entryY=0.0;entryDx=0;entryDy=0;" edge="1" parent="1" source="cls_Candidate" target="cls_JobOffer">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="2200.7" y="337.0" />
+              <mxPoint x="2106.0" y="337.0" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="rel_25_Department_JobPosting" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#334155;strokeWidth=1.2;startArrow=diamondThin;startFill=0;startSize=11;endArrow=open;endFill=0;endSize=8;exitX=0.5;exitY=0.0;exitDx=0;exitDy=0;entryX=0.18;entryY=1.0;entryDx=0;entryDy=0;" edge="1" parent="1" source="cls_Department" target="cls_JobPosting">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="586.0" y="346.0" />
+              <mxPoint x="1631.3" y="346.0" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="rel_26_Position_JobPosting" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#334155;strokeWidth=1.2;startArrow=diamondThin;startFill=0;startSize=11;endArrow=open;endFill=0;endSize=8;exitX=0.5;exitY=0.0;exitDx=0;exitDy=0;entryX=0.82;entryY=1.0;entryDx=0;entryDy=0;" edge="1" parent="1" source="cls_Position" target="cls_JobPosting">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="966.0" y="328.0" />
+              <mxPoint x="1820.7" y="328.0" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="rel_27_Employee_KPI" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#334155;strokeWidth=1.2;startArrow=diamondThin;startFill=0;startSize=11;endArrow=open;endFill=0;endSize=8;exitX=0.556;exitY=1.0;exitDx=0;exitDy=0;entryX=0.82;entryY=0.0;entryDx=0;entryDy=0;" edge="1" parent="1" source="cls_Employee" target="cls_KPI">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1362.7" y="571.0" />
+              <mxPoint x="1172.0" y="571.0" />
+              <mxPoint x="1172.0" y="1637.0" />
+              <mxPoint x="1060.7" y="1637.0" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="rel_28_ReviewCycle_KPI" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#334155;strokeWidth=1.2;startArrow=diamondThin;startFill=0;startSize=11;endArrow=open;endFill=0;endSize=8;exitX=0.5;exitY=0.0;exitDx=0;exitDy=0;entryX=0.18;entryY=0.0;entryDx=0;entryDy=0;" edge="1" parent="1" source="cls_ReviewCycle" target="cls_KPI">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="206.0" y="1646.0" />
+              <mxPoint x="871.3" y="1646.0" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="rel_29_Position_KPITemplate" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#334155;strokeWidth=1.2;startArrow=diamondThin;startFill=0;startSize=11;endArrow=open;endFill=0;endSize=8;exitX=0.82;exitY=1.0;exitDx=0;exitDy=0;entryX=0.5;entryY=0.0;entryDx=0;entryDy=0;" edge="1" parent="1" source="cls_Position" target="cls_KPITemplate">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1060.7" y="623.0" />
+              <mxPoint x="1140.0" y="623.0" />
+              <mxPoint x="1140.0" y="1629.0" />
+              <mxPoint x="1346.0" y="1629.0" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="rel_30_Employee_LeaveBalance" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#334155;strokeWidth=1.2;startArrow=diamondThin;startFill=1;startSize=11;endArrow=open;endFill=0;endSize=8;exitX=0.594;exitY=1.0;exitDx=0;exitDy=0;entryX=0.5;entryY=0.0;entryDx=0;entryDy=0;" edge="1" parent="1" source="cls_Employee" target="cls_LeaveBalance">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1373.9" y="571.0" />
+              <mxPoint x="1180.0" y="571.0" />
+              <mxPoint x="1180.0" y="1117.0" />
+              <mxPoint x="966.0" y="1117.0" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="rel_31_Employee_LeaveRequest" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#334155;strokeWidth=1.2;startArrow=diamondThin;startFill=0;startSize=11;endArrow=open;endFill=0;endSize=8;exitX=0.368;exitY=1.0;exitDx=0;exitDy=0;entryX=0.5;entryY=0.0;entryDx=0;entryDy=0;" edge="1" parent="1" source="cls_Employee" target="cls_LeaveRequest">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1307.0" y="623.0" />
+              <mxPoint x="784.0" y="623.0" />
+              <mxPoint x="784.0" y="1125.0" />
+              <mxPoint x="586.0" y="1125.0" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="rel_32_LeaveTypeConfig_LeaveRequest" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#334155;strokeWidth=1.2;startArrow=diamondThin;startFill=0;startSize=11;endArrow=open;endFill=0;endSize=8;exitX=1.0;exitY=0.5;exitDx=0;exitDy=0;entryX=0.0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="cls_LeaveTypeConfig" target="cls_LeaveRequest">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="396.0" y="1230.0" />
+              <mxPoint x="396.0" y="1247.0" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="rel_33_Employee_OTRequest" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#334155;strokeWidth=1.2;startArrow=diamondThin;startFill=0;startSize=11;endArrow=open;endFill=0;endSize=8;exitX=0.745;exitY=1.0;exitDx=0;exitDy=0;entryX=0.5;entryY=0.0;entryDx=0;entryDy=0;" edge="1" parent="1" source="cls_Employee" target="cls_OTRequest">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1418.4" y="571.0" />
+              <mxPoint x="1924.0" y="571.0" />
+              <mxPoint x="1924.0" y="1109.0" />
+              <mxPoint x="2106.0" y="1109.0" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="rel_34_Employee_OnboardingTask" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#334155;strokeWidth=1.2;startArrow=diamondThin;startFill=1;startSize=11;endArrow=open;endFill=0;endSize=8;exitX=0.82;exitY=1.0;exitDx=0;exitDy=0;entryX=0.5;entryY=0.0;entryDx=0;entryDy=0;" edge="1" parent="1" source="cls_Employee" target="cls_OnboardingTask">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1440.7" y="625.0" />
+              <mxPoint x="2486.0" y="625.0" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="rel_35_Employee_Payslip" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#334155;strokeWidth=1.2;startArrow=diamondThin;startFill=0;startSize=11;endArrow=open;endFill=0;endSize=8;exitX=0.406;exitY=1.0;exitDx=0;exitDy=0;entryX=0.5;entryY=0.0;entryDx=0;entryDy=0;" edge="1" parent="1" source="cls_Employee" target="cls_Payslip">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1318.1" y="571.0" />
+              <mxPoint x="768.0" y="571.0" />
+              <mxPoint x="768.0" y="1385.0" />
+              <mxPoint x="586.0" y="1385.0" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="rel_36_PayrollPeriod_Payslip" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#334155;strokeWidth=1.2;startArrow=diamondThin;startFill=1;startSize=11;endArrow=open;endFill=0;endSize=8;exitX=1.0;exitY=0.5;exitDx=0;exitDy=0;entryX=0.0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="cls_PayrollPeriod" target="cls_Payslip">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="396.0" y="1498.5" />
+              <mxPoint x="396.0" y="1507.0" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="rel_37_Payslip_PayslipDetail" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#334155;strokeWidth=1.2;startArrow=diamondThin;startFill=1;startSize=11;endArrow=open;endFill=0;endSize=8;exitX=1.0;exitY=0.5;exitDx=0;exitDy=0;entryX=0.0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="cls_Payslip" target="cls_PayslipDetail">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="776.0" y="1507.0" />
+              <mxPoint x="776.0" y="1498.5" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="rel_38_Employee_PerformanceReview" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#334155;strokeWidth=1.2;startArrow=diamondThin;startFill=0;startSize=11;endArrow=open;endFill=0;endSize=8;exitX=0.444;exitY=1.0;exitDx=0;exitDy=0;entryX=0.5;entryY=0.0;entryDx=0;entryDy=0;" edge="1" parent="1" source="cls_Employee" target="cls_PerformanceReview">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1329.3" y="623.0" />
+              <mxPoint x="792.0" y="623.0" />
+              <mxPoint x="792.0" y="1653.0" />
+              <mxPoint x="586.0" y="1653.0" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="rel_39_ReviewCycle_PerformanceReview" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#334155;strokeWidth=1.2;startArrow=diamondThin;startFill=1;startSize=11;endArrow=open;endFill=0;endSize=8;exitX=1.0;exitY=0.5;exitDx=0;exitDy=0;entryX=0.0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="cls_ReviewCycle" target="cls_PerformanceReview">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="396.0" y="1750.0" />
+              <mxPoint x="396.0" y="1767.0" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="rel_40_Department_Position" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#334155;strokeWidth=1.2;startArrow=diamondThin;startFill=0;startSize=11;endArrow=open;endFill=0;endSize=8;exitX=1.0;exitY=0.5;exitDx=0;exitDy=0;entryX=0.0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="cls_Department" target="cls_Position">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="rel_41_Candidate_PreOnboardingProfile" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#334155;strokeWidth=1.2;startArrow=diamondThin;startFill=1;startSize=11;endArrow=open;endFill=0;endSize=8;exitX=1.0;exitY=0.5;exitDx=0;exitDy=0;entryX=1.0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="cls_Candidate" target="cls_PreOnboardingProfile">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="2305.0" y="207.0" />
+              <mxPoint x="2305.0" y="710.0" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="rel_42_Employee_ProfileChangeRequest" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#334155;strokeWidth=1.2;startArrow=diamondThin;startFill=1;startSize=11;endArrow=open;endFill=0;endSize=8;exitX=0.632;exitY=1.0;exitDx=0;exitDy=0;entryX=0.5;entryY=0.0;entryDx=0;entryDy=0;" edge="1" parent="1" source="cls_Employee" target="cls_ProfileChangeRequest">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1385.0" y="597.0" />
+              <mxPoint x="1346.0" y="597.0" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="rel_43_Employee_Relative" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#334155;strokeWidth=1.2;startArrow=diamondThin;startFill=1;startSize=11;endArrow=open;endFill=0;endSize=8;exitX=0.255;exitY=1.0;exitDx=0;exitDy=0;entryX=0.5;entryY=0.0;entryDx=0;entryDy=0;" edge="1" parent="1" source="cls_Employee" target="cls_Relative">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1273.6" y="571.0" />
+              <mxPoint x="396.0" y="571.0" />
+              <mxPoint x="396.0" y="833.0" />
+              <mxPoint x="206.0" y="833.0" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

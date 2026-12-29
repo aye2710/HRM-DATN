@@ -53,7 +53,7 @@
         <mxCell id="act_3_0" value="" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#7CC5F2;strokeColor=#1E293B;strokeWidth=1.2;" vertex="1" parent="1">
           <mxGeometry x="885.0" y="349" width="10" height="145" as="geometry" />
         </mxCell>
-        <mxCell id="head_0" value="&lt;b&gt;Quản trị viên / Kế&lt;br/&gt;toán&lt;/b&gt;" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fillColor=#7CC5F2;strokeColor=#1E293B;strokeWidth=1.5;fontFamily=Arial;fontSize=11;fontColor=#0F172A;labelBackgroundColor=#FFFFFF;spacingTop=3;" vertex="1" parent="1">
+        <mxCell id="head_0" value="&lt;b&gt;Quản trị viên (ADMIN)&lt;/b&gt;" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fillColor=#7CC5F2;strokeColor=#1E293B;strokeWidth=1.5;fontFamily=Arial;fontSize=11;fontColor=#0F172A;labelBackgroundColor=#FFFFFF;spacingTop=3;" vertex="1" parent="1">
           <mxGeometry x="111.0" y="66.0" width="28" height="52" as="geometry" />
         </mxCell>
         <mxCell id="head_1" value="&lt;b&gt;View Bảng lương Tổng&lt;br/&gt;hợp&lt;/b&gt;" style="shape=umlBoundary;whiteSpace=wrap;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fillColor=#7CC5F2;strokeColor=#1E293B;strokeWidth=1.5;fontFamily=Arial;fontSize=11;fontColor=#0F172A;labelBackgroundColor=#FFFFFF;spacingTop=3;" vertex="1" parent="1">
@@ -151,7 +151,7 @@
             </Array>
           </mxGeometry>
         </mxCell>
-        <mxCell id="msg_lbl_7" value="8: Liệt kê chi tiết từng&lt;br/&gt;nhóm cảnh báo để HR / Kế&lt;br/&gt;toán rà soát xử lý trước khi&lt;br/&gt;khóa" style="text;html=1;align=left;verticalAlign=middle;whiteSpace=wrap;fillColor=#FFFFFF;fillOpacity=92;strokeColor=none;fontFamily=Arial;fontSize=10.5;fontColor=#0F172A;spacingLeft=4;" vertex="1" parent="1">
+        <mxCell id="msg_lbl_7" value="8: Liệt kê chi tiết từng nhóm cảnh báo để ADMIN rà soát xử lý trước khi khóa" style="text;html=1;align=left;verticalAlign=middle;whiteSpace=wrap;fillColor=#FFFFFF;fillOpacity=92;strokeColor=none;fontFamily=Arial;fontSize=10.5;fontColor=#0F172A;spacingLeft=4;" vertex="1" parent="1">
           <mxGeometry x="425.0" y="728.0" width="183" height="66" as="geometry" />
         </mxCell>
       </root>

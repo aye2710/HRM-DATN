@@ -415,7 +415,7 @@
             <mxPoint x="840.0" y="855" as="targetPoint" />
           </mxGeometry>
         </mxCell>
-        <mxCell id="msg_lbl_10" value="11: Kiểm tra mã OTP khớp và còn&lt;br/&gt;trong hạn 5 phút" style="text;html=1;align=center;verticalAlign=bottom;whiteSpace=wrap;fillColor=#FFFFFF;fillOpacity=90;strokeColor=none;fontFamily=Arial;fontSize=10.5;fontColor=#0F172A;spacingBottom=2;" vertex="1" parent="1">
+        <mxCell id="msg_lbl_10" value="Đối chiếu freshOtp trong DB (chống race condition) &amp; hạn 5 phút" style="text;html=1;align=center;verticalAlign=bottom;whiteSpace=wrap;fillColor=#FFFFFF;fillOpacity=90;strokeColor=none;fontFamily=Arial;fontSize=10.5;fontColor=#0F172A;spacingBottom=2;" vertex="1" parent="1">
           <mxGeometry x="618.0" y="817" width="214.0" height="36" as="geometry" />
         </mxCell>
         <mxCell id="msg_arrow_11" value="" style="dashed=1;dashPattern=6 4;endArrow=open;endFill=0;endSize=8;html=1;rounded=0;strokeColor=#0F172A;strokeWidth=1.3;" edge="1" parent="1">
@@ -593,7 +593,7 @@
             <mxPoint x="885.0" y="353" as="targetPoint" />
           </mxGeometry>
         </mxCell>
-        <mxCell id="msg_lbl_2" value="3: Kiểm tra chữ ký token &amp;amp; thời hạn&lt;br/&gt;24h của Lịch phỏng vấn" style="text;html=1;align=center;verticalAlign=bottom;whiteSpace=wrap;fillColor=#FFFFFF;fillOpacity=90;strokeColor=none;fontFamily=Arial;fontSize=10.5;fontColor=#0F172A;spacingBottom=2;" vertex="1" parent="1">
+        <mxCell id="msg_lbl_2" value="3: Kiểm tra chữ ký token, expEpoch khớp expiresAt &amp; hạn 24h" style="text;html=1;align=center;verticalAlign=bottom;whiteSpace=wrap;fillColor=#FFFFFF;fillOpacity=90;strokeColor=none;fontFamily=Arial;fontSize=10.5;fontColor=#0F172A;spacingBottom=2;" vertex="1" parent="1">
           <mxGeometry x="648.0" y="315" width="229.0" height="36" as="geometry" />
         </mxCell>
         <mxCell id="msg_arrow_3" value="" style="dashed=1;dashPattern=6 4;endArrow=open;endFill=0;endSize=8;html=1;rounded=0;strokeColor=#0F172A;strokeWidth=1.3;" edge="1" parent="1">
@@ -837,7 +837,7 @@
             <mxPoint x="885.0" y="338" as="targetPoint" />
           </mxGeometry>
         </mxCell>
-        <mxCell id="msg_lbl_2" value="3: Kiểm tra Offer còn PENDING &amp;amp; chưa&lt;br/&gt;quá hạn thời hạn phản hồi thư mời" style="text;html=1;align=center;verticalAlign=bottom;whiteSpace=wrap;fillColor=#FFFFFF;fillOpacity=90;strokeColor=none;fontFamily=Arial;fontSize=10.5;fontColor=#0F172A;spacingBottom=2;" vertex="1" parent="1">
+        <mxCell id="msg_lbl_2" value="3: Kiểm tra Offer PENDING, expEpoch khớp expiresAt &amp; hạn OFFER_EXPIRY_DAYS" style="text;html=1;align=center;verticalAlign=bottom;whiteSpace=wrap;fillColor=#FFFFFF;fillOpacity=90;strokeColor=none;fontFamily=Arial;fontSize=10.5;fontColor=#0F172A;spacingBottom=2;" vertex="1" parent="1">
           <mxGeometry x="648.0" y="300" width="229.0" height="36" as="geometry" />
         </mxCell>
         <mxCell id="msg_arrow_3" value="" style="dashed=1;dashPattern=6 4;endArrow=open;endFill=0;endSize=8;html=1;rounded=0;strokeColor=#0F172A;strokeWidth=1.3;" edge="1" parent="1">

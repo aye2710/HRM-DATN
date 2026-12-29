@@ -8,7 +8,7 @@
         <mxCell id="cls_frame" value="" style="rounded=1;arcSize=2;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#CBD5E1;strokeWidth=1.5;" vertex="1" parent="1">
           <mxGeometry x="18" y="20" width="1632" height="1170" as="geometry" />
         </mxCell>
-        <mxCell id="cls_banner" value="&lt;b&gt;SƠ ĐỒ LỚP PHÂN HỆ 4: CHẤM CÔNG, NGHỈ PHÉP &amp;amp; LÀM THÊM GIỜ OT (10 LỚP)&lt;/b&gt;" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;fillColor=#0F172A;strokeColor=#0F172A;fontColor=#FFFFFF;fontFamily=Arial;fontSize=12.5;align=center;verticalAlign=middle;" vertex="1" parent="1">
+        <mxCell id="cls_banner" value="&lt;b&gt;SƠ ĐỒ LỚP PHÂN HỆ 4: CHẤM CÔNG, NGHỈ PHÉP &amp;amp; LÀM THÊM GIỜ OT (9 LỚP)&lt;/b&gt;" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;fillColor=#0F172A;strokeColor=#0F172A;fontColor=#FFFFFF;fontFamily=Arial;fontSize=12.5;align=center;verticalAlign=middle;" vertex="1" parent="1">
           <mxGeometry x="18" y="20" width="1632" height="44" as="geometry" />
         </mxCell>
         <mxCell id="cls_Attendance" value="" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#1E293B;strokeWidth=1.5;container=1;collapsible=0;recursiveResize=0;" vertex="1" parent="1">
@@ -77,7 +77,7 @@
         <mxCell id="cls_LeaveRequest_hdr" value="&lt;b&gt;LeaveRequest&lt;/b&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#047857;strokeColor=#1E293B;strokeWidth=1.2;fontFamily=Arial;fontSize=11.0;fontColor=#FFFFFF;align=center;verticalAlign=middle;" vertex="1" parent="cls_LeaveRequest" connectable="0">
           <mxGeometry x="0" y="0" width="316" height="28" as="geometry" />
         </mxCell>
-        <mxCell id="cls_LeaveRequest_attrs" value="- id: String&lt;br/&gt;- employeeId: String&lt;br/&gt;- leaveTypeId: String&lt;br/&gt;- leaveType: LeaveType&lt;br/&gt;- session: String&lt;br/&gt;- startSession: String&lt;br/&gt;- endSession: String&lt;br/&gt;- startDate: DateTime&lt;br/&gt;- endDate: DateTime&lt;br/&gt;- deductedDays: Decimal" style="rounded=0;whiteSpace=nowrap;html=1;fillColor=#FFFFFF;strokeColor=#1E293B;strokeWidth=1.0;fontFamily=Arial;fontSize=9.5;fontColor=#0F172A;align=left;verticalAlign=top;spacingLeft=7;spacingTop=4;spacingRight=6;" vertex="1" parent="cls_LeaveRequest" connectable="0">
+        <mxCell id="cls_LeaveRequest_attrs" value="- id: String&lt;br/&gt;- employeeId: String&lt;br/&gt;- leaveTypeId: String&lt;br/&gt;- leaveType: LeaveType&lt;br/&gt;- session: String&lt;br/&gt;- startSession: String&lt;br/&gt;- endSession: String&lt;br/&gt;- startDate: DateTime&lt;br/&gt;- endDate: DateTime&lt;br/&gt;- deductedDays: Decimal&lt;br/&gt;- deductionBreakdown: Json&lt;br/&gt;- requiresDirectorApproval: Boolean&lt;br/&gt;- handoverPerson: String&lt;br/&gt;- attachmentUrl: String" style="rounded=0;whiteSpace=nowrap;html=1;fillColor=#FFFFFF;strokeColor=#1E293B;strokeWidth=1.0;fontFamily=Arial;fontSize=9.5;fontColor=#0F172A;align=left;verticalAlign=top;spacingLeft=7;spacingTop=4;spacingRight=6;" vertex="1" parent="cls_LeaveRequest" connectable="0">
           <mxGeometry x="0" y="28" width="316" height="188" as="geometry" />
         </mxCell>
         <mxCell id="cls_LeaveRequest_meths" value="+ validateAgainstBalance(...): Boolean&lt;br/&gt;+ checkOverlapAndPayrollLock(): Boolean&lt;br/&gt;+ approve(): Void&lt;br/&gt;+ revokeApproved(): Void" style="rounded=0;whiteSpace=nowrap;html=1;fillColor=#F8FAFC;strokeColor=#1E293B;strokeWidth=1.0;fontFamily=Arial;fontSize=9.5;fontColor=#1E293B;align=left;verticalAlign=top;spacingLeft=7;spacingTop=4;spacingRight=6;" vertex="1" parent="cls_LeaveRequest" connectable="0">
@@ -118,18 +118,6 @@
         </mxCell>
         <mxCell id="cls_LeaveBalance_meths" value="+ deductDays(days): Boolean&lt;br/&gt;+ revertDays(days): Void&lt;br/&gt;+ calculateRemaining(): Decimal&lt;br/&gt;+ deductDays(d): Boolean" style="rounded=0;whiteSpace=nowrap;html=1;fillColor=#F8FAFC;strokeColor=#1E293B;strokeWidth=1.0;fontFamily=Arial;fontSize=9.5;fontColor=#1E293B;align=left;verticalAlign=top;spacingLeft=7;spacingTop=4;spacingRight=6;" vertex="1" parent="cls_LeaveBalance" connectable="0">
           <mxGeometry x="0" y="162" width="316" height="80" as="geometry" />
-        </mxCell>
-        <mxCell id="cls_LeavePolicy" value="" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#1E293B;strokeWidth=1.5;container=1;collapsible=0;recursiveResize=0;" vertex="1" parent="1">
-          <mxGeometry x="882" y="902" width="316" height="172" as="geometry" />
-        </mxCell>
-        <mxCell id="cls_LeavePolicy_hdr" value="&lt;b&gt;LeavePolicy&lt;/b&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#047857;strokeColor=#1E293B;strokeWidth=1.2;fontFamily=Arial;fontSize=11.0;fontColor=#FFFFFF;align=center;verticalAlign=middle;" vertex="1" parent="cls_LeavePolicy" connectable="0">
-          <mxGeometry x="0" y="0" width="316" height="28" as="geometry" />
-        </mxCell>
-        <mxCell id="cls_LeavePolicy_attrs" value="- id: String&lt;br/&gt;- name: String&lt;br/&gt;- type: String&lt;br/&gt;- seniority: String&lt;br/&gt;- extraDays: String&lt;br/&gt;- maxDays: String" style="rounded=0;whiteSpace=nowrap;html=1;fillColor=#FFFFFF;strokeColor=#1E293B;strokeWidth=1.0;fontFamily=Arial;fontSize=9.5;fontColor=#0F172A;align=left;verticalAlign=top;spacingLeft=7;spacingTop=4;spacingRight=6;" vertex="1" parent="cls_LeavePolicy" connectable="0">
-          <mxGeometry x="0" y="28" width="316" height="116" as="geometry" />
-        </mxCell>
-        <mxCell id="cls_LeavePolicy_meths" value="+ computeSeniorityBonus(years): Int" style="rounded=0;whiteSpace=nowrap;html=1;fillColor=#F8FAFC;strokeColor=#1E293B;strokeWidth=1.0;fontFamily=Arial;fontSize=9.5;fontColor=#1E293B;align=left;verticalAlign=top;spacingLeft=7;spacingTop=4;spacingRight=6;" vertex="1" parent="cls_LeavePolicy" connectable="0">
-          <mxGeometry x="0" y="144" width="316" height="26" as="geometry" />
         </mxCell>
         <mxCell id="rel_1_Employee_Attendance" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#334155;strokeWidth=1.3;startArrow=diamondThin;startFill=0;startSize=11;endArrow=open;endFill=0;endSize=8;exitX=0.0;exitY=0.5;exitDx=0;exitDy=0;entryX=1.0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="cls_Employee" target="cls_Attendance">
           <mxGeometry relative="1" as="geometry">

@@ -92,7 +92,7 @@
         <mxCell id="frag_tag_0" value="&lt;b&gt;opt&lt;/b&gt;" style="shape=card;size=9;whiteSpace=wrap;html=1;fillColor=#F1F5F9;strokeColor=#1E293B;strokeWidth=1.2;fontFamily=Arial;fontSize=10.5;fontColor=#0F172A;align=center;verticalAlign=middle;" vertex="1" parent="1">
           <mxGeometry x="795" y="528" width="46" height="22" as="geometry" />
         </mxCell>
-        <mxCell id="frag_cond_0" value="[Nếu nhân sự mới thiếu hồ sơ &amp;gt; 7&lt;br/&gt;ngày lịch và chưa có BOD Override]" style="text;html=1;align=left;verticalAlign=top;whiteSpace=wrap;fillColor=#FFFFFF;fillOpacity=92;strokeColor=none;fontFamily=Arial;fontSize=10.5;fontColor=#0F172A;spacingLeft=4;spacingTop=2;" vertex="1" parent="1">
+        <mxCell id="frag_cond_0" value="[Nếu nhân sự mới thiếu hồ sơ &gt; 7 ngày lịch và chưa mở khóa PAYMENT_UNLOCKED]" style="text;html=1;align=left;verticalAlign=top;whiteSpace=wrap;fillColor=#FFFFFF;fillOpacity=92;strokeColor=none;fontFamily=Arial;fontSize=10.5;fontColor=#0F172A;spacingLeft=4;spacingTop=2;" vertex="1" parent="1">
           <mxGeometry x="846" y="529" width="219" height="32" as="geometry" />
         </mxCell>
         <mxCell id="frag_econd_1_0" value="[Kỳ lương đã khóa (LOCKED)]" style="text;html=1;align=left;verticalAlign=top;whiteSpace=wrap;fillColor=#FFFFFF;fillOpacity=92;strokeColor=none;fontFamily=Arial;fontSize=10.5;fontColor=#0F172A;spacingLeft=2;spacingTop=1;" vertex="1" parent="1">
@@ -208,7 +208,7 @@
             <mxPoint x="600.0" y="1016" as="targetPoint" />
           </mxGeometry>
         </mxCell>
-        <mxCell id="msg_lbl_9" value="10: Mở mục Phiếu lương điện tử&lt;br/&gt;trên cổng ESS (Ẩn/Hiện số tiền,&lt;br/&gt;In A4, Thắc mắc C&amp;amp;B)" style="text;html=1;align=center;verticalAlign=bottom;whiteSpace=wrap;fillColor=#FFFFFF;fillOpacity=90;strokeColor=none;fontFamily=Arial;fontSize=10.5;fontColor=#0F172A;spacingBottom=2;" vertex="1" parent="1">
+        <mxCell id="msg_lbl_9" value="10: Mở mục Phiếu lương điện tử&lt;br/&gt;trên cổng ESS (Ẩn/Hiện số tiền,&lt;br/&gt;Thắc mắc C&amp;amp;B)" style="text;html=1;align=center;verticalAlign=bottom;whiteSpace=wrap;fillColor=#FFFFFF;fillOpacity=90;strokeColor=none;fontFamily=Arial;fontSize=10.5;fontColor=#0F172A;spacingBottom=2;" vertex="1" parent="1">
           <mxGeometry x="378.0" y="963" width="214.0" height="51" as="geometry" />
         </mxCell>
         <mxCell id="msg_arrow_10" value="" style="endArrow=block;endFill=1;endSize=7;html=1;rounded=0;strokeColor=#0F172A;strokeWidth=1.35;" edge="1" parent="1">

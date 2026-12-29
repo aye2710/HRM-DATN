@@ -1,8 +1,8 @@
 # BỘ HỒ SƠ THIẾT KẾ BIỂU ĐỒ LỚP TOÀN DIỆN (CLASS DIAGRAM) HỆ THỐNG HRM
 ## MÔ HÌNH HÓA CẤU TRÚC HƯỚNG ĐỐI TƯỢNG (OBJECT-ORIENTED ARCHITECTURE SPECIFICATION)
 
-> **Dự án ĐATN:** Hệ Thống Quản Trị Nguồn Nhân Lực Doanh Nghiệp (Enterprise HRM SaaS)  
-> **Sinh viên thực hiện:** Lê Hữu Trúc | **Lớp:** 66PM1 | **Khoa:** CNTT - ĐHXDHN  
+> **Dự án ĐATN:** Hệ Thống Quản Trị Nguồn Nhân Lực Doanh Nghiệp (Enterprise HRM)  
+> **Sinh viên thực hiện:** Lê Hữu Trúc | **Lớp:** 67PM2 | **Khoa:** CNTT - ĐHXDHN  
 > **Kiến trúc ứng dụng:** Layered Architecture (Controller -> Service -> Domain Model -> Repository/ORM)  
 > **Quy chuẩn thiết kế biểu đồ lớp UML 2.5:**  
 > 1. **Quy ước ký hiệu phạm vi truy cập (Visibility):**  
@@ -28,13 +28,13 @@
 Hệ thống HRM được thiết kế theo nguyên lý **Domain-Driven Design (DDD)** kết hợp mô hình phân tầng **Layered Architecture**, bao gồm 3 nhóm lớp cốt lõi:
 
 1. **Lớp Thực thể Miền (Domain Entity Classes):**  
-   Đại diện cho các đối tượng thực tế trong doanh nghiệp (Nhân viên, Phòng ban, Hợp đồng, Phiếu lương...). Phần lớn thực thể chính sử dụng định danh `id: UUID` (trừ `RolePermission` dùng khóa tổng hợp `(roleId, permissionId)`), một số bảng có `createdAt`/`updatedAt` và riêng `Asset` có cờ xóa mềm `isDeleted` (trong mô hình hóa UML dùng lớp trừu tượng khái niệm `BaseEntity` để gom nhóm thuộc tính định danh).
+   Đại diện cho các đối tượng thực tế trong doanh nghiệp (Nhân viên, Phòng ban, Hợp đồng, Phiếu lương...). Tất cả 41 thực thể miền đều sử dụng định danh `id: UUID`, một số bảng có `createdAt`/`updatedAt` và riêng `Asset` có cờ xóa mềm `isDeleted` (trong mô hình hóa UML dùng lớp trừu tượng khái niệm `BaseEntity` để gom nhóm thuộc tính định danh).
 
 2. **Lớp Dịch vụ Nghiệp vụ (Domain Service Classes):**  
-   Chịu trách nhiệm thực thi các luồng nghiệp vụ phức tạp (tổ chức dạng Express Route Handlers & Domain Helpers): `PayrollEngine` (tính lương chuẩn LLA: tách chặng hợp đồng, **không tính Thuế TNCN (`taxDeduction = 0`)**, tách 3 quỹ BHXH `8%`/BHYT `1.5%` trần `46,8M` & **BHTN `1%` trần `106,2M` theo NĐ 293/2025/NĐ-CP** kèm quy tắc trễ `3` tháng chính thức, Quỹ Công đoàn `100.000đ`, Phụ cấp cố định `500.000đ`, Cột O phạt đi muộn chỉ ghi nhận thống kê không trừ Net, thưởng KPI theo hạng, kiểm tra chéo `Pre-lock Check`, xuất chuyển khoản ngân hàng & biểu mẫu BHXH `D02-LT`), `AttendanceService` (import file máy chấm công `.xlsx/.csv` chuẩn UTC+7, đối soát đi muộn/về sớm hạn mức `3 lần/tháng` & công chuẩn động Thứ 7 cách tuần `x2`), `RecruitmentService` (phễu ATS 7 trạng thái `CandidateStatus`, OTP 60s cooldown kèm đếm sai `failedAttempts`, Magic Link `GET` chỉ đọc / `POST` cập nhật, tiến trình `RecruitmentAutoExpireJob` tự đóng PV/Offer quá hạn mỗi 15 phút), `ContractService` (cảnh báo 30 ngày hết hạn, thử việc 30/60 ngày, đánh giá thử việc `PASSED`/`FAILED`), `ComplianceRadarService` (quét Radar tuân thủ pháp luật lao động 2026), `OffboardingCutoffJob` (cron 18:00 UTC+7 khóa tài khoản đến hạn thôi việc).
+   Chịu trách nhiệm thực thi các luồng nghiệp vụ phức tạp (tổ chức dạng Express Route Handlers & Domain Helpers): `PayrollEngine` (tính lương chuẩn LLA: tách chặng hợp đồng, **không tính Thuế TNCN (`taxDeduction = 0`)**, tách 3 quỹ BHXH `8%`/BHYT `1.5%` trần `46,8M` & **BHTN `1%` trần `106,2M` theo NĐ 293/2025/NĐ-CP** kèm quy tắc trễ `3` tháng chính thức, Quỹ Công đoàn `100.000đ`, Phụ cấp cố định `500.000đ`, Cột O phạt đi muộn chỉ ghi nhận thống kê không trừ Net, thưởng KPI theo hạng, kiểm tra chéo `Pre-lock Check`, xuất chuyển khoản ngân hàng & biểu mẫu BHXH `D02-LT`), `AttendanceService` (import file máy chấm công `.xlsx/.csv` chuẩn UTC+7, đối soát đi muộn/về sớm hạn mức `3 lần/tháng` & công chuẩn động Thứ 7 cách tuần `x2`), `RecruitmentService` (`src/services/recruitment.service.ts` — phễu ATS 7 trạng thái `CandidateStatus`, OTP 60s cooldown kèm đếm sai `failedAttempts`, Magic Link `GET` chỉ đọc / `POST` cập nhật, tiến trình `RecruitmentAutoExpireJob` tự đóng PV/Offer quá hạn mỗi 15 phút), `ContractService` (`src/services/contract.service.ts` — cảnh báo 30 ngày hết hạn, thử việc 30/60 ngày, đánh giá thử việc `PASSED`/`FAILED`), `ComplianceRadarService` (quét Radar tuân thủ pháp luật lao động 2026), `OffboardingCutoffJob` (cron 18:00 UTC+7 khóa tài khoản đến hạn thôi việc).
 
 3. **Lớp Tiện ích & Hỗ trợ (Infrastructure & Utility Classes):**  
-   Các thành phần dùng chung đảm bảo tính toàn vẹn hệ thống: `AuditLogger` (`createAuditLog` ghi vết bất biến theo 9 phân hệ), `MailerService` (Nodemailer gửi OTP đăng ký ứng viên 5 phút, Magic Link phỏng vấn 24h & Offer `OFFER_EXPIRY_DAYS = 3 ngày`, email tài khoản nhân viên mới), `FileSigningService` (cấp liên kết Signed URL có chữ ký số & thời hạn ngắn cho CV, hợp đồng, bằng cấp), `SecurityGuard` (xác thực 3 ngữ cảnh JWT: `INTERNAL` kiểm tra portal `ADMIN`/`EMPLOYEE` + `isActive` + `tokenVersion` + 17 `Permission`, `CANDIDATE`, và `MAGIC_RESPONSE`; chống IDOR).
+   Các thành phần dùng chung đảm bảo tính toàn vẹn hệ thống: `AuditLogger` (`createAuditLog` ghi vết bất biến theo 9 phân hệ), `MailerService` (Nodemailer gửi OTP đăng ký ứng viên 5 phút, Magic Link phỏng vấn 24h & Offer `OFFER_EXPIRY_DAYS = 3 ngày`, email tài khoản nhân viên mới), `FileSigningService` (cấp liên kết Signed URL có chữ ký số & thời hạn ngắn cho CV, hợp đồng, bằng cấp), `SecurityGuard` (xác thực 3 ngữ cảnh JWT: `INTERNAL` kiểm tra portal `ADMIN`/`EMPLOYEE` + `isActive` + `typeof tokenVersion === 'number'` (`adminOnly`), `CANDIDATE`, và `MAGIC_RESPONSE`; chống IDOR).
 
 ---
 
@@ -43,7 +43,7 @@ Hệ thống HRM được thiết kế theo nguyên lý **Domain-Driven Design (
 ---
 
 ## 2.1. Lớp Cơ sở Trừu tượng Khái niệm: `BaseEntity`
-> Lớp khái niệm mô hình hóa thuộc tính định danh `id` và thời gian ghi vết (`createdAt`, `updatedAt` có trên các bảng chính; riêng `Asset` có thêm `isDeleted`; `RolePermission` dùng khóa kép không có `id`).
+> Lớp khái niệm mô hình hóa thuộc tính định danh `id` và thời gian ghi vết (`createdAt`, `updatedAt` có trên các bảng chính; riêng `Asset` có thêm `isDeleted`; toàn bộ 41 thực thể đều dùng `id: UUID`).
 
 ```mermaid
 classDiagram
@@ -64,7 +64,7 @@ classDiagram
 
 | Tên lớp | Trách nhiệm nghiệp vụ | Thuộc tính chính (Attributes) | Phương thức nghiệp vụ (Operations) |
 | :--- | :--- | :--- | :--- |
-| **`Department`** | Quản lý cây phân cấp tổ chức và định biên nhân sự | `- String code`<br>`- String name`<br>`- Int quota`<br>`- String status`<br>`- String parentId`<br>`- String managerId`<br>`- String managerName` | `+ validateQuota(): Boolean`<br>`+ calculateFillRate(): Float`<br>`+ checkHierarchyLoop(newParentId): Boolean`<br>`+ toggleStatus(): Void`<br>`+ getSubDepartments(): List~Department~` |
+| **`Department`** | Quản lý cây phân cấp tổ chức và định biên nhân sự | `- String code`<br>`- String name`<br>`- Int quota`<br>`- String status`<br>`- String parentId`<br>`- String managerName` | `+ validateQuota(): Boolean`<br>`+ calculateFillRate(): Float`<br>`+ checkHierarchyLoop(newParentId): Boolean`<br>`+ toggleStatus(): Void`<br>`+ getSubDepartments(): List~Department~` |
 | **`Position`** | Quản lý chức danh và khung dải lương | `- String code`<br>`- String title`<br>`- String level`<br>`- Int minSalary`<br>`- Int maxSalary`<br>`- String status`<br>`- String description`<br>`- String departmentId` | `+ validateSalaryRange(): Boolean`<br>`+ isSalaryInRange(salary): Boolean`<br>`+ updateSalaryRange(min, max): Void` |
 
 ---
@@ -374,7 +374,7 @@ classDiagram
 
 ---
 
-## 2.6. Nhóm Lớp Chấm công, Nghỉ phép & OT: `Attendance`, `AttendanceAdjustment`, `Shift`, `Holiday`, `LeaveTypeConfig`, `LeavePolicy`, `LeaveRequest`, `LeaveBalance`, `OTRequest`
+## 2.6. Nhóm Lớp Chấm công, Nghỉ phép & OT: `Attendance`, `AttendanceAdjustment`, `Shift`, `Holiday`, `LeaveTypeConfig`, `LeaveRequest`, `LeaveBalance`, `OTRequest`
 
 ```mermaid
 classDiagram
@@ -431,16 +431,6 @@ classDiagram
         -String status
         +generateNextCode() String
     }
-
-    class LeavePolicy {
-        -String name
-        -String type
-        -Int seniority
-        -Int extraDays
-        -Int maxDays
-        +computeSeniorityBonus(years) Int
-    }
-
     class LeaveRequest {
         -LeaveType leaveType
         -String leaveTypeId
@@ -455,6 +445,10 @@ classDiagram
         -RequestStatus status
         -String approverId
         -String employeeId
+        -Json deductionBreakdown
+        -Boolean requiresDirectorApproval
+        -String handoverPerson
+        -String attachmentUrl
         +validateAgainstBalance(currentBalance) Boolean
         +checkOverlapAndPayrollLock() Boolean
         +approve() Void
@@ -495,7 +489,7 @@ classDiagram
 
 ---
 
-## 2.7. Nhóm Lớp Tiền lương LLA: `PayrollPeriod`, `Payslip`, `PayslipDetail`, `Allowance`, `TaxBracket`
+## 2.7. Nhóm Lớp Tiền lương LLA: `PayrollPeriod`, `Payslip`, `PayslipDetail`
 
 ```mermaid
 classDiagram
@@ -516,10 +510,10 @@ classDiagram
         -Decimal grossSalary
         -Decimal insuranceDeduction
         -Decimal taxDeduction
-        -Decimal leaveClawback
         -Decimal netSalary
         -String employeeId
         -String payrollPeriodId
+        -DateTime createdAt
         +computeMonthlySplitCompensation() Void
         +computeInsurance3Funds(delayMonths, absentDays) Decimal
         +computeUnionFee(hasOfficialContract) Decimal
@@ -536,22 +530,6 @@ classDiagram
         +parseLlaMetaJson() Object
         +isPaymentLocked() Boolean
     }
-
-    class Allowance {
-        <<Reserved>>
-        -String name
-        -Decimal amount
-        -Boolean isTaxable
-    }
-
-    class TaxBracket {
-        <<Reserved>>
-        -Int tier
-        -Decimal minIncome
-        -Decimal maxIncome
-        -Float taxRate
-    }
-
     PayrollPeriod "1" *-- "0..*" Payslip : includes
     Payslip "1" *-- "1..*" PayslipDetail : stores_lla_meta_and_holds
     Employee "1" o-- "0..*" Payslip : receives
@@ -594,13 +572,11 @@ classDiagram
         -String itemsJson
         -String handoverPerson
         -String handoverPersonRole
-        -Boolean securityWiped
-        -String dataWipeNotes
         -AssignmentStatus status
         -String assetId
         -String employeeId
         +assignWorkstationCombo(preset) AssetAssignment
-        +batchReturn(compensationAmount, securityWiped) Void
+        +batchReturn(compensationAmount) Void
         +confirmSecurityWipe(notes) Void
     }
 
@@ -677,7 +653,7 @@ classDiagram
 
 ---
 
-## 2.10. Nhóm Lớp Hệ thống & Kiểm toán: `Account`, `Role`, `RolePermission`, `Permission`, `AuditLog`, `SystemSetting`
+## 2.10. Nhóm Lớp Hệ thống & Kiểm toán: `Account`, `Role`, `AuditLog`, `SystemSetting`
 
 ```mermaid
 classDiagram
@@ -698,17 +674,6 @@ classDiagram
         -String name
         -String description
     }
-
-    class RolePermission {
-        -String roleId
-        -String permissionId
-    }
-
-    class Permission {
-        -String action
-        -String description
-    }
-
     class AuditLog {
         -String action
         -String tableName
@@ -731,8 +696,6 @@ classDiagram
     }
 
     Role "1" o-- "0..*" Account : assigned_to
-    Role "1" *-- "0..*" RolePermission : grants
-    Permission "1" *-- "0..*" RolePermission : mapped_by
     Employee "1" *-- "0..1" Account : owns
 ```
 
@@ -794,17 +757,6 @@ classDiagram
         -String name
         -String description
     }
-
-    class RolePermission {
-        -String roleId
-        -String permissionId
-    }
-
-    class Permission {
-        -String action
-        -String description
-    }
-
     class AuditLog {
         -String action
         -String tableName
@@ -961,18 +913,15 @@ classDiagram
         -String name
         -Boolean deductAnnualLeave
     }
-
-    class LeavePolicy {
-        -String name
-        -Int seniority
-        -Int extraDays
-    }
-
     class LeaveRequest {
         -LeaveType leaveType
         -DateTime startDate
         -DateTime endDate
         -Decimal deductedDays
+        -Json deductionBreakdown
+        -Boolean requiresDirectorApproval
+        -String handoverPerson
+        -String attachmentUrl
         +approve() Void
     }
 
@@ -1005,6 +954,7 @@ classDiagram
         -Decimal insuranceDeduction
         -Decimal taxDeduction
         -Decimal netSalary
+        -DateTime createdAt
         +computeMonthlySplitCompensation() Void
     }
 
@@ -1013,21 +963,6 @@ classDiagram
         -Decimal amount
         -String type
     }
-
-    class Allowance {
-        <<Reserved>>
-        -String name
-        -Decimal amount
-        -Boolean isTaxable
-    }
-
-    class TaxBracket {
-        <<Reserved>>
-        -Int tier
-        -Decimal minIncome
-        -Float taxRate
-    }
-
     class ReviewCycle {
         -String name
         -DateTime startDate
@@ -1064,7 +999,6 @@ classDiagram
         -String handoverDocCode
         -DateTime assignedDate
         -Decimal compensationAmount
-        -Boolean securityWiped
         +confirmSecurityWipe() Void
     }
 
@@ -1082,7 +1016,7 @@ classDiagram
     BaseEntity <|-- PayrollPeriod
     BaseEntity <|-- Asset
 
-    %% Relationships (All 45 FK relations)
+    %% Relationships (All 43 FK relations)
     Department "1" o-- "0..*" Department : parent/children
     Department "1" o-- "0..*" Position : has
     Department "1" o-- "0..*" Employee : employs
@@ -1091,8 +1025,6 @@ classDiagram
     Employee "1" o-- "0..*" Employee : manager/subordinates
     Employee "1" *-- "0..1" Account : authenticates
     Role "1" o-- "0..*" Account : assigned_role
-    Role "1" *-- "0..*" RolePermission : grants
-    Permission "1" *-- "0..*" RolePermission : mapped_by
 
     Employee "1" *-- "0..*" ProfileChangeRequest : submits
     Employee "1" *-- "0..*" EmploymentHistory : career_steps
@@ -1184,7 +1116,6 @@ classDiagram
 
     class AttendanceService {
         +importMachineAttendanceLogs(rows, tzUtc7)
-        +syncMonthAttendance(month)
         +runDailySweep(date)
         +manualAttendanceRecord(payload)
     }
@@ -1205,9 +1136,24 @@ classDiagram
         +authenticateToken(req, res, next)
         +authenticateCandidateToken(req, res, next)
         +requireRole(roles)
-        +requirePermission(perm)
+        +adminOnly(req, res, next)
         +enforcePortalLogin(portal, role)
         +preventIdorAccess(reqUser, targetEmpId)
+    }
+
+    class ContractService {
+        -module: contract.service.ts
+        -callers: employee, contracts
+        +parseSalaryNum(raw, fallback)
+        +validateContractCompliance(params)
+        +expireOverdueContracts(employeeId?)
+    }
+
+    class RecruitmentService {
+        -module: recruitment.service.ts
+        -callers: candidate, offer
+        +isValidCccd(raw)
+        +hireCandidateTx(params)
     }
 
     class AuditLogger {
@@ -1215,6 +1161,7 @@ classDiagram
     }
 
     EmployeeRouteController ..> SecurityGuard : enforces
+    EmployeeRouteController ..> ContractService : expires_contracts
     EmployeeRouteController ..> AuditLogger : logs
     EmployeeRouteController ..> FileSigningService : signs_attachments
     OffboardingCutoffJob ..> SecurityGuard : locks_resigned_18h
@@ -1233,6 +1180,6 @@ classDiagram
 # KẾT LUẬN
 
 Hồ sơ **Class Diagram (Biểu đồ Lớp)** trên đã được đồng bộ 100% với mã nguồn hiện hành của hệ thống HRM:
-1. **Đầy đủ 3 góc nhìn:** Thực thể miền dữ liệu (đủ **46/46 Prisma models** và **45 quan hệ khóa ngoại**), Kiến trúc điều phối phân tầng (`Route Controllers` & `Domain Helpers`) và Bảo mật/Kiểm toán/Tự động hóa (`SecurityGuard`, `AuditLogger`, `FileSigningService`, `ComplianceRadarService`, `OffboardingCutoffJob`, `RecruitmentAutoExpireJob`).
+1. **Đầy đủ 3 góc nhìn:** Thực thể miền dữ liệu (đủ **41/41 Prisma models** và **43 quan hệ khóa ngoại**), Kiến trúc điều phối phân tầng (`Route Controllers` & `Domain Helpers`) và Bảo mật/Kiểm toán/Tự động hóa (`SecurityGuard`, `AuditLogger`, `FileSigningService`, `ComplianceRadarService`, `OffboardingCutoffJob`, `RecruitmentAutoExpireJob`).
 2. **Đúng nghiệp vụ LLA hiện hành:** Loại bỏ Thuế TNCN (`taxDeduction = 0`), tách 3 quỹ BHXH `8%` / BHYT `1.5%` (trần `46,8M`) / **BHTN `1%` (trần `106,2M` theo NĐ 293/2025/NĐ-CP)** kèm quy tắc trễ 3 tháng, Quỹ Công đoàn `100.000đ`, Phụ cấp cố định `500.000đ`, Cột O phạt đi muộn chỉ ghi nhận không trừ Net, kiểm tra chéo `Pre-lock Check`, xuất chuyển khoản ngân hàng & BHXH `D02-LT`, thưởng KPI theo hạng và cron khóa tài khoản thôi việc lúc 18:00 (UTC+7).
 3. **Liên kết nhất quán:** Khớp 100% tên trường/kiểu dữ liệu/quan hệ với `schema.prisma`, Bộ Use Case và Bộ Sơ đồ ERD/Activity/Sequence.

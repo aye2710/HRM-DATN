@@ -80,7 +80,7 @@
             <mxPoint x="375.0" y="233" as="targetPoint" />
           </mxGeometry>
         </mxCell>
-        <mxCell id="msg_lbl_0" value="1: Khi thu hồi, chọn tình trạng Hư&lt;br/&gt;hỏng (DAMAGED) / Mất (LOST), nhập&lt;br/&gt;Tiền bồi thường &amp;amp; nextAssetStatus" style="text;html=1;align=center;verticalAlign=bottom;whiteSpace=wrap;fillColor=#FFFFFF;fillOpacity=90;strokeColor=none;fontFamily=Arial;fontSize=10.5;fontColor=#0F172A;spacingBottom=2;" vertex="1" parent="1">
+        <mxCell id="msg_lbl_0" value="1: Gửi API batch-return kèm tình trạng, compensationAmount &amp; nextAssetStatus" style="text;html=1;align=center;verticalAlign=bottom;whiteSpace=wrap;fillColor=#FFFFFF;fillOpacity=90;strokeColor=none;fontFamily=Arial;fontSize=10.5;fontColor=#0F172A;spacingBottom=2;" vertex="1" parent="1">
           <mxGeometry x="138.0" y="180" width="229.0" height="51" as="geometry" />
         </mxCell>
         <mxCell id="msg_arrow_1" value="" style="endArrow=block;endFill=1;endSize=7;html=1;rounded=0;strokeColor=#0F172A;strokeWidth=1.35;" edge="1" parent="1">
@@ -111,7 +111,7 @@
             <mxPoint x="885.0" y="492" as="targetPoint" />
           </mxGeometry>
         </mxCell>
-        <mxCell id="msg_lbl_3" value="4: Lưu compensationAmount vào Phiếu&lt;br/&gt;bàn giao tài sản (DAMAGED/LOST) &amp;amp;&lt;br/&gt;cập nhật Asset (DAMAGED/LOST)" style="text;html=1;align=center;verticalAlign=bottom;whiteSpace=wrap;fillColor=#FFFFFF;fillOpacity=90;strokeColor=none;fontFamily=Arial;fontSize=10.5;fontColor=#0F172A;spacingBottom=2;" vertex="1" parent="1">
+        <mxCell id="msg_lbl_3" value="4: Lưu compensationAmount lên 1 dòng đầu batch-return (chống nhân bội) &amp; cập nhật Asset" style="text;html=1;align=center;verticalAlign=bottom;whiteSpace=wrap;fillColor=#FFFFFF;fillOpacity=90;strokeColor=none;fontFamily=Arial;fontSize=10.5;fontColor=#0F172A;spacingBottom=2;" vertex="1" parent="1">
           <mxGeometry x="648.0" y="439" width="229.0" height="51" as="geometry" />
         </mxCell>
         <mxCell id="msg_arrow_4" value="" style="endArrow=block;endFill=1;endSize=7;html=1;rounded=0;strokeColor=#0F172A;strokeWidth=1.35;" edge="1" parent="1">

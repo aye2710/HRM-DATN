@@ -8,7 +8,7 @@
         <mxCell id="cls_frame" value="" style="rounded=1;arcSize=2;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#CBD5E1;strokeWidth=1.5;" vertex="1" parent="1">
           <mxGeometry x="18" y="20" width="1632" height="1224" as="geometry" />
         </mxCell>
-        <mxCell id="cls_banner" value="&lt;b&gt;SƠ ĐỒ LỚP PHÂN HỆ 5: TIỀN LƯƠNG LLA &amp;amp; ĐÁNH GIÁ HIỆU SUẤT KPI (11 LỚP)&lt;/b&gt;" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;fillColor=#0F172A;strokeColor=#0F172A;fontColor=#FFFFFF;fontFamily=Arial;fontSize=12.5;align=center;verticalAlign=middle;" vertex="1" parent="1">
+        <mxCell id="cls_banner" value="&lt;b&gt;SƠ ĐỒ LỚP PHÂN HỆ 5: TIỀN LƯƠNG LLA &amp;amp; ĐÁNH GIÁ HIỆU SUẤT KPI (9 LỚP)&lt;/b&gt;" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;fillColor=#0F172A;strokeColor=#0F172A;fontColor=#FFFFFF;fontFamily=Arial;fontSize=12.5;align=center;verticalAlign=middle;" vertex="1" parent="1">
           <mxGeometry x="18" y="20" width="1632" height="44" as="geometry" />
         </mxCell>
         <mxCell id="cls_PayrollPeriod" value="" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#1E293B;strokeWidth=1.5;container=1;collapsible=0;recursiveResize=0;" vertex="1" parent="1">
@@ -29,7 +29,7 @@
         <mxCell id="cls_Payslip_hdr" value="&lt;b&gt;Payslip&lt;/b&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#B45309;strokeColor=#1E293B;strokeWidth=1.2;fontFamily=Arial;fontSize=11.0;fontColor=#FFFFFF;align=center;verticalAlign=middle;" vertex="1" parent="cls_Payslip" connectable="0">
           <mxGeometry x="0" y="0" width="316" height="28" as="geometry" />
         </mxCell>
-        <mxCell id="cls_Payslip_attrs" value="- id: String&lt;br/&gt;- employeeId: String&lt;br/&gt;- payrollPeriodId: String&lt;br/&gt;- actualWorkingDays: Decimal&lt;br/&gt;- baseSalary: Decimal&lt;br/&gt;- grossSalary: Decimal&lt;br/&gt;- insuranceDeduction: Decimal&lt;br/&gt;- taxDeduction: Decimal&lt;br/&gt;- leaveClawback: Decimal&lt;br/&gt;- netSalary: Decimal" style="rounded=0;whiteSpace=nowrap;html=1;fillColor=#FFFFFF;strokeColor=#1E293B;strokeWidth=1.0;fontFamily=Arial;fontSize=9.5;fontColor=#0F172A;align=left;verticalAlign=top;spacingLeft=7;spacingTop=4;spacingRight=6;" vertex="1" parent="cls_Payslip" connectable="0">
+        <mxCell id="cls_Payslip_attrs" value="- id: String&lt;br/&gt;- employeeId: String&lt;br/&gt;- payrollPeriodId: String&lt;br/&gt;- actualWorkingDays: Decimal&lt;br/&gt;- baseSalary: Decimal&lt;br/&gt;- grossSalary: Decimal&lt;br/&gt;- insuranceDeduction: Decimal&lt;br/&gt;- taxDeduction: Decimal&lt;br/&gt;- netSalary: Decimal&lt;br/&gt;- createdAt: DateTime" style="rounded=0;whiteSpace=nowrap;html=1;fillColor=#FFFFFF;strokeColor=#1E293B;strokeWidth=1.0;fontFamily=Arial;fontSize=9.5;fontColor=#0F172A;align=left;verticalAlign=top;spacingLeft=7;spacingTop=4;spacingRight=6;" vertex="1" parent="cls_Payslip" connectable="0">
           <mxGeometry x="0" y="28" width="316" height="188" as="geometry" />
         </mxCell>
         <mxCell id="cls_Payslip_meths" value="+ computeMonthlySplitCompensation(): Void&lt;br/&gt;+ computeInsurance3Funds(...): Decimal&lt;br/&gt;+ computeUnionFee(...): Decimal&lt;br/&gt;+ logColumnOLatePenalty(): Decimal&lt;br/&gt;+ computeCompanyPayoutAndNet(): Decimal" style="rounded=0;whiteSpace=nowrap;html=1;fillColor=#F8FAFC;strokeColor=#1E293B;strokeWidth=1.0;fontFamily=Arial;fontSize=9.5;fontColor=#1E293B;align=left;verticalAlign=top;spacingLeft=7;spacingTop=4;spacingRight=6;" vertex="1" parent="cls_Payslip" connectable="0">
@@ -46,18 +46,6 @@
         </mxCell>
         <mxCell id="cls_PayslipDetail_meths" value="+ parseLlaMetaJson(): Object&lt;br/&gt;+ isPaymentLocked(): Boolean" style="rounded=0;whiteSpace=nowrap;html=1;fillColor=#F8FAFC;strokeColor=#1E293B;strokeWidth=1.0;fontFamily=Arial;fontSize=9.5;fontColor=#1E293B;align=left;verticalAlign=top;spacingLeft=7;spacingTop=4;spacingRight=6;" vertex="1" parent="cls_PayslipDetail" connectable="0">
           <mxGeometry x="0" y="126" width="316" height="44" as="geometry" />
-        </mxCell>
-        <mxCell id="cls_Allowance" value="" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#1E293B;strokeWidth=1.5;container=1;collapsible=0;recursiveResize=0;" vertex="1" parent="1">
-          <mxGeometry x="1294" y="116" width="316" height="144" as="geometry" />
-        </mxCell>
-        <mxCell id="cls_Allowance_hdr" value="&lt;font style='font-size:9.0px;color:#E2E8F0'&gt;&amp;lt;&amp;lt;reserved&amp;gt;&amp;gt;&lt;/font&gt;&lt;br/&gt;&lt;b&gt;Allowance&lt;/b&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#B45309;strokeColor=#1E293B;strokeWidth=1.2;fontFamily=Arial;fontSize=11.0;fontColor=#FFFFFF;align=center;verticalAlign=middle;" vertex="1" parent="cls_Allowance" connectable="0">
-          <mxGeometry x="0" y="0" width="316" height="36" as="geometry" />
-        </mxCell>
-        <mxCell id="cls_Allowance_attrs" value="- id: String&lt;br/&gt;- name: String&lt;br/&gt;- amount: Decimal&lt;br/&gt;- isTaxable: Boolean" style="rounded=0;whiteSpace=nowrap;html=1;fillColor=#FFFFFF;strokeColor=#1E293B;strokeWidth=1.0;fontFamily=Arial;fontSize=9.5;fontColor=#0F172A;align=left;verticalAlign=top;spacingLeft=7;spacingTop=4;spacingRight=6;" vertex="1" parent="cls_Allowance" connectable="0">
-          <mxGeometry x="0" y="36" width="316" height="80" as="geometry" />
-        </mxCell>
-        <mxCell id="cls_Allowance_meths" value="+ isActive(): Boolean" style="rounded=0;whiteSpace=nowrap;html=1;fillColor=#F8FAFC;strokeColor=#1E293B;strokeWidth=1.0;fontFamily=Arial;fontSize=9.5;fontColor=#1E293B;align=left;verticalAlign=top;spacingLeft=7;spacingTop=4;spacingRight=6;" vertex="1" parent="cls_Allowance" connectable="0">
-          <mxGeometry x="0" y="116" width="316" height="26" as="geometry" />
         </mxCell>
         <mxCell id="cls_PerformanceReview" value="" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#1E293B;strokeWidth=1.5;container=1;collapsible=0;recursiveResize=0;" vertex="1" parent="1">
           <mxGeometry x="58" y="518" width="316" height="298" as="geometry" />
@@ -94,18 +82,6 @@
         </mxCell>
         <mxCell id="cls_KPI_meths" value="+ calculateKpiProgress(): Decimal" style="rounded=0;whiteSpace=nowrap;html=1;fillColor=#F8FAFC;strokeColor=#1E293B;strokeWidth=1.0;fontFamily=Arial;fontSize=9.5;fontColor=#1E293B;align=left;verticalAlign=top;spacingLeft=7;spacingTop=4;spacingRight=6;" vertex="1" parent="cls_KPI" connectable="0">
           <mxGeometry x="0" y="216" width="316" height="26" as="geometry" />
-        </mxCell>
-        <mxCell id="cls_TaxBracket" value="" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#1E293B;strokeWidth=1.5;container=1;collapsible=0;recursiveResize=0;" vertex="1" parent="1">
-          <mxGeometry x="1294" y="518" width="316" height="162" as="geometry" />
-        </mxCell>
-        <mxCell id="cls_TaxBracket_hdr" value="&lt;font style='font-size:9.0px;color:#E2E8F0'&gt;&amp;lt;&amp;lt;reserved&amp;gt;&amp;gt;&lt;/font&gt;&lt;br/&gt;&lt;b&gt;TaxBracket&lt;/b&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#B45309;strokeColor=#1E293B;strokeWidth=1.2;fontFamily=Arial;fontSize=11.0;fontColor=#FFFFFF;align=center;verticalAlign=middle;" vertex="1" parent="cls_TaxBracket" connectable="0">
-          <mxGeometry x="0" y="0" width="316" height="36" as="geometry" />
-        </mxCell>
-        <mxCell id="cls_TaxBracket_attrs" value="- id: String&lt;br/&gt;- tier: Int&lt;br/&gt;- minIncome: Decimal&lt;br/&gt;- maxIncome: Decimal&lt;br/&gt;- taxRate: Decimal" style="rounded=0;whiteSpace=nowrap;html=1;fillColor=#FFFFFF;strokeColor=#1E293B;strokeWidth=1.0;fontFamily=Arial;fontSize=9.5;fontColor=#0F172A;align=left;verticalAlign=top;spacingLeft=7;spacingTop=4;spacingRight=6;" vertex="1" parent="cls_TaxBracket" connectable="0">
-          <mxGeometry x="0" y="36" width="316" height="98" as="geometry" />
-        </mxCell>
-        <mxCell id="cls_TaxBracket_meths" value="+ computeTax(income): Decimal" style="rounded=0;whiteSpace=nowrap;html=1;fillColor=#F8FAFC;strokeColor=#1E293B;strokeWidth=1.0;fontFamily=Arial;fontSize=9.5;fontColor=#1E293B;align=left;verticalAlign=top;spacingLeft=7;spacingTop=4;spacingRight=6;" vertex="1" parent="cls_TaxBracket" connectable="0">
-          <mxGeometry x="0" y="134" width="316" height="26" as="geometry" />
         </mxCell>
         <mxCell id="cls_ReviewCycle" value="" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#1E293B;strokeWidth=1.5;container=1;collapsible=0;recursiveResize=0;" vertex="1" parent="1">
           <mxGeometry x="58" y="920" width="316" height="172" as="geometry" />

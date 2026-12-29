@@ -123,7 +123,7 @@
             </Array>
           </mxGeometry>
         </mxCell>
-        <mxCell id="msg_lbl_4" value="5: Kiểm tra chống tự duyệt&lt;br/&gt;(người duyệt khác người nộp&lt;br/&gt;đơn)" style="text;html=1;align=left;verticalAlign=middle;whiteSpace=wrap;fillColor=#FFFFFF;fillOpacity=92;strokeColor=none;fontFamily=Arial;fontSize=10.5;fontColor=#0F172A;spacingLeft=4;" vertex="1" parent="1">
+        <mxCell id="msg_lbl_4" value="Kiểm tra chống tự duyệt &amp; duyệt BGĐ (requiresDirectorApproval / handoverPerson)" style="text;html=1;align=left;verticalAlign=middle;whiteSpace=wrap;fillColor=#FFFFFF;fillOpacity=92;strokeColor=none;fontFamily=Arial;fontSize=10.5;fontColor=#0F172A;spacingLeft=4;" vertex="1" parent="1">
           <mxGeometry x="680.0" y="412.5" width="183" height="51" as="geometry" />
         </mxCell>
         <mxCell id="msg_arrow_5" value="" style="endArrow=block;endFill=1;endSize=7;html=1;rounded=0;strokeColor=#0F172A;strokeWidth=1.35;" edge="1" parent="1">
@@ -141,7 +141,7 @@
             <mxPoint x="885.0" y="627" as="targetPoint" />
           </mxGeometry>
         </mxCell>
-        <mxCell id="msg_lbl_6" value="7: Khấu trừ quỹ phép năm chính thức&lt;br/&gt;(nếu là phép năm)" style="text;html=1;align=center;verticalAlign=bottom;whiteSpace=wrap;fillColor=#FFFFFF;fillOpacity=90;strokeColor=none;fontFamily=Arial;fontSize=10.5;fontColor=#0F172A;spacingBottom=2;" vertex="1" parent="1">
+        <mxCell id="msg_lbl_6" value="Khấu trừ quỹ phép &amp; lưu snapshot deductionBreakdown (JSON)" style="text;html=1;align=center;verticalAlign=bottom;whiteSpace=wrap;fillColor=#FFFFFF;fillOpacity=90;strokeColor=none;fontFamily=Arial;fontSize=10.5;fontColor=#0F172A;spacingBottom=2;" vertex="1" parent="1">
           <mxGeometry x="648.0" y="589" width="229.0" height="36" as="geometry" />
         </mxCell>
         <mxCell id="msg_arrow_7" value="" style="endArrow=block;endFill=1;endSize=7;html=1;rounded=0;strokeColor=#0F172A;strokeWidth=1.35;" edge="1" parent="1">

@@ -338,7 +338,7 @@
             <mxPoint x="885.0" y="544" as="targetPoint" />
           </mxGeometry>
         </mxCell>
-        <mxCell id="msg_lbl_4" value="5: Băm mật khẩu mới, tắt yêu cầu đổi&lt;br/&gt;mật khẩu lần đầu &amp;amp; cấp lại phiên&lt;br/&gt;đăng nhập mới" style="text;html=1;align=center;verticalAlign=bottom;whiteSpace=wrap;fillColor=#FFFFFF;fillOpacity=90;strokeColor=none;fontFamily=Arial;fontSize=10.5;fontColor=#0F172A;spacingBottom=2;" vertex="1" parent="1">
+        <mxCell id="msg_lbl_4" value="5: Băm MK mới, tắt đổi MK lần đầu, tăng tokenVersion += 1 &amp; cấp JWT mới" style="text;html=1;align=center;verticalAlign=bottom;whiteSpace=wrap;fillColor=#FFFFFF;fillOpacity=90;strokeColor=none;fontFamily=Arial;fontSize=10.5;fontColor=#0F172A;spacingBottom=2;" vertex="1" parent="1">
           <mxGeometry x="648.0" y="491" width="229.0" height="51" as="geometry" />
         </mxCell>
         <mxCell id="msg_arrow_5" value="" style="dashed=1;dashPattern=6 4;endArrow=open;endFill=0;endSize=8;html=1;rounded=0;strokeColor=#0F172A;strokeWidth=1.3;" edge="1" parent="1">
@@ -356,7 +356,7 @@
             <mxPoint x="885.0" y="720" as="targetPoint" />
           </mxGeometry>
         </mxCell>
-        <mxCell id="msg_lbl_6" value="7: Lưu mật khẩu mới đã mã hóa vào&lt;br/&gt;CSDL &amp;amp; ghi Nhật ký kiểm toán" style="text;html=1;align=center;verticalAlign=bottom;whiteSpace=wrap;fillColor=#FFFFFF;fillOpacity=90;strokeColor=none;fontFamily=Arial;fontSize=10.5;fontColor=#0F172A;spacingBottom=2;" vertex="1" parent="1">
+        <mxCell id="msg_lbl_6" value="7: Lưu MK mới, tăng tokenVersion += 1 (thu hồi phiên cũ) &amp; ghi Nhật ký" style="text;html=1;align=center;verticalAlign=bottom;whiteSpace=wrap;fillColor=#FFFFFF;fillOpacity=90;strokeColor=none;fontFamily=Arial;fontSize=10.5;fontColor=#0F172A;spacingBottom=2;" vertex="1" parent="1">
           <mxGeometry x="648.0" y="682" width="229.0" height="36" as="geometry" />
         </mxCell>
         <mxCell id="msg_arrow_7" value="" style="dashed=1;dashPattern=6 4;endArrow=open;endFill=0;endSize=8;html=1;rounded=0;strokeColor=#0F172A;strokeWidth=1.3;" edge="1" parent="1">

@@ -98,7 +98,7 @@
             <mxPoint x="885.0" y="353" as="targetPoint" />
           </mxGeometry>
         </mxCell>
-        <mxCell id="msg_lbl_2" value="3: Kiểm tra phiên đăng nhập, vai trò&lt;br/&gt;và quyền sở hữu đối với tài liệu yêu&lt;br/&gt;cầu" style="text;html=1;align=center;verticalAlign=bottom;whiteSpace=wrap;fillColor=#FFFFFF;fillOpacity=90;strokeColor=none;fontFamily=Arial;fontSize=10.5;fontColor=#0F172A;spacingBottom=2;" vertex="1" parent="1">
+        <mxCell id="msg_lbl_2" value="Kiểm tra typeof tokenVersion==='number', isActive &amp; quyền sở hữu attachmentUrl" style="text;html=1;align=center;verticalAlign=bottom;whiteSpace=wrap;fillColor=#FFFFFF;fillOpacity=90;strokeColor=none;fontFamily=Arial;fontSize=10.5;fontColor=#0F172A;spacingBottom=2;" vertex="1" parent="1">
           <mxGeometry x="648.0" y="300" width="229.0" height="51" as="geometry" />
         </mxCell>
         <mxCell id="msg_arrow_3" value="" style="dashed=1;dashPattern=6 4;endArrow=open;endFill=0;endSize=8;html=1;rounded=0;strokeColor=#0F172A;strokeWidth=1.3;" edge="1" parent="1">

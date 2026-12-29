@@ -142,7 +142,7 @@
             <mxPoint x="630.0" y="677" as="targetPoint" />
           </mxGeometry>
         </mxCell>
-        <mxCell id="msg_lbl_5" value="6: Gửi danh sách tham số thay đổi&lt;br/&gt;(lưu hàng loạt hoặc khôi phục mặc&lt;br/&gt;định)" style="text;html=1;align=center;verticalAlign=bottom;whiteSpace=wrap;fillColor=#FFFFFF;fillOpacity=90;strokeColor=none;fontFamily=Arial;fontSize=10.5;fontColor=#0F172A;spacingBottom=2;" vertex="1" parent="1">
+        <mxCell id="msg_lbl_5" value="Gửi PUT /api/settings/bulk (EMPLOYEE chỉ đọc EMPLOYEE_PUBLIC_SETTING_KEYS)" style="text;html=1;align=center;verticalAlign=bottom;whiteSpace=wrap;fillColor=#FFFFFF;fillOpacity=90;strokeColor=none;fontFamily=Arial;fontSize=10.5;fontColor=#0F172A;spacingBottom=2;" vertex="1" parent="1">
           <mxGeometry x="393.0" y="624" width="229.0" height="51" as="geometry" />
         </mxCell>
         <mxCell id="msg_arrow_6" value="" style="endArrow=block;endFill=1;endSize=7;html=1;rounded=0;strokeColor=#0F172A;strokeWidth=1.35;" edge="1" parent="1">

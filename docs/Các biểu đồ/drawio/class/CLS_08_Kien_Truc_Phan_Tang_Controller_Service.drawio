@@ -92,7 +92,7 @@
         <mxCell id="cls_AttendanceService_attrs" value="- tzOffset: &amp;quot;UTC+7&amp;quot;&lt;br/&gt;- graceMinutes: Int" style="rounded=0;whiteSpace=nowrap;html=1;fillColor=#FFFFFF;strokeColor=#1E293B;strokeWidth=1.0;fontFamily=Arial;fontSize=9.5;fontColor=#0F172A;align=left;verticalAlign=top;spacingLeft=7;spacingTop=4;spacingRight=6;" vertex="1" parent="cls_AttendanceService" connectable="0">
           <mxGeometry x="0" y="36" width="318" height="44" as="geometry" />
         </mxCell>
-        <mxCell id="cls_AttendanceService_meths" value="+ importMachineAttendanceLogs(rows, tzUtc7)&lt;br/&gt;+ syncMonthAttendance(month)&lt;br/&gt;+ runDailySweep(date)&lt;br/&gt;+ manualAttendanceRecord(payload)" style="rounded=0;whiteSpace=nowrap;html=1;fillColor=#F8FAFC;strokeColor=#1E293B;strokeWidth=1.0;fontFamily=Arial;fontSize=9.5;fontColor=#1E293B;align=left;verticalAlign=top;spacingLeft=7;spacingTop=4;spacingRight=6;" vertex="1" parent="cls_AttendanceService" connectable="0">
+        <mxCell id="cls_AttendanceService_meths" value="+ importMachineAttendanceLogs(rows, tzUtc7)&lt;br/&gt;+ runDailySweep(date)&lt;br/&gt;+ manualAttendanceRecord(payload)" style="rounded=0;whiteSpace=nowrap;html=1;fillColor=#F8FAFC;strokeColor=#1E293B;strokeWidth=1.0;fontFamily=Arial;fontSize=9.5;fontColor=#1E293B;align=left;verticalAlign=top;spacingLeft=7;spacingTop=4;spacingRight=6;" vertex="1" parent="cls_AttendanceService" connectable="0">
           <mxGeometry x="0" y="80" width="318" height="80" as="geometry" />
         </mxCell>
         <mxCell id="cls_ComplianceRadarService" value="" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#1E293B;strokeWidth=1.5;container=1;collapsible=0;recursiveResize=0;" vertex="1" parent="1">
@@ -116,7 +116,7 @@
         <mxCell id="cls_SecurityGuard_attrs" value="- jwtSecret: String&lt;br/&gt;- portals: [ADMIN, EMPLOYEE]" style="rounded=0;whiteSpace=nowrap;html=1;fillColor=#FFFFFF;strokeColor=#1E293B;strokeWidth=1.0;fontFamily=Arial;fontSize=9.5;fontColor=#0F172A;align=left;verticalAlign=top;spacingLeft=7;spacingTop=4;spacingRight=6;" vertex="1" parent="cls_SecurityGuard" connectable="0">
           <mxGeometry x="0" y="36" width="318" height="44" as="geometry" />
         </mxCell>
-        <mxCell id="cls_SecurityGuard_meths" value="+ authenticateToken(req, res, next)&lt;br/&gt;+ authenticateCandidateToken(req, res, next)&lt;br/&gt;+ requireRole(roles)&lt;br/&gt;+ requirePermission(perm)&lt;br/&gt;+ enforcePortalLogin(portal, role)&lt;br/&gt;+ preventIdorAccess(reqUser, targetEmpId)" style="rounded=0;whiteSpace=nowrap;html=1;fillColor=#F8FAFC;strokeColor=#1E293B;strokeWidth=1.0;fontFamily=Arial;fontSize=9.5;fontColor=#1E293B;align=left;verticalAlign=top;spacingLeft=7;spacingTop=4;spacingRight=6;" vertex="1" parent="cls_SecurityGuard" connectable="0">
+        <mxCell id="cls_SecurityGuard_meths" value="+ authenticateToken(req, res, next)&lt;br/&gt;+ authenticateCandidateToken(req, res, next)&lt;br/&gt;+ requireRole(roles)&lt;br/&gt;+ adminOnly(req, res, next)&lt;br/&gt;+ enforcePortalLogin(portal, role)&lt;br/&gt;+ preventIdorAccess(reqUser, targetEmpId)" style="rounded=0;whiteSpace=nowrap;html=1;fillColor=#F8FAFC;strokeColor=#1E293B;strokeWidth=1.0;fontFamily=Arial;fontSize=9.5;fontColor=#1E293B;align=left;verticalAlign=top;spacingLeft=7;spacingTop=4;spacingRight=6;" vertex="1" parent="cls_SecurityGuard" connectable="0">
           <mxGeometry x="0" y="80" width="318" height="116" as="geometry" />
         </mxCell>
         <mxCell id="cls_AuditLogger" value="" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#1E293B;strokeWidth=1.5;container=1;collapsible=0;recursiveResize=0;" vertex="1" parent="1">
@@ -226,6 +226,38 @@
             <Array as="points">
               <mxPoint x="1459.0" y="677.0" />
               <mxPoint x="732.8" y="677.0" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="cls_ContractService" value="" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#1E293B;strokeWidth=1.5;container=1;collapsible=0;recursiveResize=0;" vertex="1" parent="1">
+          <mxGeometry x="58" y="696" width="318" height="144" as="geometry" />
+        </mxCell>
+        <mxCell id="cls_ContractService_hdr" value="&lt;font style='font-size:9.0px;color:#E2E8F0'&gt;&amp;lt;&amp;lt;service&amp;gt;&amp;gt;&lt;/font&gt;&lt;br/&gt;&lt;b&gt;ContractService&lt;/b&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#6D28D9;strokeColor=#1E293B;strokeWidth=1.2;fontFamily=Arial;fontSize=11.0;fontColor=#FFFFFF;align=center;verticalAlign=middle;" vertex="1" parent="cls_ContractService" connectable="0">
+          <mxGeometry x="0" y="0" width="318" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="cls_ContractService_attrs" value="- module: contract.service.ts&lt;br/&gt;- callers: employee, contracts" style="rounded=0;whiteSpace=nowrap;html=1;fillColor=#FFFFFF;strokeColor=#1E293B;strokeWidth=1.0;fontFamily=Arial;fontSize=9.5;fontColor=#0F172A;align=left;verticalAlign=top;spacingLeft=7;spacingTop=4;spacingRight=6;" vertex="1" parent="cls_ContractService" connectable="0">
+          <mxGeometry x="0" y="36" width="318" height="44" as="geometry" />
+        </mxCell>
+        <mxCell id="cls_ContractService_meths" value="+ parseSalaryNum(raw, fallback)&lt;br/&gt;+ validateContractCompliance(params)&lt;br/&gt;+ expireOverdueContracts(employeeId?)" style="rounded=0;whiteSpace=nowrap;html=1;fillColor=#F8FAFC;strokeColor=#1E293B;strokeWidth=1.0;fontFamily=Arial;fontSize=9.5;fontColor=#1E293B;align=left;verticalAlign=top;spacingLeft=7;spacingTop=4;spacingRight=6;" vertex="1" parent="cls_ContractService" connectable="0">
+          <mxGeometry x="0" y="80" width="318" height="62" as="geometry" />
+        </mxCell>
+        <mxCell id="cls_RecruitmentService" value="" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#1E293B;strokeWidth=1.5;container=1;collapsible=0;recursiveResize=0;" vertex="1" parent="1">
+          <mxGeometry x="1300" y="696" width="318" height="126" as="geometry" />
+        </mxCell>
+        <mxCell id="cls_RecruitmentService_hdr" value="&lt;font style='font-size:9.0px;color:#E2E8F0'&gt;&amp;lt;&amp;lt;service&amp;gt;&amp;gt;&lt;/font&gt;&lt;br/&gt;&lt;b&gt;RecruitmentService&lt;/b&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#6D28D9;strokeColor=#1E293B;strokeWidth=1.2;fontFamily=Arial;fontSize=11.0;fontColor=#FFFFFF;align=center;verticalAlign=middle;" vertex="1" parent="cls_RecruitmentService" connectable="0">
+          <mxGeometry x="0" y="0" width="318" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="cls_RecruitmentService_attrs" value="- module: recruitment.service.ts&lt;br/&gt;- callers: candidate, offer" style="rounded=0;whiteSpace=nowrap;html=1;fillColor=#FFFFFF;strokeColor=#1E293B;strokeWidth=1.0;fontFamily=Arial;fontSize=9.5;fontColor=#0F172A;align=left;verticalAlign=top;spacingLeft=7;spacingTop=4;spacingRight=6;" vertex="1" parent="cls_RecruitmentService" connectable="0">
+          <mxGeometry x="0" y="36" width="318" height="44" as="geometry" />
+        </mxCell>
+        <mxCell id="cls_RecruitmentService_meths" value="+ isValidCccd(raw)&lt;br/&gt;+ hireCandidateTx(params)" style="rounded=0;whiteSpace=nowrap;html=1;fillColor=#F8FAFC;strokeColor=#1E293B;strokeWidth=1.0;fontFamily=Arial;fontSize=9.5;fontColor=#1E293B;align=left;verticalAlign=top;spacingLeft=7;spacingTop=4;spacingRight=6;" vertex="1" parent="cls_RecruitmentService" connectable="0">
+          <mxGeometry x="0" y="80" width="318" height="44" as="geometry" />
+        </mxCell>
+        <mxCell id="rel_12_EmployeeRouteController_ContractService" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#334155;strokeWidth=1.35;dashed=1;dashPattern=6 4;startArrow=none;endArrow=open;endFill=0;endSize=9;exitX=0.0;exitY=0.5;exitDx=0;exitDy=0;entryX=0.0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="cls_EmployeeRouteController" target="cls_ContractService">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="36" y="215" />
+              <mxPoint x="36" y="768" />
             </Array>
           </mxGeometry>
         </mxCell>
