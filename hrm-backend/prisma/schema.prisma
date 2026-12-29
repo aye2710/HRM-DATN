@@ -54,7 +54,6 @@ model Department {
   parentId     String?
   parent       Department?  @relation("DepartmentHierarchy", fields: [parentId], references: [id])
   children     Department[] @relation("DepartmentHierarchy")
-  managerId    String?
   managerName  String?
   quota        Int          @default(15)
   status       String       @default("ACTIVE")
@@ -132,7 +131,6 @@ model Employee {
   emergencyContactName String?
   emergencyContactPhone String?
   emergencyContactRelation String?
-  emergencyContacts String?     @db.Text
   
   highestEducation String?
   workExperience   String?      @db.Text
@@ -560,7 +558,6 @@ model Payslip {
   grossSalary         Decimal
   insuranceDeduction  Decimal       @default(0)
   taxDeduction        Decimal       @default(0)
-  leaveClawback       Decimal       @default(0) 
   netSalary           Decimal
   createdAt           DateTime      @default(now())
 
@@ -863,8 +860,6 @@ model AssetAssignment {
   handoverDocCode    String?
   compensationAmount Decimal?         @default(0)
   compensationReason String?          @db.Text
-  securityWiped      Boolean          @default(true)
-  dataWipeNotes      String?          @db.Text
   notes              String?          @db.Text
   itemsJson          String?          @db.Text
   handoverPerson     String?          @default("Đỗ Thị Nguyệt")

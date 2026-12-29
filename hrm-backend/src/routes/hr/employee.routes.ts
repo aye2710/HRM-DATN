@@ -119,7 +119,7 @@ router.post('/', hrOnly, async (req: Request, res: Response): Promise<any> => {
       email, phone, gender, dateOfBirth, address, permanentAddress, temporaryAddress, currentAddress,
       nationality, maritalStatus, taxCode, bankName, bankBranch, bankAccount, bankAccountHolder,
       socialInsurance, healthInsurance, emergencyContactName, emergencyContactPhone, emergencyContactRelation,
-      emergencyContacts, highestEducation, workExperience, attachedFiles,
+      highestEducation, workExperience, attachedFiles,
       status, managementRole, managerId, workLocation, employmentType,
       probationStartDate, probationEndDate, officialJoinDate, resignationDate, resignationReason,
       joinDate, departmentId, positionId 
@@ -222,7 +222,6 @@ router.post('/', hrOnly, async (req: Request, res: Response): Promise<any> => {
           emergencyContactName: emergencyContactName ? String(emergencyContactName).trim() : null,
           emergencyContactPhone: emergencyContactPhone ? String(emergencyContactPhone).trim() : null,
           emergencyContactRelation: emergencyContactRelation ? String(emergencyContactRelation).trim() : null,
-          emergencyContacts: emergencyContacts ? (typeof emergencyContacts === 'string' ? emergencyContacts : JSON.stringify(emergencyContacts)) : null,
           
           highestEducation: highestEducation || null,
           workExperience: workExperience ? (typeof workExperience === 'string' ? workExperience : JSON.stringify(workExperience)) : null,
@@ -738,7 +737,7 @@ router.put('/:id', async (req: any, res: Response): Promise<any> => {
       email, personalEmail, phone, gender, dateOfBirth, address, permanentAddress, temporaryAddress, currentAddress,
       nationality, maritalStatus, taxCode, bankName, bankBranch, bankAccount, bankAccountHolder,
       socialInsurance, healthInsurance, emergencyContactName, emergencyContactPhone, emergencyContactRelation,
-      emergencyContacts, highestEducation, workExperience, attachedFiles,
+      highestEducation, workExperience, attachedFiles,
       status, managementRole, managerId, workLocation, employmentType,
       probationStartDate, probationEndDate, officialJoinDate, resignationDate, resignationReason,
       joinDate, departmentId, positionId 
@@ -983,9 +982,6 @@ router.put('/:id', async (req: any, res: Response): Promise<any> => {
         ...(emergencyContactName !== undefined && { emergencyContactName: emergencyContactName ? String(emergencyContactName).trim() : null }),
         ...(emergencyContactPhone !== undefined && { emergencyContactPhone: emergencyContactPhone ? String(emergencyContactPhone).trim() : null }),
         ...(emergencyContactRelation !== undefined && { emergencyContactRelation: emergencyContactRelation ? String(emergencyContactRelation).trim() : null }),
-        ...(emergencyContacts !== undefined && { 
-          emergencyContacts: emergencyContacts ? (typeof emergencyContacts === 'string' ? emergencyContacts : JSON.stringify(emergencyContacts)) : null 
-        }),
         
         ...(highestEducation !== undefined && { highestEducation: highestEducation || null }),
         ...(workExperience !== undefined && { 

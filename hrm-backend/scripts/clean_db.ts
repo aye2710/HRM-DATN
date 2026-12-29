@@ -69,7 +69,7 @@ async function cleanDatabase() {
     await prisma.employee.updateMany({ data: { managerId: null } });
     await prisma.employee.deleteMany();
     await prisma.position.deleteMany();
-    await prisma.department.updateMany({ data: { parentId: null, managerId: null } });
+    await prisma.department.updateMany({ data: { parentId: null } });
     await prisma.department.deleteMany();
 
     // 8. Đảm bảo Role & tài khoản admin luôn tồn tại
