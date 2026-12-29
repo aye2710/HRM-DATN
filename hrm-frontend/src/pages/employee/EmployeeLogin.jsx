@@ -126,7 +126,8 @@ export const EmployeeLogin = () => {
       const finalToken = changeRes.data?.token || tempAuthData.token;
 
       // Lưu phiên chính thức sau khi đổi mật khẩu thành công
-      clearAuthStorage();
+      delete axios.defaults.headers.common['Authorization'];
+      clearInternalAuthStorage();
 
       localStorage.setItem('token', finalToken);
       localStorage.setItem('role', tempAuthData.user.role);
