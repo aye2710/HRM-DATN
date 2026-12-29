@@ -11,6 +11,7 @@ import {
 import { hireCandidateTx } from '../../services/recruitment.service';
 import { createAuditLog } from '../../utils/audit';
 import { getJwtSecret } from '../../utils/jwt';
+import { getFrontendBaseUrl } from '../../utils/url';
 
 const router = Router();
 router.use(authenticateToken);
@@ -209,7 +210,7 @@ router.post('/send-offer', async (req: Request, res: Response): Promise<any> => 
           { expiresIn: `${offerExpiryDays}d` }
         );
 
-        const portalBaseUrl = (process.env.FRONTEND_URL || (process.env.PORTAL_URL ? process.env.PORTAL_URL.replace(/\/+$/, '').replace(/\/employee\/login$/, '') : 'http://localhost:5173')).replace(/\/+$/, '');
+        const portalBaseUrl = getFrontendBaseUrl();
         const magicLink = `${portalBaseUrl}/candidate/respond?token=${magicToken}`;
 
         sendJobOfferEmail({

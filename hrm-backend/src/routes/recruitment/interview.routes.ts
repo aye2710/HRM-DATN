@@ -5,6 +5,7 @@ import { authenticateToken, adminOnly } from '../../middlewares/auth.middleware'
 import { sendInterviewInvitationEmail } from '../../utils/mailer';
 import { createAuditLog } from '../../utils/audit';
 import { getJwtSecret } from '../../utils/jwt';
+import { getFrontendBaseUrl } from '../../utils/url';
 import { parseVnDateTime } from '../../utils/date';
 
 const router = Router();
@@ -184,7 +185,7 @@ router.post('/', async (req: Request, res: Response): Promise<any> => {
           { expiresIn: '24h' }
         );
 
-        const portalBaseUrl = (process.env.FRONTEND_URL || (process.env.PORTAL_URL ? process.env.PORTAL_URL.replace(/\/+$/, '').replace(/\/employee\/login$/, '') : 'http://localhost:5173')).replace(/\/+$/, '');
+        const portalBaseUrl = getFrontendBaseUrl();
         const magicLink = `${portalBaseUrl}/candidate/respond?token=${magicToken}`;
 
         sendInterviewInvitationEmail({
@@ -364,7 +365,7 @@ router.put('/:id', async (req: Request, res: Response): Promise<any> => {
           JWT_SECRET,
           { expiresIn: '24h' }
         );
-        const portalBaseUrl = (process.env.FRONTEND_URL || (process.env.PORTAL_URL ? process.env.PORTAL_URL.replace(/\/+$/, '').replace(/\/employee\/login$/, '') : 'http://localhost:5173')).replace(/\/+$/, '');
+        const portalBaseUrl = getFrontendBaseUrl();
         const magicLink = `${portalBaseUrl}/candidate/respond?token=${magicToken}`;
 
         sendInterviewInvitationEmail({

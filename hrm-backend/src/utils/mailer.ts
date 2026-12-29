@@ -1,4 +1,5 @@
 import nodemailer from 'nodemailer';
+import { getEmployeePortalLoginUrl } from './url';
 
 interface WelcomeEmailParams {
   to: string;
@@ -179,7 +180,7 @@ export const sendWelcomeAccountEmail = async ({
   positionTitle = 'Nhân sự mới',
   departmentName = 'Trụ sở chính'
 }: WelcomeEmailParams): Promise<{ success: boolean; simulated?: boolean; error?: string }> => {
-  const portalUrl = process.env.PORTAL_URL || 'http://localhost:5173/employee/login';
+  const portalUrl = getEmployeePortalLoginUrl();
   const from = process.env.EMAIL_FROM || `"Công ty TNHH LLA - Phòng Nhân Sự" <${process.env.SMTP_USER || 'xongtruc2004@gmail.com'}>`;
 
   const htmlContent = `

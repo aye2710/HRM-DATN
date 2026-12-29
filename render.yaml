@@ -39,7 +39,7 @@ services:
         fromService:
           type: web
           name: hrm-frontend
-          property: host
+          envVarKey: RENDER_EXTERNAL_URL
 
   # =========================================================================
   # 2. DỊCH VỤ FRONTEND WEB (React Vite SPA - Tự động định tuyến CDN)

@@ -9,6 +9,7 @@ import { runDailySecurityCutoff } from './routes/hr/offboarding.routes';
 import { applyDueDecisions } from './routes/administrative/decision.routes';
 import { checkAndExpireOffers } from './routes/recruitment/offer.routes';
 import { checkAndExpireInterviews } from './routes/recruitment/interview.routes';
+import { normalizePublicOrigin } from './utils/url';
 
 const app = express();
 const PORT = process.env.PORT || 5000;
@@ -24,13 +25,9 @@ const allowedOrigins = new Set<string>([
   'https://hrm-frontend-j7q4.onrender.com'
 ]);
 const addAllowedOrigin = (raw: string) => {
-  const trimmed = raw.trim();
-  if (!trimmed) return;
-  const normalized = /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`;
-  try {
-    allowedOrigins.add(new URL(normalized).origin);
-  } catch {
-    allowedOrigins.add(normalized.replace(/\/+$/, ''));
+  const origin = normalizePublicOrigin(raw);
+  if (origin) {
+    allowedOrigins.add(origin);
   }
 };
 addAllowedOrigin(process.env.PORTAL_URL || '');
