@@ -309,7 +309,7 @@ export const RecruitmentATS = () => {
       />
 
       {/* 2. Filter Bar: 1 hàng chia 4 ô đều nhau */}
-      <div style={{
+      <div className="resp-grid-1 resp-card-pad" style={{
         backgroundColor: '#FFFFFF', borderRadius: '12px', padding: '0.75rem 1.25rem',
         border: '1px solid var(--border)', display: 'grid',
         gridTemplateColumns: (searchQuery || filterDepartment || filterJob || filterStatus) ? 'repeat(4, minmax(0, 1fr)) auto' : 'repeat(4, minmax(0, 1fr))',
@@ -401,7 +401,7 @@ export const RecruitmentATS = () => {
           overflowX: 'auto',
           paddingBottom: '1rem',
           minHeight: '560px'
-        }} className="custom-scrollbar">
+        }} className="custom-scrollbar resp-kanban-board">
           {statuses.map(col => {
             const columnCandidates = processedCandidates.filter(c => 
               col.id === 'SOURCED'
@@ -412,6 +412,7 @@ export const RecruitmentATS = () => {
             return (
               <div 
                 key={col.id}
+                className="resp-kanban-col"
                 onDragOver={handleDragOver}
                 onDrop={(e) => handleDrop(e, col.id)}
                 style={{
@@ -562,6 +563,7 @@ export const RecruitmentATS = () => {
                             {c.cvUrl ? (
                               <button
                                 type="button"
+                                className="resp-icon-btn"
                                 style={{
                                   height: 28, width: 28, padding: 0,
                                   borderRadius: '6px',
@@ -595,6 +597,7 @@ export const RecruitmentATS = () => {
                             <div style={{ display: 'flex', alignItems: 'center', gap: '5px' }}>
                               {nextStep && (
                                 <button
+                                  className="resp-icon-btn"
                                   onClick={(e) => {
                                     e.stopPropagation();
                                     handleDirectTransition(c, nextStep.target);
@@ -626,6 +629,7 @@ export const RecruitmentATS = () => {
 
                               {col.id !== 'REJECTED' && col.id !== 'HIRED' && (
                                 <button
+                                  className="resp-icon-btn"
                                   onClick={(e) => {
                                     e.stopPropagation();
                                     handleDirectTransition(c, 'REJECTED');
@@ -671,7 +675,7 @@ export const RecruitmentATS = () => {
           overflow: 'hidden', boxShadow: 'var(--shadow-sm)'
         }}>
           <div className="table-container">
-            <table>
+            <table className="resp-table-min-lg">
               <thead>
                 <tr>
                   <th>Mã UV</th>
@@ -876,29 +880,29 @@ export const RecruitmentATS = () => {
 
       {/* MODAL: Add Candidate */}
       {showCandidateModal && createPortal(
-        <div style={{
+        <div className="resp-modal-overlay" style={{
           position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, zIndex: 9999,
           backgroundColor: 'rgba(15, 23, 42, 0.5)', backdropFilter: 'blur(4px)',
           display: 'flex', alignItems: 'center', justifyContent: 'center'
         }}>
-          <div style={{
+          <div className="resp-modal-box" style={{
             backgroundColor: '#FFFFFF', borderRadius: '16px', width: '520px', maxWidth: '95vw',
             border: '1px solid var(--border)', boxShadow: '0 20px 25px -5px rgba(0,0,0,0.1)',
             overflow: 'hidden', display: 'flex', flexDirection: 'column'
           }}>
-            <div style={{
+            <div className="resp-modal-header" style={{
               padding: '1.25rem 1.5rem', borderBottom: '1px solid var(--border)',
               display: 'flex', justifyContent: 'space-between', alignItems: 'center'
             }}>
               <h3 style={{ fontSize: '1.15rem', fontWeight: 800, color: 'var(--text-heading)', margin: 0 }}>
                 Tiếp nhận Hồ sơ Ứng viên Mới
               </h3>
-              <button onClick={() => setShowCandidateModal(false)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text-muted)' }}>
+              <button className="resp-modal-close" onClick={() => setShowCandidateModal(false)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text-muted)' }}>
                 <X size={20} />
               </button>
             </div>
 
-            <div style={{ padding: '1.5rem', display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+            <div className="resp-modal-body" style={{ padding: '1.5rem', display: 'flex', flexDirection: 'column', gap: '1rem' }}>
               <div>
                 <label style={{ fontSize: '0.85rem', fontWeight: 600, color: 'var(--text-heading)', display: 'block', marginBottom: '6px' }}>
                   Vị trí ứng tuyển <span style={{ color: '#EF4444' }}>*</span>
@@ -938,7 +942,7 @@ export const RecruitmentATS = () => {
                 />
               </div>
 
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
+              <div className="resp-grid-1" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
                 <div>
                   <label style={{ fontSize: '0.85rem', fontWeight: 600, color: 'var(--text-heading)', display: 'block', marginBottom: '6px' }}>
                     Email <span style={{ color: '#EF4444' }}>*</span>
@@ -979,7 +983,7 @@ export const RecruitmentATS = () => {
               </div>
             </div>
 
-            <div style={{
+            <div className="resp-modal-footer" style={{
               padding: '1rem 1.5rem', backgroundColor: '#F8FAFC', borderTop: '1px solid var(--border)',
               display: 'flex', justifyContent: 'flex-end', gap: '0.75rem'
             }}>
@@ -993,12 +997,12 @@ export const RecruitmentATS = () => {
 
       {/* MODAL 3: Confirmation Transition */}
       {pendingDrop && createPortal(
-        <div style={{
+        <div className="resp-modal-overlay" style={{
           position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, zIndex: 9999,
           backgroundColor: 'rgba(15, 23, 42, 0.5)', backdropFilter: 'blur(4px)',
           display: 'flex', alignItems: 'center', justifyContent: 'center'
         }}>
-          <div style={{
+          <div className="resp-modal-box resp-modal-pad" style={{
             backgroundColor: '#FFFFFF', borderRadius: '16px', width: '420px', maxWidth: '95vw',
             border: '1px solid var(--border)', boxShadow: '0 20px 25px -5px rgba(0,0,0,0.1)',
             padding: '2rem', textAlign: 'center', display: 'flex', flexDirection: 'column', alignItems: 'center'
@@ -1023,7 +1027,7 @@ export const RecruitmentATS = () => {
               </strong>?
             </p>
 
-            <div style={{ display: 'flex', gap: '0.75rem', width: '100%' }}>
+            <div className="resp-modal-footer" style={{ display: 'flex', gap: '0.75rem', width: '100%' }}>
               <button onClick={cancelDrop} className="btn btn-outline" style={{ flex: 1 }} disabled={confirmingDrop}>Hủy bỏ</button>
               <button onClick={confirmDrop} className="btn btn-primary" style={{ flex: 1 }} disabled={confirmingDrop}>{confirmingDrop ? 'Đang chuyển...' : 'Xác nhận chuyển'}</button>
             </div>

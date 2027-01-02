@@ -132,6 +132,7 @@ export const DateInput = ({
 
   return (
     <div
+      className="resp-date-input-wrap"
       style={{
         position: 'relative',
         display: 'inline-flex',
@@ -164,6 +165,7 @@ export const DateInput = ({
 
       <button
         type="button"
+        className="resp-date-input-btn"
         tabIndex={-1}
         disabled={disabled}
         onClick={openDatePicker}

@@ -333,10 +333,10 @@ export const EmployeeLeave = () => {
       />
 
       {/* 2. Thẻ Thống Kê Quỹ Phép Hiện Đại & Trực Quan */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '1.25rem' }}>
+      <div className="resp-grid-1" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '1.25rem' }}>
         
         {/* Card 1: Tổng Phép */}
-        <div style={{
+        <div className="resp-card-pad" style={{
           backgroundColor: '#FFFFFF',
           borderRadius: '1rem',
           padding: '1.5rem',
@@ -377,7 +377,7 @@ export const EmployeeLeave = () => {
         </div>
 
         {/* Card 2: Đã Nghỉ */}
-        <div style={{
+        <div className="resp-card-pad" style={{
           backgroundColor: '#FFFFFF',
           borderRadius: '1rem',
           padding: '1.5rem',
@@ -416,7 +416,7 @@ export const EmployeeLeave = () => {
         </div>
 
         {/* Card 3: Còn Lại */}
-        <div style={{
+        <div className="resp-card-pad" style={{
           backgroundColor: '#FFFFFF',
           borderRadius: '1rem',
           padding: '1.5rem',
@@ -461,7 +461,7 @@ export const EmployeeLeave = () => {
         overflow: 'hidden'
       }}>
         {/* Table Toolbar */}
-        <div style={{
+        <div className="resp-card-pad" style={{
           padding: '1.25rem 1.5rem',
           borderBottom: '1px solid #E2E8F0',
           display: 'flex',
@@ -480,17 +480,17 @@ export const EmployeeLeave = () => {
           </div>
 
           {/* Filter Status & Type & Search */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', flexWrap: 'wrap' }}>
+          <div className="resp-filter-bar" style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', flexWrap: 'wrap' }}>
             <input
               type="text"
-              className="form-input"
+              className="form-input resp-filter-item"
               placeholder="Tìm theo lý do, loại nghỉ..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               style={{ width: 190, height: 34, fontSize: '0.8rem' }}
             />
             <select
-              className="form-input"
+              className="form-input resp-filter-item"
               value={typeFilter}
               onChange={(e) => setTypeFilter(e.target.value)}
               style={{ width: 'auto', height: 34, fontSize: '0.8rem' }}
@@ -499,7 +499,7 @@ export const EmployeeLeave = () => {
               <option value="PAID">Nghỉ có lương</option>
               <option value="UNPAID">Nghỉ không lương</option>
             </select>
-            <div style={{ display: 'flex', gap: '0.35rem', backgroundColor: '#F8FAFC', padding: '3px', borderRadius: '0.5rem', border: '1px solid #E2E8F0' }}>
+            <div className="resp-tabs-scroll" style={{ display: 'flex', gap: '0.35rem', backgroundColor: '#F8FAFC', padding: '3px', borderRadius: '0.5rem', border: '1px solid #E2E8F0' }}>
               {[
                 { key: 'ALL', label: `Tất cả (${requests.length})`, activeColor: '#2563EB' },
                 { key: 'PENDING', label: 'Chờ duyệt', activeColor: '#D97706' },
@@ -628,6 +628,7 @@ export const EmployeeLeave = () => {
                             type="button"
                             onClick={() => handleCancelLeave(req)}
                             title="Hủy đơn xin nghỉ phép đang chờ duyệt"
+                            className="resp-touch-btn"
                             style={{
                               padding: '5px 10px',
                               borderRadius: '6px',
@@ -670,7 +671,7 @@ export const EmployeeLeave = () => {
 
       {/* 4. MODAL: TẠO ĐƠN XIN NGHỈ PHÉP SANG TRỌNG */}
       {showModal && createPortal(
-        <div style={{
+        <div className="resp-modal-overlay" style={{
           position: 'fixed',
           inset: 0,
           zIndex: 99999,
@@ -681,7 +682,7 @@ export const EmployeeLeave = () => {
           justifyContent: 'center',
           padding: '1rem'
         }}>
-          <div style={{
+          <div className="resp-modal-box" style={{
             backgroundColor: '#FFFFFF',
             borderRadius: '1rem',
             width: '100%',
@@ -692,7 +693,7 @@ export const EmployeeLeave = () => {
             border: '1px solid #E2E8F0'
           }}>
             {/* Modal Header */}
-            <div style={{
+            <div className="resp-modal-header resp-wrap" style={{
               padding: '1.25rem 1.5rem',
               borderBottom: '1px solid #E2E8F0',
               display: 'flex',
@@ -710,6 +711,7 @@ export const EmployeeLeave = () => {
               </div>
               <button 
                 onClick={() => setShowModal(false)}
+                className="resp-modal-close"
                 style={{ border: 'none', background: 'transparent', cursor: 'pointer', color: '#64748B' }}
               >
                 <X size={20} />
@@ -717,7 +719,7 @@ export const EmployeeLeave = () => {
             </div>
 
             {/* Modal Form */}
-            <form onSubmit={handleSubmit} style={{ padding: '1.5rem', display: 'flex', flexDirection: 'column', gap: '1.15rem' }}>
+            <form onSubmit={handleSubmit} className="resp-modal-body" style={{ padding: '1.5rem', display: 'flex', flexDirection: 'column', gap: '1.15rem' }}>
               <div>
                 <label style={{ display: 'block', fontSize: '0.8125rem', fontWeight: 600, color: '#334155', marginBottom: '0.4rem' }}>
                   Loại nghỉ phép <span style={{ color: '#EF4444' }}>*</span>
@@ -773,7 +775,7 @@ export const EmployeeLeave = () => {
                 );
               })()}
 
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.85rem' }}>
+              <div className="resp-grid-1" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.85rem' }}>
                 <div>
                   <label style={{ display: 'block', fontSize: '0.8125rem', fontWeight: 600, color: '#334155', marginBottom: '0.4rem' }}>
                     Từ ngày <span style={{ color: '#EF4444' }}>*</span>
@@ -819,7 +821,7 @@ export const EmployeeLeave = () => {
                   <label style={{ display: 'block', fontSize: '0.8125rem', fontWeight: 600, color: '#334155', marginBottom: '0.4rem' }}>
                     Thời gian nghỉ trong ngày
                   </label>
-                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '0.5rem' }}>
+                  <div className="resp-grid-1" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '0.5rem' }}>
                     {[
                       { value: 'ALL_DAY', label: 'Cả ngày (1.0)' },
                       { value: 'MORNING', label: 'Sáng (0.5)' },
@@ -829,6 +831,7 @@ export const EmployeeLeave = () => {
                         type="button"
                         key={opt.value}
                         onClick={() => setFormData({ ...formData, session: opt.value })}
+                        className="resp-touch-btn"
                         style={{
                           padding: '0.5rem',
                           borderRadius: '6px',
@@ -849,7 +852,7 @@ export const EmployeeLeave = () => {
 
               {formData.startDate && formData.endDate && (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
-                  <div style={{
+                  <div className="resp-wrap" style={{
                     padding: '0.65rem 0.85rem',
                     borderRadius: '0.5rem',
                     backgroundColor: '#EFF6FF',
@@ -872,7 +875,7 @@ export const EmployeeLeave = () => {
                     const projected = availableDays - leaveDaysCount;
                     const overQuota = projected < 0;
                     return (
-                      <div style={{
+                      <div className="resp-wrap" style={{
                         padding: '0.55rem 0.85rem',
                         borderRadius: '0.5rem',
                         backgroundColor: overQuota ? '#FEF2F2' : '#F0FDF4',
@@ -980,7 +983,7 @@ export const EmployeeLeave = () => {
                 />
               </div>
 
-              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.65rem', marginTop: '0.5rem' }}>
+              <div className="resp-modal-footer" style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.65rem', marginTop: '0.5rem' }}>
                 <button
                   type="button"
                   onClick={() => setShowModal(false)}

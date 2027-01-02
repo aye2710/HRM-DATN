@@ -202,7 +202,7 @@ export const EmployeePayslip = () => {
               <button
                 type="button"
                 onClick={() => setShowAmounts((prev) => !prev)}
-                className="btn btn-outline"
+                className="btn btn-outline resp-touch-btn"
                 style={{ height: '38px', fontSize: '0.82rem', display: 'flex', alignItems: 'center', gap: '0.35rem' }}
                 title={showAmounts ? 'Ẩn số tiền' : 'Hiển thị số tiền'}
               >
@@ -215,8 +215,8 @@ export const EmployeePayslip = () => {
       </div>
 
       {/* 2. Thẻ Tóm Tắt Thu Nhập Nhanh */}
-      <div className="no-print" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '1.1rem' }}>
-        <div style={{ backgroundColor: '#FFFFFF', padding: '1.2rem', borderRadius: '1rem', border: '1px solid #E2E8F0', boxShadow: '0 2px 4px rgba(0,0,0,0.02)' }}>
+      <div className="no-print resp-grid-1" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '1.1rem' }}>
+        <div className="resp-card-pad" style={{ backgroundColor: '#FFFFFF', padding: '1.2rem', borderRadius: '1rem', border: '1px solid #E2E8F0', boxShadow: '0 2px 4px rgba(0,0,0,0.02)' }}>
           <span style={{ fontSize: '0.8125rem', color: '#64748B', fontWeight: 600 }}>Tổng thu nhập Gross</span>
           <div style={{ fontSize: '1.65rem', fontWeight: 800, color: '#0F172A', marginTop: '0.25rem' }}>
             {formatCurrency(grossSalary)}
@@ -224,7 +224,7 @@ export const EmployeePayslip = () => {
           <span style={{ fontSize: '0.75rem', color: '#64748B' }}>Lương theo công ({actualDays}/{standardDays}) + Phụ cấp</span>
         </div>
 
-        <div style={{ backgroundColor: '#FFFFFF', padding: '1.2rem', borderRadius: '1rem', border: '1px solid #E2E8F0', boxShadow: '0 2px 4px rgba(0,0,0,0.02)' }}>
+        <div className="resp-card-pad" style={{ backgroundColor: '#FFFFFF', padding: '1.2rem', borderRadius: '1rem', border: '1px solid #E2E8F0', boxShadow: '0 2px 4px rgba(0,0,0,0.02)' }}>
           <span style={{ fontSize: '0.8125rem', color: '#64748B', fontWeight: 600 }}>Tổng các khoản khấu trừ</span>
           <div style={{ fontSize: '1.65rem', fontWeight: 800, color: '#DC2626', marginTop: '0.25rem' }}>
             - {formatCurrency(totalDeductions)}
@@ -232,7 +232,7 @@ export const EmployeePayslip = () => {
           <span style={{ fontSize: '0.75rem', color: '#DC2626' }}>BHXH, BHYT, BHTN, Tạm ứng, Công đoàn</span>
         </div>
 
-        <div style={{
+        <div className="resp-card-pad" style={{
           background: isNegativeNet
             ? 'linear-gradient(135deg, #B91C1C 0%, #DC2626 100%)'
             : 'linear-gradient(135deg, #059669 0%, #10B981 100%)',
@@ -246,7 +246,7 @@ export const EmployeePayslip = () => {
           flexDirection: 'column',
           justifyContent: 'space-between'
         }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem' }}>
+          <div className="resp-wrap" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem' }}>
             <span style={{ fontSize: '0.8125rem', fontWeight: 700, color: '#F8FAFC', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
               Thực lĩnh (Net Salary)
             </span>
@@ -266,9 +266,9 @@ export const EmployeePayslip = () => {
       </div>
 
       {/* 3. Bố cục 2 cột: Lịch sử kỳ lương bên trái + Chi tiết phiếu lương bên phải */}
-      <div style={{ display: 'grid', gridTemplateColumns: '260px minmax(0, 1fr)', gap: '1.25rem', alignItems: 'start' }}>
+      <div className="resp-split" style={{ display: 'grid', gridTemplateColumns: '260px minmax(0, 1fr)', gap: '1.25rem', alignItems: 'start' }}>
         {/* Cột trái: Danh sách các kỳ lương */}
-        <div className="no-print" style={{
+        <div className="no-print resp-split-aside" style={{
           backgroundColor: '#FFFFFF',
           borderRadius: '1rem',
           border: '1px solid #E2E8F0',
@@ -279,7 +279,7 @@ export const EmployeePayslip = () => {
           position: 'sticky',
           top: 0
         }}>
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.45rem', paddingBottom: '0.55rem', borderBottom: '1px solid #F1F5F9' }}>
+          <div className="resp-wrap" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.45rem', paddingBottom: '0.55rem', borderBottom: '1px solid #F1F5F9' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', fontSize: '0.85rem', fontWeight: 700, color: '#0F172A' }}>
               <Calendar size={16} color="#2563EB" />
               Kỳ lương ({filteredPayslips.length})
@@ -288,6 +288,7 @@ export const EmployeePayslip = () => {
               <select
                 value={selectedYearFilter}
                 onChange={(e) => setSelectedYearFilter(e.target.value)}
+                className="resp-touch"
                 style={{
                   padding: '2px 6px',
                   borderRadius: '0.4rem',
@@ -305,7 +306,7 @@ export const EmployeePayslip = () => {
               </select>
             )}
           </div>
-          <div style={{
+          <div className="resp-aside-nav-scroll" style={{
             display: 'flex',
             flexDirection: 'column',
             gap: '0.4rem',
@@ -374,7 +375,7 @@ export const EmployeePayslip = () => {
           }}
         >
           {/* Header phiếu */}
-          <div style={{
+          <div className="resp-card-pad" style={{
             padding: '1.75rem 2.25rem',
             borderBottom: '2px solid #E2E8F0',
             background: 'linear-gradient(135deg, #F8FAFC 0%, #FFFFFF 100%)',
@@ -386,7 +387,7 @@ export const EmployeePayslip = () => {
           }}>
             <div>
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.25rem' }}>
-                <div style={{ width: 30, height: 30, borderRadius: '6px', backgroundColor: '#2563EB', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 800, fontSize: '0.85rem' }}>
+                <div className="resp-shrink-0" style={{ width: 30, height: 30, borderRadius: '6px', backgroundColor: '#2563EB', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 800, fontSize: '0.85rem' }}>
                   LLA
                 </div>
                 <strong style={{ fontSize: '1.12rem', color: '#0F172A' }}>CÔNG TY TNHH LLA ENTERPRISE</strong>
@@ -394,11 +395,11 @@ export const EmployeePayslip = () => {
               <span style={{ fontSize: '0.75rem', color: '#64748B' }}>Trụ sở chính: Hà Nội • MST: 0108889999</span>
             </div>
 
-            <div style={{ textAlign: 'right' }}>
+            <div className="resp-text-left resp-wrap" style={{ textAlign: 'right' }}>
               <h2 style={{ margin: 0, fontSize: '1.2rem', fontWeight: 800, color: '#2563EB', letterSpacing: '0.02em' }}>
                 PHIẾU LƯƠNG CHI TIẾT
               </h2>
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: '0.5rem', marginTop: '0.2rem' }}>
+              <div className="resp-text-left resp-wrap" style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: '0.5rem', marginTop: '0.2rem' }}>
                 <span style={{ fontSize: '0.8125rem', color: '#64748B', fontWeight: 600 }}>
                   KỲ LƯƠNG: THÁNG {monthNum} / {yearNum}
                 </span>
@@ -418,7 +419,7 @@ export const EmployeePayslip = () => {
 
           {/* Cảnh báo nếu Net âm hoặc chưa đủ công */}
           {isNegativeNet && (
-            <div style={{
+            <div className="resp-card-pad resp-wrap" style={{
               margin: '1.25rem 2.25rem 0',
               padding: '0.75rem 1rem',
               borderRadius: '0.65rem',
@@ -438,8 +439,8 @@ export const EmployeePayslip = () => {
           )}
 
           {/* Thông tin nhân viên */}
-          <div style={{ padding: '1.35rem 2.25rem', borderBottom: '1px solid #E2E8F0', backgroundColor: '#FAFAFA' }}>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(185px, 1fr))', gap: '1rem', fontSize: '0.875rem' }}>
+          <div className="resp-card-pad" style={{ padding: '1.35rem 2.25rem', borderBottom: '1px solid #E2E8F0', backgroundColor: '#FAFAFA' }}>
+            <div className="resp-grid-1" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(185px, 1fr))', gap: '1rem', fontSize: '0.875rem' }}>
               <div>
                 <span style={{ color: '#64748B', display: 'block', fontSize: '0.75rem' }}>Họ và tên nhân viên:</span>
                 <strong style={{ color: '#0F172A', fontSize: '0.95rem' }}>{selectedPayslip.employee?.fullName || fullName}</strong>
@@ -460,7 +461,7 @@ export const EmployeePayslip = () => {
           </div>
 
           {/* Bảng kê chi tiết thu nhập & khấu trừ */}
-          <div style={{ padding: '1.5rem 2.25rem' }}>
+          <div className="resp-card-pad" style={{ padding: '1.5rem 2.25rem' }}>
             {lla.kpiGrade && (
               <div style={{
                 marginBottom: '1.25rem',
@@ -496,29 +497,29 @@ export const EmployeePayslip = () => {
                 </span>
               </div>
             )}
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '2rem' }}>
+            <div className="resp-grid-1" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '2rem' }}>
               {/* Cột 1: Các khoản thu nhập */}
               <div>
                 <h4 style={{ margin: '0 0 1rem 0', fontSize: '0.95rem', fontWeight: 700, color: '#0F172A', display: 'flex', alignItems: 'center', gap: '0.4rem', borderBottom: '2px solid #E2E8F0', paddingBottom: '0.5rem' }}>
                   <ArrowUpRight size={18} color="#059669" /> I. CÁC KHOẢN THU NHẬP
                 </h4>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem', fontSize: '0.875rem' }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', color: '#334155' }}>
+                  <div className="resp-wrap" style={{ display: 'flex', justifyContent: 'space-between', color: '#334155' }}>
                     <span>1. Lương cơ bản theo HĐLĐ:</span>
                     <strong>{formatCurrency(baseSalary)}</strong>
                   </div>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', color: '#334155' }}>
+                  <div className="resp-wrap" style={{ display: 'flex', justifyContent: 'space-between', color: '#334155' }}>
                     <span>2. Lương / Trợ cấp áp dụng tháng ({stageLabel}):</span>
                     <strong>{formatCurrency(appliedMonthSalary)}</strong>
                   </div>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', color: '#334155' }}>
+                  <div className="resp-wrap" style={{ display: 'flex', justifyContent: 'space-between', color: '#334155' }}>
                     <span>3. Lương theo ngày công làm việc:</span>
                     <strong style={{ color: '#047857' }}>{formatCurrency(salaryByDays)}</strong>
                   </div>
                   {lla.isSplitPeriod && Array.isArray(lla.splitSegments) && lla.splitSegments.length > 1 && (
                     <div style={{ paddingLeft: '0.75rem', borderLeft: '2px solid #C4B5FD', display: 'flex', flexDirection: 'column', gap: '0.35rem', fontSize: '0.78rem', color: '#6D28D9' }}>
                       {lla.splitSegments.map((seg, sIdx) => (
-                        <div key={sIdx} style={{ display: 'flex', justifyContent: 'space-between' }}>
+                        <div key={sIdx} className="resp-wrap" style={{ display: 'flex', justifyContent: 'space-between' }}>
                           <span>
                             • {seg.fromDate ? `${seg.fromDate.slice(8, 10)}/${seg.fromDate.slice(5, 7)}` : '—'}→{seg.toDate ? `${seg.toDate.slice(8, 10)}/${seg.toDate.slice(5, 7)}` : '—'} ({seg.stageLabel}, {seg.workingDays} công):
                           </span>
@@ -527,19 +528,19 @@ export const EmployeePayslip = () => {
                       ))}
                     </div>
                   )}
-                  <div style={{ display: 'flex', justifyContent: 'space-between', color: '#334155' }}>
+                  <div className="resp-wrap" style={{ display: 'flex', justifyContent: 'space-between', color: '#334155' }}>
                     <span>4. Phụ cấp cố định (Ăn trưa, xăng, ĐT):</span>
                     <strong>{formatCurrency(fixedAllowance)}</strong>
                   </div>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', color: '#334155' }}>
+                  <div className="resp-wrap" style={{ display: 'flex', justifyContent: 'space-between', color: '#334155' }}>
                     <span>5. Phụ cấp CTP / Hoa hồng:</span>
                     <strong>{formatCurrency(ctpAndCommission)}</strong>
                   </div>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', color: '#334155' }}>
+                  <div className="resp-wrap" style={{ display: 'flex', justifyContent: 'space-between', color: '#334155' }}>
                     <span>6. Thưởng &amp; Làm thêm giờ (OT):</span>
                     <strong>{formatCurrency(otAndBonus)}</strong>
                   </div>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', paddingTop: '0.75rem', borderTop: '1px dashed #E2E8F0', color: '#0F172A', fontWeight: 700 }}>
+                  <div className="resp-wrap" style={{ display: 'flex', justifyContent: 'space-between', paddingTop: '0.75rem', borderTop: '1px dashed #E2E8F0', color: '#0F172A', fontWeight: 700 }}>
                     <span>TỔNG THU NHẬP (GROSS):</span>
                     <span style={{ color: '#059669', fontSize: '1rem' }}>{formatCurrency(grossSalary)}</span>
                   </div>
@@ -552,31 +553,31 @@ export const EmployeePayslip = () => {
                   <ArrowDownRight size={18} color="#DC2626" /> II. CÁC KHOẢN KHẤU TRỪ
                 </h4>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem', fontSize: '0.875rem' }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', color: '#334155' }}>
+                  <div className="resp-wrap" style={{ display: 'flex', justifyContent: 'space-between', color: '#334155' }}>
                     <span>1. Trích đóng BHXH ({bhxhRate}% NLĐ):</span>
                     <strong style={{ color: '#DC2626' }}>- {formatCurrency(bhxhDeduction)}</strong>
                   </div>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', color: '#334155' }}>
+                  <div className="resp-wrap" style={{ display: 'flex', justifyContent: 'space-between', color: '#334155' }}>
                     <span>2. Trích đóng BHYT ({bhytRate}% NLĐ):</span>
                     <strong style={{ color: '#DC2626' }}>- {formatCurrency(bhytDeduction)}</strong>
                   </div>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', color: '#334155' }}>
+                  <div className="resp-wrap" style={{ display: 'flex', justifyContent: 'space-between', color: '#334155' }}>
                     <span>3. Trích đóng BHTN ({bhtnRate}% NLĐ):</span>
                     <strong style={{ color: '#DC2626' }}>- {formatCurrency(bhtnDeduction)}</strong>
                   </div>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', color: '#334155' }}>
+                  <div className="resp-wrap" style={{ display: 'flex', justifyContent: 'space-between', color: '#334155' }}>
                     <span>4. Tạm ứng lương:</span>
                     <strong style={{ color: '#DC2626' }}>- {formatCurrency(advanceAmount)}</strong>
                   </div>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', color: '#334155' }}>
+                  <div className="resp-wrap" style={{ display: 'flex', justifyContent: 'space-between', color: '#334155' }}>
                     <span>5. Quỹ Đoàn thể / Công đoàn:</span>
                     <strong style={{ color: '#DC2626' }}>- {formatCurrency(unionFee)}</strong>
                   </div>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', color: '#64748B', fontSize: '0.8125rem' }}>
+                  <div className="resp-wrap" style={{ display: 'flex', justifyContent: 'space-between', color: '#64748B', fontSize: '0.8125rem' }}>
                     <span>• Ghi nhận Phạt đi muộn (ko trừ vào lương):</span>
                     <strong>{formatCurrency(latePenaltyAmount)}</strong>
                   </div>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', paddingTop: '0.75rem', borderTop: '1px dashed #E2E8F0', color: '#0F172A', fontWeight: 700 }}>
+                  <div className="resp-wrap" style={{ display: 'flex', justifyContent: 'space-between', paddingTop: '0.75rem', borderTop: '1px dashed #E2E8F0', color: '#0F172A', fontWeight: 700 }}>
                     <span>TỔNG KHẤU TRỪ VÀO LƯƠNG:</span>
                     <span style={{ color: '#DC2626', fontSize: '1rem' }}>- {formatCurrency(totalDeductions)}</span>
                   </div>
@@ -585,7 +586,7 @@ export const EmployeePayslip = () => {
             </div>
 
             {/* Dòng Tổng Lĩnh Lương Cuối Cùng */}
-            <div style={{
+            <div className="resp-card-pad" style={{
               marginTop: '1.75rem',
               padding: '1.2rem 1.5rem',
               borderRadius: '0.75rem',
@@ -612,7 +613,7 @@ export const EmployeePayslip = () => {
           </div>
 
           {/* Footer Phiếu Lương */}
-          <div style={{
+          <div className="resp-card-pad" style={{
             padding: '1.1rem 2.25rem',
             borderTop: '1px solid #E2E8F0',
             backgroundColor: '#F8FAFC',
@@ -625,11 +626,11 @@ export const EmployeePayslip = () => {
             color: '#64748B'
           }}>
             <span style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
-              <ShieldCheck size={16} color="#059669" /> Phiếu lương điện tử được chứng thực số bởi LLA Enterprise HRM
+              <ShieldCheck size={16} color="#059669" className="resp-shrink-0" /> Phiếu lương điện tử được chứng thực số bởi LLA Enterprise HRM
             </span>
             <button
               type="button"
-              className="no-print"
+              className="no-print resp-touch-btn"
               onClick={() => setShowInquiryModal(true)}
               style={{
                 background: 'transparent',
@@ -652,21 +653,22 @@ export const EmployeePayslip = () => {
 
       {/* Modal Thắc mắc / Khiếu nại lương */}
       {showInquiryModal && createPortal(
-        <div style={{ position: 'fixed', inset: 0, zIndex: 1000, display: 'flex', alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(15, 23, 42, 0.55)', padding: '1rem' }}>
-          <div style={{ width: '480px', maxWidth: '100%', backgroundColor: '#FFFFFF', borderRadius: '1rem', boxShadow: '0 20px 25px -5px rgba(0,0,0,0.2)', overflow: 'hidden' }}>
-            <div style={{ padding: '1rem 1.25rem', borderBottom: '1px solid #E2E8F0', display: 'flex', justifyContent: 'space-between', alignItems: 'center', backgroundColor: '#F8FAFC' }}>
+        <div className="resp-modal-overlay" style={{ position: 'fixed', inset: 0, zIndex: 1000, display: 'flex', alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(15, 23, 42, 0.55)', padding: '1rem' }}>
+          <div className="resp-modal-box" style={{ width: '480px', maxWidth: '100%', backgroundColor: '#FFFFFF', borderRadius: '1rem', boxShadow: '0 20px 25px -5px rgba(0,0,0,0.2)', overflow: 'hidden' }}>
+            <div className="resp-modal-header resp-wrap" style={{ padding: '1rem 1.25rem', borderBottom: '1px solid #E2E8F0', display: 'flex', justifyContent: 'space-between', alignItems: 'center', backgroundColor: '#F8FAFC' }}>
               <strong style={{ fontSize: '1rem', color: '#0F172A' }}>
                 Thắc mắc phiếu lương Tháng {monthNum}/{yearNum}
               </strong>
               <button
                 type="button"
                 onClick={() => setShowInquiryModal(false)}
+                className="resp-modal-close"
                 style={{ background: 'transparent', border: 'none', cursor: 'pointer', color: '#64748B' }}
               >
                 <X size={18} />
               </button>
             </div>
-            <form onSubmit={handleSendInquiry} style={{ padding: '1.25rem', display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+            <form onSubmit={handleSendInquiry} className="resp-modal-body" style={{ padding: '1.25rem', display: 'flex', flexDirection: 'column', gap: '1rem' }}>
               <div style={{ fontSize: '0.82rem', color: '#475569', backgroundColor: '#EFF6FF', padding: '0.75rem', borderRadius: '0.5rem', border: '1px solid #BFDBFE' }}>
                 Gửi câu hỏi về ngày công, phụ cấp, bảo hiểm hoặc khấu trừ trực tiếp tới Bộ phận C&amp;B (<strong>cb@lla.vn</strong>).
               </div>
@@ -682,7 +684,7 @@ export const EmployeePayslip = () => {
                   style={{ width: '100%', padding: '0.65rem', borderRadius: '0.5rem', border: '1px solid #CBD5E1', fontSize: '0.875rem', resize: 'vertical' }}
                 />
               </div>
-              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.6rem' }}>
+              <div className="resp-modal-footer" style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.6rem' }}>
                 <button type="button" className="btn btn-outline" onClick={() => setShowInquiryModal(false)}>
                   Đóng
                 </button>

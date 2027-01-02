@@ -229,7 +229,7 @@ export const PayslipDetail = () => {
           icon={<Banknote size={20} />}
           title={`CHI TIẾT PHIẾU LƯƠNG: ${employee.fullName || 'Nhân sự'}`}
           badge={
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2 resp-wrap">
               <span className={`badge ${period.status === 'LOCKED' ? 'badge-danger' : 'badge-warning'} font-bold`}>
                 {period.status === 'LOCKED' ? 'ĐÃ KHÓA SỔ' : 'BẢN NHÁP (MỞ)'}
               </span>
@@ -279,7 +279,7 @@ export const PayslipDetail = () => {
       {/* 2. KHUNG PHIẾU LƯƠNG ĐIỆN TỬ CHUẨN A4 (In ấn & Hiển thị trên Web) */}
       <div 
         id="printable-payslip"
-        className="card"
+        className="card resp-doc-a4"
         style={{
           backgroundColor: '#FFFFFF',
           borderRadius: '16px',
@@ -292,9 +292,9 @@ export const PayslipDetail = () => {
       >
         {/* Header Công Ty & Quốc Hiệu */}
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', borderBottom: '2px solid #0F172A', paddingBottom: '1.25rem', marginBottom: '1.5rem', gap: '1rem', flexWrap: 'wrap' }}>
-          <div>
+          <div className="resp-minw-0">
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', marginBottom: '0.25rem' }}>
-              <div style={{
+              <div className="resp-shrink-0" style={{
                 width: 44,
                 height: 44,
                 borderRadius: '10px',
@@ -309,7 +309,7 @@ export const PayslipDetail = () => {
               }}>
                 LLA
               </div>
-              <div>
+              <div className="resp-minw-0">
                 <div style={{ fontWeight: 800, fontSize: '1.15rem', color: '#0284C7', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
                   CÔNG TY TNHH LLA
                 </div>
@@ -323,7 +323,7 @@ export const PayslipDetail = () => {
             </div>
           </div>
 
-          <div style={{ textAlign: 'right', minWidth: '220px' }}>
+          <div className="resp-text-left resp-minw-0" style={{ textAlign: 'right', minWidth: '220px' }}>
             <div style={{ fontSize: '0.82rem', color: '#64748B', fontFamily: 'Inter, sans-serif' }}>Mã phiếu lương:</div>
             <div style={{ fontWeight: 700, fontSize: '1rem', color: '#0284C7', fontFamily: 'Inter, sans-serif' }}>
               PL-{displayYear}{String(displayMonth).padStart(2, '0')}-{payslip.id.slice(0, 8).toUpperCase()}
@@ -346,7 +346,7 @@ export const PayslipDetail = () => {
 
         {/* Thông Tin Nhân Viên (Thẻ 2 cột thông tin) */}
         <div style={{ backgroundColor: '#F8FAFC', border: '1px solid #E2E8F0', borderRadius: '12px', padding: '1.25rem', marginBottom: '1.5rem' }}>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '0.85rem', fontSize: '0.92rem' }}>
+          <div className="resp-grid-1" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '0.85rem', fontSize: '0.92rem' }}>
             <div>
               <span style={{ color: '#64748B' }}>Họ và tên nhân sự: </span>
               <strong style={{ fontSize: '1.05rem', color: '#0F172A' }}>{employee.fullName}</strong>
@@ -451,7 +451,8 @@ export const PayslipDetail = () => {
           }}>
             I. CHI TIẾT THU NHẬP & CÔNG TY THANH TOÁN (CỘT F → M)
           </div>
-          <table style={{ width: '100%', borderCollapse: 'collapse', border: '1px solid #CBD5E1', fontSize: '0.92rem' }}>
+          <div className="resp-scroll-x">
+          <table className="resp-table-min" style={{ width: '100%', borderCollapse: 'collapse', border: '1px solid #CBD5E1', fontSize: '0.92rem' }}>
             <thead>
               <tr style={{ backgroundColor: '#F1F5F9', borderBottom: '1px solid #CBD5E1' }}>
                 <th style={{ padding: '8px 12px', textAlign: 'left', width: '38%', borderRight: '1px solid #CBD5E1' }}>Khoản mục thu nhập</th>
@@ -565,6 +566,7 @@ export const PayslipDetail = () => {
               </tr>
             </tbody>
           </table>
+          </div>
         </div>
 
         {/* BẢNG II: CÁC KHOẢN GIẢM TRỪ SAU THANH TOÁN (CỘT N, O, P) */}
@@ -580,7 +582,8 @@ export const PayslipDetail = () => {
           }}>
             II. CÁC KHOẢN GIẢM TRỪ SAU THANH TOÁN (CỘT N, O, P)
           </div>
-          <table style={{ width: '100%', borderCollapse: 'collapse', border: '1px solid #CBD5E1', fontSize: '0.92rem' }}>
+          <div className="resp-scroll-x">
+          <table className="resp-table-min" style={{ width: '100%', borderCollapse: 'collapse', border: '1px solid #CBD5E1', fontSize: '0.92rem' }}>
             <thead>
               <tr style={{ backgroundColor: '#F1F5F9', borderBottom: '1px solid #CBD5E1' }}>
                 <th style={{ padding: '8px 12px', textAlign: 'left', width: '38%', borderRight: '1px solid #CBD5E1' }}>Khoản mục giảm trừ</th>
@@ -639,10 +642,11 @@ export const PayslipDetail = () => {
               </tr>
             </tbody>
           </table>
+          </div>
         </div>
 
         {/* BẢNG III: THỰC LĨNH / THỰC NHẬN CUỐI CÙNG (CỘT Q) */}
-        <div style={{
+        <div className="resp-card-pad" style={{
           backgroundColor: '#ECFDF5',
           border: '2px solid #059669',
           borderRadius: '12px',
@@ -651,7 +655,7 @@ export const PayslipDetail = () => {
           boxShadow: '0 4px 12px rgba(16, 185, 129, 0.15)'
         }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '1rem' }}>
-            <div>
+            <div className="resp-minw-0">
               <div style={{ fontSize: '0.85rem', fontWeight: 700, color: '#065F46', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
                 III. TỔNG SỐ TIỀN THỰC LĨNH CHUYỂN KHOẢN (CỘT Q)
               </div>
@@ -663,8 +667,8 @@ export const PayslipDetail = () => {
               </div>
             </div>
 
-            <div style={{ textAlign: 'right' }}>
-              <div style={{ fontSize: '2.1rem', fontWeight: 900, color: '#047857', letterSpacing: '-0.5px' }}>
+            <div className="resp-text-left resp-minw-0" style={{ textAlign: 'right' }}>
+              <div className="resp-break" style={{ fontSize: '2.1rem', fontWeight: 900, color: '#047857', letterSpacing: '-0.5px' }}>
                 {formatCurrency(lla.netSalary)}
               </div>
               <span style={{
@@ -683,7 +687,7 @@ export const PayslipDetail = () => {
         </div>
 
         {/* PHẦN CHỮ KÝ VÀ XÁC NHẬN (Chuẩn kế toán pháp lý khi in ấn) */}
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '1.5rem', textAlign: 'center', paddingTop: '1rem' }}>
+        <div className="resp-doc-a4-sig" style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '1.5rem', textAlign: 'center', paddingTop: '1rem' }}>
           <div>
             <div style={{ fontWeight: 800, fontSize: '0.95rem', textTransform: 'uppercase' }}>Người Lập Biểu</div>
             <div style={{ fontSize: '0.8rem', color: '#64748B', fontStyle: 'italic' }}>(Ký và ghi rõ họ tên)</div>
@@ -713,7 +717,7 @@ export const PayslipDetail = () => {
 
       {/* 3. MODAL ĐIỀU CHỈNH LƯƠNG TRỰC TIẾP TRÊN TRANG */}
       {isEditing && createPortal(
-        <div style={{
+        <div className="resp-modal-overlay" style={{
           position: 'fixed',
           inset: 0,
           backgroundColor: 'rgba(15, 23, 42, 0.65)',
@@ -724,7 +728,7 @@ export const PayslipDetail = () => {
           zIndex: 9999,
           padding: '1rem'
         }}>
-          <div style={{
+          <div className="resp-modal-box resp-modal-pad" style={{
             backgroundColor: '#FFFFFF',
             border: '1px solid #E2E8F0',
             borderRadius: '16px',
@@ -736,17 +740,17 @@ export const PayslipDetail = () => {
             overflowY: 'auto',
             boxShadow: '0 25px 50px -12px rgba(15, 23, 42, 0.25)'
           }}>
-            <div className="flex items-center justify-between pb-3 mb-4" style={{ borderBottom: '1px solid #E2E8F0' }}>
-              <div>
+            <div className="flex items-center justify-between pb-3 mb-4 resp-wrap" style={{ borderBottom: '1px solid #E2E8F0' }}>
+              <div className="resp-minw-0">
                 <h3 className="font-bold text-lg m-0 flex items-center gap-2" style={{ color: '#0F172A' }}>
-                  <Edit3 size={18} color="#2563EB" />
+                  <Edit3 size={18} color="#2563EB" className="resp-shrink-0" />
                   Điều chỉnh Phiếu lương: {employee.fullName}
                 </h3>
                 <p className="text-xs mt-1 mb-0" style={{ color: '#64748B' }}>
                   Cập nhật ngày công, phụ cấp, tiền thưởng KPI, bảo hiểm hoặc các khoản tạm ứng/phạt cho phiếu lương này.
                 </p>
               </div>
-              <button type="button" onClick={() => setIsEditing(false)} className="btn btn-outline" style={{ padding: '0.35rem', borderRadius: '50%' }}>
+              <button type="button" onClick={() => setIsEditing(false)} className="btn btn-outline resp-modal-close" style={{ padding: '0.35rem', borderRadius: '50%' }}>
                 <X size={18} />
               </button>
             </div>
@@ -888,7 +892,7 @@ export const PayslipDetail = () => {
                 </div>
               </div>
 
-              <div className="flex justify-end gap-2 pt-3" style={{ borderTop: '1px solid #E2E8F0' }}>
+              <div className="flex justify-end gap-2 pt-3 resp-modal-footer" style={{ borderTop: '1px solid #E2E8F0' }}>
                 <button
                   type="button"
                   onClick={() => setIsEditing(false)}

@@ -328,7 +328,7 @@ export const DecisionDetail = () => {
           }
           icon={<FileSignature size={20} />}
           breadcrumb={
-            <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '0.78rem', color: '#64748b' }}>
+            <div className="resp-wrap" style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '0.78rem', color: '#64748b' }}>
               <span>Nhân sự</span>
               <ChevronRight size={13} />
               <Link to="/internal/decisions/all" style={{ color: '#64748b', textDecoration: 'none' }}>Quyết định</Link>
@@ -441,12 +441,13 @@ export const DecisionDetail = () => {
       )}
 
       {/* Main Two-Column Layout */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1.75fr) minmax(320px, 1fr)', gap: '1.5rem', alignItems: 'start' }}>
+      <div className="resp-split" style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1.75fr) minmax(320px, 1fr)', gap: '1.5rem', alignItems: 'start' }}>
         
         {/* CỘT TRÁI: VĂN BẢN PHÁP LÝ A4 CHUẨN THỂ THỨC QUỐC GIA */}
         <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
           <div 
             id="official-decision-a4"
+            className="resp-doc-a4"
             style={{
               backgroundColor: '#ffffff',
               boxShadow: '0 10px 25px -5px rgba(0, 0, 0, 0.08), 0 8px 10px -6px rgba(0, 0, 0, 0.04)',
@@ -462,7 +463,7 @@ export const DecisionDetail = () => {
           >
             {/* Watermark nếu đã ban hành hoặc bị thu hồi */}
             {decision.status === 'APPROVED' && (
-              <div style={{
+              <div className="resp-doc-a4-watermark" style={{
                 position: 'absolute',
                 top: '42%',
                 left: '50%',
@@ -483,7 +484,7 @@ export const DecisionDetail = () => {
             )}
 
             {decision.status === 'CANCELLED' && (
-              <div style={{
+              <div className="resp-doc-a4-watermark" style={{
                 position: 'absolute',
                 top: '42%',
                 left: '50%',
@@ -504,7 +505,7 @@ export const DecisionDetail = () => {
             )}
 
             {/* Header: Quốc hiệu - Tiêu ngữ & Đơn vị ban hành */}
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '1.75rem' }}>
+            <div className="resp-doc-a4-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '1.75rem' }}>
               <div style={{ textAlign: 'center', width: '48%' }}>
                 <div style={{ fontWeight: 'bold', fontSize: '0.9rem', textTransform: 'uppercase' }}>CÔNG TY CỔ PHẦN CÔNG NGHỆ LLA</div>
                 <div style={{ fontSize: '0.825rem', color: '#334155', fontWeight: 600 }}>KHỐI QUẢN TRỊ NGUỒN NHÂN LỰC</div>
@@ -661,7 +662,7 @@ export const DecisionDetail = () => {
             </div>
 
             {/* Footer Nơi nhận & Chữ ký */}
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginTop: '3rem' }}>
+            <div className="resp-doc-a4-sig" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginTop: '3rem' }}>
               <div style={{ fontSize: '0.8rem', width: '42%' }}>
                 <strong><em>Nơi nhận:</em></strong>
                 <div>- Như Điều 3;</div>
@@ -677,7 +678,7 @@ export const DecisionDetail = () => {
                 
                 {/* Dấu mộc điện tử nếu đã ban hành */}
                 {decision.status === 'APPROVED' && (
-                  <div style={{
+                  <div className="resp-doc-stamp" style={{
                     position: 'absolute',
                     bottom: '10px',
                     left: '50%',
@@ -734,17 +735,17 @@ export const DecisionDetail = () => {
             </div>
 
             <div style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem', fontSize: '0.85rem', borderTop: '1px solid #f1f5f9', paddingTop: '0.85rem' }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+              <div className="resp-wrap" style={{ display: 'flex', justifyContent: 'space-between' }}>
                 <span style={{ color: '#64748b' }}>Phòng ban hiện tại:</span>
                 <span style={{ fontWeight: 600, color: '#0f172a' }}>{decision.employee?.department?.name || 'Chưa gán'}</span>
               </div>
-              <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+              <div className="resp-wrap" style={{ display: 'flex', justifyContent: 'space-between' }}>
                 <span style={{ color: '#64748b' }}>Chức danh hiện tại:</span>
                 <span style={{ fontWeight: 600, color: '#0f172a' }}>{decision.employee?.position?.title || 'Chưa gán'}</span>
               </div>
-              <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+              <div className="resp-wrap" style={{ display: 'flex', justifyContent: 'space-between' }}>
                 <span style={{ color: '#64748b' }}>HĐLĐ hiện tại:</span>
-                <span style={{ fontWeight: 600, color: '#0f172a' }}>
+                <span className="resp-break" style={{ fontWeight: 600, color: '#0f172a' }}>
                   {decision.employee?.contracts?.[0]?.contractNumber || 'Không có HĐ còn hiệu lực'}
                 </span>
               </div>
@@ -769,7 +770,7 @@ export const DecisionDetail = () => {
 
             {decision.type === 'SALARY_ADJUSTMENT' && (
               <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr auto 1fr', alignItems: 'center', gap: '0.5rem', padding: '0.75rem', backgroundColor: '#f8fafc', borderRadius: '8px', border: '1px solid #e2e8f0' }}>
+                <div className="resp-grid-1" style={{ display: 'grid', gridTemplateColumns: '1fr auto 1fr', alignItems: 'center', gap: '0.5rem', padding: '0.75rem', backgroundColor: '#f8fafc', borderRadius: '8px', border: '1px solid #e2e8f0' }}>
                   <div style={{ textAlign: 'center' }}>
                     <div style={{ fontSize: '0.72rem', color: '#64748b' }}>Lương cũ</div>
                     <div style={{ fontWeight: 700, color: '#475569', fontSize: '0.9rem' }}>
@@ -950,7 +951,7 @@ export const DecisionDetail = () => {
 
           {/* Card 3: Tệp đính kèm văn bản gốc (Bản Scan) */}
           <div className="card" style={{ padding: '1.25rem', backgroundColor: '#ffffff' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.85rem' }}>
+            <div className="resp-wrap" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.85rem' }}>
               <h3 style={{ fontSize: '0.95rem', fontWeight: 700, margin: 0, color: '#0f172a', display: 'flex', alignItems: 'center', gap: '8px' }}>
                 <Paperclip size={18} color="var(--primary)" /> Bản Scan Ký Sống
               </h3>
@@ -1047,19 +1048,19 @@ export const DecisionDetail = () => {
             </h3>
 
             <div style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem', fontSize: '0.825rem' }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+              <div className="resp-wrap" style={{ display: 'flex', justifyContent: 'space-between' }}>
                 <span style={{ color: '#64748b' }}>Thẩm quyền ký:</span>
                 <span style={{ fontWeight: 600, color: '#0f172a' }}>{decision.signBy || 'Tổng Giám Đốc'}</span>
               </div>
-              <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+              <div className="resp-wrap" style={{ display: 'flex', justifyContent: 'space-between' }}>
                 <span style={{ color: '#64748b' }}>Ngày khởi tạo:</span>
                 <span style={{ fontWeight: 600, color: '#0f172a' }}>{createdDateObj.toLocaleDateString('vi-VN')}</span>
               </div>
-              <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+              <div className="resp-wrap" style={{ display: 'flex', justifyContent: 'space-between' }}>
                 <span style={{ color: '#64748b' }}>Ngày hiệu lực:</span>
                 <span style={{ fontWeight: 600, color: '#0f172a' }}>{effectiveDateObj.toLocaleDateString('vi-VN')}</span>
               </div>
-              <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+              <div className="resp-wrap" style={{ display: 'flex', justifyContent: 'space-between' }}>
                 <span style={{ color: '#64748b' }}>Trạng thái:</span>
                 <span style={{ fontWeight: 700 }}>{decision.status}</span>
               </div>
@@ -1073,7 +1074,7 @@ export const DecisionDetail = () => {
       {/* Modal Xem Bản Scan Phóng To */}
       {previewScan && decision.fileUrl && (
         <div 
-          className="no-print"
+          className="no-print resp-modal-overlay"
           onClick={() => setPreviewScan(false)}
           style={{
             position: 'fixed',
@@ -1087,6 +1088,7 @@ export const DecisionDetail = () => {
           }}
         >
           <div 
+            className="resp-modal-box"
             onClick={(e) => e.stopPropagation()}
             style={{
               backgroundColor: '#ffffff',
@@ -1100,11 +1102,12 @@ export const DecisionDetail = () => {
               overflow: 'hidden'
             }}
           >
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '1rem 1.25rem', borderBottom: '1px solid #e2e8f0' }}>
-              <div style={{ fontWeight: 700, fontSize: '1rem', color: '#0f172a' }}>
+            <div className="resp-modal-header resp-wrap" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '1rem 1.25rem', borderBottom: '1px solid #e2e8f0' }}>
+              <div className="resp-minw-0 resp-break" style={{ fontWeight: 700, fontSize: '1rem', color: '#0f172a' }}>
                 Bản scan văn bản gốc: {decision.decisionNumber}
               </div>
               <button 
+                className="resp-modal-close"
                 onClick={() => setPreviewScan(false)}
                 style={{ border: 'none', background: 'none', cursor: 'pointer', fontSize: '1.25rem', color: '#64748b' }}
               >
@@ -1126,7 +1129,7 @@ export const DecisionDetail = () => {
                 />
               )}
             </div>
-            <div style={{ padding: '0.75rem 1.25rem', borderTop: '1px solid #e2e8f0', display: 'flex', justifyContent: 'flex-end', gap: '0.75rem' }}>
+            <div className="resp-modal-footer" style={{ padding: '0.75rem 1.25rem', borderTop: '1px solid #e2e8f0', display: 'flex', justifyContent: 'flex-end', gap: '0.75rem' }}>
               <a 
                 href={decision.fileUrl} 
                 download={`QuyetDinh_${decision.decisionNumber.replace(/\//g, '_')}.${String(decision.fileUrl).startsWith('data:application/pdf') ? 'pdf' : 'png'}`}

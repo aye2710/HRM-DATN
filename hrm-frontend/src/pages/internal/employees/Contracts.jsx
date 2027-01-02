@@ -492,13 +492,13 @@ export const Contracts = () => {
       />
 
       {/* 2. Main Table Card */}
-      <div className="card" style={{ padding: '1.25rem', background: '#ffffff', display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+      <div className="card resp-card-pad" style={{ padding: '1.25rem', background: '#ffffff', display: 'flex', flexDirection: 'column', gap: '1rem' }}>
         
         {/* Filter Toolbar (Các bộ lọc đặt sát tìm kiếm, bỏ khoảng trống lớn) */}
-        <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '0.625rem' }}>
+        <div className="resp-stack resp-minw-0" style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '0.625rem' }}>
           
           {/* Ô tìm kiếm bên trái */}
-          <div style={{ position: 'relative', width: '280px', flexShrink: 0 }}>
+          <div className="resp-filter-item" style={{ position: 'relative', width: '280px', flexShrink: 0 }}>
             <Search size={16} color="var(--text-muted)" style={{ position: 'absolute', left: '0.875rem', top: '50%', transform: 'translateY(-50%)' }} />
             <input
               type="text"
@@ -512,7 +512,7 @@ export const Contracts = () => {
 
           {/* Lọc phòng ban */}
           <select
-            className="form-input"
+            className="form-input resp-filter-item resp-select-safe"
             style={{ width: '175px', height: '38px', backgroundColor: '#ffffff' }}
             value={deptFilter}
             onChange={(e) => { setDeptFilter(e.target.value); setCurrentPage(1); }}
@@ -525,7 +525,7 @@ export const Contracts = () => {
 
           {/* Lọc trạng thái hợp đồng */}
           <select
-            className="form-input"
+            className="form-input resp-filter-item resp-select-safe"
             style={{ width: '165px', height: '38px', backgroundColor: '#ffffff' }}
             value={filterType}
             onChange={(e) => { setFilterType(e.target.value); setCurrentPage(1); }}
@@ -539,7 +539,7 @@ export const Contracts = () => {
 
           {/* Lọc Loại hợp đồng (Thay thế dropdown Sắp xếp theo yêu cầu) */}
           <select
-            className="form-input"
+            className="form-input resp-filter-item resp-select-safe"
             style={{ width: '200px', height: '38px', backgroundColor: '#ffffff' }}
             value={contractTypeFilter}
             onChange={(e) => {
@@ -556,7 +556,7 @@ export const Contracts = () => {
           </select>
 
           {/* Checkbox ẩn thôi việc */}
-          <label style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', fontSize: '0.8125rem', color: '#64748b', cursor: 'pointer', userSelect: 'none', marginLeft: '4px' }}>
+          <label className="resp-touch-btn" style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', fontSize: '0.8125rem', color: '#64748b', cursor: 'pointer', userSelect: 'none', marginLeft: '4px' }}>
             <input
               type="checkbox"
               checked={hideResigned}

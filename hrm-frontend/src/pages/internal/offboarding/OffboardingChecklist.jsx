@@ -171,12 +171,12 @@ export const OffboardingChecklist = () => {
 
       {/* 3. Danh sách Nhân viên Đang Bàn giao */}
       <div className="card glass" style={{ display: 'flex', flexDirection: 'column', padding: 0 }}>
-        <div style={{ padding: '1rem 1.25rem', borderBottom: '1px solid var(--border)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', backgroundColor: '#ffffff' }}>
-          <div>
+        <div className="resp-wrap" style={{ padding: '1rem 1.25rem', borderBottom: '1px solid var(--border)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', backgroundColor: '#ffffff' }}>
+          <div className="resp-minw-0">
             <h3 style={{ fontSize: '0.95rem', fontWeight: 700, margin: 0, color: '#0f172a' }}>Danh sách Hồ sơ đang xử lý Bàn giao</h3>
             <span style={{ fontSize: '0.75rem', color: '#64748b' }}>Cần hoàn tất 100% tài sản & công việc trước khi chuyển sang trạng thái thôi việc chính thức</span>
           </div>
-          <span style={{ fontSize: '0.8rem', fontWeight: 600, color: '#dc2626', backgroundColor: '#fef2f2', padding: '4px 10px', borderRadius: '6px' }}>
+          <span className="resp-shrink-0" style={{ fontSize: '0.8rem', fontWeight: 600, color: '#dc2626', backgroundColor: '#fef2f2', padding: '4px 10px', borderRadius: '6px' }}>
             {inProgressList.length} hồ sơ đang mở
           </span>
         </div>

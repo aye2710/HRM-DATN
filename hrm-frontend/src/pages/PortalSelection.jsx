@@ -91,7 +91,7 @@ export const PortalSelection = () => {
   };
 
   return (
-    <div style={{ 
+    <div className="resp-auth-wrap" style={{ 
       minHeight: '100vh', 
       display: 'flex', 
       alignItems: 'center',
@@ -105,7 +105,7 @@ export const PortalSelection = () => {
       fontFamily: 'Inter, sans-serif',
       position: 'relative'
     }}>
-      <div style={{
+      <div className="resp-auth-card" style={{
         width: '100%',
         maxWidth: '460px',
         backgroundColor: '#FFFFFF',
@@ -115,9 +115,10 @@ export const PortalSelection = () => {
         position: 'relative'
       }}>
         {/* Top Header Link */}
-        <div style={{ marginBottom: '1.5rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+        <div className="resp-wrap" style={{ marginBottom: '1.5rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
           <button 
             type="button"
+            className="resp-touch-btn"
             onClick={() => navigate('/')}
             style={{
               border: 'none',
@@ -135,7 +136,7 @@ export const PortalSelection = () => {
             <ArrowLeft size={16} /> Trang chủ Tuyển dụng
           </button>
 
-          <span style={{
+          <span className="resp-shrink-0" style={{
             fontSize: '0.75rem',
             fontWeight: 700,
             color: '#1E40AF',
@@ -159,7 +160,7 @@ export const PortalSelection = () => {
             }}>
               <Shield size={24} />
             </div>
-            <h1 style={{ fontSize: '1.85rem', fontWeight: 800, color: '#0F172A', margin: '0 0 0.5rem 0', letterSpacing: '-0.02em' }}>
+            <h1 className="resp-auth-title" style={{ fontSize: '1.85rem', fontWeight: 800, color: '#0F172A', margin: '0 0 0.5rem 0', letterSpacing: '-0.02em' }}>
               Đăng Nhập Quản Trị
             </h1>
             <p style={{ margin: 0, color: '#64748B', fontSize: '0.925rem' }}>
@@ -169,7 +170,7 @@ export const PortalSelection = () => {
 
           {/* Hộp Thông Báo Lỗi */}
           {error && (
-            <div style={{ 
+            <div className="resp-break" style={{ 
               padding: '0.85rem 1rem', 
               borderRadius: '0.5rem', 
               backgroundColor: '#FEF2F2', 
@@ -198,12 +199,13 @@ export const PortalSelection = () => {
               flexWrap: 'wrap',
               gap: '0.5rem'
             }}>
-              <div>
+              <div className="resp-break resp-minw-0">
                 Đang có phiên đăng nhập: <strong>{currentFullName || 'Nhân viên'}</strong> ({currentRole})
               </div>
-              <div style={{ display: 'flex', gap: '0.4rem' }}>
+              <div className="resp-wrap" style={{ display: 'flex', gap: '0.4rem' }}>
                 <button
                   type="button"
+                  className="resp-touch-btn"
                   onClick={() => navigate(currentRole === 'EMPLOYEE' ? '/employee' : '/internal')}
                   style={{
                     backgroundColor: '#2563EB',
@@ -220,6 +222,7 @@ export const PortalSelection = () => {
                 </button>
                 <button
                   type="button"
+                  className="resp-touch-btn"
                   onClick={handleLogoutCurrent}
                   style={{
                     backgroundColor: '#EF4444',
@@ -344,6 +347,7 @@ export const PortalSelection = () => {
                 />
                 <button 
                   type="button"
+                  className="resp-icon-btn"
                   onClick={() => setShowPassword(!showPassword)}
                   style={{
                     position: 'absolute',

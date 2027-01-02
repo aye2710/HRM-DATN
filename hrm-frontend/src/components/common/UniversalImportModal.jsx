@@ -178,7 +178,7 @@ export const UniversalImportModal = ({
   const invalidCount = previewRows.length - validCount;
 
   return createPortal(
-    <div style={{
+    <div className="resp-modal-overlay" style={{
       position: 'fixed',
       inset: 0,
       backgroundColor: 'rgba(15, 23, 42, 0.65)',
@@ -190,7 +190,7 @@ export const UniversalImportModal = ({
       padding: '1rem'
     }}>
       <div 
-        className="animate-fade-in"
+        className="animate-fade-in resp-modal-box"
         style={{
           backgroundColor: '#FFFFFF',
           borderRadius: '1rem',
@@ -205,7 +205,7 @@ export const UniversalImportModal = ({
         }}
       >
         {/* Header */}
-        <div style={{
+        <div className="resp-modal-header" style={{
           padding: '1.1rem 1.4rem',
           borderBottom: '1px solid #E2E8F0',
           display: 'flex',
@@ -213,7 +213,7 @@ export const UniversalImportModal = ({
           alignItems: 'center',
           backgroundColor: '#F8FAFC'
         }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', minWidth: 0 }}>
             <div style={{
               width: 38,
               height: 38,
@@ -222,11 +222,12 @@ export const UniversalImportModal = ({
               color: '#2563EB',
               display: 'flex',
               alignItems: 'center',
-              justifyContent: 'center'
+              justifyContent: 'center',
+              flexShrink: 0
             }}>
               <Upload size={18} />
             </div>
-            <div>
+            <div style={{ minWidth: 0 }}>
               <h3 style={{ margin: 0, fontSize: '1.05rem', fontWeight: 800, color: '#0F172A' }}>
                 {title}
               </h3>
@@ -237,6 +238,7 @@ export const UniversalImportModal = ({
           </div>
           <button
             onClick={onClose}
+            className="resp-modal-close"
             style={{
               background: 'transparent',
               border: 'none',
@@ -254,10 +256,10 @@ export const UniversalImportModal = ({
         </div>
 
         {/* Body scrollable */}
-        <div style={{ padding: '1.25rem', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '1rem', flex: 1 }}>
+        <div className="resp-modal-body" style={{ padding: '1.25rem', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '1rem', flex: 1 }}>
           
           {/* Hàng 1: Nút Tải Template Mẫu */}
-          <div style={{
+          <div className="resp-wrap" style={{
             display: 'flex',
             justifyContent: 'space-between',
             alignItems: 'center',
@@ -349,7 +351,7 @@ export const UniversalImportModal = ({
               </div>
             </div>
           ) : (
-            <div style={{
+            <div className="resp-wrap" style={{
               display: 'flex',
               justifyContent: 'space-between',
               alignItems: 'center',
@@ -358,10 +360,10 @@ export const UniversalImportModal = ({
               borderRadius: '0.65rem',
               padding: '0.65rem 1rem'
             }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
-                <FileSpreadsheet size={20} color="#2563EB" />
-                <div>
-                  <div style={{ fontSize: '0.82rem', fontWeight: 700, color: '#1E40AF' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', minWidth: 0 }}>
+                <FileSpreadsheet size={20} color="#2563EB" className="resp-shrink-0" />
+                <div style={{ minWidth: 0 }}>
+                  <div className="resp-break" style={{ fontSize: '0.82rem', fontWeight: 700, color: '#1E40AF' }}>
                     {selectedFile.name}
                   </div>
                   <div style={{ fontSize: '0.72rem', color: '#64748B' }}>
@@ -391,7 +393,7 @@ export const UniversalImportModal = ({
             <div style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem' }}>
               
               {/* Thẻ thống kê kết quả kiểm tra */}
-              <div style={{
+              <div className="resp-wrap" style={{
                 display: 'flex',
                 justifyContent: 'space-between',
                 alignItems: 'center',
@@ -435,7 +437,7 @@ export const UniversalImportModal = ({
               </div>
 
               {/* Bảng dữ liệu Preview */}
-              <div style={{
+              <div className="resp-scroll-x" style={{
                 border: '1px solid #E2E8F0',
                 borderRadius: '8px',
                 overflow: 'hidden',
@@ -522,7 +524,7 @@ export const UniversalImportModal = ({
         </div>
 
         {/* Footer */}
-        <div style={{
+        <div className="resp-modal-footer" style={{
           padding: '0.9rem 1.4rem',
           borderTop: '1px solid #E2E8F0',
           display: 'flex',
@@ -535,7 +537,7 @@ export const UniversalImportModal = ({
               ? `Chỉ có ${validCount} dòng hợp lệ sẽ được nạp vào hệ thống.`
               : 'Vui lòng chọn file mẫu và điền dữ liệu đúng quy định.'}
           </div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
+          <div className="resp-wrap resp-full" style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
             <button
               onClick={onClose}
               disabled={isSubmitting}

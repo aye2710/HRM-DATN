@@ -372,7 +372,7 @@ export const OTMgmt = () => {
         boxShadow: '0 1px 2px rgba(0,0,0,0.03)'
       }}>
         {/* Thanh tìm kiếm & bộ lọc nằm trên 1 hàng duy nhất */}
-        <div style={{
+        <div className="resp-filter-bar" style={{
           padding: '0.85rem 1.25rem',
           borderBottom: '1px solid #E2E8F0',
           display: 'flex',
@@ -383,9 +383,9 @@ export const OTMgmt = () => {
           backgroundColor: '#FFFFFF'
         }}>
           {/* Nhóm trái: Ô tìm kiếm + Tháng/Năm + Phòng ban + Trạng thái */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', flexWrap: 'wrap' }}>
+          <div className="resp-filter-bar" style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', flexWrap: 'wrap' }}>
             {/* Ô tìm kiếm theo tên / mã NV */}
-            <div style={{ position: 'relative', width: 250 }}>
+            <div className="resp-filter-item" style={{ position: 'relative', width: 250 }}>
               <Search size={15} style={{ position: 'absolute', left: '0.75rem', top: '50%', transform: 'translateY(-50%)', color: '#94A3B8' }} />
               <input
                 type="text"
@@ -409,7 +409,7 @@ export const OTMgmt = () => {
             </div>
 
             {/* Bộ chọn Tháng / Năm */}
-            <div style={{
+            <div className="resp-month-nav resp-touch" style={{
               display: 'inline-flex',
               alignItems: 'center',
               gap: '0.35rem',
@@ -445,6 +445,7 @@ export const OTMgmt = () => {
 
             {/* Phòng ban */}
             <select
+              className="resp-filter-item"
               value={selectedDept}
               onChange={e => setSelectedDept(e.target.value)}
               style={{
@@ -469,6 +470,7 @@ export const OTMgmt = () => {
 
             {/* Trạng thái */}
             <select
+              className="resp-filter-item"
               value={statusFilter}
               onChange={e => setStatusFilter(e.target.value)}
               style={{
@@ -493,7 +495,7 @@ export const OTMgmt = () => {
           </div>
 
           {/* Nhóm phải: Tổng số đơn & Thống kê nhanh */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexShrink: 0 }}>
+          <div className="resp-wrap resp-full" style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexShrink: 0 }}>
             <span style={{ fontSize: '0.8rem', color: '#64748B' }}>
               Tổng số: <strong style={{ color: '#0F172A' }}>{filteredRequests.length}</strong> đơn
             </span>
@@ -511,7 +513,7 @@ export const OTMgmt = () => {
         </div>
 
         <div className="table-responsive">
-          <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.82rem' }}>
+          <table className="resp-table-min-lg" style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.82rem' }}>
             <thead>
               <tr style={{ backgroundColor: '#F8FAFC', borderBottom: '1px solid #E2E8F0', color: '#475569', fontSize: '0.72rem', textTransform: 'uppercase' }}>
                 <th style={{ padding: '0.75rem 1rem', textAlign: 'left', fontWeight: 700 }}>Nhân viên</th>
@@ -636,6 +638,7 @@ export const OTMgmt = () => {
                       <td style={{ padding: '0.75rem 1rem', textAlign: 'right', whiteSpace: 'nowrap' }}>
                         <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.45rem' }}>
                           <button
+                            className="resp-icon-btn"
                             onClick={() => handleOpenReview(r)}
                             style={{
                               width: 32, height: 32, borderRadius: 6,
@@ -652,6 +655,7 @@ export const OTMgmt = () => {
 
                           {r.status === 'PENDING' && (
                             <button
+                              className="resp-icon-btn"
                               onClick={() => handleOpenDeleteConfirm(r)}
                               style={{
                                 width: 32, height: 32, borderRadius: 6,
@@ -688,23 +692,23 @@ export const OTMgmt = () => {
 
       {/* MODAL PHÊ DUYỆT / NGHIỆM THU GIỜ OT */}
       {reviewModalOpen && selectedRequest && createPortal(
-        <div style={{
+        <div className="resp-modal-overlay" style={{
           position: 'fixed', inset: 0, zIndex: 99999,
           backgroundColor: 'rgba(15, 23, 42, 0.6)',
           backdropFilter: 'blur(3px)',
           display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '1rem'
         }}>
-          <div style={{
+          <div className="resp-modal-box" style={{
             backgroundColor: '#FFFFFF', borderRadius: '0.75rem',
             width: '100%', maxWidth: 460, overflow: 'hidden',
             boxShadow: '0 25px 50px -12px rgba(0,0,0,0.25)'
           }}>
-            <div style={{
+            <div className="resp-modal-header resp-wrap" style={{
               padding: '1rem 1.25rem', borderBottom: '1px solid #E2E8F0',
               display: 'flex', justifyContent: 'space-between', alignItems: 'center',
               backgroundColor: '#EFF6FF'
             }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+              <div className="resp-wrap" style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
                 <ShieldCheck size={18} color="#2563EB" />
                 <strong style={{ fontSize: '0.95rem', color: '#1E40AF' }}>
                   {selectedRequest.status === 'PENDING' ? 'Phê duyệt & Nghiệm thu giờ OT' : 'Chi tiết Đơn làm thêm giờ (Đã xử lý)'}
@@ -724,6 +728,7 @@ export const OTMgmt = () => {
               </div>
               <button
                 type="button"
+                className="resp-modal-close"
                 onClick={() => setReviewModalOpen(false)}
                 style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#64748B' }}
               >
@@ -731,7 +736,7 @@ export const OTMgmt = () => {
               </button>
             </div>
 
-            <div style={{ padding: '1.25rem', display: 'flex', flexDirection: 'column', gap: '0.9rem' }}>
+            <div className="resp-modal-body" style={{ padding: '1.25rem', display: 'flex', flexDirection: 'column', gap: '0.9rem' }}>
               <div style={{ backgroundColor: '#F8FAFC', border: '1px solid #E2E8F0', borderRadius: '0.5rem', padding: '0.75rem' }}>
                 <div style={{ fontSize: '0.78rem', color: '#64748B' }}>Nhân viên:</div>
                 <div style={{ fontWeight: 700, color: '#0F172A', fontSize: '0.9rem' }}>
@@ -765,7 +770,7 @@ export const OTMgmt = () => {
                   flexDirection: 'column',
                   gap: 6
                 }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <div className="resp-wrap" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                     <span style={{ fontSize: '0.75rem', fontWeight: 700, color: '#334155', display: 'flex', alignItems: 'center', gap: 4 }}>
                       <Clock size={13} color="#2563EB" />
                       Đối soát dữ liệu chấm công:
@@ -790,7 +795,7 @@ export const OTMgmt = () => {
                     </span>
                   </div>
 
-                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 6, fontSize: '0.74rem', color: '#1E293B', backgroundColor: '#FFFFFF', padding: '6px 8px', borderRadius: 4, border: '1px solid #E2E8F0' }}>
+                  <div className="resp-grid-1" style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 6, fontSize: '0.74rem', color: '#1E293B', backgroundColor: '#FFFFFF', padding: '6px 8px', borderRadius: 4, border: '1px solid #E2E8F0' }}>
                     <div>
                       <div style={{ color: '#64748B', fontSize: '0.68rem' }}>Ca chuẩn</div>
                       <strong>08:00 - {selectedRequest.crossCheck.shiftEndTime || '17:30'}</strong>
@@ -845,7 +850,7 @@ export const OTMgmt = () => {
                     </div>
                   </div>
 
-                  <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: '0.5rem' }}>
+                  <div className="resp-modal-footer" style={{ display: 'flex', justifyContent: 'flex-end', marginTop: '0.5rem' }}>
                     <button
                       type="button"
                       onClick={() => setReviewModalOpen(false)}
@@ -860,7 +865,7 @@ export const OTMgmt = () => {
                 /* CHẾ ĐỘ PHÊ DUYỆT (PENDING) */
                 <>
                   <div>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.25rem' }}>
+                    <div className="resp-wrap" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.25rem' }}>
                       <label className="form-label" style={{ fontWeight: 600, fontSize: '0.8rem', color: '#334155', margin: 0 }}>
                         Số giờ nghiệm thu thực tế (tính lương) <span style={{ color: '#EF4444' }}>*</span>
                       </label>
@@ -896,7 +901,7 @@ export const OTMgmt = () => {
                         color: Number(actualHoursInput) > 0 ? '#15803D' : '#EF4444'
                       }}
                     />
-                    <div style={{ fontSize: '0.7rem', color: '#64748B', marginTop: 4, display: 'flex', justifyContent: 'space-between' }}>
+                    <div className="resp-wrap" style={{ fontSize: '0.7rem', color: '#64748B', marginTop: 4, display: 'flex', justifyContent: 'space-between' }}>
                       <span>Số giờ xin trên đơn: <strong>{Number(selectedRequest.requestHours).toFixed(1)}h</strong></span>
                       <span>Đề xuất từ máy chấm công: <strong>{selectedRequest.crossCheck?.suggestedHours ?? 0}h</strong></span>
                     </div>
@@ -930,7 +935,7 @@ export const OTMgmt = () => {
                     />
                   </div>
 
-                  <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.5rem', marginTop: '0.5rem' }}>
+                  <div className="resp-modal-footer" style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.5rem', marginTop: '0.5rem' }}>
                     <button
                       type="button"
                       disabled={submittingReview}
@@ -963,18 +968,18 @@ export const OTMgmt = () => {
 
       {/* MODAL TẠO ĐƠN OT MỚI CHO NHÂN VIÊN */}
       {createModalOpen && createPortal(
-        <div style={{
+        <div className="resp-modal-overlay" style={{
           position: 'fixed', inset: 0, zIndex: 99999,
           backgroundColor: 'rgba(15, 23, 42, 0.6)',
           backdropFilter: 'blur(3px)',
           display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '1rem'
         }}>
-          <div style={{
+          <div className="resp-modal-box" style={{
             backgroundColor: '#FFFFFF', borderRadius: '0.75rem',
             width: '100%', maxWidth: 480, overflow: 'hidden',
             boxShadow: '0 25px 50px -12px rgba(0,0,0,0.25)'
           }}>
-            <div style={{
+            <div className="resp-modal-header" style={{
               padding: '1rem 1.25rem', borderBottom: '1px solid #E2E8F0',
               display: 'flex', justifyContent: 'space-between', alignItems: 'center',
               backgroundColor: '#EFF6FF'
@@ -985,6 +990,7 @@ export const OTMgmt = () => {
               </div>
               <button
                 type="button"
+                className="resp-modal-close"
                 onClick={() => setCreateModalOpen(false)}
                 style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#64748B' }}
               >
@@ -992,7 +998,7 @@ export const OTMgmt = () => {
               </button>
             </div>
 
-            <form onSubmit={handleCreateOT} style={{ padding: '1.25rem', display: 'flex', flexDirection: 'column', gap: '0.9rem' }}>
+            <form className="resp-modal-body" onSubmit={handleCreateOT} style={{ padding: '1.25rem', display: 'flex', flexDirection: 'column', gap: '0.9rem' }}>
               <div style={{
                 backgroundColor: '#F8FAFC', border: '1px solid #E2E8F0', borderRadius: '0.5rem',
                 padding: '0.65rem 0.85rem', fontSize: '0.74rem', color: '#334155', lineHeight: 1.45
@@ -1061,7 +1067,7 @@ export const OTMgmt = () => {
                 />
               </div>
 
-              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.5rem', marginTop: '0.5rem' }}>
+              <div className="resp-modal-footer" style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.5rem', marginTop: '0.5rem' }}>
                 <button type="button" onClick={() => setCreateModalOpen(false)} className="btn btn-outline">
                   Hủy
                 </button>
@@ -1081,18 +1087,18 @@ export const OTMgmt = () => {
 
       {/* MODAL XÁC NHẬN XÓA ĐƠN OT (THAY THẾ CONFIRM POPUP CỦA BROWSER) */}
       {deleteModalOpen && selectedDeleteRequest && createPortal(
-        <div style={{
+        <div className="resp-modal-overlay" style={{
           position: 'fixed', inset: 0, zIndex: 99999,
           backgroundColor: 'rgba(15, 23, 42, 0.6)',
           backdropFilter: 'blur(3px)',
           display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '1rem'
         }}>
-          <div style={{
+          <div className="resp-modal-box" style={{
             backgroundColor: '#FFFFFF', borderRadius: '0.75rem',
             width: '100%', maxWidth: 430, overflow: 'hidden',
             boxShadow: '0 25px 50px -12px rgba(0,0,0,0.25)'
           }}>
-            <div style={{ padding: '1.25rem', display: 'flex', flexDirection: 'column', gap: '0.9rem' }}>
+            <div className="resp-modal-body" style={{ padding: '1.25rem', display: 'flex', flexDirection: 'column', gap: '0.9rem' }}>
               <div style={{ display: 'flex', alignItems: 'flex-start', gap: '0.75rem' }}>
                 <div style={{
                   width: 40, height: 40, borderRadius: '50%',
@@ -1128,7 +1134,7 @@ export const OTMgmt = () => {
                 </div>
               </div>
 
-              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.5rem', marginTop: '0.25rem' }}>
+              <div className="resp-modal-footer" style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.5rem', marginTop: '0.25rem' }}>
                 <button
                   type="button"
                   disabled={submittingDelete}

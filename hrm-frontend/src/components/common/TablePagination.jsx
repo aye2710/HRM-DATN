@@ -101,7 +101,7 @@ export function TablePagination({
       };
 
   return (
-    <div style={{ ...baseStyle, ...style }}>
+    <div className="resp-pagination" style={{ ...baseStyle, ...style }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.85rem', color: '#64748B', flexWrap: 'wrap' }}>
         {onPageSizeChange && (
           <>

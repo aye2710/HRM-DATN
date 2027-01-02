@@ -6,7 +6,7 @@ import {
   Coffee, UserCircle, Users, Quote, CheckSquare, Search, FileText, X, 
   Sparkles, LogOut, ShieldCheck, ChevronDown, Award, TrendingUp, BookOpen, 
   Upload, Link2, Copy, HelpCircle, Building2, Send, ExternalLink, Calendar,
-  DollarSign, Check
+  DollarSign, Check, Menu
 } from 'lucide-react';
 import axios from 'axios';
 import toast from 'react-hot-toast';
@@ -113,6 +113,7 @@ export const CandidateLandingPage = () => {
 
   // FAQ Accordion State
   const [openFaqIndex, setOpenFaqIndex] = useState(null);
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
 
   // Form Data for Applying
   const [formData, setFormData] = useState({
@@ -367,7 +368,7 @@ export const CandidateLandingPage = () => {
     <div style={{ backgroundColor: '#F8FAFC', minHeight: '100vh', fontFamily: 'Inter, sans-serif', color: '#0F172A', overflowX: 'hidden' }}>
       
       {/* 1. Top Navbar (Header tinh gọn, ĐÃ ẨN NÚT Quản trị nội bộ) */}
-      <nav style={{ 
+      <nav className="landing-navbar" style={{ 
         display: 'flex', justifyContent: 'space-between', alignItems: 'center', 
         padding: '0.85rem 3.5rem', backgroundColor: 'rgba(255, 255, 255, 0.95)', 
         backdropFilter: 'blur(16px)', position: 'fixed', top: 0, width: '100%', zIndex: 50,
@@ -376,11 +377,11 @@ export const CandidateLandingPage = () => {
       }}>
         {/* Brand Logo */}
         <div 
-          style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', cursor: 'pointer' }} 
+          style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', cursor: 'pointer', minWidth: 0 }} 
           onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
         >
           <BrandLogo size={38} />
-          <div>
+          <div style={{ minWidth: 0 }}>
             <span style={{ fontSize: '1.3rem', fontWeight: 800, color: '#0F172A', letterSpacing: '-0.02em', display: 'block', lineHeight: 1.1 }}>
               LLA Careers
             </span>
@@ -389,7 +390,7 @@ export const CandidateLandingPage = () => {
         </div>
 
         {/* Center Nav Links */}
-        <div style={{ display: 'flex', gap: '1.5rem', alignItems: 'center' }}>
+        <div className="landing-nav-links" style={{ display: 'flex', gap: '1.5rem', alignItems: 'center' }}>
           <a href="#jobs" style={{ color: '#0F172A', textDecoration: 'none', fontWeight: 600, fontSize: '0.875rem' }}>
             Vị trí tuyển dụng
           </a>
@@ -408,7 +409,7 @@ export const CandidateLandingPage = () => {
         </div>
 
         {/* Right Actions */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+        <div className="landing-nav-actions" style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
           <button 
             onClick={() => { setTrackResults(null); setTrackEmail(''); setTrackSecurityCode(''); setShowTrackModal(true); }} 
             className="btn btn-outline"
@@ -517,10 +518,127 @@ export const CandidateLandingPage = () => {
             </div>
           )}
         </div>
+
+        {/* Mobile Menu Trigger (Hidden on Desktop >= 1024px) */}
+        <button
+          type="button"
+          className="landing-mobile-menu-btn"
+          onClick={() => setMobileNavOpen(true)}
+          aria-label="Mở menu điều hướng"
+        >
+          <Menu size={22} />
+        </button>
       </nav>
 
+      {/* Mobile Navigation Drawer (Hidden on Desktop >= 1024px) */}
+      {mobileNavOpen && (
+        <>
+          <div className="landing-mobile-backdrop" onClick={() => setMobileNavOpen(false)} aria-hidden="true" />
+          <div className="landing-mobile-drawer">
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '1rem 1.15rem', borderBottom: '1px solid #E2E8F0', backgroundColor: '#F8FAFC' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
+                <BrandLogo size={32} />
+                <span style={{ fontWeight: 800, fontSize: '1.05rem', color: '#0F172A' }}>LLA Careers</span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setMobileNavOpen(false)}
+                style={{ minWidth: 40, minHeight: 40, border: '1px solid #E2E8F0', borderRadius: 8, background: '#FFFFFF', color: '#334155', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' }}
+                aria-label="Đóng menu"
+              >
+                <X size={20} />
+              </button>
+            </div>
+
+            <div style={{ padding: '0.85rem 1rem', display: 'flex', flexDirection: 'column', gap: '0.35rem', borderBottom: '1px solid #E2E8F0' }}>
+              {[
+                { href: '#jobs', label: 'Vị trí tuyển dụng' },
+                { href: '#culture', label: 'Văn hóa & Đãi ngộ' },
+                { href: '#growth', label: 'Cơ hội phát triển' },
+                { href: '#process', label: 'Quy trình SLA' },
+                { href: '#faq', label: 'Hỏi đáp FAQ' }
+              ].map((navLink) => (
+                <a
+                  key={navLink.href}
+                  href={navLink.href}
+                  onClick={() => setMobileNavOpen(false)}
+                  style={{ display: 'flex', alignItems: 'center', padding: '0.65rem 0.75rem', borderRadius: 8, color: '#0F172A', textDecoration: 'none', fontWeight: 600, fontSize: '0.95rem' }}
+                >
+                  {navLink.label}
+                </a>
+              ))}
+            </div>
+
+            <div style={{ padding: '1rem', display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+              <button
+                type="button"
+                onClick={() => {
+                  setMobileNavOpen(false);
+                  setTrackResults(null);
+                  setTrackEmail('');
+                  setTrackSecurityCode('');
+                  setShowTrackModal(true);
+                }}
+                className="btn btn-outline"
+                style={{ width: '100%', justifyContent: 'center', borderColor: '#CBD5E1', color: '#334155', fontWeight: 600 }}
+              >
+                <Search size={16} /> Tra cứu hồ sơ
+              </button>
+
+              {candidateUser ? (
+                <>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', padding: '0.65rem 0.85rem', borderRadius: 10, backgroundColor: '#F1F5F9', border: '1px solid #E2E8F0' }}>
+                    <div style={{ width: 32, height: 32, borderRadius: '50%', background: '#2563EB', color: '#FFFFFF', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 700, flexShrink: 0 }}>
+                      {candidateUser.name?.charAt(0)?.toUpperCase() || 'U'}
+                    </div>
+                    <div style={{ minWidth: 0, flex: 1 }}>
+                      <div style={{ fontSize: '0.88rem', fontWeight: 700, color: '#0F172A', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{candidateUser.name}</div>
+                      <div style={{ fontSize: '0.75rem', color: '#64748B', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{candidateUser.email}</div>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMobileNavOpen(false);
+                      setShowAppsModal(true);
+                    }}
+                    className="btn btn-primary"
+                    style={{ width: '100%', justifyContent: 'center', fontWeight: 600 }}
+                  >
+                    <Sparkles size={16} /> Đơn của tôi & Offer
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMobileNavOpen(false);
+                      handleCandidateLogout();
+                    }}
+                    className="btn btn-outline"
+                    style={{ width: '100%', justifyContent: 'center', color: '#DC2626', borderColor: '#FECACA', backgroundColor: '#FEF2F2', fontWeight: 600 }}
+                  >
+                    <LogOut size={16} /> Đăng xuất
+                  </button>
+                </>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMobileNavOpen(false);
+                    navigate('/candidate/login');
+                  }}
+                  className="btn btn-primary"
+                  style={{ width: '100%', justifyContent: 'center', fontWeight: 600 }}
+                >
+                  <UserCircle size={17} /> Đăng nhập Ứng viên
+                </button>
+              )}
+            </div>
+          </div>
+        </>
+      )}
+
       {/* 2. Hero Section (Parallax Background + Glassmorphism) */}
-      <div style={{ 
+      <div className="resp-hero" style={{ 
         padding: '8.5rem 2rem 4.5rem 2rem', 
         textAlign: 'center', 
         position: 'relative', 
@@ -578,10 +696,10 @@ export const CandidateLandingPage = () => {
             backdropFilter: 'blur(10px)',
             color: '#93C5FD', fontSize: '0.8125rem', fontWeight: 600, marginBottom: '1.25rem' 
           }}>
-            <Award size={16} /> Top 10 Môi Trường Công Nghệ Tốt Nhất Việt Nam 2026 (Anphabe & VCCI)
+            <Award size={16} className="resp-shrink-0" /> Top 10 Môi Trường Công Nghệ Tốt Nhất Việt Nam 2026 (Anphabe & VCCI)
           </div>
 
-          <h1 style={{ fontSize: '3.25rem', color: '#FFFFFF', marginBottom: '1.25rem', lineHeight: 1.18, fontWeight: 800, letterSpacing: '-0.025em', textShadow: '0 2px 12px rgba(0,0,0,0.25)' }}>
+          <h1 className="resp-hero-title" style={{ fontSize: '3.25rem', color: '#FFFFFF', marginBottom: '1.25rem', lineHeight: 1.18, fontWeight: 800, letterSpacing: '-0.025em', textShadow: '0 2px 12px rgba(0,0,0,0.25)' }}>
             Kiến tạo tương lai số cùng <br/>
             <span style={{ 
               background: 'linear-gradient(135deg, #60A5FA 0%, #38BDF8 100%)', 
@@ -592,7 +710,7 @@ export const CandidateLandingPage = () => {
             </span>
           </h1>
 
-          <p style={{ fontSize: '1.125rem', color: '#E2E8F0', marginBottom: '2rem', maxWidth: '600px', lineHeight: 1.6 }}>
+          <p className="resp-hero-subtitle" style={{ fontSize: '1.125rem', color: '#E2E8F0', marginBottom: '2rem', maxWidth: '600px', lineHeight: 1.6 }}>
             Gia nhập đội ngũ 500+ kỹ sư tinh hoa — môi trường minh bạch, đãi ngộ xứng tầm và cơ hội bứt phá mỗi ngày.
           </p>
 
@@ -623,7 +741,7 @@ export const CandidateLandingPage = () => {
           </div>
 
           {/* Key Stats Counter Bar (Glassmorphism - 4 cột thẳng hàng) */}
-          <div style={{ 
+          <div className="resp-hero-stats" style={{ 
             display: 'grid', 
             gridTemplateColumns: 'repeat(4, 1fr)', 
             gap: '1.25rem', 
@@ -637,19 +755,19 @@ export const CandidateLandingPage = () => {
             boxShadow: '0 10px 30px -5px rgba(0, 0, 0, 0.25)'
           }}>
             <div>
-              <div style={{ fontSize: '1.85rem', fontWeight: 800, color: '#60A5FA' }}>500+</div>
+              <div className="resp-hero-stat-num" style={{ fontSize: '1.85rem', fontWeight: 800, color: '#60A5FA' }}>500+</div>
               <div style={{ fontSize: '0.8125rem', color: '#E2E8F0', fontWeight: 500 }}>Kỹ sư & Chuyên gia</div>
             </div>
             <div>
-              <div style={{ fontSize: '1.85rem', fontWeight: 800, color: '#34D399' }}>98%</div>
+              <div className="resp-hero-stat-num" style={{ fontSize: '1.85rem', fontWeight: 800, color: '#34D399' }}>98%</div>
               <div style={{ fontSize: '0.8125rem', color: '#E2E8F0', fontWeight: 500 }}>Tỷ lệ nhân sự hài lòng</div>
             </div>
             <div>
-              <div style={{ fontSize: '1.85rem', fontWeight: 800, color: '#FBBF24' }}>12+</div>
+              <div className="resp-hero-stat-num" style={{ fontSize: '1.85rem', fontWeight: 800, color: '#FBBF24' }}>12+</div>
               <div style={{ fontSize: '0.8125rem', color: '#E2E8F0', fontWeight: 500 }}>Năm kiến tạo giải pháp</div>
             </div>
             <div>
-              <div style={{ fontSize: '1.85rem', fontWeight: 800, color: '#818CF8' }}>100%</div>
+              <div className="resp-hero-stat-num" style={{ fontSize: '1.85rem', fontWeight: 800, color: '#818CF8' }}>100%</div>
               <div style={{ fontSize: '0.8125rem', color: '#E2E8F0', fontWeight: 500 }}>Đóng Full BHXH Gross</div>
             </div>
           </div>
@@ -659,14 +777,14 @@ export const CandidateLandingPage = () => {
 
       {/* 3. VỊ TRÍ ĐANG TUYỂN DỤNG (ĐÃ ĐƯA LÊN CAO NGAY SAU HERO) */}
       <RevealOnScroll>
-      <div id="jobs" style={{ padding: '4rem 2rem 5rem 2rem', maxWidth: '1120px', margin: '0 auto' }}>
+      <div id="jobs" className="resp-landing-section" style={{ padding: '4rem 2rem 5rem 2rem', maxWidth: '1120px', margin: '0 auto' }}>
         
         {/* Section Header */}
         <div style={{ textAlign: 'center', marginBottom: '2.5rem' }}>
           <span style={{ fontSize: '0.8125rem', fontWeight: 700, color: '#2563EB', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
             CƠ HỘI NGHỀ NGHIỆP TẠI LLA
           </span>
-          <h2 style={{ fontSize: '2.35rem', fontWeight: 800, color: '#0F172A', margin: '0.5rem 0 0.75rem 0' }}>
+          <h2 className="resp-landing-h2" style={{ fontSize: '2.35rem', fontWeight: 800, color: '#0F172A', margin: '0.5rem 0 0.75rem 0' }}>
             Vị trí đang mở tuyển dụng
           </h2>
           <p style={{ fontSize: '1rem', color: '#64748B', maxWidth: '600px', margin: '0 auto' }}>
@@ -675,7 +793,7 @@ export const CandidateLandingPage = () => {
         </div>
 
         {/* Thanh Tìm Kiếm & Bộ Lọc Nâng Cao (Search & Multi-Filter Bar) */}
-        <div style={{ 
+        <div className="resp-card-pad" style={{ 
           backgroundColor: '#FFFFFF', 
           padding: '1.25rem', 
           borderRadius: '0.875rem', 
@@ -683,7 +801,7 @@ export const CandidateLandingPage = () => {
           boxShadow: '0 2px 8px rgba(0,0,0,0.04)',
           marginBottom: '2rem'
         }}>
-          <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr 1fr 1fr', gap: '0.85rem', alignItems: 'center' }}>
+          <div className="resp-grid-1" style={{ display: 'grid', gridTemplateColumns: '2fr 1fr 1fr 1fr', gap: '0.85rem', alignItems: 'center' }}>
             
             {/* Keyword Search */}
             <div style={{ position: 'relative' }}>
@@ -751,7 +869,7 @@ export const CandidateLandingPage = () => {
           </div>
 
           {/* Results Summary Bar */}
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '1rem', paddingTop: '0.85rem', borderTop: '1px solid #F1F5F9', fontSize: '0.8125rem' }}>
+          <div className="resp-wrap" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '1rem', paddingTop: '0.85rem', borderTop: '1px solid #F1F5F9', fontSize: '0.8125rem' }}>
             <span style={{ color: '#475569' }}>
               Hiển thị <strong>{filteredJobs.length}</strong> / {jobPostings.length} vị trí tuyển dụng
             </span>
@@ -805,7 +923,7 @@ export const CandidateLandingPage = () => {
                   transition: 'all 0.2s ease',
                   boxShadow: '0 1px 3px rgba(0,0,0,0.03)'
                 }}
-                className="card-hover"
+                className="card-hover resp-job-card"
               >
                 <div style={{ flex: 1 }}>
                   {/* Badges */}
@@ -849,7 +967,7 @@ export const CandidateLandingPage = () => {
                 </div>
 
                 {/* Actions */}
-                <div style={{ display: 'flex', gap: '0.6rem', alignItems: 'center' }}>
+                <div className="resp-job-card-actions" style={{ display: 'flex', gap: '0.6rem', alignItems: 'center' }}>
                   <button 
                     onClick={() => handleOpenDetail(job)}
                     className="btn btn-outline"
@@ -875,13 +993,13 @@ export const CandidateLandingPage = () => {
       {/* 4. VĂN HÓA & GIÁ TRỊ CỐT LÕI (Core Values) */}
       </RevealOnScroll>
       <RevealOnScroll>
-      <div id="culture" style={{ backgroundColor: '#FFFFFF', padding: '5rem 2rem', borderTop: '1px solid #E2E8F0', borderBottom: '1px solid #E2E8F0' }}>
+      <div id="culture" className="resp-landing-section" style={{ backgroundColor: '#FFFFFF', padding: '5rem 2rem', borderTop: '1px solid #E2E8F0', borderBottom: '1px solid #E2E8F0' }}>
         <div style={{ maxWidth: '1120px', margin: '0 auto' }}>
           <div style={{ textAlign: 'center', marginBottom: '3.5rem' }}>
             <span style={{ fontSize: '0.8125rem', fontWeight: 700, color: '#2563EB', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
               VĂN HÓA DOANH NGHIỆP
             </span>
-            <h2 style={{ fontSize: '2.35rem', fontWeight: 800, color: '#0F172A', margin: '0.5rem 0 0.75rem 0' }}>
+            <h2 className="resp-landing-h2" style={{ fontSize: '2.35rem', fontWeight: 800, color: '#0F172A', margin: '0.5rem 0 0.75rem 0' }}>
               4 Giá trị cốt lõi định hình LLA
             </h2>
             <p style={{ fontSize: '1rem', color: '#64748B', maxWidth: '600px', margin: '0 auto' }}>
@@ -944,12 +1062,12 @@ export const CandidateLandingPage = () => {
       </div>
 
       {/* 5. ĐÃI NGỘ & PHÚC LỢI TOÀN DIỆN (Perks) */}
-      <div id="perks" style={{ padding: '5rem 2rem', maxWidth: '1120px', margin: '0 auto' }}>
+      <div id="perks" className="resp-landing-section" style={{ padding: '5rem 2rem', maxWidth: '1120px', margin: '0 auto' }}>
         <div style={{ textAlign: 'center', marginBottom: '3.5rem' }}>
           <span style={{ fontSize: '0.8125rem', fontWeight: 700, color: '#2563EB', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
             CHẾ ĐỘ ĐÃI NGỘ TOÀN DIỆN
           </span>
-          <h2 style={{ fontSize: '2.35rem', fontWeight: 800, color: '#0F172A', margin: '0.5rem 0 0.75rem 0' }}>
+          <h2 className="resp-landing-h2" style={{ fontSize: '2.35rem', fontWeight: 800, color: '#0F172A', margin: '0.5rem 0 0.75rem 0' }}>
             Phúc lợi xứng tầm tài năng
           </h2>
           <p style={{ fontSize: '1rem', color: '#64748B', maxWidth: '600px', margin: '0 auto' }}>
@@ -957,9 +1075,9 @@ export const CandidateLandingPage = () => {
           </p>
         </div>
 
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '1.5rem' }}>
+        <div className="resp-grid-1" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '1.5rem' }}>
           
-          <div style={{ backgroundColor: '#FFFFFF', padding: '2rem', borderRadius: '1rem', border: '1px solid #E2E8F0', boxShadow: '0 2px 6px rgba(0,0,0,0.03)' }}>
+          <div className="resp-card-pad" style={{ backgroundColor: '#FFFFFF', padding: '2rem', borderRadius: '1rem', border: '1px solid #E2E8F0', boxShadow: '0 2px 6px rgba(0,0,0,0.03)' }}>
             <div style={{ width: 48, height: 48, borderRadius: '0.5rem', backgroundColor: '#EFF6FF', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#2563EB', marginBottom: '1.25rem' }}>
               <DollarSign size={26} />
             </div>
@@ -972,7 +1090,7 @@ export const CandidateLandingPage = () => {
             </ul>
           </div>
 
-          <div style={{ backgroundColor: '#FFFFFF', padding: '2rem', borderRadius: '1rem', border: '1px solid #E2E8F0', boxShadow: '0 2px 6px rgba(0,0,0,0.03)' }}>
+          <div className="resp-card-pad" style={{ backgroundColor: '#FFFFFF', padding: '2rem', borderRadius: '1rem', border: '1px solid #E2E8F0', boxShadow: '0 2px 6px rgba(0,0,0,0.03)' }}>
             <div style={{ width: 48, height: 48, borderRadius: '0.5rem', backgroundColor: '#ECFDF5', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#059669', marginBottom: '1.25rem' }}>
               <Heart size={26} />
             </div>
@@ -985,7 +1103,7 @@ export const CandidateLandingPage = () => {
             </ul>
           </div>
 
-          <div style={{ backgroundColor: '#FFFFFF', padding: '2rem', borderRadius: '1rem', border: '1px solid #E2E8F0', boxShadow: '0 2px 6px rgba(0,0,0,0.03)' }}>
+          <div className="resp-card-pad" style={{ backgroundColor: '#FFFFFF', padding: '2rem', borderRadius: '1rem', border: '1px solid #E2E8F0', boxShadow: '0 2px 6px rgba(0,0,0,0.03)' }}>
             <div style={{ width: 48, height: 48, borderRadius: '0.5rem', backgroundColor: '#FEF3C7', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#D97706', marginBottom: '1.25rem' }}>
               <Coffee size={26} />
             </div>
@@ -1004,13 +1122,13 @@ export const CandidateLandingPage = () => {
       {/* 6. CƠ HỘI PHÁT TRIỂN NGHỀ NGHIỆP (Growth) */}
       </RevealOnScroll>
       <RevealOnScroll>
-      <div id="growth" style={{ backgroundColor: '#FFFFFF', padding: '5rem 2rem', borderTop: '1px solid #E2E8F0', borderBottom: '1px solid #E2E8F0' }}>
+      <div id="growth" className="resp-landing-section" style={{ backgroundColor: '#FFFFFF', padding: '5rem 2rem', borderTop: '1px solid #E2E8F0', borderBottom: '1px solid #E2E8F0' }}>
         <div style={{ maxWidth: '1120px', margin: '0 auto' }}>
           <div style={{ textAlign: 'center', marginBottom: '3.5rem' }}>
             <span style={{ fontSize: '0.8125rem', fontWeight: 700, color: '#2563EB', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
               PHÁT TRIỂN NĂNG LỰC
             </span>
-            <h2 style={{ fontSize: '2.35rem', fontWeight: 800, color: '#0F172A', margin: '0.5rem 0 0.75rem 0' }}>
+            <h2 className="resp-landing-h2" style={{ fontSize: '2.35rem', fontWeight: 800, color: '#0F172A', margin: '0.5rem 0 0.75rem 0' }}>
               Đầu tư không giới hạn vào sự phát triển của bạn
             </h2>
             <p style={{ fontSize: '1rem', color: '#64748B', maxWidth: '600px', margin: '0 auto' }}>
@@ -1018,7 +1136,7 @@ export const CandidateLandingPage = () => {
             </p>
           </div>
 
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '2rem' }}>
+          <div className="resp-grid-1" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '2rem' }}>
             
             <div style={{ borderLeft: '4px solid #2563EB', paddingLeft: '1.25rem' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', color: '#2563EB', fontWeight: 700, marginBottom: '0.5rem' }}>
@@ -1052,12 +1170,12 @@ export const CandidateLandingPage = () => {
       </div>
 
       {/* 7. KHÔNG GIAN LÀM VIỆC THỰC TẾ (Workspace Gallery) */}
-      <div id="workspace" style={{ padding: '5rem 2rem', maxWidth: '1120px', margin: '0 auto' }}>
+      <div id="workspace" className="resp-landing-section" style={{ padding: '5rem 2rem', maxWidth: '1120px', margin: '0 auto' }}>
         <div style={{ textAlign: 'center', marginBottom: '3rem' }}>
           <span style={{ fontSize: '0.8125rem', fontWeight: 700, color: '#2563EB', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
             KHÔNG GIAN LÀM VIỆC
           </span>
-          <h2 style={{ fontSize: '2.35rem', fontWeight: 800, color: '#0F172A', margin: '0.5rem 0 0.75rem 0' }}>
+          <h2 className="resp-landing-h2" style={{ fontSize: '2.35rem', fontWeight: 800, color: '#0F172A', margin: '0.5rem 0 0.75rem 0' }}>
             Văn phòng truyền cảm hứng sáng tạo
           </h2>
           <p style={{ fontSize: '1rem', color: '#64748B', maxWidth: '600px', margin: '0 auto' }}>
@@ -1065,7 +1183,7 @@ export const CandidateLandingPage = () => {
           </p>
         </div>
 
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '1.5rem' }}>
+        <div className="resp-grid-1" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '1.5rem' }}>
           <div style={{ borderRadius: '1rem', overflow: 'hidden', boxShadow: '0 4px 12px rgba(0,0,0,0.06)', border: '1px solid #E2E8F0' }}>
             <img 
               src="/images/office1.jpg" 
@@ -1097,13 +1215,13 @@ export const CandidateLandingPage = () => {
       {/* 8. QUY TRÌNH TUYỂN DỤNG TINH GỌN & CAM KẾT SLA (Process) */}
       </RevealOnScroll>
       <RevealOnScroll>
-      <div id="process" style={{ backgroundColor: '#FFFFFF', padding: '5rem 2rem', borderTop: '1px solid #E2E8F0', borderBottom: '1px solid #E2E8F0' }}>
+      <div id="process" className="resp-landing-section" style={{ backgroundColor: '#FFFFFF', padding: '5rem 2rem', borderTop: '1px solid #E2E8F0', borderBottom: '1px solid #E2E8F0' }}>
         <div style={{ maxWidth: '1000px', margin: '0 auto' }}>
           <div style={{ textAlign: 'center', marginBottom: '3.5rem' }}>
             <span style={{ fontSize: '0.8125rem', fontWeight: 700, color: '#2563EB', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
               CAM KẾT THỜI GIAN
             </span>
-            <h2 style={{ fontSize: '2.35rem', fontWeight: 800, color: '#0F172A', margin: '0.5rem 0 0.75rem 0' }}>
+            <h2 className="resp-landing-h2" style={{ fontSize: '2.35rem', fontWeight: 800, color: '#0F172A', margin: '0.5rem 0 0.75rem 0' }}>
               Quy trình tuyển dụng chuẩn SLA
             </h2>
             <p style={{ fontSize: '1rem', color: '#64748B', maxWidth: '600px', margin: '0 auto' }}>
@@ -1158,7 +1276,7 @@ export const CandidateLandingPage = () => {
           </div>
 
           {/* Cam kết Minh bạch & Pháp lý chuẩn BLLĐ 2019 */}
-          <div style={{
+          <div className="resp-card-pad" style={{
             marginTop: '3rem',
             padding: '1.75rem 2rem',
             borderRadius: '1rem',
@@ -1205,12 +1323,12 @@ export const CandidateLandingPage = () => {
       </div>
 
       {/* 9. CHIA SẺ TỪ ĐỘI NGŨ (Testimonials Đa dạng vai trò) */}
-      <div style={{ padding: '5rem 2rem', maxWidth: '1120px', margin: '0 auto' }}>
+      <div className="resp-landing-section" style={{ padding: '5rem 2rem', maxWidth: '1120px', margin: '0 auto' }}>
         <div style={{ textAlign: 'center', marginBottom: '3.5rem' }}>
           <span style={{ fontSize: '0.8125rem', fontWeight: 700, color: '#2563EB', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
             NGƯỜI THẬT VIỆC THẬT
           </span>
-          <h2 style={{ fontSize: '2.35rem', fontWeight: 800, color: '#0F172A', margin: '0.5rem 0 0.75rem 0' }}>
+          <h2 className="resp-landing-h2" style={{ fontSize: '2.35rem', fontWeight: 800, color: '#0F172A', margin: '0.5rem 0 0.75rem 0' }}>
             Chia sẻ từ các thành viên tại LLA
           </h2>
           <p style={{ fontSize: '1rem', color: '#64748B', maxWidth: '600px', margin: '0 auto' }}>
@@ -1290,13 +1408,13 @@ export const CandidateLandingPage = () => {
       {/* 10. CÂU HỎI THƯỜNG GẶP (FAQ Accordion) */}
       </RevealOnScroll>
       <RevealOnScroll>
-      <div id="faq" style={{ backgroundColor: '#FFFFFF', padding: '5rem 2rem', borderTop: '1px solid #E2E8F0', borderBottom: '1px solid #E2E8F0' }}>
+      <div id="faq" className="resp-landing-section" style={{ backgroundColor: '#FFFFFF', padding: '5rem 2rem', borderTop: '1px solid #E2E8F0', borderBottom: '1px solid #E2E8F0' }}>
         <div style={{ maxWidth: '820px', margin: '0 auto' }}>
           <div style={{ textAlign: 'center', marginBottom: '3rem' }}>
             <span style={{ fontSize: '0.8125rem', fontWeight: 700, color: '#2563EB', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
               GIẢI ĐÁP THẮC MẮC
             </span>
-            <h2 style={{ fontSize: '2.35rem', fontWeight: 800, color: '#0F172A', margin: '0.5rem 0 0.75rem 0' }}>
+            <h2 className="resp-landing-h2" style={{ fontSize: '2.35rem', fontWeight: 800, color: '#0F172A', margin: '0.5rem 0 0.75rem 0' }}>
               Câu hỏi thường gặp (FAQ)
             </h2>
             <p style={{ fontSize: '1rem', color: '#64748B' }}>
@@ -1335,7 +1453,7 @@ export const CandidateLandingPage = () => {
                     }}
                   >
                     <span>{faq.q}</span>
-                    <ChevronDown size={18} style={{ transform: isOpen ? 'rotate(180deg)' : 'none', transition: 'transform 0.2s ease' }} />
+                    <ChevronDown size={18} className="resp-shrink-0" style={{ transform: isOpen ? 'rotate(180deg)' : 'none', transition: 'transform 0.2s ease' }} />
                   </button>
                   {isOpen && (
                     <div style={{ padding: '0 1.5rem 1.25rem 1.5rem', color: '#475569', fontSize: '0.9rem', lineHeight: 1.7, borderTop: '1px solid #F1F5F9' }}>
@@ -1351,10 +1469,10 @@ export const CandidateLandingPage = () => {
 
       </RevealOnScroll>
       {/* 11. FOOTER TOÀN DIỆN & PHÁP LÝ BẢO MẬT (Chuyển nút Quản trị xuống đây kín đáo) */}
-      <footer style={{ backgroundColor: '#0F172A', color: '#94A3B8', padding: '4.5rem 2rem 2.5rem 2rem' }}>
+      <footer className="resp-landing-footer" style={{ backgroundColor: '#0F172A', color: '#94A3B8', padding: '4.5rem 2rem 2.5rem 2rem' }}>
         <div style={{ maxWidth: '1120px', margin: '0 auto' }}>
           
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '3rem', marginBottom: '3.5rem' }}>
+          <div className="resp-landing-footer-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '3rem', marginBottom: '3.5rem' }}>
             
             {/* Col 1: Company Profile */}
             <div>
@@ -1441,7 +1559,7 @@ export const CandidateLandingPage = () => {
       {/* MODAL 2: Enhanced Application Modal (Nộp CV trực tiếp hoặc link, kèm cam kết bảo mật NĐ 13) */}
       {showApplyModal && createPortal(
         <div 
-          className="flex items-center justify-center animate-fade-in" 
+          className="flex items-center justify-center animate-fade-in resp-modal-overlay" 
           style={{ 
             position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, 
             zIndex: 120, backgroundColor: 'rgba(15, 23, 42, 0.65)', backdropFilter: 'blur(6px)',
@@ -1450,7 +1568,7 @@ export const CandidateLandingPage = () => {
           onClick={() => setShowApplyModal(false)}
         >
           <div 
-            className="card glass flex-col overflow-hidden relative" 
+            className="card glass flex-col overflow-hidden relative resp-modal-box" 
             style={{ 
               width: '560px', maxWidth: '96vw', padding: 0, 
               backgroundColor: '#FFFFFF', borderRadius: '1.25rem',
@@ -1460,9 +1578,9 @@ export const CandidateLandingPage = () => {
             onClick={e => e.stopPropagation()}
           >
             {/* Modal Header */}
-            <div style={{ padding: '1.5rem 1.75rem', borderBottom: '1px solid #E2E8F0', background: 'linear-gradient(to right, rgba(37, 99, 235, 0.05), transparent)' }}>
-              <div className="flex justify-between items-center">
-                <div>
+            <div className="resp-modal-header" style={{ padding: '1.5rem 1.75rem', borderBottom: '1px solid #E2E8F0', background: 'linear-gradient(to right, rgba(37, 99, 235, 0.05), transparent)' }}>
+              <div className="flex justify-between items-center gap-2">
+                <div style={{ minWidth: 0 }}>
                   <h3 style={{ fontSize: '1.25rem', fontWeight: 800, color: '#0F172A', margin: '0 0 0.25rem 0' }}>
                     Ứng tuyển vị trí
                   </h3>
@@ -1470,14 +1588,14 @@ export const CandidateLandingPage = () => {
                     {selectedJob?.title}
                   </p>
                 </div>
-                <button onClick={() => setShowApplyModal(false)} className="btn btn-outline" style={{ width: 34, height: 34, padding: 0, borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                <button onClick={() => setShowApplyModal(false)} className="btn btn-outline resp-modal-close" style={{ width: 34, height: 34, padding: 0, borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                   <X size={18} />
                 </button>
               </div>
             </div>
 
             {/* Modal Body */}
-            <div style={{ padding: '1.75rem' }}>
+            <div className="resp-modal-body" style={{ padding: '1.75rem' }}>
               {applySuccess ? (
                 <div style={{ textAlign: 'center', padding: '1.5rem 0' }}>
                   <div style={{ width: 64, height: 64, borderRadius: '50%', backgroundColor: '#ECFDF5', color: '#059669', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 1.25rem auto' }}>
@@ -1550,7 +1668,7 @@ export const CandidateLandingPage = () => {
                     />
                   </div>
 
-                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.85rem' }}>
+                  <div className="resp-grid-1" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.85rem' }}>
                     <div>
                       <label style={{ fontSize: '0.8125rem', fontWeight: 600, color: '#334155', display: 'block', marginBottom: '0.35rem' }}>
                         Email liên hệ <span style={{ color: '#EF4444' }}>*</span>
@@ -1583,13 +1701,14 @@ export const CandidateLandingPage = () => {
 
                   {/* CV Input Switch: Direct File Upload vs Online Link */}
                   <div>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.45rem' }}>
+                    <div className="resp-wrap" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.45rem' }}>
                       <label style={{ fontSize: '0.8125rem', fontWeight: 600, color: '#334155' }}>
                         Hồ sơ ứng tuyển (CV) <span style={{ color: '#EF4444' }}>*</span>
                       </label>
                       <div style={{ display: 'flex', gap: '0.5rem' }}>
                         <button 
                           type="button"
+                          className="resp-touch-btn"
                           onClick={() => setCvInputType('file')}
                           style={{
                             border: 'none',
@@ -1606,6 +1725,7 @@ export const CandidateLandingPage = () => {
                         </button>
                         <button 
                           type="button"
+                          className="resp-touch-btn"
                           onClick={() => setCvInputType('link')}
                           style={{
                             border: 'none',
@@ -1714,7 +1834,7 @@ export const CandidateLandingPage = () => {
       {/* MODAL 3: Secure Tracking Modal (Tra cứu an toàn qua Email + Mã hồ sơ hoặc SĐT) */}
       {showTrackModal && createPortal(
         <div 
-          className="flex items-center justify-center animate-fade-in" 
+          className="flex items-center justify-center animate-fade-in resp-modal-overlay" 
           style={{ 
             position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, 
             zIndex: 120, backgroundColor: 'rgba(15, 23, 42, 0.65)', backdropFilter: 'blur(6px)',
@@ -1723,7 +1843,7 @@ export const CandidateLandingPage = () => {
           onClick={() => setShowTrackModal(false)}
         >
           <div 
-            className="card glass flex-col overflow-hidden relative" 
+            className="card glass flex-col overflow-hidden relative resp-modal-box" 
             style={{ 
               width: '560px', maxWidth: '96vw', padding: 0, 
               backgroundColor: '#FFFFFF', borderRadius: '1.25rem',
@@ -1732,9 +1852,9 @@ export const CandidateLandingPage = () => {
             }}
             onClick={e => e.stopPropagation()}
           >
-            <div style={{ padding: '1.5rem 1.75rem', borderBottom: '1px solid #E2E8F0', background: 'linear-gradient(to right, rgba(14, 165, 233, 0.08), transparent)' }}>
-              <div className="flex justify-between items-center">
-                <div>
+            <div className="resp-modal-header" style={{ padding: '1.5rem 1.75rem', borderBottom: '1px solid #E2E8F0', background: 'linear-gradient(to right, rgba(14, 165, 233, 0.08), transparent)' }}>
+              <div className="flex justify-between items-center gap-2">
+                <div style={{ minWidth: 0 }}>
                   <h3 style={{ fontSize: '1.25rem', fontWeight: 800, color: '#0F172A', margin: '0 0 0.25rem 0' }}>
                     Tra cứu tiến độ ứng tuyển
                   </h3>
@@ -1742,15 +1862,15 @@ export const CandidateLandingPage = () => {
                     Bảo mật quyền riêng tư: Nhập email cùng Mã hồ sơ hoặc Số điện thoại để tra cứu
                   </p>
                 </div>
-                <button onClick={() => setShowTrackModal(false)} className="btn btn-outline" style={{ width: 34, height: 34, padding: 0, borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                <button onClick={() => setShowTrackModal(false)} className="btn btn-outline resp-modal-close" style={{ width: 34, height: 34, padding: 0, borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                   <X size={18} />
                 </button>
               </div>
             </div>
 
-            <div style={{ padding: '1.75rem' }}>
+            <div className="resp-modal-body" style={{ padding: '1.75rem' }}>
               <form onSubmit={handleTrackSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem', marginBottom: '1.5rem' }}>
-                <div style={{ display: 'grid', gridTemplateColumns: '1.2fr 1fr', gap: '0.75rem' }}>
+                <div className="resp-grid-1" style={{ display: 'grid', gridTemplateColumns: '1.2fr 1fr', gap: '0.75rem' }}>
                   <input 
                     type="email" 
                     required 
@@ -1797,10 +1917,10 @@ export const CandidateLandingPage = () => {
                         const styleInfo = getStatusBadge(res.status);
                         return (
                           <div key={res.id} style={{ padding: '1rem', borderRadius: '0.75rem', border: '1px solid #E2E8F0', backgroundColor: '#FFFFFF' }}>
-                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '0.5rem' }}>
-                              <div>
+                            <div className="resp-wrap" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '0.5rem' }}>
+                              <div style={{ minWidth: 0 }}>
                                 <strong style={{ fontSize: '1rem', color: '#0F172A', display: 'block' }}>{res.jobTitle}</strong>
-                                <span style={{ fontSize: '0.75rem', color: '#94A3B8' }}>Mã hồ sơ: {res.id}</span>
+                                <span className="resp-break" style={{ fontSize: '0.75rem', color: '#94A3B8' }}>Mã hồ sơ: {res.id}</span>
                               </div>
                               <span style={{ backgroundColor: styleInfo.bg, color: styleInfo.color, padding: '0.25rem 0.65rem', borderRadius: '9999px', fontSize: '0.75rem', fontWeight: 700 }}>
                                 {styleInfo.text}

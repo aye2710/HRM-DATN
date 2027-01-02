@@ -126,6 +126,7 @@ export const BulkSelectionBar = ({
 
   return (
     <div
+      className="resp-bulk-bar"
       style={{
         display: 'flex',
         alignItems: 'center',

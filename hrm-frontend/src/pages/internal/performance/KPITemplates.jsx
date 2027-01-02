@@ -348,11 +348,11 @@ export const KPITemplates = () => {
       </div>
 
       {/* 3. Bảng Danh Sách Mẫu KPI */}
-      <div style={{ backgroundColor: '#FFFFFF', borderRadius: '12px', border: '1px solid #E2E8F0', padding: '1rem', boxShadow: '0 1px 3px rgba(0,0,0,0.03)' }}>
+      <div className="resp-card-pad" style={{ backgroundColor: '#FFFFFF', borderRadius: '12px', border: '1px solid #E2E8F0', padding: '1rem', boxShadow: '0 1px 3px rgba(0,0,0,0.03)' }}>
         
         {/* Tìm kiếm */}
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem', gap: '1rem' }}>
-          <div style={{ position: 'relative', width: '320px' }}>
+        <div className="resp-filter-bar" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem', gap: '1rem' }}>
+          <div className="resp-filter-item" style={{ position: 'relative', width: '320px' }}>
             <Search size={16} color="#94A3B8" style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)' }} />
             <input 
               type="text" 
@@ -369,7 +369,7 @@ export const KPITemplates = () => {
         </div>
 
         <div className="table-container">
-          <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+          <table className="resp-table-min" style={{ width: '100%', borderCollapse: 'collapse' }}>
             <thead>
               <tr style={{ borderBottom: '1px solid #E2E8F0', backgroundColor: '#F8FAFC' }}>
                 <th style={{ padding: '10px 14px', fontSize: '0.78rem', color: '#64748B', textAlign: 'left' }}>TÊN MẪU ĐÁNH GIÁ</th>
@@ -424,7 +424,7 @@ export const KPITemplates = () => {
                     <td style={{ padding: '12px 14px', textAlign: 'center' }}>
                       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px' }}>
                         <button 
-                          className="btn btn-outline" 
+                          className="btn btn-outline resp-icon-btn" 
                           style={{ width: '32px', height: '32px', padding: 0, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', color: '#2563EB', borderColor: '#BFDBFE' }}
                           onClick={() => setViewingTemplate(tpl)}
                           title="Xem chi tiết các tiêu chuẩn trong mẫu"
@@ -432,7 +432,7 @@ export const KPITemplates = () => {
                           <Eye size={15} />
                         </button>
                         <button 
-                          className="btn btn-outline" 
+                          className="btn btn-outline resp-icon-btn" 
                           style={{ width: '32px', height: '32px', padding: 0, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', color: '#059669', borderColor: '#A7F3D0' }}
                           onClick={() => handleOpenEdit(tpl)}
                           title="Chỉnh sửa Mẫu KPI"
@@ -440,7 +440,7 @@ export const KPITemplates = () => {
                           <Edit2 size={15} />
                         </button>
                         <button 
-                          className="btn btn-outline" 
+                          className="btn btn-outline resp-icon-btn" 
                           style={{ width: '32px', height: '32px', padding: 0, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', color: '#EF4444', borderColor: '#FECACA' }} 
                           disabled={deletingId === tpl.id}
                           onClick={() => handleDelete(tpl.id, tpl.name)}
@@ -472,8 +472,8 @@ export const KPITemplates = () => {
 
       {/* MODAL XEM CHI TIẾT CÁC TIÊU CHÍ TRONG MẪU */}
       {viewingTemplate && createPortal(
-        <div style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, zIndex: 99999, display: 'flex', alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(15, 23, 42, 0.6)', backdropFilter: 'blur(3px)', padding: '1rem' }}>
-          <div style={{ backgroundColor: '#FFFFFF', borderRadius: '12px', width: '700px', maxWidth: '95vw', maxHeight: '85vh', overflowY: 'auto', padding: '1.5rem', display: 'flex', flexDirection: 'column', gap: '1rem', boxShadow: '0 20px 25px -5px rgba(0,0,0,0.1)' }}>
+        <div className="resp-modal-overlay" style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, zIndex: 99999, display: 'flex', alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(15, 23, 42, 0.6)', backdropFilter: 'blur(3px)', padding: '1rem' }}>
+          <div className="resp-modal-box resp-modal-pad" style={{ backgroundColor: '#FFFFFF', borderRadius: '12px', width: '700px', maxWidth: '95vw', maxHeight: '85vh', overflowY: 'auto', padding: '1.5rem', display: 'flex', flexDirection: 'column', gap: '1rem', boxShadow: '0 20px 25px -5px rgba(0,0,0,0.1)' }}>
             
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid #E2E8F0', paddingBottom: '0.75rem' }}>
               <div>
@@ -482,7 +482,7 @@ export const KPITemplates = () => {
                 </h3>
                 <span style={{ fontSize: '0.78rem', color: '#2563EB', fontWeight: 600 }}>Phòng ban áp dụng: {viewingTemplate.department}</span>
               </div>
-              <button onClick={() => setViewingTemplate(null)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#64748B' }}><X size={20} /></button>
+              <button className="resp-modal-close" onClick={() => setViewingTemplate(null)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#64748B' }}><X size={20} /></button>
             </div>
 
             <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
@@ -495,7 +495,7 @@ export const KPITemplates = () => {
               ) : (
                 parseTemplateItems(viewingTemplate.items).map((item, idx) => (
                   <div key={idx} style={{ border: '1px solid #E2E8F0', borderRadius: '8px', padding: '12px', backgroundColor: '#F8FAFC', display: 'flex', flexDirection: 'column', gap: '6px' }}>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+                    <div className="resp-wrap" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
                       <div style={{ fontWeight: 700, color: '#0F172A', fontSize: '0.9rem' }}>
                         #{idx + 1}. {item.title}
                       </div>
@@ -519,7 +519,7 @@ export const KPITemplates = () => {
               )}
             </div>
 
-            <div style={{ display: 'flex', justifyContent: 'flex-end', paddingTop: '0.5rem', borderTop: '1px solid #E2E8F0' }}>
+            <div className="resp-modal-footer" style={{ display: 'flex', justifyContent: 'flex-end', paddingTop: '0.5rem', borderTop: '1px solid #E2E8F0' }}>
               <button type="button" onClick={() => setViewingTemplate(null)} className="btn btn-primary" style={{ padding: '6px 20px', fontSize: '0.85rem' }}>
                 Đóng
               </button>
@@ -532,14 +532,14 @@ export const KPITemplates = () => {
 
       {/* MODAL TẠO MẪU KPI MỚI */}
       {isModalOpen && createPortal(
-        <div style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, zIndex: 99999, display: 'flex', alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(15, 23, 42, 0.6)', backdropFilter: 'blur(3px)', padding: '1rem' }}>
-          <div style={{ backgroundColor: '#FFFFFF', borderRadius: '12px', width: '760px', maxWidth: '95vw', maxHeight: '90vh', overflowY: 'auto', padding: '1.5rem', display: 'flex', flexDirection: 'column', gap: '1rem', boxShadow: '0 20px 25px -5px rgba(0,0,0,0.1)' }}>
+        <div className="resp-modal-overlay" style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, zIndex: 99999, display: 'flex', alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(15, 23, 42, 0.6)', backdropFilter: 'blur(3px)', padding: '1rem' }}>
+          <div className="resp-modal-box resp-modal-pad" style={{ backgroundColor: '#FFFFFF', borderRadius: '12px', width: '760px', maxWidth: '95vw', maxHeight: '90vh', overflowY: 'auto', padding: '1.5rem', display: 'flex', flexDirection: 'column', gap: '1rem', boxShadow: '0 20px 25px -5px rgba(0,0,0,0.1)' }}>
             
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid #E2E8F0', paddingBottom: '0.75rem' }}>
               <h3 style={{ margin: 0, fontSize: '1.15rem', fontWeight: 800, color: '#0F172A', display: 'flex', alignItems: 'center', gap: '8px' }}>
                 <Plus size={20} color="#2563EB" /> Thiết lập Mẫu KPI Chuẩn Hóa Mới
               </h3>
-              <button onClick={closeCreateModal} style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#64748B' }}><X size={20} /></button>
+              <button className="resp-modal-close" onClick={closeCreateModal} style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#64748B' }}><X size={20} /></button>
             </div>
 
             <form onSubmit={handleCreate} style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
@@ -559,7 +559,7 @@ export const KPITemplates = () => {
                 />
               </div>
 
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
+              <div className="resp-grid-1" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
                 <div>
                   <label className="form-label" style={{ fontSize: '0.8rem', fontWeight: 600, color: '#475569' }}>
                     Gợi ý Phòng ban áp dụng (Tùy chọn)
@@ -598,7 +598,7 @@ export const KPITemplates = () => {
 
               {/* Danh sách tiêu chí con */}
               <div style={{ borderTop: '1px solid #E2E8F0', paddingTop: '10px', display: 'flex', flexDirection: 'column', gap: '10px' }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <div className="resp-wrap" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                   <div style={{ fontWeight: 700, fontSize: '0.875rem', color: '#0F172A' }}>
                     Các chỉ số tiêu chuẩn trong mẫu (Tổng trọng số: <span style={{ color: totalCreateWeight === 100 ? '#166534' : '#DC2626', fontWeight: 800 }}>{totalCreateWeight}%</span>)
                   </div>
@@ -614,7 +614,7 @@ export const KPITemplates = () => {
 
                 {formData.items.map((item, index) => (
                   <div key={index} style={{ border: '1px solid #E2E8F0', borderRadius: '8px', padding: '10px', backgroundColor: '#F8FAFC', display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                    <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr 1fr 1fr auto', gap: '8px', alignItems: 'center' }}>
+                    <div className="resp-grid-1" style={{ display: 'grid', gridTemplateColumns: '2fr 1fr 1fr 1fr auto', gap: '8px', alignItems: 'center' }}>
                       <div>
                         <input 
                           type="text" 
@@ -652,29 +652,32 @@ export const KPITemplates = () => {
                         />
                       </div>
                       <div>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+                        <div className="resp-wrap" style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
                           <input 
                             type="text" 
-                            className="form-input" 
+                            className="form-input resp-full" 
                             placeholder="Đơn vị (%, ms...)"
                             value={item.unit}
                             onChange={e => handleItemChange(index, 'unit', e.target.value, false)}
                             style={{ fontSize: '0.82rem', height: '34px', width: '60px' }}
                           />
-                          <input 
-                            type="number" 
-                            className="form-input" 
-                            placeholder="Trọng số %"
-                            required
-                            value={item.weight}
-                            onChange={e => handleItemChange(index, 'weight', e.target.value, false)}
-                            style={{ fontSize: '0.82rem', height: '34px', width: '55px', fontWeight: 700 }}
-                          />
-                          <span style={{ fontSize: '0.8rem', fontWeight: 700 }}>%</span>
+                          <div className="resp-full" style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+                            <input 
+                              type="number" 
+                              className="form-input resp-full" 
+                              placeholder="Trọng số %"
+                              required
+                              value={item.weight}
+                              onChange={e => handleItemChange(index, 'weight', e.target.value, false)}
+                              style={{ fontSize: '0.82rem', height: '34px', width: '55px', fontWeight: 700 }}
+                            />
+                            <span className="resp-shrink-0" style={{ fontSize: '0.8rem', fontWeight: 700 }}>%</span>
+                          </div>
                         </div>
                       </div>
                       <button 
                         type="button" 
+                        className="resp-icon-btn"
                         onClick={() => handleRemoveItem(index, false)}
                         style={{ border: 'none', background: 'none', color: '#EF4444', cursor: 'pointer', padding: '4px' }}
                       >
@@ -692,10 +695,10 @@ export const KPITemplates = () => {
                     />
 
                     <div style={{ display: 'flex', gap: '12px', alignItems: 'center', fontSize: '0.75rem', color: '#475569', backgroundColor: '#FFFFFF', padding: '4px 8px', borderRadius: '4px', border: '1px solid #E2E8F0', flexWrap: 'wrap' }}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+                      <div className="resp-wrap resp-full" style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
                         <span style={{ fontWeight: 600 }}>Chiều tính:</span>
                         <select 
-                          className="form-select" 
+                          className="form-select resp-select-safe" 
                           style={{ height: '26px', fontSize: '0.75rem', padding: '1px 6px', width: '150px' }}
                           value={item.direction || 'HIGHER_IS_BETTER'}
                           onChange={e => handleItemChange(index, 'direction', e.target.value, false)}
@@ -705,10 +708,10 @@ export const KPITemplates = () => {
                           <option value="BOOLEAN">Đạt / Không đạt (Pass/Fail)</option>
                         </select>
                       </div>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+                      <div className="resp-wrap resp-full" style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
                         <span style={{ fontWeight: 600 }}>Trần điểm:</span>
                         <select 
-                          className="form-select" 
+                          className="form-select resp-select-safe" 
                           style={{ height: '26px', fontSize: '0.75rem', padding: '1px 6px', width: '80px' }}
                           value={item.maxScoreCap || 120}
                           onChange={e => handleItemChange(index, 'maxScoreCap', Number(e.target.value), false)}
@@ -723,7 +726,7 @@ export const KPITemplates = () => {
                 ))}
               </div>
 
-              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px', marginTop: '10px', borderTop: '1px solid #E2E8F0', paddingTop: '10px' }}>
+              <div className="resp-modal-footer" style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px', marginTop: '10px', borderTop: '1px solid #E2E8F0', paddingTop: '10px' }}>
                 <button type="button" onClick={closeCreateModal} className="btn btn-outline" style={{ fontSize: '0.85rem' }}>
                   Hủy
                 </button>
@@ -740,14 +743,14 @@ export const KPITemplates = () => {
 
       {/* MODAL CHỈNH SỬA MẪU KPI CÓ SẴN */}
       {isEditModalOpen && editFormData && createPortal(
-        <div style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, zIndex: 99999, display: 'flex', alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(15, 23, 42, 0.6)', backdropFilter: 'blur(3px)', padding: '1rem' }}>
-          <div style={{ backgroundColor: '#FFFFFF', borderRadius: '12px', width: '760px', maxWidth: '95vw', maxHeight: '90vh', overflowY: 'auto', padding: '1.5rem', display: 'flex', flexDirection: 'column', gap: '1rem', boxShadow: '0 20px 25px -5px rgba(0,0,0,0.1)' }}>
+        <div className="resp-modal-overlay" style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, zIndex: 99999, display: 'flex', alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(15, 23, 42, 0.6)', backdropFilter: 'blur(3px)', padding: '1rem' }}>
+          <div className="resp-modal-box resp-modal-pad" style={{ backgroundColor: '#FFFFFF', borderRadius: '12px', width: '760px', maxWidth: '95vw', maxHeight: '90vh', overflowY: 'auto', padding: '1.5rem', display: 'flex', flexDirection: 'column', gap: '1rem', boxShadow: '0 20px 25px -5px rgba(0,0,0,0.1)' }}>
             
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid #E2E8F0', paddingBottom: '0.75rem' }}>
               <h3 style={{ margin: 0, fontSize: '1.15rem', fontWeight: 800, color: '#0F172A', display: 'flex', alignItems: 'center', gap: '8px' }}>
                 <Edit2 size={18} color="#059669" /> Chỉnh Sửa Mẫu KPI: {editFormData.name}
               </h3>
-              <button onClick={() => setIsEditModalOpen(false)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#64748B' }}><X size={20} /></button>
+              <button className="resp-modal-close" onClick={() => setIsEditModalOpen(false)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#64748B' }}><X size={20} /></button>
             </div>
 
             <form onSubmit={handleUpdate} style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
@@ -766,7 +769,7 @@ export const KPITemplates = () => {
                 />
               </div>
 
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
+              <div className="resp-grid-1" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
                 <div>
                   <label className="form-label" style={{ fontSize: '0.8rem', fontWeight: 600, color: '#475569' }}>
                     Gợi ý Phòng ban áp dụng (Tùy chọn)
@@ -805,7 +808,7 @@ export const KPITemplates = () => {
 
               {/* Danh sách tiêu chí con */}
               <div style={{ borderTop: '1px solid #E2E8F0', paddingTop: '10px', display: 'flex', flexDirection: 'column', gap: '10px' }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <div className="resp-wrap" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                   <div style={{ fontWeight: 700, fontSize: '0.875rem', color: '#0F172A' }}>
                     Các chỉ số tiêu chuẩn trong mẫu (Tổng trọng số: <span style={{ color: totalEditWeight === 100 ? '#166534' : '#DC2626', fontWeight: 800 }}>{totalEditWeight}%</span>)
                   </div>
@@ -821,7 +824,7 @@ export const KPITemplates = () => {
 
                 {editFormData.items.map((item, index) => (
                   <div key={index} style={{ border: '1px solid #E2E8F0', borderRadius: '8px', padding: '10px', backgroundColor: '#F8FAFC', display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                    <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr 1fr 1fr auto', gap: '8px', alignItems: 'center' }}>
+                    <div className="resp-grid-1" style={{ display: 'grid', gridTemplateColumns: '2fr 1fr 1fr 1fr auto', gap: '8px', alignItems: 'center' }}>
                       <div>
                         <input 
                           type="text" 
@@ -859,29 +862,32 @@ export const KPITemplates = () => {
                         />
                       </div>
                       <div>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+                        <div className="resp-wrap" style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
                           <input 
                             type="text" 
-                            className="form-input" 
+                            className="form-input resp-full" 
                             placeholder="Đơn vị (%, ms...)"
                             value={item.unit}
                             onChange={e => handleItemChange(index, 'unit', e.target.value, true)}
                             style={{ fontSize: '0.82rem', height: '34px', width: '60px' }}
                           />
-                          <input 
-                            type="number" 
-                            className="form-input" 
-                            placeholder="Trọng số %"
-                            required
-                            value={item.weight}
-                            onChange={e => handleItemChange(index, 'weight', e.target.value, true)}
-                            style={{ fontSize: '0.82rem', height: '34px', width: '55px', fontWeight: 700 }}
-                          />
-                          <span style={{ fontSize: '0.8rem', fontWeight: 700 }}>%</span>
+                          <div className="resp-full" style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+                            <input 
+                              type="number" 
+                              className="form-input resp-full" 
+                              placeholder="Trọng số %"
+                              required
+                              value={item.weight}
+                              onChange={e => handleItemChange(index, 'weight', e.target.value, true)}
+                              style={{ fontSize: '0.82rem', height: '34px', width: '55px', fontWeight: 700 }}
+                            />
+                            <span className="resp-shrink-0" style={{ fontSize: '0.8rem', fontWeight: 700 }}>%</span>
+                          </div>
                         </div>
                       </div>
                       <button 
                         type="button" 
+                        className="resp-icon-btn"
                         onClick={() => handleRemoveItem(index, true)}
                         style={{ border: 'none', background: 'none', color: '#EF4444', cursor: 'pointer', padding: '4px' }}
                       >
@@ -899,10 +905,10 @@ export const KPITemplates = () => {
                     />
 
                     <div style={{ display: 'flex', gap: '12px', alignItems: 'center', fontSize: '0.75rem', color: '#475569', backgroundColor: '#FFFFFF', padding: '4px 8px', borderRadius: '4px', border: '1px solid #E2E8F0', flexWrap: 'wrap' }}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+                      <div className="resp-wrap resp-full" style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
                         <span style={{ fontWeight: 600 }}>Chiều tính:</span>
                         <select 
-                          className="form-select" 
+                          className="form-select resp-select-safe" 
                           style={{ height: '26px', fontSize: '0.75rem', padding: '1px 6px', width: '150px' }}
                           value={item.direction || 'HIGHER_IS_BETTER'}
                           onChange={e => handleItemChange(index, 'direction', e.target.value, true)}
@@ -912,10 +918,10 @@ export const KPITemplates = () => {
                           <option value="BOOLEAN">Đạt / Không đạt (Pass/Fail)</option>
                         </select>
                       </div>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+                      <div className="resp-wrap resp-full" style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
                         <span style={{ fontWeight: 600 }}>Trần điểm:</span>
                         <select 
-                          className="form-select" 
+                          className="form-select resp-select-safe" 
                           style={{ height: '26px', fontSize: '0.75rem', padding: '1px 6px', width: '80px' }}
                           value={item.maxScoreCap || 120}
                           onChange={e => handleItemChange(index, 'maxScoreCap', Number(e.target.value), true)}
@@ -930,7 +936,7 @@ export const KPITemplates = () => {
                 ))}
               </div>
 
-              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px', marginTop: '10px', borderTop: '1px solid #E2E8F0', paddingTop: '10px' }}>
+              <div className="resp-modal-footer" style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px', marginTop: '10px', borderTop: '1px solid #E2E8F0', paddingTop: '10px' }}>
                 <button type="button" onClick={() => { setIsEditModalOpen(false); setEditFormData(null); }} className="btn btn-outline" style={{ fontSize: '0.85rem' }}>
                   Hủy
                 </button>

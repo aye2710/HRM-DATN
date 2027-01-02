@@ -112,9 +112,9 @@ export const OffboardingInitiate = () => {
       <div className="card glass" style={{ display: 'flex', flexDirection: 'column', padding: 0 }}>
         
         {/* Bộ lọc */}
-        <div style={{ padding: '1rem 1.25rem', borderBottom: '1px solid var(--border)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem', backgroundColor: '#ffffff' }}>
-          <div style={{ display: 'flex', gap: '0.75rem', flex: 1, minWidth: '300px' }}>
-            <div style={{ position: 'relative', flex: 1 }}>
+        <div className="resp-stack resp-card-pad" style={{ padding: '1rem 1.25rem', borderBottom: '1px solid var(--border)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem', backgroundColor: '#ffffff' }}>
+          <div className="resp-filter-bar" style={{ display: 'flex', gap: '0.75rem', flex: 1, minWidth: '300px' }}>
+            <div className="resp-filter-item" style={{ position: 'relative', flex: 1 }}>
               <Search size={16} style={{ position: 'absolute', left: '0.75rem', top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)' }} />
               <input 
                 type="text" 
@@ -127,7 +127,7 @@ export const OffboardingInitiate = () => {
             </div>
 
             <select
-              className="form-select"
+              className="form-select resp-filter-item resp-select-safe"
               style={{ width: '220px', fontSize: '0.85rem' }}
               value={deptFilter}
               onChange={(e) => { setDeptFilter(e.target.value); setCurrentPage(1); }}

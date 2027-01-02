@@ -416,7 +416,7 @@ export const LeaveMgmt = () => {
       />
 
       {/* 2. Status Pill Tabs */}
-      <div style={{ display: 'flex', gap: '0.5rem', borderBottom: '1px solid #E2E8F0', paddingBottom: '0.75rem' }}>
+      <div className="resp-tabs-scroll" style={{ display: 'flex', gap: '0.5rem', borderBottom: '1px solid #E2E8F0', paddingBottom: '0.75rem' }}>
         <button
           onClick={() => { setStatusFilter('ALL'); setCurrentPage(1); }}
           style={{
@@ -488,6 +488,7 @@ export const LeaveMgmt = () => {
 
       {/* 3. Toolbar Filters */}
       <div 
+        className="resp-filter-bar"
         style={{ 
           padding: '0.85rem 1rem', 
           backgroundColor: '#FFFFFF',
@@ -500,7 +501,7 @@ export const LeaveMgmt = () => {
           flexWrap: 'wrap' 
         }}
       >
-        <div style={{ position: 'relative', flex: '2 1 240px' }}>
+        <div className="resp-filter-item" style={{ position: 'relative', flex: '2 1 240px' }}>
           <Search size={16} style={{ position: 'absolute', left: '0.85rem', top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)' }} />
           <input 
             type="text" 
@@ -513,7 +514,7 @@ export const LeaveMgmt = () => {
         </div>
 
         {/* Lọc Tháng & Năm */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', backgroundColor: '#F8FAFC', padding: '0.2rem 0.5rem', borderRadius: '6px', border: '1px solid #E2E8F0' }}>
+        <div className="resp-month-nav resp-touch" style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', backgroundColor: '#F8FAFC', padding: '0.2rem 0.5rem', borderRadius: '6px', border: '1px solid #E2E8F0' }}>
           <Calendar size={15} color="#64748B" />
           <select 
             value={selectedMonth} 
@@ -538,7 +539,7 @@ export const LeaveMgmt = () => {
         </div>
 
         {/* Lọc theo Phòng ban */}
-        <div style={{ minWidth: '160px' }}>
+        <div className="resp-filter-item" style={{ minWidth: '160px' }}>
           <select
             className="form-input"
             value={selectedDept}
@@ -553,7 +554,7 @@ export const LeaveMgmt = () => {
         </div>
 
         {/* Lọc theo Loại nghỉ */}
-        <div style={{ minWidth: '180px' }}>
+        <div className="resp-filter-item" style={{ minWidth: '180px' }}>
           <select
             className="form-input"
             value={leaveTypeFilter}
@@ -597,7 +598,7 @@ export const LeaveMgmt = () => {
         }}
       >
         <div className="table-container">
-          <table>
+          <table className="resp-table-min-lg">
             <thead>
               <tr>
                 <th style={{ width: '22%' }}>Nhân sự</th>
@@ -785,6 +786,7 @@ export const LeaveMgmt = () => {
                         {lr.status === 'PENDING' ? (
                           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.5rem' }}>
                             <button
+                              className="resp-icon-btn"
                               onClick={() => handleUpdateStatus(lr.id, 'APPROVED', emp?.fullName)}
                               disabled={processingId === lr.id}
                               title="Phê duyệt đơn xin nghỉ"
@@ -808,6 +810,7 @@ export const LeaveMgmt = () => {
                               <CheckCircle size={18} />
                             </button>
                             <button
+                              className="resp-icon-btn"
                               onClick={() => handleUpdateStatus(lr.id, 'REJECTED', emp?.fullName)}
                               disabled={processingId === lr.id}
                               title="Từ chối đơn"
@@ -831,6 +834,7 @@ export const LeaveMgmt = () => {
                               <XCircle size={18} />
                             </button>
                             <button
+                              className="resp-icon-btn"
                               onClick={() => handleDeletePendingLeave(lr.id, emp?.fullName)}
                               disabled={processingId === lr.id}
                               title="Hủy đơn chờ duyệt & hoàn lại phép tạm giữ"
@@ -857,6 +861,7 @@ export const LeaveMgmt = () => {
                         ) : lr.status === 'APPROVED' ? (
                           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.4rem' }}>
                             <button
+                              className="resp-touch-btn"
                               onClick={() => handleRevokeStatus(lr.id, emp?.fullName)}
                               disabled={processingId === lr.id}
                               title="Thu hồi phê duyệt (Hoàn lại ngày phép & rollback bảng công)"
@@ -911,7 +916,7 @@ export const LeaveMgmt = () => {
 
       {/* 5. Modal Lập đơn xin nghỉ mới cho HR (sử dụng createPortal tràn màn hình) */}
       {showCreateModal && createPortal(
-        <div style={{
+        <div className="resp-modal-overlay" style={{
           position: 'fixed',
           top: 0,
           left: 0,
@@ -924,7 +929,7 @@ export const LeaveMgmt = () => {
           justifyContent: 'center',
           backdropFilter: 'blur(4px)'
         }}>
-          <div style={{
+          <div className="resp-modal-box resp-modal-pad" style={{
             backgroundColor: '#FFFFFF',
             borderRadius: '0.75rem',
             width: '520px',
@@ -945,6 +950,7 @@ export const LeaveMgmt = () => {
                 </h3>
               </div>
               <button 
+                className="resp-modal-close"
                 onClick={() => setShowCreateModal(false)}
                 style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#94A3B8' }}
               >
@@ -972,7 +978,7 @@ export const LeaveMgmt = () => {
                 </select>
               </div>
 
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
+              <div className="resp-grid-1" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
                 <div>
                   <label style={{ display: 'block', fontSize: '0.8125rem', fontWeight: 600, color: '#334155', marginBottom: '0.35rem' }}>
                     Loại nghỉ phép *
@@ -1038,7 +1044,7 @@ export const LeaveMgmt = () => {
                 );
               })()}
 
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
+              <div className="resp-grid-1" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
                 <div>
                   <label style={{ display: 'block', fontSize: '0.8125rem', fontWeight: 600, color: '#334155', marginBottom: '0.35rem' }}>
                     Từ ngày *
@@ -1130,7 +1136,7 @@ export const LeaveMgmt = () => {
                 />
               </div>
 
-              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.75rem', marginTop: '0.5rem' }}>
+              <div className="resp-modal-footer" style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.75rem', marginTop: '0.5rem' }}>
                 <button 
                   type="button"
                   className="btn btn-outline"

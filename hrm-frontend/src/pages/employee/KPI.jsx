@@ -175,7 +175,7 @@ export const EmployeeKPI = () => {
         title="Mục Tiêu & Hiệu Suất Của Tôi (My KPI)"
         subtitle="Theo dõi tiến độ các chỉ tiêu KPI được giao và cập nhật số liệu thực tế định kỳ."
         actions={
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap' }}>
+          <div className="resp-wrap resp-full" style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap' }}>
             {currentReview ? (
               <button
                 type="button"
@@ -185,7 +185,7 @@ export const EmployeeKPI = () => {
                   setSelfCommentsInput(currentReview.selfComments || '');
                   setIsSelfReviewOpen(true);
                 }}
-                className="btn btn-primary"
+                className="btn btn-primary resp-touch-btn"
                 style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '0.8125rem', padding: '7px 14px', fontWeight: 600 }}
               >
                 <Award size={15} /> {currentReview.status === 'SELF_EVALUATED' ? 'Đã Tự Đánh Giá (Xem/Sửa)' : 'Gửi Tự Đánh Giá Quý'}
@@ -197,7 +197,7 @@ export const EmployeeKPI = () => {
             ) : null}
             <span style={{ fontSize: '0.8125rem', fontWeight: 600, color: '#64748B', whiteSpace: 'nowrap' }}>Chu kỳ:</span>
             <select
-              className="form-input"
+              className="form-input resp-select-safe"
               value={selectedQuarter}
               onChange={e => setSelectedQuarter(e.target.value)}
               style={{ width: 'auto', height: '38px', backgroundColor: '#F8FAFC', fontWeight: 600, color: '#0F172A' }}
@@ -212,9 +212,9 @@ export const EmployeeKPI = () => {
       />
 
       {/* 2. Thẻ Tóm Tắt Điểm & Tiến Độ Tổng Thể */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '1.25rem' }}>
+      <div className="resp-grid-1" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '1.25rem' }}>
         
-        <div style={{
+        <div className="resp-card-pad resp-wrap" style={{
           background: 'linear-gradient(135deg, #1E293B 0%, #0F172A 100%)',
           color: '#FFFFFF',
           borderRadius: '1rem',
@@ -224,7 +224,7 @@ export const EmployeeKPI = () => {
           alignItems: 'center',
           boxShadow: '0 4px 15px rgba(15,23,42,0.15)'
         }}>
-          <div>
+          <div className="resp-minw-0">
             <span style={{ fontSize: '0.8125rem', color: '#94A3B8', fontWeight: 600, textTransform: 'uppercase' }}>
               Điểm tự đánh giá (Tạm tính)
             </span>
@@ -235,12 +235,12 @@ export const EmployeeKPI = () => {
               Xếp loại dự kiến: {gradeInfo.text}
             </span>
           </div>
-          <div style={{ width: 50, height: 50, borderRadius: '50%', backgroundColor: 'rgba(37,99,235,0.3)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#60A5FA' }}>
+          <div className="resp-shrink-0" style={{ width: 50, height: 50, borderRadius: '50%', backgroundColor: 'rgba(37,99,235,0.3)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#60A5FA' }}>
             <Award size={26} />
           </div>
         </div>
 
-        <div style={{
+        <div className="resp-card-pad resp-wrap" style={{
           backgroundColor: '#FFFFFF',
           borderRadius: '1rem',
           padding: '1.5rem',
@@ -249,7 +249,7 @@ export const EmployeeKPI = () => {
           justifyContent: 'space-between',
           alignItems: 'center'
         }}>
-          <div>
+          <div className="resp-minw-0">
             <span style={{ fontSize: '0.8125rem', color: '#64748B', fontWeight: 600, textTransform: 'uppercase' }}>
               Tiến độ hoàn thành trung bình
             </span>
@@ -260,7 +260,7 @@ export const EmployeeKPI = () => {
               {filteredKpis.filter(k => k.progress >= 70).length} / {filteredKpis.length} mục tiêu đang đạt yêu cầu
             </span>
           </div>
-          <div style={{ width: 50, height: 50, borderRadius: '50%', backgroundColor: '#ECFDF5', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#059669' }}>
+          <div className="resp-shrink-0" style={{ width: 50, height: 50, borderRadius: '50%', backgroundColor: '#ECFDF5', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#059669' }}>
             <TrendingUp size={26} />
           </div>
         </div>
@@ -285,6 +285,7 @@ export const EmployeeKPI = () => {
         filteredKpis.map((kpi, idx) => (
           <div 
             key={kpi.id}
+            className="resp-card-pad"
             style={{
               backgroundColor: '#FFFFFF',
               borderRadius: '1rem',
@@ -297,8 +298,8 @@ export const EmployeeKPI = () => {
             }}
           >
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '0.75rem' }}>
-              <div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.25rem' }}>
+              <div className="resp-minw-0">
+                <div className="resp-wrap" style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.25rem' }}>
                   <span style={{ backgroundColor: '#EFF6FF', color: '#2563EB', padding: '2px 8px', borderRadius: '4px', fontSize: '0.75rem', fontWeight: 700 }}>
                     KPI #{idx + 1}
                   </span>
@@ -339,8 +340,8 @@ export const EmployeeKPI = () => {
                 </div>
               </div>
 
-              <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                <div style={{ textAlign: 'right' }}>
+              <div className="resp-wrap" style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                <div className="resp-text-left" style={{ textAlign: 'right' }}>
                   <span style={{ fontSize: '0.75rem', color: '#64748B', display: 'block' }}>Điểm tính theo tiến độ</span>
                   <strong style={{ fontSize: '1.25rem', color: '#2563EB' }}>{kpi.selfScore} / 10</strong>
                 </div>
@@ -357,7 +358,7 @@ export const EmployeeKPI = () => {
                       setNewAchieved(Number(kpi.rawAchieved ?? 0));
                       setNewEvidenceUrl(kpi.evidenceUrl || '');
                     }}
-                    className="btn btn-outline"
+                    className="btn btn-outline resp-touch-btn"
                     style={{ padding: '6px 12px', fontSize: '0.8rem', display: 'flex', alignItems: 'center', gap: '4px', color: '#2563EB' }}
                   >
                     <Edit size={14} /> Cập nhật kết quả
@@ -368,7 +369,7 @@ export const EmployeeKPI = () => {
 
             {/* Progress Bar */}
             <div>
-              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.75rem', color: '#64748B', marginBottom: '0.35rem' }}>
+              <div className="resp-wrap" style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.75rem', color: '#64748B', marginBottom: '0.35rem' }}>
                 <span>Tiến độ thực hiện: <strong>{kpi.comment || `Đã đạt ${kpi.rawAchieved ?? 0}/${kpi.rawTarget ?? 100} ${kpi.unit || '%'}`}</strong></span>
                 <strong style={{ color: kpi.progress >= 90 ? '#16A34A' : (kpi.progress >= 70 ? '#2563EB' : '#EA580C') }}>{kpi.progress}%</strong>
               </div>
@@ -389,14 +390,14 @@ export const EmployeeKPI = () => {
 
       {/* MODAL CẬP NHẬT KẾT QUẢ ĐẠT ĐƯỢC (ACHIEVED) */}
       {updatingKpi && createPortal(
-        <div style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, zIndex: 99999, display: 'flex', alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(15, 23, 42, 0.6)', backdropFilter: 'blur(3px)', padding: '1rem' }}>
-          <div style={{ backgroundColor: '#FFFFFF', borderRadius: '12px', width: '460px', maxWidth: '95vw', padding: '1.5rem', display: 'flex', flexDirection: 'column', gap: '1rem', boxShadow: '0 20px 25px -5px rgba(0,0,0,0.1)' }}>
+        <div className="resp-modal-overlay" style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, zIndex: 99999, display: 'flex', alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(15, 23, 42, 0.6)', backdropFilter: 'blur(3px)', padding: '1rem' }}>
+          <div className="resp-modal-box resp-modal-pad" style={{ backgroundColor: '#FFFFFF', borderRadius: '12px', width: '460px', maxWidth: '95vw', padding: '1.5rem', display: 'flex', flexDirection: 'column', gap: '1rem', boxShadow: '0 20px 25px -5px rgba(0,0,0,0.1)' }}>
             
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid #E2E8F0', paddingBottom: '0.75rem' }}>
+            <div className="resp-wrap" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid #E2E8F0', paddingBottom: '0.75rem' }}>
               <h3 style={{ margin: 0, fontSize: '1.1rem', fontWeight: 800, color: '#0F172A' }}>
                 Cập Nhật Kết Quả Hoàn Thành
               </h3>
-              <button onClick={() => setUpdatingKpi(null)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#64748B' }}><X size={20} /></button>
+              <button onClick={() => setUpdatingKpi(null)} className="resp-modal-close" style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#64748B' }}><X size={20} /></button>
             </div>
 
             <form onSubmit={handleSaveAchieved} style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
@@ -407,7 +408,7 @@ export const EmployeeKPI = () => {
                 </div>
               </div>
 
-              <div style={{ backgroundColor: '#F8FAFC', padding: '10px 14px', borderRadius: '8px', border: '1px solid #E2E8F0', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <div className="resp-wrap" style={{ backgroundColor: '#F8FAFC', padding: '10px 14px', borderRadius: '8px', border: '1px solid #E2E8F0', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                 <span style={{ fontSize: '0.82rem', color: '#475569' }}>Mục tiêu được giao:</span>
                 <strong style={{ fontSize: '0.95rem', color: '#047857' }}>
                   {updatingKpi.target}
@@ -448,7 +449,7 @@ export const EmployeeKPI = () => {
                 />
               </div>
 
-              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px', marginTop: '10px', borderTop: '1px solid #E2E8F0', paddingTop: '10px' }}>
+              <div className="resp-modal-footer" style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px', marginTop: '10px', borderTop: '1px solid #E2E8F0', paddingTop: '10px' }}>
                 <button type="button" onClick={() => setUpdatingKpi(null)} className="btn btn-outline" style={{ fontSize: '0.85rem' }}>
                   Hủy
                 </button>
@@ -465,17 +466,17 @@ export const EmployeeKPI = () => {
 
       {/* MODAL TỰ ĐÁNH GIÁ (SELF-REVIEW) */}
       {isSelfReviewOpen && currentReview && createPortal(
-        <div style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, zIndex: 99999, display: 'flex', alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(15, 23, 42, 0.6)', backdropFilter: 'blur(3px)', padding: '1rem' }}>
-          <div style={{ backgroundColor: '#FFFFFF', borderRadius: '14px', width: '520px', maxWidth: '95vw', padding: '1.5rem', display: 'flex', flexDirection: 'column', gap: '1rem', boxShadow: '0 20px 25px -5px rgba(0,0,0,0.1)' }}>
+        <div className="resp-modal-overlay" style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, zIndex: 99999, display: 'flex', alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(15, 23, 42, 0.6)', backdropFilter: 'blur(3px)', padding: '1rem' }}>
+          <div className="resp-modal-box resp-modal-pad" style={{ backgroundColor: '#FFFFFF', borderRadius: '14px', width: '520px', maxWidth: '95vw', padding: '1.5rem', display: 'flex', flexDirection: 'column', gap: '1rem', boxShadow: '0 20px 25px -5px rgba(0,0,0,0.1)' }}>
             
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid #E2E8F0', paddingBottom: '0.75rem' }}>
+            <div className="resp-wrap" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid #E2E8F0', paddingBottom: '0.75rem' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                <Award size={20} color="#2563EB" />
+                <Award size={20} color="#2563EB" className="resp-shrink-0" />
                 <h3 style={{ margin: 0, fontSize: '1.15rem', fontWeight: 800, color: '#0F172A' }}>
                   Tự Đánh Giá Hiệu Suất ({currentReview.reviewCycle?.name || currentReview.cycle?.name || 'Hiện hành'})
                 </h3>
               </div>
-              <button onClick={() => setIsSelfReviewOpen(false)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#64748B' }}><X size={20} /></button>
+              <button onClick={() => setIsSelfReviewOpen(false)} className="resp-modal-close" style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#64748B' }}><X size={20} /></button>
             </div>
 
             <form onSubmit={handleSaveSelfReview} style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
@@ -515,7 +516,7 @@ export const EmployeeKPI = () => {
                 />
               </div>
 
-              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px', marginTop: '10px', borderTop: '1px solid #E2E8F0', paddingTop: '10px' }}>
+              <div className="resp-modal-footer" style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px', marginTop: '10px', borderTop: '1px solid #E2E8F0', paddingTop: '10px' }}>
                 <button type="button" onClick={() => setIsSelfReviewOpen(false)} className="btn btn-outline" style={{ fontSize: '0.85rem' }}>
                   Hủy
                 </button>

@@ -61,6 +61,7 @@ const ReadOnlyInfoItem = ({ label, value, highlight = false, badge = null }) => 
       </div>
     ) : (
       <span
+        className="resp-break"
         style={{
           fontSize: '0.9rem',
           color: highlight ? '#2563EB' : '#0F172A',
@@ -138,7 +139,7 @@ const FormField = ({
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', gridColumn: colSpan > 1 ? `span ${colSpan}` : undefined }}>
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px' }}>
+      <div className="resp-wrap" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px' }}>
         <label style={{ fontSize: '0.8125rem', fontWeight: 600, color: '#475569' }}>
           {label}
         </label>
@@ -198,7 +199,7 @@ const FormField = ({
           />
         )
       ) : (
-        <div style={readOnlyStyle}>{renderReadValue()}</div>
+        <div className="resp-break" style={readOnlyStyle}>{renderReadValue()}</div>
       )}
     </div>
   );
@@ -670,7 +671,7 @@ export const EmployeeProfile = () => {
 
   return (
     <div
-      className="animate-fade-in"
+      className="animate-fade-in resp-split"
       style={{
         display: 'grid',
         gridTemplateColumns: '290px minmax(0, 1fr)',
@@ -679,7 +680,7 @@ export const EmployeeProfile = () => {
       }}
     >
       {/* CỘT TRÁI (STICKY): Tóm tắt hồ sơ + % hoàn thiện + Menu 10 Tab dọc */}
-      <aside style={{
+      <aside className="resp-split-aside" style={{
         position: 'sticky',
         top: 0,
         display: 'flex',
@@ -736,7 +737,7 @@ export const EmployeeProfile = () => {
             </div>
           </div>
 
-          <div style={{ fontSize: '0.8rem', color: '#475569', display: 'flex', flexDirection: 'column', gap: '0.35rem', paddingBottom: '0.9rem', borderBottom: '1px solid #F1F5F9' }}>
+          <div className="resp-break" style={{ fontSize: '0.8rem', color: '#475569', display: 'flex', flexDirection: 'column', gap: '0.35rem', paddingBottom: '0.9rem', borderBottom: '1px solid #F1F5F9' }}>
             <div><strong>Chức danh:</strong> {data.position?.title || 'Chưa phân công'}</div>
             <div><strong>Phòng ban:</strong> {data.department?.name || 'Chưa phân công'}</div>
             <div><strong>Email công vụ:</strong> {data.email || data.workEmail || data.companyEmail || 'Chưa cấp'}</div>
@@ -770,7 +771,7 @@ export const EmployeeProfile = () => {
         </div>
 
         {/* Menu 10 Tab dọc */}
-        <nav style={{
+        <nav className="resp-aside-nav-scroll" style={{
           backgroundColor: '#FFFFFF',
           borderRadius: '1rem',
           border: '1px solid #E2E8F0',
@@ -815,7 +816,7 @@ export const EmployeeProfile = () => {
       {/* CỘT PHẢI: Thanh tiêu đề tab + Nút Sửa/Lưu + Nội dung chi tiết */}
       <div style={{ display: 'flex', flexDirection: 'column', gap: '1.15rem', minWidth: 0 }}>
         {/* Action Header Bar */}
-        <div style={{
+        <div className="resp-card-pad" style={{
           backgroundColor: '#FFFFFF',
           borderRadius: '1rem',
           border: '1px solid #E2E8F0',
@@ -828,7 +829,7 @@ export const EmployeeProfile = () => {
           gap: '1rem'
         }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
-            <div style={{
+            <div className="resp-shrink-0" style={{
               width: 36,
               height: 36,
               borderRadius: '0.6rem',
@@ -840,7 +841,7 @@ export const EmployeeProfile = () => {
             }}>
               {activeTabMeta.icon}
             </div>
-            <div>
+            <div className="resp-minw-0">
               <h2 style={{ margin: 0, fontSize: '1.1rem', fontWeight: 800, color: '#0F172A' }}>
                 {activeTabMeta.label}
               </h2>
@@ -851,10 +852,11 @@ export const EmployeeProfile = () => {
           </div>
 
           {activeTab !== 'security' && (
-            <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+            <div className="resp-wrap" style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
               {!isEditMode ? (
                 <button
                   onClick={handleStartEdit}
+                  className="resp-touch-btn"
                   style={{
                     height: '38px',
                     padding: '0 18px',
@@ -874,9 +876,10 @@ export const EmployeeProfile = () => {
                   <Edit3 size={15} /> Sửa hồ sơ
                 </button>
               ) : (
-                <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                <div className="resp-wrap" style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
                   <button
                     onClick={handleCancelEdit}
+                    className="resp-touch-btn"
                     style={{
                       height: '38px',
                       padding: '0 15px',
@@ -897,6 +900,7 @@ export const EmployeeProfile = () => {
                   <button
                     onClick={handleSaveProfile}
                     disabled={isSaving}
+                    className="resp-touch-btn"
                     style={{
                       height: '38px',
                       padding: '0 20px',
@@ -967,7 +971,7 @@ export const EmployeeProfile = () => {
 
         {/* Thông báo trạng thái yêu cầu cập nhật hồ sơ */}
         {pendingRequest && (
-          <div style={{
+          <div className="resp-wrap" style={{
             backgroundColor: '#FFFBEB',
             border: '1px solid #FDE68A',
             borderRadius: '0.75rem',
@@ -978,8 +982,8 @@ export const EmployeeProfile = () => {
             color: '#92400E',
             boxShadow: '0 2px 4px rgba(245, 158, 11, 0.08)'
           }}>
-            <Clock size={20} color="#D97706" />
-            <div style={{ flex: 1, fontSize: '0.875rem' }}>
+            <Clock size={20} color="#D97706" className="resp-shrink-0" />
+            <div className="resp-minw-0" style={{ flex: 1, fontSize: '0.875rem' }}>
               <strong style={{ display: 'block' }}>Yêu cầu cập nhật hồ sơ đang chờ Ban Nhân sự phê duyệt</strong>
               <span style={{ fontSize: '0.8rem', color: '#B45309' }}>
                 Gửi lúc: {new Date(pendingRequest.createdAt).toLocaleString('vi-VN')} {pendingRequest.note ? `• Ghi chú: ${pendingRequest.note}` : ''}
@@ -992,7 +996,7 @@ export const EmployeeProfile = () => {
         )}
 
         {!pendingRequest && lastRejectedRequest && (
-          <div style={{
+          <div className="resp-wrap" style={{
             backgroundColor: '#FEF2F2',
             border: '1px solid #FECACA',
             borderRadius: '0.75rem',
@@ -1002,8 +1006,8 @@ export const EmployeeProfile = () => {
             gap: '0.75rem',
             color: '#991B1B'
           }}>
-            <AlertCircle size={20} color="#DC2626" />
-            <div style={{ flex: 1, fontSize: '0.875rem' }}>
+            <AlertCircle size={20} color="#DC2626" className="resp-shrink-0" />
+            <div className="resp-minw-0" style={{ flex: 1, fontSize: '0.875rem' }}>
               <strong style={{ display: 'block' }}>Yêu cầu cập nhật hồ sơ gần nhất bị từ chối</strong>
               <span style={{ fontSize: '0.8rem', color: '#B91C1C' }}>
                 Lý do: {lastRejectedRequest.rejectReason || 'Thông tin chưa hợp lệ'}. Bạn có thể chỉnh sửa lại và gửi yêu cầu mới.
@@ -1013,7 +1017,7 @@ export const EmployeeProfile = () => {
         )}
 
         {/* 3. Tab Contents */}
-        <div style={{
+        <div className="resp-card-pad" style={{
           backgroundColor: '#FFFFFF',
           borderRadius: '1rem',
           border: '1px solid #E2E8F0',
@@ -1036,7 +1040,7 @@ export const EmployeeProfile = () => {
                 )}
               </div>
 
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(250px, 1fr))', gap: '1.25rem' }}>
+              <div className="resp-grid-1" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(250px, 1fr))', gap: '1.25rem' }}>
                 <FormField
                   label="Họ và tên khai sinh"
                   value={isEditMode ? editFormData.fullName : data.fullName}
@@ -1152,7 +1156,7 @@ export const EmployeeProfile = () => {
               <h3 style={{ margin: '0 0 1.25rem 0', fontSize: '1.05rem', fontWeight: 700, color: '#0F172A' }}>
                 Thông tin liên hệ
               </h3>
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(250px, 1fr))', gap: '1.25rem' }}>
+              <div className="resp-grid-1" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(250px, 1fr))', gap: '1.25rem' }}>
                 <FormField
                   label="Email doanh nghiệp (Công vụ)"
                   value={data.email || 'Chưa cấp'}
@@ -1207,7 +1211,7 @@ export const EmployeeProfile = () => {
               <h3 style={{ margin: '0 0 1.25rem 0', fontSize: '1.05rem', fontWeight: 700, color: '#0F172A' }}>
                 Cư trú & Hộ khẩu
               </h3>
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '1.25rem' }}>
+              <div className="resp-grid-1" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '1.25rem' }}>
                 <FormField
                   label="Địa chỉ thường trú (theo hộ khẩu / CCCD)"
                   value={isEditMode ? editFormData.permanentAddress : (data.permanentAddress || data.address || '')}
@@ -1262,7 +1266,7 @@ export const EmployeeProfile = () => {
               </span>
             </div>
 
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '1.25rem', padding: '1.25rem', backgroundColor: '#F8FAFC', borderRadius: '12px', border: '1px solid #E2E8F0' }}>
+            <div className="resp-grid-1" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '1.25rem', padding: '1.25rem', backgroundColor: '#F8FAFC', borderRadius: '12px', border: '1px solid #E2E8F0' }}>
               <ReadOnlyInfoItem label="Phòng ban trực thuộc" value={data.department?.name} />
               <ReadOnlyInfoItem
                 label="Vị trí / Chức danh"
@@ -1290,7 +1294,7 @@ export const EmployeeProfile = () => {
             </div>
 
             {(data.probationStartDate || data.probationEndDate || data.resignationDate) && (
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '1.25rem', padding: '1rem 1.25rem', backgroundColor: '#FFFFFF', borderRadius: '10px', border: '1px dashed #CBD5E1' }}>
+              <div className="resp-grid-1" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '1.25rem', padding: '1rem 1.25rem', backgroundColor: '#FFFFFF', borderRadius: '10px', border: '1px dashed #CBD5E1' }}>
                 {data.probationStartDate && (
                   <ReadOnlyInfoItem label="Ngày bắt đầu thử việc" value={formatDateVN(data.probationStartDate)} />
                 )}
@@ -1323,7 +1327,7 @@ export const EmployeeProfile = () => {
               <button
                 type="button"
                 onClick={() => setShowSalary((prev) => !prev)}
-                className="btn btn-outline"
+                className="btn btn-outline resp-touch-btn"
                 style={{
                   padding: '6px 12px',
                   fontSize: '0.8rem',
@@ -1410,7 +1414,7 @@ export const EmployeeProfile = () => {
                         <button
                           type="button"
                           onClick={() => setViewingContract(c)}
-                          className="btn btn-outline"
+                          className="btn btn-outline resp-touch-btn"
                           style={{
                             fontSize: '0.8rem',
                             fontWeight: 600,
@@ -1446,7 +1450,7 @@ export const EmployeeProfile = () => {
               )}
             </div>
 
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '1.25rem' }}>
+            <div className="resp-grid-1" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '1.25rem' }}>
               <FormField
                 label="Số tài khoản nhận lương"
                 value={isEditMode ? editFormData.bankAccount : (data.bankAccount || '')}
@@ -1523,6 +1527,7 @@ export const EmployeeProfile = () => {
               <button
                 type="button"
                 onClick={() => setShowAddRelativeModal(true)}
+                className="resp-touch-btn"
                 style={{
                   padding: '8px 16px',
                   borderRadius: '8px',
@@ -1554,6 +1559,7 @@ export const EmployeeProfile = () => {
                 <button
                   type="button"
                   onClick={() => setShowAddRelativeModal(true)}
+                  className="resp-touch-btn"
                   style={{
                     padding: '8px 16px',
                     borderRadius: '8px',
@@ -1609,6 +1615,7 @@ export const EmployeeProfile = () => {
                           <button
                             type="button"
                             onClick={() => openEditRelative(r)}
+                            className="resp-touch-btn"
                             style={{
                               padding: '6px 10px',
                               borderRadius: '6px',
@@ -1629,6 +1636,7 @@ export const EmployeeProfile = () => {
                           <button
                             type="button"
                             onClick={() => handleDeleteRelative(r.id)}
+                            className="resp-touch-btn"
                             style={{
                               padding: '6px 10px',
                               borderRadius: '6px',
@@ -1662,7 +1670,7 @@ export const EmployeeProfile = () => {
               <h3 style={{ margin: '0 0 1rem 0', fontSize: '1.15rem', fontWeight: 700, color: '#0F172A' }}>
                 Trình độ học vấn cao nhất
               </h3>
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '1.25rem' }}>
+              <div className="resp-grid-1" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '1.25rem' }}>
                 <FormField
                   label="Trình độ học vấn cao nhất"
                   value={isEditMode ? editFormData.highestEducation : (data.highestEducation || '')}
@@ -1683,6 +1691,7 @@ export const EmployeeProfile = () => {
                 <button
                   type="button"
                   onClick={() => setShowAddDegreeModal(true)}
+                  className="resp-touch-btn"
                   style={{
                     padding: '6px 14px',
                     borderRadius: '6px',
@@ -1706,7 +1715,7 @@ export const EmployeeProfile = () => {
                   Chưa có văn bằng nào được ghi nhận. Bấm "Thêm bằng cấp" để khai báo văn bằng của bạn.
                 </div>
               ) : (
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: '1rem' }}>
+                <div className="resp-grid-1" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: '1rem' }}>
                   {data.degrees.map((d, i) => (
                     <div key={d.id || i} style={{ padding: '1rem 1.25rem', border: '1px solid #E2E8F0', borderRadius: '0.75rem', backgroundColor: '#F8FAFC', display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
                       <div style={{ flex: 1, minWidth: 0, paddingRight: '8px' }}>
@@ -1719,6 +1728,7 @@ export const EmployeeProfile = () => {
                             <button
                               type="button"
                               onClick={() => setPreviewImage({ title: `Bản scan: ${d.degreeName} - ${d.major}`, url: d.fileUrl })}
+                              className="resp-touch-btn"
                               style={{
                                 display: 'inline-flex',
                                 alignItems: 'center',
@@ -1741,6 +1751,7 @@ export const EmployeeProfile = () => {
                       <button
                         type="button"
                         onClick={() => handleDeleteDegree(d.id)}
+                        className="resp-icon-btn"
                         style={{ border: 'none', background: 'transparent', color: '#EF4444', cursor: 'pointer', padding: '4px' }}
                         title="Xóa bằng cấp"
                       >
@@ -1761,6 +1772,7 @@ export const EmployeeProfile = () => {
                 <button
                   type="button"
                   onClick={() => setShowAddCertModal(true)}
+                  className="resp-touch-btn"
                   style={{
                     padding: '6px 14px',
                     borderRadius: '6px',
@@ -1784,7 +1796,7 @@ export const EmployeeProfile = () => {
                   Chưa có chứng chỉ nào được ghi nhận. Bấm "Thêm chứng chỉ" để tải lên chứng chỉ nghề nghiệp của bạn.
                 </div>
               ) : (
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: '1rem' }}>
+                <div className="resp-grid-1" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: '1rem' }}>
                   {data.certificates.map((c, i) => (
                     <div key={c.id || i} style={{ padding: '1rem 1.25rem', border: '1px solid #E2E8F0', borderRadius: '0.75rem', backgroundColor: '#F8FAFC', display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
                       <div style={{ flex: 1, minWidth: 0, paddingRight: '8px' }}>
@@ -1799,6 +1811,7 @@ export const EmployeeProfile = () => {
                             <button
                               type="button"
                               onClick={() => setPreviewImage({ title: `Chứng chỉ: ${c.name} (${c.issuedBy})`, url: c.fileUrl })}
+                              className="resp-touch-btn"
                               style={{
                                 display: 'inline-flex',
                                 alignItems: 'center',
@@ -1821,6 +1834,7 @@ export const EmployeeProfile = () => {
                       <button
                         type="button"
                         onClick={() => handleDeleteCert(c.id)}
+                        className="resp-icon-btn"
                         style={{ border: 'none', background: 'transparent', color: '#EF4444', cursor: 'pointer', padding: '4px' }}
                         title="Xóa chứng chỉ"
                       >
@@ -1978,6 +1992,7 @@ export const EmployeeProfile = () => {
                             <button
                               type="button"
                               onClick={() => setViewingDecision(d)}
+                              className="resp-touch-btn"
                               style={{
                                 padding: '5px 10px',
                                 borderRadius: '6px',
@@ -2076,10 +2091,11 @@ export const EmployeeProfile = () => {
                         {att.fileSize ? ` • ${(att.fileSize / 1024).toFixed(0)} KB` : ''}
                       </div>
                     </div>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                    <div className="resp-wrap" style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                       <button
                         type="button"
                         onClick={() => setPreviewImage({ title: `${att.name} (${att.category})`, url: att.fileUrl })}
+                        className="resp-touch-btn"
                         style={{
                           padding: '6px 12px',
                           borderRadius: '6px',
@@ -2099,6 +2115,7 @@ export const EmployeeProfile = () => {
                       <button
                         type="button"
                         onClick={() => handleDeleteAttachment(att.id)}
+                        className="resp-touch-btn"
                         style={{
                           padding: '6px 10px',
                           borderRadius: '6px',
@@ -2121,7 +2138,7 @@ export const EmployeeProfile = () => {
               </div>
             )}
 
-            <div style={{
+            <div className="resp-card-pad" style={{
               border: '2px dashed #CBD5E1',
               borderRadius: '12px',
               padding: '2rem',
@@ -2141,10 +2158,11 @@ export const EmployeeProfile = () => {
                   Hỗ trợ ảnh chụp (PNG, JPG), file PDF hoặc tài liệu Word (Tối đa 10MB)
                 </div>
               </div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap', justifyContent: 'center', marginTop: '4px' }}>
+              <div className="resp-wrap resp-full" style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap', justifyContent: 'center', marginTop: '4px' }}>
                 <select
                   value={attachmentCategory}
                   onChange={(e) => setAttachmentCategory(e.target.value)}
+                  className="resp-select-safe"
                   style={{
                     padding: '8px 12px',
                     borderRadius: '8px',
@@ -2159,7 +2177,7 @@ export const EmployeeProfile = () => {
                   <option value="Bản sao bằng cấp">Bản sao bằng cấp</option>
                   <option value="Tài liệu khác">Tài liệu khác</option>
                 </select>
-                <label style={{
+                <label className="resp-touch-btn" style={{
                   padding: '8px 16px',
                   borderRadius: '8px',
                   backgroundColor: '#2563EB',
@@ -2188,9 +2206,9 @@ export const EmployeeProfile = () => {
 
         {/* TAB 10: Tài khoản ESS & Bảo mật */}
         {activeTab === 'security' && (
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: '1.5rem' }}>
+          <div className="resp-grid-1" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: '1.5rem' }}>
             {/* Thông tin tài khoản ESS */}
-            <div style={{
+            <div className="resp-card-pad" style={{
               backgroundColor: '#F8FAFC',
               border: '1px solid #E2E8F0',
               borderRadius: '0.9rem',
@@ -2207,19 +2225,19 @@ export const EmployeeProfile = () => {
               </div>
 
               <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem', fontSize: '0.875rem' }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <div className="resp-wrap" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                   <span style={{ color: '#64748B' }}>Tên đăng nhập</span>
-                  <strong style={{ color: '#0F172A', fontFamily: 'monospace', fontSize: '0.92rem' }}>
+                  <strong className="resp-break" style={{ color: '#0F172A', fontFamily: 'monospace', fontSize: '0.92rem' }}>
                     {data.account?.username || localStorage.getItem('username') || data.code || '—'}
                   </strong>
                 </div>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <div className="resp-wrap" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                   <span style={{ color: '#64748B' }}>Phân quyền cổng</span>
                   <span style={{ backgroundColor: '#EFF6FF', color: '#1D4ED8', padding: '2px 10px', borderRadius: '9999px', fontSize: '0.75rem', fontWeight: 700 }}>
                     Nhân viên ({typeof data.account?.role === 'object' ? (data.account?.role?.name || 'EMPLOYEE') : (data.account?.role || 'EMPLOYEE')})
                   </span>
                 </div>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <div className="resp-wrap" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                   <span style={{ color: '#64748B' }}>Trạng thái tài khoản</span>
                   <span style={{
                     display: 'inline-flex',
@@ -2255,6 +2273,7 @@ export const EmployeeProfile = () => {
             {/* Form đổi mật khẩu */}
             <form
               onSubmit={handleChangePassword}
+              className="resp-card-pad"
               style={{
                 backgroundColor: '#FFFFFF',
                 border: '1px solid #E2E8F0',
@@ -2299,6 +2318,7 @@ export const EmployeeProfile = () => {
                     <button
                       type="button"
                       onClick={() => setShowPasswords((prev) => ({ ...prev, [field.showKey]: !prev[field.showKey] }))}
+                      className="resp-icon-btn"
                       style={{
                         position: 'absolute',
                         right: '0.6rem',
@@ -2321,6 +2341,7 @@ export const EmployeeProfile = () => {
               <button
                 type="submit"
                 disabled={changingPassword}
+                className="resp-touch-btn"
                 style={{
                   marginTop: '0.25rem',
                   height: '40px',
@@ -2351,18 +2372,18 @@ export const EmployeeProfile = () => {
       {/* MODAL 1: THÊM NGƯỜI THÂN & PHỤ THUỘC (THUẾ TNCN)          */}
       {/* ======================================================== */}
       {showAddRelativeModal && createPortal(
-        <div style={{ position: 'fixed', inset: 0, zIndex: 1000, display: 'flex', alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(15, 23, 42, 0.65)', backdropFilter: 'blur(4px)', padding: '20px' }}>
-          <div style={{ width: '560px', maxWidth: '100%', backgroundColor: 'white', borderRadius: '16px', boxShadow: '0 20px 25px -5px rgba(0,0,0,0.2)', overflow: 'hidden' }}>
-            <div style={{ padding: '20px 24px', borderBottom: '1px solid #e2e8f0', display: 'flex', justifyContent: 'space-between', alignItems: 'center', backgroundColor: '#f8fafc' }}>
+        <div className="resp-modal-overlay" style={{ position: 'fixed', inset: 0, zIndex: 1000, display: 'flex', alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(15, 23, 42, 0.65)', backdropFilter: 'blur(4px)', padding: '20px' }}>
+          <div className="resp-modal-box" style={{ width: '560px', maxWidth: '100%', backgroundColor: 'white', borderRadius: '16px', boxShadow: '0 20px 25px -5px rgba(0,0,0,0.2)', overflow: 'hidden' }}>
+            <div className="resp-modal-header resp-wrap" style={{ padding: '20px 24px', borderBottom: '1px solid #e2e8f0', display: 'flex', justifyContent: 'space-between', alignItems: 'center', backgroundColor: '#f8fafc' }}>
               <h3 style={{ margin: 0, fontSize: '1.15rem', fontWeight: 700, color: '#0f172a' }}>
                 {editingRelativeId ? 'Cập nhật Người thân & Người phụ thuộc' : 'Khai báo Người thân & Người phụ thuộc (Thuế TNCN)'}
               </h3>
-              <button onClick={() => { setShowAddRelativeModal(false); resetRelativeForm(); }} style={{ border: 'none', background: 'transparent', cursor: 'pointer', color: '#64748b' }}>
+              <button onClick={() => { setShowAddRelativeModal(false); resetRelativeForm(); }} className="resp-modal-close" style={{ border: 'none', background: 'transparent', cursor: 'pointer', color: '#64748b' }}>
                 <X size={20} />
               </button>
             </div>
-            <form onSubmit={handleAddRelative} style={{ padding: '24px', display: 'flex', flexDirection: 'column', gap: '16px' }}>
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
+            <form onSubmit={handleAddRelative} className="resp-modal-body" style={{ padding: '24px', display: 'flex', flexDirection: 'column', gap: '16px' }}>
+              <div className="resp-grid-1" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
                 <div>
                   <label style={{ display: 'block', fontSize: '0.85rem', fontWeight: 600, color: '#475569', marginBottom: '6px' }}>Họ và Tên *</label>
                   <input
@@ -2456,7 +2477,7 @@ export const EmployeeProfile = () => {
                 </label>
               </div>
 
-              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '12px', marginTop: '12px', borderTop: '1px solid #e2e8f0', paddingTop: '16px' }}>
+              <div className="resp-modal-footer" style={{ display: 'flex', justifyContent: 'flex-end', gap: '12px', marginTop: '12px', borderTop: '1px solid #e2e8f0', paddingTop: '16px' }}>
                 <button type="button" onClick={() => { setShowAddRelativeModal(false); resetRelativeForm(); }} style={{ padding: '8px 16px', borderRadius: '8px', border: '1px solid #cbd5e1', backgroundColor: 'white', color: '#475569', fontWeight: 600, cursor: 'pointer' }}>Hủy</button>
                 <button type="submit" style={{ padding: '8px 20px', borderRadius: '8px', border: 'none', backgroundColor: '#2563EB', color: 'white', fontWeight: 600, cursor: 'pointer' }}>{editingRelativeId ? 'Cập nhật' : 'Lưu hồ sơ'}</button>
               </div>
@@ -2470,13 +2491,13 @@ export const EmployeeProfile = () => {
       {/* MODAL 2: THÊM BẰNG CẤP CHÍNH QUY                          */}
       {/* ======================================================== */}
       {showAddDegreeModal && createPortal(
-        <div style={{ position: 'fixed', inset: 0, zIndex: 1000, display: 'flex', alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(15, 23, 42, 0.65)', backdropFilter: 'blur(4px)', padding: '20px' }}>
-          <div style={{ width: '520px', maxWidth: '100%', backgroundColor: 'white', borderRadius: '16px', boxShadow: '0 20px 25px -5px rgba(0,0,0,0.2)', overflow: 'hidden' }}>
-            <div style={{ padding: '20px 24px', borderBottom: '1px solid #e2e8f0', display: 'flex', justifyContent: 'space-between', alignItems: 'center', backgroundColor: '#f8fafc' }}>
+        <div className="resp-modal-overlay" style={{ position: 'fixed', inset: 0, zIndex: 1000, display: 'flex', alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(15, 23, 42, 0.65)', backdropFilter: 'blur(4px)', padding: '20px' }}>
+          <div className="resp-modal-box" style={{ width: '520px', maxWidth: '100%', backgroundColor: 'white', borderRadius: '16px', boxShadow: '0 20px 25px -5px rgba(0,0,0,0.2)', overflow: 'hidden' }}>
+            <div className="resp-modal-header resp-wrap" style={{ padding: '20px 24px', borderBottom: '1px solid #e2e8f0', display: 'flex', justifyContent: 'space-between', alignItems: 'center', backgroundColor: '#f8fafc' }}>
               <h3 style={{ margin: 0, fontSize: '1.15rem', fontWeight: 700, color: '#0f172a' }}>Khai báo Bằng cấp chính quy</h3>
-              <button onClick={() => setShowAddDegreeModal(false)} style={{ border: 'none', background: 'transparent', cursor: 'pointer', color: '#64748b' }}><X size={20} /></button>
+              <button onClick={() => setShowAddDegreeModal(false)} className="resp-modal-close" style={{ border: 'none', background: 'transparent', cursor: 'pointer', color: '#64748b' }}><X size={20} /></button>
             </div>
-            <form onSubmit={handleAddDegree} style={{ padding: '24px', display: 'flex', flexDirection: 'column', gap: '16px' }}>
+            <form onSubmit={handleAddDegree} className="resp-modal-body" style={{ padding: '24px', display: 'flex', flexDirection: 'column', gap: '16px' }}>
               <div>
                 <label style={{ display: 'block', fontSize: '0.85rem', fontWeight: 600, color: '#475569', marginBottom: '6px' }}>Tên Bằng cấp *</label>
                 <input type="text" required placeholder="VD: Cử nhân, Kỹ sư, Thạc sĩ..." value={degreeForm.degreeName} onChange={(e) => setDegreeForm({ ...degreeForm, degreeName: e.target.value })} style={{ width: '100%', padding: '10px 14px', borderRadius: '8px', border: '1px solid #cbd5e1', fontSize: '0.95rem' }} />
@@ -2489,7 +2510,7 @@ export const EmployeeProfile = () => {
                 <label style={{ display: 'block', fontSize: '0.85rem', fontWeight: 600, color: '#475569', marginBottom: '6px' }}>Cơ sở / Trường đào tạo *</label>
                 <input type="text" required placeholder="VD: Đại học Bách Khoa..." value={degreeForm.institution} onChange={(e) => setDegreeForm({ ...degreeForm, institution: e.target.value })} style={{ width: '100%', padding: '10px 14px', borderRadius: '8px', border: '1px solid #cbd5e1', fontSize: '0.95rem' }} />
               </div>
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
+              <div className="resp-grid-1" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
                 <div>
                   <label style={{ display: 'block', fontSize: '0.85rem', fontWeight: 600, color: '#475569', marginBottom: '6px' }}>Năm tốt nghiệp</label>
                   <input type="number" min="1980" max="2040" value={degreeForm.gradYear} onChange={(e) => setDegreeForm({ ...degreeForm, gradYear: e.target.value })} style={{ width: '100%', padding: '10px 14px', borderRadius: '8px', border: '1px solid #cbd5e1', fontSize: '0.95rem' }} />
@@ -2510,7 +2531,7 @@ export const EmployeeProfile = () => {
                   Ảnh chụp / Bản scan bằng tốt nghiệp (Tùy chọn)
                 </label>
                 {degreeForm.fileUrl ? (
-                  <div style={{ position: 'relative', border: '1px solid #E2E8F0', borderRadius: '8px', padding: '10px', backgroundColor: '#F8FAFC', display: 'flex', alignItems: 'center', gap: '12px' }}>
+                  <div className="resp-wrap" style={{ position: 'relative', border: '1px solid #E2E8F0', borderRadius: '8px', padding: '10px', backgroundColor: '#F8FAFC', display: 'flex', alignItems: 'center', gap: '12px' }}>
                     <img
                       src={degreeForm.fileUrl}
                       alt="Scan bằng cấp"
@@ -2521,6 +2542,7 @@ export const EmployeeProfile = () => {
                       <button
                         type="button"
                         onClick={() => setDegreeForm((prev) => ({ ...prev, fileUrl: '' }))}
+                        className="resp-touch-btn"
                         style={{ fontSize: '0.78rem', color: '#EF4444', background: 'none', border: 'none', cursor: 'pointer', padding: 0, marginTop: '4px', display: 'inline-flex', alignItems: 'center', gap: '3px' }}
                       >
                         <Trash2 size={13} /> Xóa & Chọn ảnh khác
@@ -2529,6 +2551,7 @@ export const EmployeeProfile = () => {
                     <button
                       type="button"
                       onClick={() => setPreviewImage({ title: degreeForm.degreeName || 'Bằng tốt nghiệp', url: degreeForm.fileUrl })}
+                      className="resp-touch-btn"
                       style={{ padding: '6px 12px', fontSize: '0.8rem', backgroundColor: '#EFF6FF', color: '#2563EB', border: '1px solid #BFDBFE', borderRadius: '6px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '4px' }}
                     >
                       <Eye size={14} /> Xem trước
@@ -2563,7 +2586,7 @@ export const EmployeeProfile = () => {
                   </label>
                 )}
               </div>
-              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '12px', marginTop: '12px', borderTop: '1px solid #e2e8f0', paddingTop: '16px' }}>
+              <div className="resp-modal-footer" style={{ display: 'flex', justifyContent: 'flex-end', gap: '12px', marginTop: '12px', borderTop: '1px solid #e2e8f0', paddingTop: '16px' }}>
                 <button type="button" onClick={() => setShowAddDegreeModal(false)} style={{ padding: '8px 16px', borderRadius: '8px', border: '1px solid #cbd5e1', backgroundColor: 'white', color: '#475569', fontWeight: 600, cursor: 'pointer' }}>Hủy</button>
                 <button type="submit" style={{ padding: '8px 20px', borderRadius: '8px', border: 'none', backgroundColor: '#2563EB', color: 'white', fontWeight: 600, cursor: 'pointer' }}>Lưu bằng cấp</button>
               </div>
@@ -2577,13 +2600,13 @@ export const EmployeeProfile = () => {
       {/* MODAL 3: THÊM CHỨNG CHỈ NGHỀ NGHIỆP                      */}
       {/* ======================================================== */}
       {showAddCertModal && createPortal(
-        <div style={{ position: 'fixed', inset: 0, zIndex: 1000, display: 'flex', alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(15, 23, 42, 0.65)', backdropFilter: 'blur(4px)', padding: '20px' }}>
-          <div style={{ width: '520px', maxWidth: '100%', backgroundColor: 'white', borderRadius: '16px', boxShadow: '0 20px 25px -5px rgba(0,0,0,0.2)', overflow: 'hidden' }}>
-            <div style={{ padding: '20px 24px', borderBottom: '1px solid #e2e8f0', display: 'flex', justifyContent: 'space-between', alignItems: 'center', backgroundColor: '#f8fafc' }}>
+        <div className="resp-modal-overlay" style={{ position: 'fixed', inset: 0, zIndex: 1000, display: 'flex', alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(15, 23, 42, 0.65)', backdropFilter: 'blur(4px)', padding: '20px' }}>
+          <div className="resp-modal-box" style={{ width: '520px', maxWidth: '100%', backgroundColor: 'white', borderRadius: '16px', boxShadow: '0 20px 25px -5px rgba(0,0,0,0.2)', overflow: 'hidden' }}>
+            <div className="resp-modal-header resp-wrap" style={{ padding: '20px 24px', borderBottom: '1px solid #e2e8f0', display: 'flex', justifyContent: 'space-between', alignItems: 'center', backgroundColor: '#f8fafc' }}>
               <h3 style={{ margin: 0, fontSize: '1.15rem', fontWeight: 700, color: '#0f172a' }}>Khai báo Chứng chỉ nghề nghiệp</h3>
-              <button onClick={() => setShowAddCertModal(false)} style={{ border: 'none', background: 'transparent', cursor: 'pointer', color: '#64748b' }}><X size={20} /></button>
+              <button onClick={() => setShowAddCertModal(false)} className="resp-modal-close" style={{ border: 'none', background: 'transparent', cursor: 'pointer', color: '#64748b' }}><X size={20} /></button>
             </div>
-            <form onSubmit={handleAddCert} style={{ padding: '24px', display: 'flex', flexDirection: 'column', gap: '16px' }}>
+            <form onSubmit={handleAddCert} className="resp-modal-body" style={{ padding: '24px', display: 'flex', flexDirection: 'column', gap: '16px' }}>
               <div>
                 <label style={{ display: 'block', fontSize: '0.85rem', fontWeight: 600, color: '#475569', marginBottom: '6px' }}>Tên Chứng chỉ *</label>
                 <input type="text" required placeholder="VD: AWS Certified, PMP, IELTS, TOEIC..." value={certForm.name} onChange={(e) => setCertForm({ ...certForm, name: e.target.value })} style={{ width: '100%', padding: '10px 14px', borderRadius: '8px', border: '1px solid #cbd5e1', fontSize: '0.95rem' }} />
@@ -2592,7 +2615,7 @@ export const EmployeeProfile = () => {
                 <label style={{ display: 'block', fontSize: '0.85rem', fontWeight: 600, color: '#475569', marginBottom: '6px' }}>Đơn vị cấp *</label>
                 <input type="text" required placeholder="VD: Amazon Web Services, British Council, PMI..." value={certForm.issuedBy} onChange={(e) => setCertForm({ ...certForm, issuedBy: e.target.value })} style={{ width: '100%', padding: '10px 14px', borderRadius: '8px', border: '1px solid #cbd5e1', fontSize: '0.95rem' }} />
               </div>
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
+              <div className="resp-grid-1" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
                 <div>
                   <label style={{ display: 'block', fontSize: '0.85rem', fontWeight: 600, color: '#475569', marginBottom: '6px' }}>Ngày cấp</label>
                   <DateInput value={certForm.issueDate} onChange={(e) => setCertForm({ ...certForm, issueDate: e.target.value })} style={{ width: '100%', height: '42px', fontSize: '0.95rem' }} />
@@ -2608,7 +2631,7 @@ export const EmployeeProfile = () => {
                   Ảnh chụp / Bản scan chứng chỉ (Tùy chọn)
                 </label>
                 {certForm.fileUrl ? (
-                  <div style={{ position: 'relative', border: '1px solid #E2E8F0', borderRadius: '8px', padding: '10px', backgroundColor: '#F8FAFC', display: 'flex', alignItems: 'center', gap: '12px' }}>
+                  <div className="resp-wrap" style={{ position: 'relative', border: '1px solid #E2E8F0', borderRadius: '8px', padding: '10px', backgroundColor: '#F8FAFC', display: 'flex', alignItems: 'center', gap: '12px' }}>
                     <img
                       src={certForm.fileUrl}
                       alt="Scan chứng chỉ"
@@ -2619,6 +2642,7 @@ export const EmployeeProfile = () => {
                       <button
                         type="button"
                         onClick={() => setCertForm((prev) => ({ ...prev, fileUrl: '' }))}
+                        className="resp-touch-btn"
                         style={{ fontSize: '0.78rem', color: '#EF4444', background: 'none', border: 'none', cursor: 'pointer', padding: 0, marginTop: '4px', display: 'inline-flex', alignItems: 'center', gap: '3px' }}
                       >
                         <Trash2 size={13} /> Xóa & Chọn ảnh khác
@@ -2627,6 +2651,7 @@ export const EmployeeProfile = () => {
                     <button
                       type="button"
                       onClick={() => setPreviewImage({ title: certForm.name || 'Chứng chỉ', url: certForm.fileUrl })}
+                      className="resp-touch-btn"
                       style={{ padding: '6px 12px', fontSize: '0.8rem', backgroundColor: '#EFF6FF', color: '#2563EB', border: '1px solid #BFDBFE', borderRadius: '6px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '4px' }}
                     >
                       <Eye size={14} /> Xem trước
@@ -2662,7 +2687,7 @@ export const EmployeeProfile = () => {
                 )}
               </div>
 
-              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '12px', marginTop: '12px', borderTop: '1px solid #e2e8f0', paddingTop: '16px' }}>
+              <div className="resp-modal-footer" style={{ display: 'flex', justifyContent: 'flex-end', gap: '12px', marginTop: '12px', borderTop: '1px solid #e2e8f0', paddingTop: '16px' }}>
                 <button type="button" onClick={() => setShowAddCertModal(false)} style={{ padding: '8px 16px', borderRadius: '8px', border: '1px solid #cbd5e1', backgroundColor: 'white', color: '#475569', fontWeight: 600, cursor: 'pointer' }}>Hủy</button>
                 <button type="submit" style={{ padding: '8px 20px', borderRadius: '8px', border: 'none', backgroundColor: '#2563EB', color: 'white', fontWeight: 600, cursor: 'pointer' }}>Lưu chứng chỉ</button>
               </div>
@@ -2676,21 +2701,21 @@ export const EmployeeProfile = () => {
       {/* MODAL 4: CHI TIẾT HỢP ĐỒNG LAO ĐỘNG & PHỤ LỤC            */}
       {/* ======================================================== */}
       {viewingContract && createPortal(
-        <div style={{ position: 'fixed', inset: 0, zIndex: 1100, display: 'flex', alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(15, 23, 42, 0.65)', backdropFilter: 'blur(4px)', padding: '20px' }}>
-          <div style={{ width: '680px', maxWidth: '100%', maxHeight: '90vh', overflowY: 'auto', backgroundColor: 'white', borderRadius: '16px', boxShadow: '0 20px 25px -5px rgba(0,0,0,0.25)' }}>
-            <div style={{ padding: '18px 24px', borderBottom: '1px solid #e2e8f0', display: 'flex', justifyContent: 'space-between', alignItems: 'center', backgroundColor: '#f8fafc', position: 'sticky', top: 0 }}>
-              <div>
+        <div className="resp-modal-overlay" style={{ position: 'fixed', inset: 0, zIndex: 1100, display: 'flex', alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(15, 23, 42, 0.65)', backdropFilter: 'blur(4px)', padding: '20px' }}>
+          <div className="resp-modal-box" style={{ width: '680px', maxWidth: '100%', maxHeight: '90vh', overflowY: 'auto', backgroundColor: 'white', borderRadius: '16px', boxShadow: '0 20px 25px -5px rgba(0,0,0,0.25)' }}>
+            <div className="resp-modal-header resp-wrap" style={{ padding: '18px 24px', borderBottom: '1px solid #e2e8f0', display: 'flex', justifyContent: 'space-between', alignItems: 'center', backgroundColor: '#f8fafc', position: 'sticky', top: 0 }}>
+              <div className="resp-minw-0">
                 <h3 style={{ margin: 0, fontSize: '1.1rem', fontWeight: 700, color: '#0f172a' }}>
                   Chi tiết Hợp đồng: {viewingContract.contractNumber || viewingContract.id}
                 </h3>
                 <span style={{ fontSize: '0.8rem', color: '#64748B' }}>{getContractTypeName(viewingContract.contractType)}</span>
               </div>
-              <button onClick={() => setViewingContract(null)} style={{ border: 'none', background: 'transparent', cursor: 'pointer', color: '#64748b' }}>
+              <button onClick={() => setViewingContract(null)} className="resp-modal-close" style={{ border: 'none', background: 'transparent', cursor: 'pointer', color: '#64748b' }}>
                 <X size={20} />
               </button>
             </div>
-            <div style={{ padding: '24px', display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '1rem', backgroundColor: '#F8FAFC', padding: '1rem', borderRadius: '10px', border: '1px solid #E2E8F0' }}>
+            <div className="resp-modal-body" style={{ padding: '24px', display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
+              <div className="resp-grid-1" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '1rem', backgroundColor: '#F8FAFC', padding: '1rem', borderRadius: '10px', border: '1px solid #E2E8F0' }}>
                 <ReadOnlyInfoItem label="Số hợp đồng" value={viewingContract.contractNumber} highlight={true} />
                 <ReadOnlyInfoItem label="Loại hợp đồng" value={getContractTypeName(viewingContract.contractType)} />
                 <ReadOnlyInfoItem label="Trạng thái" badge={getContractStatusMeta(viewingContract.status, viewingContract.endDate)} />
@@ -2701,18 +2726,19 @@ export const EmployeeProfile = () => {
                 <ReadOnlyInfoItem label="Ngày ký" value={formatDateVN(viewingContract.signDate)} />
               </div>
 
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+              <div className="resp-wrap" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                 <strong style={{ fontSize: '0.95rem', color: '#0F172A' }}>Thông tin thu nhập theo hợp đồng</strong>
                 <button
                   type="button"
                   onClick={() => setShowSalary((prev) => !prev)}
+                  className="resp-touch-btn"
                   style={{ fontSize: '0.78rem', padding: '4px 10px', borderRadius: '6px', border: '1px solid #CBD5E1', backgroundColor: '#FFFFFF', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '4px' }}
                 >
                   {showSalary ? <EyeOff size={13} /> : <Eye size={13} />}
                   {showSalary ? 'Ẩn số tiền' : 'Hiện số tiền'}
                 </button>
               </div>
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '1rem', padding: '1rem', borderRadius: '10px', border: '1px solid #DCFCE7', backgroundColor: '#F0FDF4' }}>
+              <div className="resp-grid-1" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '1rem', padding: '1rem', borderRadius: '10px', border: '1px solid #DCFCE7', backgroundColor: '#F0FDF4' }}>
                 <ReadOnlyInfoItem
                   label="Lương cơ bản"
                   value={showSalary ? `${Number(viewingContract.baseSalary || 0).toLocaleString('vi-VN')} VNĐ` : '••••••••• VNĐ'}
@@ -2775,6 +2801,7 @@ export const EmployeeProfile = () => {
                         key={idx}
                         type="button"
                         onClick={() => setPreviewImage({ title: `Hợp đồng ${viewingContract.contractNumber || ''} - Tệp ${idx + 1}`, url: fileUrl })}
+                        className="resp-touch-btn"
                         style={{ padding: '6px 12px', borderRadius: '6px', border: '1px solid #BFDBFE', backgroundColor: '#EFF6FF', color: '#2563EB', fontSize: '0.8rem', fontWeight: 600, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '5px' }}
                       >
                         <Eye size={14} /> Xem bản scan #{idx + 1}
@@ -2793,21 +2820,21 @@ export const EmployeeProfile = () => {
       {/* MODAL 5: CHI TIẾT QUYẾT ĐỊNH NHÂN SỰ                     */}
       {/* ======================================================== */}
       {viewingDecision && createPortal(
-        <div style={{ position: 'fixed', inset: 0, zIndex: 1100, display: 'flex', alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(15, 23, 42, 0.65)', backdropFilter: 'blur(4px)', padding: '20px' }}>
-          <div style={{ width: '620px', maxWidth: '100%', maxHeight: '90vh', overflowY: 'auto', backgroundColor: 'white', borderRadius: '16px', boxShadow: '0 20px 25px -5px rgba(0,0,0,0.25)' }}>
-            <div style={{ padding: '18px 24px', borderBottom: '1px solid #e2e8f0', display: 'flex', justifyContent: 'space-between', alignItems: 'center', backgroundColor: '#f8fafc', position: 'sticky', top: 0 }}>
-              <div>
+        <div className="resp-modal-overlay" style={{ position: 'fixed', inset: 0, zIndex: 1100, display: 'flex', alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(15, 23, 42, 0.65)', backdropFilter: 'blur(4px)', padding: '20px' }}>
+          <div className="resp-modal-box" style={{ width: '620px', maxWidth: '100%', maxHeight: '90vh', overflowY: 'auto', backgroundColor: 'white', borderRadius: '16px', boxShadow: '0 20px 25px -5px rgba(0,0,0,0.25)' }}>
+            <div className="resp-modal-header resp-wrap" style={{ padding: '18px 24px', borderBottom: '1px solid #e2e8f0', display: 'flex', justifyContent: 'space-between', alignItems: 'center', backgroundColor: '#f8fafc', position: 'sticky', top: 0 }}>
+              <div className="resp-minw-0">
                 <h3 style={{ margin: 0, fontSize: '1.1rem', fontWeight: 700, color: '#0f172a' }}>
                   {viewingDecision.decisionNumber} — {viewingDecision.title}
                 </h3>
                 <span style={{ fontSize: '0.8rem', color: '#2563EB', fontWeight: 600 }}>{getDecisionTypeLabel(viewingDecision.type)}</span>
               </div>
-              <button onClick={() => setViewingDecision(null)} style={{ border: 'none', background: 'transparent', cursor: 'pointer', color: '#64748b' }}>
+              <button onClick={() => setViewingDecision(null)} className="resp-modal-close" style={{ border: 'none', background: 'transparent', cursor: 'pointer', color: '#64748b' }}>
                 <X size={20} />
               </button>
             </div>
-            <div style={{ padding: '24px', display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '1rem', backgroundColor: '#F8FAFC', padding: '1rem', borderRadius: '10px', border: '1px solid #E2E8F0' }}>
+            <div className="resp-modal-body" style={{ padding: '24px', display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
+              <div className="resp-grid-1" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '1rem', backgroundColor: '#F8FAFC', padding: '1rem', borderRadius: '10px', border: '1px solid #E2E8F0' }}>
                 <ReadOnlyInfoItem label="Số quyết định" value={viewingDecision.decisionNumber} highlight={true} />
                 <ReadOnlyInfoItem label="Loại quyết định" value={getDecisionTypeLabel(viewingDecision.type)} />
                 <ReadOnlyInfoItem label="Ngày hiệu lực" value={formatDateVN(viewingDecision.effectiveDate)} />
@@ -2823,7 +2850,7 @@ export const EmployeeProfile = () => {
               </div>
 
               {(viewingDecision.oldSalary || viewingDecision.newSalary || viewingDecision.rewardAmount) && (
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '1rem', padding: '1rem', borderRadius: '10px', border: '1px solid #BFDBFE', backgroundColor: '#EFF6FF' }}>
+                <div className="resp-grid-1" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '1rem', padding: '1rem', borderRadius: '10px', border: '1px solid #BFDBFE', backgroundColor: '#EFF6FF' }}>
                   {viewingDecision.oldSalary && (
                     <ReadOnlyInfoItem label="Mức lương cũ" value={`${Number(viewingDecision.oldSalary).toLocaleString('vi-VN')} VNĐ`} />
                   )}
@@ -2850,6 +2877,7 @@ export const EmployeeProfile = () => {
                   <button
                     type="button"
                     onClick={() => setPreviewImage({ title: `Văn bản: ${viewingDecision.decisionNumber}`, url: viewingDecision.fileUrl })}
+                    className="resp-touch-btn"
                     style={{ padding: '8px 14px', borderRadius: '8px', border: '1px solid #BFDBFE', backgroundColor: '#EFF6FF', color: '#2563EB', fontSize: '0.85rem', fontWeight: 600, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '6px' }}
                   >
                     <Eye size={15} /> Xem bản scan văn bản quyết định
@@ -2866,7 +2894,7 @@ export const EmployeeProfile = () => {
       {/* MODAL 6: XEM ẢNH / PDF SCAN PHÓNG TO                      */}
       {/* ======================================================== */}
       {previewImage && createPortal(
-        <div style={{
+        <div className="resp-modal-overlay" style={{
           position: 'fixed',
           inset: 0,
           zIndex: 1200,
@@ -2877,7 +2905,7 @@ export const EmployeeProfile = () => {
           backdropFilter: 'blur(5px)',
           padding: '24px'
         }}>
-          <div style={{
+          <div className="resp-modal-box" style={{
             width: '840px',
             maxWidth: '100%',
             maxHeight: '92vh',
@@ -2888,7 +2916,7 @@ export const EmployeeProfile = () => {
             overflow: 'hidden',
             boxShadow: '0 25px 50px -12px rgba(0,0,0,0.5)'
           }}>
-            <div style={{
+            <div className="resp-modal-header resp-wrap" style={{
               padding: '16px 20px',
               borderBottom: '1px solid #e2e8f0',
               display: 'flex',
@@ -2896,15 +2924,16 @@ export const EmployeeProfile = () => {
               alignItems: 'center',
               backgroundColor: '#f8fafc'
             }}>
-              <h3 style={{ margin: 0, fontSize: '1rem', fontWeight: 700, color: '#0f172a' }}>
+              <h3 className="resp-minw-0 resp-break" style={{ margin: 0, fontSize: '1rem', fontWeight: 700, color: '#0f172a' }}>
                 {previewImage.title}
               </h3>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <div className="resp-wrap" style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                 <a
                   href={previewImage.url}
                   target="_blank"
                   rel="noreferrer"
                   download
+                  className="resp-touch-btn"
                   style={{
                     padding: '6px 12px',
                     borderRadius: '6px',
@@ -2924,13 +2953,14 @@ export const EmployeeProfile = () => {
                 <button
                   type="button"
                   onClick={() => setPreviewImage(null)}
+                  className="resp-modal-close"
                   style={{ border: 'none', background: 'transparent', cursor: 'pointer', color: '#64748B', padding: '4px' }}
                 >
                   <X size={20} />
                 </button>
               </div>
             </div>
-            <div style={{ flex: 1, overflow: 'auto', padding: '20px', display: 'flex', justifyContent: 'center', alignItems: 'center', backgroundColor: '#0f172a' }}>
+            <div className="resp-modal-body" style={{ flex: 1, overflow: 'auto', padding: '20px', display: 'flex', justifyContent: 'center', alignItems: 'center', backgroundColor: '#0f172a' }}>
               {String(previewImage.url).startsWith('data:application/pdf') ? (
                 <iframe src={previewImage.url} title={previewImage.title} style={{ width: '100%', height: '70vh', border: 'none', backgroundColor: '#FFF' }} />
               ) : String(previewImage.url).startsWith('data:image/') || !String(previewImage.url).startsWith('data:') ? (

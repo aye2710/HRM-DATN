@@ -43,6 +43,7 @@ export const PageHeader = ({
 
   return (
     <div
+      className="resp-page-header"
       style={{
         backgroundColor: '#FFFFFF',
         borderRadius: '0.75rem',
@@ -90,6 +91,7 @@ export const PageHeader = ({
 
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem', flexWrap: 'wrap' }}>
               <h1
+                className="resp-page-header-title"
                 style={{
                   fontSize: '1.22rem',
                   fontWeight: 800,
@@ -120,7 +122,7 @@ export const PageHeader = ({
         </div>
 
         {actions && (
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap', flexShrink: 0 }}>
+          <div className="resp-page-header-actions" style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap', flexShrink: 0 }}>
             {actions}
           </div>
         )}

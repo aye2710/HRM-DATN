@@ -247,9 +247,9 @@ export const Adjustments = () => {
           subtitle="Xem trước trực tiếp trên trang A4 & trình Trưởng bộ phận ký xác nhận"
         />
 
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(360px, 1fr))', gap: '1.15rem', alignItems: 'start' }}>
+        <div className="resp-grid-1" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(360px, 1fr))', gap: '1.15rem', alignItems: 'start' }}>
           {/* CỘT TRÁI: THÔNG TIN ĐƠN */}
-          <div style={{
+          <div className="resp-card-pad" style={{
             backgroundColor: '#FFFFFF',
             borderRadius: '0.75rem',
             border: '1px solid #E2E8F0',
@@ -290,7 +290,7 @@ export const Adjustments = () => {
                 </select>
               </div>
 
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
+              <div className="resp-grid-1" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
                 <div>
                   <label className="form-label">Ngày áp dụng *</label>
                   <DateInput
@@ -339,7 +339,7 @@ export const Adjustments = () => {
                 />
               </div>
 
-              <div style={{ display: 'flex', gap: '0.6rem', justifyContent: 'flex-end', paddingTop: '0.5rem', borderTop: '1px solid #E2E8F0' }}>
+              <div className="resp-modal-footer" style={{ display: 'flex', gap: '0.6rem', justifyContent: 'flex-end', paddingTop: '0.5rem', borderTop: '1px solid #E2E8F0' }}>
                 <button type="button" className="btn btn-secondary" onClick={() => setViewMode('LIST')}>
                   Quay lại
                 </button>
@@ -420,7 +420,7 @@ export const Adjustments = () => {
         overflow: 'hidden',
         boxShadow: '0 1px 2px rgba(0,0,0,0.02)'
       }}>
-        <div style={{
+        <div className="resp-stack" style={{
           padding: '0.65rem 1rem',
           borderBottom: '1px solid #E2E8F0',
           display: 'flex',
@@ -430,7 +430,7 @@ export const Adjustments = () => {
           gap: '0.65rem',
           backgroundColor: '#FAFAFA'
         }}>
-          <div style={{ display: 'flex', gap: '0.3rem', flexWrap: 'wrap' }}>
+          <div className="resp-tabs-scroll resp-full" style={{ display: 'flex', gap: '0.3rem', flexWrap: 'wrap' }}>
             {[
               { id: 'ALL', label: 'Tất cả', count: counts.ALL },
               { id: 'PENDING', label: 'Chờ duyệt', count: counts.PENDING, badgeColor: '#FEF3C7', textColor: '#B45309' },
@@ -473,9 +473,9 @@ export const Adjustments = () => {
             })}
           </div>
 
-          <div style={{ display: 'flex', gap: '0.45rem', alignItems: 'center', flexWrap: 'wrap' }}>
+          <div className="resp-filter-bar" style={{ display: 'flex', gap: '0.45rem', alignItems: 'center', flexWrap: 'wrap' }}>
             {/* Bộ lọc Tháng & Năm */}
-            <div style={{
+            <div className="resp-month-nav resp-touch" style={{
               display: 'flex',
               alignItems: 'center',
               gap: '0.35rem',
@@ -509,7 +509,7 @@ export const Adjustments = () => {
               </select>
             </div>
 
-            <div style={{ position: 'relative', width: '210px' }}>
+            <div className="resp-filter-item" style={{ position: 'relative', width: '210px' }}>
               <Search size={14} style={{ position: 'absolute', left: '0.65rem', top: '50%', transform: 'translateY(-50%)', color: '#94A3B8' }} />
               <input 
                 type="text" 
@@ -533,7 +533,7 @@ export const Adjustments = () => {
 
         {/* 3. Bảng Danh sách Đơn tinh gọn, thoáng mắt */}
         <div className="table-responsive">
-          <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.8rem' }}>
+          <table className="resp-table-min-lg" style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.8rem' }}>
             <thead>
               <tr style={{ backgroundColor: '#F8FAFC', borderBottom: '1px solid #E2E8F0', color: '#64748B', fontSize: '0.72rem', textTransform: 'uppercase' }}>
                 <th style={{ padding: '0.65rem 1rem', textAlign: 'left', fontWeight: 700, width: '22%' }}>Nhân sự</th>
@@ -604,7 +604,7 @@ export const Adjustments = () => {
                       <td style={{ padding: '0.65rem 0.85rem' }}>
                         <div style={{ display: 'flex', flexDirection: 'column', gap: '3px' }}>
                           <div style={{ display: 'flex', alignItems: 'center', gap: '5px' }}>
-                            <span style={{ fontSize: '0.7rem', color: '#94A3B8', width: 44 }}>Thực tế:</span>
+                            <span className="resp-shrink-0" style={{ fontSize: '0.7rem', color: '#94A3B8', width: 44 }}>Thực tế:</span>
                             <span style={{
                               fontSize: '0.74rem',
                               fontWeight: 600,
@@ -617,7 +617,7 @@ export const Adjustments = () => {
                             </span>
                           </div>
                           <div style={{ display: 'flex', alignItems: 'center', gap: '5px' }}>
-                            <span style={{ fontSize: '0.7rem', color: '#94A3B8', width: 44 }}>Đề xuất:</span>
+                            <span className="resp-shrink-0" style={{ fontSize: '0.7rem', color: '#94A3B8', width: 44 }}>Đề xuất:</span>
                             <span style={{
                               fontSize: '0.74rem',
                               fontWeight: 700,
@@ -670,6 +670,7 @@ export const Adjustments = () => {
                       <td style={{ padding: '0.65rem 1rem', textAlign: 'center' }}>
                         <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
                           <button
+                            className="resp-icon-btn"
                             onClick={() => openViewDocPage(adj)}
                             style={{
                               height: 28,
@@ -691,6 +692,7 @@ export const Adjustments = () => {
                           {adj.status === 'PENDING' && (
                             <>
                               <button
+                                className="resp-icon-btn"
                                 onClick={() => handleUpdateStatus(adj, 'APPROVED')}
                                 disabled={processingId === adj.id}
                                 style={{
@@ -713,6 +715,7 @@ export const Adjustments = () => {
                                 <CheckCircle size={15} />
                               </button>
                               <button
+                                className="resp-icon-btn"
                                 onClick={() => handleUpdateStatus(adj, 'REJECTED')}
                                 disabled={processingId === adj.id}
                                 style={{

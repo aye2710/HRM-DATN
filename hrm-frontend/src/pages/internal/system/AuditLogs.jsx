@@ -574,7 +574,7 @@ export const AuditLogs = () => {
       {/* 2. Bảng Dữ Liệu Nhật Ký */}
       <div className="card glass flex-col gap-0" style={{ padding: 0, borderRadius: '16px', overflow: 'hidden' }}>
         {/* Thanh Tab phân hệ */}
-        <div className="flex items-center gap-2 px-4 pt-3 pb-2.5 overflow-x-auto" style={{ borderBottom: '1px solid #E2E8F0', backgroundColor: '#F8FAFC' }}>
+        <div className="flex items-center gap-2 px-4 pt-3 pb-2.5 overflow-x-auto resp-tabs-scroll" style={{ borderBottom: '1px solid #E2E8F0', backgroundColor: '#F8FAFC' }}>
           {MODULE_TABS.map((tab) => {
             const isActive = activeModule === tab.key;
             return (
@@ -615,8 +615,8 @@ export const AuditLogs = () => {
 
         {/* Bộ lọc Server-side & Nhóm thao tác rút gọn */}
         <div className="p-4 flex-col gap-3" style={{ borderBottom: '1px solid #E2E8F0', backgroundColor: '#FFFFFF' }}>
-          <div className="flex items-center gap-2.5 flex-wrap">
-            <div style={{ position: 'relative', flex: '1 1 260px', maxWidth: '340px' }}>
+          <div className="flex items-center gap-2.5 flex-wrap resp-filter-bar">
+            <div className="resp-filter-item" style={{ position: 'relative', flex: '1 1 260px', maxWidth: '340px' }}>
               <Search size={16} color="#94A3B8" style={{ position: 'absolute', left: '0.85rem', top: '50%', transform: 'translateY(-50%)' }} />
               <input
                 type="text"
@@ -636,9 +636,9 @@ export const AuditLogs = () => {
               )}
             </div>
 
-            <div className="flex items-center gap-2 flex-wrap">
+            <div className="flex items-center gap-2 flex-wrap resp-filter-bar">
               <select
-                className="form-input"
+                className="form-input resp-filter-item resp-select-safe"
                 style={{ width: 'auto', minWidth: '180px', height: 38, padding: '0 0.75rem', fontSize: '0.84rem' }}
                 value={tableFilter}
                 onChange={(e) => { setTableFilter(e.target.value); setActionFilter('ALL'); setCurrentPage(1); }}
@@ -651,7 +651,7 @@ export const AuditLogs = () => {
               </select>
 
               <select
-                className="form-input"
+                className="form-input resp-filter-item resp-select-safe"
                 style={{ width: 'auto', minWidth: '210px', height: 38, padding: '0 0.75rem', fontSize: '0.84rem' }}
                 value={actionFilter}
                 onChange={(e) => { setActionFilter(e.target.value); if (e.target.value !== 'ALL') setActionGroup('ALL'); setCurrentPage(1); }}
@@ -664,7 +664,7 @@ export const AuditLogs = () => {
 
               <input
                 type="date"
-                className="form-input"
+                className="form-input resp-filter-item"
                 style={{ width: 'auto', height: 38, fontSize: '0.82rem' }}
                 value={fromDate}
                 max={toDate || undefined}
@@ -679,10 +679,10 @@ export const AuditLogs = () => {
                 }}
                 title="Từ ngày"
               />
-              <span className="text-muted text-xs">→</span>
+              <span className="text-muted text-xs resp-hide-mob">→</span>
               <input
                 type="date"
-                className="form-input"
+                className="form-input resp-filter-item"
                 style={{ width: 'auto', height: 38, fontSize: '0.82rem' }}
                 value={toDate}
                 min={fromDate || undefined}
@@ -736,7 +736,7 @@ export const AuditLogs = () => {
         </div>
 
         <div className="table-container" style={{ margin: 0, borderRadius: 0 }}>
-          <table>
+          <table className="resp-table-min-lg">
             <thead>
               <tr style={{ backgroundColor: '#F8FAFC' }}>
                 <th style={{ width: '160px' }}>THỜI GIAN</th>
@@ -846,33 +846,33 @@ export const AuditLogs = () => {
 
       {/* MODAL 1: XEM CHI TIẾT NHẬT KÝ (Nền Sáng Đồng Bộ) */}
       {selectedLog && createPortal(
-        <div style={{
+        <div className="resp-modal-overlay" style={{
           position: 'fixed', top: 0, left: 0, right: 0, bottom: 0,
           backgroundColor: 'rgba(15, 23, 42, 0.5)', backdropFilter: 'blur(4px)',
           display: 'flex', alignItems: 'center', justifyContent: 'center',
           zIndex: 9999, padding: '1rem'
         }}>
-          <div className="card animate-fade-in" style={{
+          <div className="card animate-fade-in resp-modal-box resp-modal-pad" style={{
             width: '100%', maxWidth: '560px', backgroundColor: '#FFFFFF',
             border: '1px solid #E2E8F0',
             boxShadow: '0 20px 45px rgba(15, 23, 42, 0.18)',
             borderRadius: '16px', padding: '1.75rem'
           }}>
-            <div className="flex justify-between items-center mb-5 pb-3" style={{ borderBottom: '1px solid #E2E8F0' }}>
-              <div className="flex items-center gap-2.5">
-                <div className="p-2 rounded-xl" style={{ backgroundColor: '#FFFBEB', color: '#D97706' }}>
+            <div className="flex justify-between items-center mb-5 pb-3 resp-wrap" style={{ borderBottom: '1px solid #E2E8F0' }}>
+              <div className="flex items-center gap-2.5 resp-minw-0">
+                <div className="p-2 rounded-xl resp-shrink-0" style={{ backgroundColor: '#FFFBEB', color: '#D97706' }}>
                   <ShieldAlert size={22} />
                 </div>
-                <div>
+                <div className="resp-minw-0">
                   <h3 style={{ fontSize: '1.15rem', fontWeight: 800, margin: 0, color: '#0F172A' }}>
                     Chi Tiết Bản Ghi Kiểm Toán
                   </h3>
-                  <p className="text-muted text-xs mt-0.5 font-mono">ID: {selectedLog.id}</p>
+                  <p className="text-muted text-xs mt-0.5 font-mono resp-break">ID: {selectedLog.id}</p>
                 </div>
               </div>
               <button
                 onClick={() => setSelectedLog(null)}
-                className="btn btn-outline"
+                className="btn btn-outline resp-modal-close"
                 style={{ padding: '0.4rem', border: 'none', borderRadius: '50%' }}
               >
                 <X size={20} color="#64748B" />
@@ -880,38 +880,38 @@ export const AuditLogs = () => {
             </div>
 
             <div className="flex-col gap-2.5 text-sm">
-              <div className="flex justify-between items-center p-3 rounded-xl" style={{ backgroundColor: '#F8FAFC', border: '1px solid #E2E8F0' }}>
+              <div className="flex justify-between items-center p-3 rounded-xl resp-wrap" style={{ backgroundColor: '#F8FAFC', border: '1px solid #E2E8F0' }}>
                 <span className="text-muted">Hành động:</span>
-                <div style={{ textAlign: 'right' }}>
-                  <strong style={{ color: getActionStyle(selectedLog.action).color }}>{getActionLabel(selectedLog.action)}</strong>
-                  <div className="font-mono text-xs text-muted">{selectedLog.action}</div>
+                <div className="resp-text-left resp-break" style={{ textAlign: 'right' }}>
+                  <strong className="resp-break" style={{ color: getActionStyle(selectedLog.action).color }}>{getActionLabel(selectedLog.action)}</strong>
+                  <div className="font-mono text-xs text-muted resp-break">{selectedLog.action}</div>
                 </div>
               </div>
-              <div className="flex justify-between items-center p-3 rounded-xl" style={{ backgroundColor: '#F8FAFC', border: '1px solid #E2E8F0' }}>
+              <div className="flex justify-between items-center p-3 rounded-xl resp-wrap" style={{ backgroundColor: '#F8FAFC', border: '1px solid #E2E8F0' }}>
                 <span className="text-muted">Tài khoản thực hiện:</span>
-                <strong style={{ color: '#0F172A' }}>{selectedLog.user}</strong>
+                <strong className="resp-break" style={{ color: '#0F172A' }}>{selectedLog.user}</strong>
               </div>
-              <div className="flex justify-between items-center p-3 rounded-xl" style={{ backgroundColor: '#F8FAFC', border: '1px solid #E2E8F0' }}>
+              <div className="flex justify-between items-center p-3 rounded-xl resp-wrap" style={{ backgroundColor: '#F8FAFC', border: '1px solid #E2E8F0' }}>
                 <span className="text-muted">Thời điểm:</span>
-                <span className="font-mono font-semibold" style={{ color: '#334155' }}>{selectedLog.time}</span>
+                <span className="font-mono font-semibold resp-break" style={{ color: '#334155' }}>{selectedLog.time}</span>
               </div>
-              <div className="flex justify-between items-center p-3 rounded-xl" style={{ backgroundColor: '#F8FAFC', border: '1px solid #E2E8F0' }}>
+              <div className="flex justify-between items-center p-3 rounded-xl resp-wrap" style={{ backgroundColor: '#F8FAFC', border: '1px solid #E2E8F0' }}>
                 <span className="text-muted">Phân hệ / Bảng:</span>
-                <span className="font-semibold" style={{ color: '#0F172A' }}>{getTableLabel(selectedLog.tableName)}</span>
+                <span className="font-semibold resp-break" style={{ color: '#0F172A' }}>{getTableLabel(selectedLog.tableName)}</span>
               </div>
-              <div className="flex justify-between items-center p-3 rounded-xl" style={{ backgroundColor: '#F8FAFC', border: '1px solid #E2E8F0' }}>
+              <div className="flex justify-between items-center p-3 rounded-xl resp-wrap" style={{ backgroundColor: '#F8FAFC', border: '1px solid #E2E8F0' }}>
                 <span className="text-muted">Mã đối tượng:</span>
-                <span className="font-mono text-xs" style={{ color: '#475569' }}>{selectedLog.recordId || selectedLog.resource}</span>
+                <span className="font-mono text-xs resp-break" style={{ color: '#475569' }}>{selectedLog.recordId || selectedLog.resource}</span>
               </div>
               <div className="p-3 rounded-xl flex-col gap-1.5" style={{ backgroundColor: '#F8FAFC', border: '1px solid #E2E8F0' }}>
                 <span className="text-muted font-semibold text-xs">Nội dung chi tiết:</span>
-                <p className="text-xs m-0" style={{ lineHeight: 1.6, whiteSpace: 'pre-wrap', color: '#0F172A' }}>
+                <p className="text-xs m-0 resp-break" style={{ lineHeight: 1.6, whiteSpace: 'pre-wrap', color: '#0F172A' }}>
                   {selectedLog.detailsText}
                 </p>
               </div>
             </div>
 
-            <div className="flex justify-end gap-3 mt-5 pt-4" style={{ borderTop: '1px solid #E2E8F0' }}>
+            <div className="flex justify-end gap-3 mt-5 pt-4 resp-modal-footer" style={{ borderTop: '1px solid #E2E8F0' }}>
               <button type="button" onClick={() => setSelectedLog(null)} className="btn btn-primary">
                 Đóng
               </button>
@@ -923,24 +923,24 @@ export const AuditLogs = () => {
 
       {/* MODAL 2: GHI VẾT KIỂM TOÁN THỦ CÔNG (Nền Sáng Đồng Bộ) */}
       {showAddModal && createPortal(
-        <div style={{
+        <div className="resp-modal-overlay" style={{
           position: 'fixed', top: 0, left: 0, right: 0, bottom: 0,
           backgroundColor: 'rgba(15, 23, 42, 0.5)', backdropFilter: 'blur(4px)',
           display: 'flex', alignItems: 'center', justifyContent: 'center',
           zIndex: 9999, padding: '1rem'
         }}>
-          <div className="card animate-fade-in" style={{
+          <div className="card animate-fade-in resp-modal-box resp-modal-pad" style={{
             width: '100%', maxWidth: '520px', backgroundColor: '#FFFFFF',
             border: '1px solid #E2E8F0',
             boxShadow: '0 20px 45px rgba(15, 23, 42, 0.18)',
             borderRadius: '16px', padding: '1.75rem'
           }}>
-            <div className="flex justify-between items-center mb-5 pb-3" style={{ borderBottom: '1px solid #E2E8F0' }}>
-              <div className="flex items-center gap-2.5">
-                <div className="p-2 rounded-xl" style={{ backgroundColor: '#EFF6FF', color: '#2563EB' }}>
+            <div className="flex justify-between items-center mb-5 pb-3 resp-wrap" style={{ borderBottom: '1px solid #E2E8F0' }}>
+              <div className="flex items-center gap-2.5 resp-minw-0">
+                <div className="p-2 rounded-xl resp-shrink-0" style={{ backgroundColor: '#EFF6FF', color: '#2563EB' }}>
                   <Shield size={22} />
                 </div>
-                <div>
+                <div className="resp-minw-0">
                   <h3 style={{ fontSize: '1.15rem', fontWeight: 800, margin: 0, color: '#0F172A' }}>
                     Ghi Vết Kiểm Toán Thủ Công
                   </h3>
@@ -949,7 +949,7 @@ export const AuditLogs = () => {
               </div>
               <button
                 onClick={() => setShowAddModal(false)}
-                className="btn btn-outline"
+                className="btn btn-outline resp-modal-close"
                 style={{ padding: '0.4rem', border: 'none', borderRadius: '50%' }}
               >
                 <X size={20} color="#64748B" />
@@ -1007,7 +1007,7 @@ export const AuditLogs = () => {
                 </div>
               </div>
 
-              <div className="flex justify-end gap-3 mt-5 pt-4" style={{ borderTop: '1px solid #E2E8F0' }}>
+              <div className="flex justify-end gap-3 mt-5 pt-4 resp-modal-footer" style={{ borderTop: '1px solid #E2E8F0' }}>
                 <button type="button" onClick={() => setShowAddModal(false)} className="btn btn-outline">
                   Hủy bỏ
                 </button>

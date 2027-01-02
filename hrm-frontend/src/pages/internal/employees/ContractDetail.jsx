@@ -657,7 +657,7 @@ export const ContractDetail = () => {
       />
 
       {/* Thông tin tổng quan hồ sơ nhân sự (Tách từng dòng rõ ràng, không dồn hàng ngang) */}
-      <div style={{ backgroundColor: '#ffffff', borderRadius: '12px', border: '1px solid #e2e8f0', padding: '20px 24px', boxShadow: '0 1px 3px rgba(0,0,0,0.03)' }}>
+      <div className="resp-card-pad" style={{ backgroundColor: '#ffffff', borderRadius: '12px', border: '1px solid #e2e8f0', padding: '20px 24px', boxShadow: '0 1px 3px rgba(0,0,0,0.03)' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '16px', paddingBottom: '12px', borderBottom: '1px solid #f1f5f9' }}>
           <User size={18} color="#2563eb" />
           <h3 style={{ margin: 0, fontSize: '0.98rem', fontWeight: 700, color: '#0f172a' }}>
@@ -665,55 +665,55 @@ export const ContractDetail = () => {
           </h3>
         </div>
 
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(340px, 1fr))', gap: '4px 48px' }}>
+        <div className="resp-grid-1" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(340px, 1fr))', gap: '4px 48px' }}>
           {/* Cột trái: Thông tin định danh & vị trí */}
           <div style={{ display: 'flex', flexDirection: 'column' }}>
-            <div style={{ display: 'flex', alignItems: 'center', padding: '9px 0', borderBottom: '1px solid #f8fafc' }}>
-              <span style={{ width: '160px', fontSize: '0.83rem', color: '#64748b', flexShrink: 0 }}>Họ và tên:</span>
-              <strong style={{ fontSize: '0.9rem', color: '#0f172a' }}>{employee.fullName}</strong>
+            <div className="resp-wrap" style={{ display: 'flex', alignItems: 'center', padding: '9px 0', borderBottom: '1px solid #f8fafc' }}>
+              <span className="resp-minw-0" style={{ width: '160px', fontSize: '0.83rem', color: '#64748b', flexShrink: 0 }}>Họ và tên:</span>
+              <strong className="resp-minw-0 resp-break" style={{ fontSize: '0.9rem', color: '#0f172a' }}>{employee.fullName}</strong>
             </div>
             
-            <div style={{ display: 'flex', alignItems: 'center', padding: '9px 0', borderBottom: '1px solid #f8fafc' }}>
-              <span style={{ width: '160px', fontSize: '0.83rem', color: '#64748b', flexShrink: 0 }}>Mã nhân viên:</span>
+            <div className="resp-wrap" style={{ display: 'flex', alignItems: 'center', padding: '9px 0', borderBottom: '1px solid #f8fafc' }}>
+              <span className="resp-minw-0" style={{ width: '160px', fontSize: '0.83rem', color: '#64748b', flexShrink: 0 }}>Mã nhân viên:</span>
               <span style={{ fontSize: '0.88rem', fontWeight: 700, color: '#2563eb' }}>{employee.code}</span>
             </div>
 
-            <div style={{ display: 'flex', alignItems: 'center', padding: '9px 0', borderBottom: '1px solid #f8fafc' }}>
-              <span style={{ width: '160px', fontSize: '0.83rem', color: '#64748b', flexShrink: 0 }}>Phòng ban:</span>
-              <span style={{ fontSize: '0.85rem', fontWeight: 600, color: '#334155' }}>{employee.department?.name || '—'}</span>
+            <div className="resp-wrap" style={{ display: 'flex', alignItems: 'center', padding: '9px 0', borderBottom: '1px solid #f8fafc' }}>
+              <span className="resp-minw-0" style={{ width: '160px', fontSize: '0.83rem', color: '#64748b', flexShrink: 0 }}>Phòng ban:</span>
+              <span className="resp-minw-0 resp-break" style={{ fontSize: '0.85rem', fontWeight: 600, color: '#334155' }}>{employee.department?.name || '—'}</span>
             </div>
 
-            <div style={{ display: 'flex', alignItems: 'center', padding: '9px 0', borderBottom: '1px solid #f8fafc' }}>
-              <span style={{ width: '160px', fontSize: '0.83rem', color: '#64748b', flexShrink: 0 }}>Chức vụ / Vị trí:</span>
-              <span style={{ fontSize: '0.85rem', fontWeight: 600, color: '#334155' }}>{employee.position?.title || '—'}</span>
+            <div className="resp-wrap" style={{ display: 'flex', alignItems: 'center', padding: '9px 0', borderBottom: '1px solid #f8fafc' }}>
+              <span className="resp-minw-0" style={{ width: '160px', fontSize: '0.83rem', color: '#64748b', flexShrink: 0 }}>Chức vụ / Vị trí:</span>
+              <span className="resp-minw-0 resp-break" style={{ fontSize: '0.85rem', fontWeight: 600, color: '#334155' }}>{employee.position?.title || '—'}</span>
             </div>
           </div>
 
           {/* Cột phải: Thông tin hợp đồng & trạng thái */}
           <div style={{ display: 'flex', flexDirection: 'column' }}>
-            <div style={{ display: 'flex', alignItems: 'center', padding: '9px 0', borderBottom: '1px solid #f8fafc' }}>
-              <span style={{ width: '190px', fontSize: '0.83rem', color: '#64748b', flexShrink: 0 }}>Ngày gia nhập công ty:</span>
+            <div className="resp-wrap" style={{ display: 'flex', alignItems: 'center', padding: '9px 0', borderBottom: '1px solid #f8fafc' }}>
+              <span className="resp-minw-0" style={{ width: '190px', fontSize: '0.83rem', color: '#64748b', flexShrink: 0 }}>Ngày gia nhập công ty:</span>
               <span style={{ fontSize: '0.85rem', fontWeight: 500, color: '#334155' }}>
                 {employee.joinDate ? new Date(employee.joinDate).toLocaleDateString('vi-VN') : '—'}
               </span>
             </div>
 
-            <div style={{ display: 'flex', alignItems: 'center', padding: '9px 0', borderBottom: '1px solid #f8fafc' }}>
-              <span style={{ width: '190px', fontSize: '0.83rem', color: '#64748b', flexShrink: 0 }}>Trạng thái nhân sự:</span>
+            <div className="resp-wrap" style={{ display: 'flex', alignItems: 'center', padding: '9px 0', borderBottom: '1px solid #f8fafc' }}>
+              <span className="resp-minw-0" style={{ width: '190px', fontSize: '0.83rem', color: '#64748b', flexShrink: 0 }}>Trạng thái nhân sự:</span>
               <span className="badge" style={{ backgroundColor: '#eff6ff', color: '#1d4ed8', border: '1px solid #bfdbfe', padding: '2px 10px', borderRadius: '6px', fontWeight: 600, fontSize: '0.75rem' }}>
                 {getEmployeeStatusName(employee.status)}
               </span>
             </div>
 
-            <div style={{ display: 'flex', alignItems: 'center', padding: '9px 0', borderBottom: '1px solid #f8fafc' }}>
-              <span style={{ width: '190px', fontSize: '0.83rem', color: '#64748b', flexShrink: 0 }}>Số lần ký HĐ có thời hạn:</span>
-              <strong style={{ fontSize: '0.85rem', color: definiteCount >= 2 ? '#b45309' : '#0f172a' }}>
+            <div className="resp-wrap" style={{ display: 'flex', alignItems: 'center', padding: '9px 0', borderBottom: '1px solid #f8fafc' }}>
+              <span className="resp-minw-0" style={{ width: '190px', fontSize: '0.83rem', color: '#64748b', flexShrink: 0 }}>Số lần ký HĐ có thời hạn:</span>
+              <strong className="resp-minw-0 resp-break" style={{ fontSize: '0.85rem', color: definiteCount >= 2 ? '#b45309' : '#0f172a' }}>
                 {definiteCount} / 2 lần {definiteCount >= 2 ? '(Đã hết lượt có thời hạn)' : ''}
               </strong>
             </div>
 
-            <div style={{ display: 'flex', alignItems: 'center', padding: '9px 0', borderBottom: '1px solid #f8fafc' }}>
-              <span style={{ width: '190px', fontSize: '0.83rem', color: '#64748b', flexShrink: 0 }}>Tổng số hợp đồng đã lưu:</span>
+            <div className="resp-wrap" style={{ display: 'flex', alignItems: 'center', padding: '9px 0', borderBottom: '1px solid #f8fafc' }}>
+              <span className="resp-minw-0" style={{ width: '190px', fontSize: '0.83rem', color: '#64748b', flexShrink: 0 }}>Tổng số hợp đồng đã lưu:</span>
               <span className="badge badge-purple" style={{ fontSize: '0.78rem', padding: '2px 10px', borderRadius: '6px', fontWeight: 600 }}>
                 {employee.contracts?.length || 0} hợp đồng
               </span>
@@ -741,6 +741,7 @@ export const ContractDetail = () => {
               return (
                 <div 
                   key={contract.id} 
+                  className="resp-card-pad"
                   style={{ 
                     backgroundColor: '#ffffff', 
                     borderRadius: '12px', 
@@ -752,7 +753,7 @@ export const ContractDetail = () => {
                   {/* Header Hợp đồng */}
                   <div className="flex justify-between items-start mb-4" style={{ flexWrap: 'wrap', gap: '10px' }}>
                     <div>
-                      <div className="flex items-center gap-2">
+                      <div className="flex items-center gap-2 resp-wrap">
                         <Briefcase size={18} color="#2563eb" />
                         <h3 className="font-bold text-slate-800 m-0 text-base">
                           {index + 1}. {getContractTypeName(contract.contractType)}
@@ -804,7 +805,7 @@ export const ContractDetail = () => {
 
                   {/* Danh sách Phụ lục Hợp đồng (Contract Appendix) */}
                   <div style={{ paddingTop: '12px', borderTop: '1px solid #f1f5f9' }}>
-                    <div className="flex items-center justify-between mb-2">
+                    <div className="flex items-center justify-between mb-2 resp-wrap">
                       <span className="text-xs font-semibold text-slate-700 flex items-center gap-1.5">
                         <Layers size={14} color="#6366f1" /> Phụ lục Hợp đồng đã ban hành ({appendices.length}):
                       </span>
@@ -838,7 +839,7 @@ export const ContractDetail = () => {
                               </div>
                               <div className="text-slate-600 mt-0.5 text-xs">{app.title}</div>
                             </div>
-                            <div className="text-right">
+                            <div className="text-right resp-text-left">
                               <span className="text-slate-400 text-xs mr-1">Điều chỉnh:</span>
                               <span className="line-through text-slate-400 mr-2 text-xs">{formatCurrency(app.oldSalary)}</span>
                               <strong className="text-emerald-700 text-sm font-bold">➔ {formatCurrency(app.newSalary)}</strong>
@@ -901,7 +902,7 @@ export const ContractDetail = () => {
                                 flexWrap: 'wrap'
                               }}
                             >
-                              <div style={{ display: 'flex', alignItems: 'center', gap: '10px', minWidth: '220px', flex: 1 }}>
+                              <div className="resp-minw-0" style={{ display: 'flex', alignItems: 'center', gap: '10px', minWidth: '220px', flex: 1 }}>
                                 <div style={{ width: '34px', height: '34px', borderRadius: '6px', backgroundColor: isPdf ? '#fee2e2' : '#eff6ff', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
                                   {isPdf ? <FileText size={18} color="#dc2626" /> : <ImageIcon size={18} color="#2563eb" />}
                                 </div>
@@ -968,12 +969,12 @@ export const ContractDetail = () => {
 
       {/* Modal Mở xem tài liệu đơn giản */}
       {previewFile && createPortal(
-        <div style={{ position: 'fixed', inset: 0, zIndex: 1200, display: 'flex', alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(15, 23, 42, 0.75)', backdropFilter: 'blur(4px)', padding: '20px' }}>
-          <div style={{ width: '880px', maxWidth: '96vw', maxHeight: '92vh', backgroundColor: '#ffffff', borderRadius: '12px', display: 'flex', flexDirection: 'column', overflow: 'hidden', boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.35)' }}>
+        <div className="resp-modal-overlay" style={{ position: 'fixed', inset: 0, zIndex: 1200, display: 'flex', alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(15, 23, 42, 0.75)', backdropFilter: 'blur(4px)', padding: '20px' }}>
+          <div className="resp-modal-box" style={{ width: '880px', maxWidth: '96vw', maxHeight: '92vh', backgroundColor: '#ffffff', borderRadius: '12px', display: 'flex', flexDirection: 'column', overflow: 'hidden', boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.35)' }}>
             
-            <div style={{ padding: '12px 18px', borderBottom: '1px solid #e2e8f0', display: 'flex', justifyContent: 'space-between', alignItems: 'center', backgroundColor: '#f8fafc' }}>
-              <div>
-                <h4 style={{ margin: 0, fontSize: '0.95rem', fontWeight: 700, color: '#0f172a' }}>
+            <div className="resp-modal-header resp-wrap" style={{ padding: '12px 18px', borderBottom: '1px solid #e2e8f0', display: 'flex', justifyContent: 'space-between', alignItems: 'center', backgroundColor: '#f8fafc' }}>
+              <div className="resp-minw-0 resp-break">
+                <h4 className="resp-minw-0 resp-break" style={{ margin: 0, fontSize: '0.95rem', fontWeight: 700, color: '#0f172a' }}>
                   {previewFile.name}
                 </h4>
                 <span style={{ fontSize: '0.75rem', color: '#64748b' }}>
@@ -981,7 +982,7 @@ export const ContractDetail = () => {
                 </span>
               </div>
 
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <div className="resp-wrap" style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                 <a
                   href={previewFile.fileUrl}
                   download={previewFile.name}
@@ -991,6 +992,7 @@ export const ContractDetail = () => {
                   <Download size={13} /> Tải về máy
                 </a>
                 <button
+                  className="resp-modal-close"
                   type="button"
                   onClick={() => setPreviewFile(null)}
                   style={{ border: 'none', background: 'transparent', cursor: 'pointer', color: '#64748b', padding: '6px', borderRadius: '6px' }}
@@ -1036,16 +1038,16 @@ export const ContractDetail = () => {
 
       {/* Modal Ký Hợp đồng Lao động Mới / Tiếp nhận Chính thức */}
       {showSignModal && createPortal(
-        <div style={{ position: 'fixed', inset: 0, zIndex: 1200, display: 'flex', alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(15, 23, 42, 0.75)', backdropFilter: 'blur(5px)', padding: '16px' }}>
-          <div style={{ width: '840px', maxWidth: '100%', maxHeight: '92vh', backgroundColor: 'white', borderRadius: '16px', display: 'flex', flexDirection: 'column', boxShadow: '0 25px 50px -12px rgba(0,0,0,0.4)', overflow: 'hidden' }}>
+        <div className="resp-modal-overlay" style={{ position: 'fixed', inset: 0, zIndex: 1200, display: 'flex', alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(15, 23, 42, 0.75)', backdropFilter: 'blur(5px)', padding: '16px' }}>
+          <div className="resp-modal-box" style={{ width: '840px', maxWidth: '100%', maxHeight: '92vh', backgroundColor: 'white', borderRadius: '16px', display: 'flex', flexDirection: 'column', boxShadow: '0 25px 50px -12px rgba(0,0,0,0.4)', overflow: 'hidden' }}>
             
             {/* Modal Header */}
-            <div style={{ padding: '16px 24px', borderBottom: '1px solid #e2e8f0', display: 'flex', justifyContent: 'space-between', alignItems: 'center', backgroundColor: '#f8fafc' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                <div style={{ width: '40px', height: '40px', borderRadius: '10px', backgroundColor: signMode === 'PROBATION_TO_OFFICIAL' ? '#dcfce7' : '#eff6ff', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+            <div className="resp-modal-header" style={{ padding: '16px 24px', borderBottom: '1px solid #e2e8f0', display: 'flex', justifyContent: 'space-between', alignItems: 'center', backgroundColor: '#f8fafc' }}>
+              <div className="resp-minw-0" style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                <div className="resp-shrink-0" style={{ width: '40px', height: '40px', borderRadius: '10px', backgroundColor: signMode === 'PROBATION_TO_OFFICIAL' ? '#dcfce7' : '#eff6ff', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                   {signMode === 'PROBATION_TO_OFFICIAL' ? <CheckCircle2 size={22} color="#16a34a" /> : <FileText size={22} color="#2563eb" />}
                 </div>
-                <div>
+                <div className="resp-minw-0 resp-break">
                   <h3 style={{ margin: 0, fontSize: '1.1rem', fontWeight: 700, color: '#0f172a' }}>
                     {signMode === 'PROBATION_TO_OFFICIAL' ? 'Ký HĐ Tiếp nhận Nhân sự Chính thức' : 'Tái ký / Giao kết Hợp đồng Lao động Mới'}
                   </h3>
@@ -1055,6 +1057,7 @@ export const ContractDetail = () => {
                 </div>
               </div>
               <button 
+                className="resp-modal-close"
                 onClick={() => setShowSignModal(false)}
                 style={{ border: 'none', background: 'transparent', cursor: 'pointer', color: '#64748b', padding: '6px', borderRadius: '6px' }}
               >
@@ -1064,7 +1067,7 @@ export const ContractDetail = () => {
 
             {/* Modal Form */}
             <form onSubmit={handleSubmitSignContract} style={{ display: 'flex', flexDirection: 'column', flex: 1, overflow: 'hidden' }}>
-              <div style={{ padding: '20px 24px', overflowY: 'auto', flex: 1, display: 'flex', flexDirection: 'column', gap: '16px' }}>
+              <div className="resp-modal-body" style={{ padding: '20px 24px', overflowY: 'auto', flex: 1, display: 'flex', flexDirection: 'column', gap: '16px' }}>
                 
                 {/* 1. Đánh giá thử việc nếu nhân sự đang là Thử việc */}
                 {(employee.status === 'PROBATION' || employee.status === 'INTERNSHIP') && (
@@ -1158,7 +1161,7 @@ export const ContractDetail = () => {
                     )}
 
                     {/* 3. Lưới các trường thông tin hợp đồng */}
-                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '14px' }}>
+                    <div className="resp-grid-1" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '14px' }}>
                       
                       <div>
                         <label className="form-label" style={{ fontSize: '0.82rem', fontWeight: 600, color: '#334155' }}>
@@ -1197,7 +1200,7 @@ export const ContractDetail = () => {
                             <span style={{ fontSize: '0.75rem', fontWeight: 600, color: '#475569', display: 'block', marginBottom: '4px' }}>
                               Thời hạn hợp đồng (Khoản 1 Điều 20 BLLĐ 2019):
                             </span>
-                            <div style={{ display: 'flex', gap: '6px' }}>
+                            <div className="resp-wrap" style={{ display: 'flex', gap: '6px' }}>
                               {[
                                 { m: 12, label: '12 tháng (1 năm)' },
                                 { m: 24, label: '24 tháng (2 năm)' },
@@ -1399,7 +1402,7 @@ export const ContractDetail = () => {
 
                 {/* 4. Đính kèm hồ sơ scan / PDF */}
                 <div style={{ backgroundColor: '#f8fafc', padding: '14px 18px', borderRadius: '10px', border: '1px dashed #cbd5e1' }}>
-                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '8px' }}>
+                  <div className="resp-wrap" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '8px' }}>
                     <span style={{ fontSize: '0.83rem', fontWeight: 600, color: '#334155', display: 'flex', alignItems: 'center', gap: '6px' }}>
                       <Upload size={15} color="#2563eb" /> Đính kèm Bản scan hợp đồng có chữ ký (Ảnh đa trang / PDF):
                     </span>
@@ -1441,7 +1444,7 @@ export const ContractDetail = () => {
           </div>
 
           {/* Modal Footer */}
-          <div style={{ padding: '14px 24px', borderTop: '1px solid #e2e8f0', display: 'flex', justifyContent: 'flex-end', gap: '10px', backgroundColor: '#f8fafc' }}>
+          <div className="resp-modal-footer" style={{ padding: '14px 24px', borderTop: '1px solid #e2e8f0', display: 'flex', justifyContent: 'flex-end', gap: '10px', backgroundColor: '#f8fafc' }}>
             <button 
               type="button" 
               onClick={() => setShowSignModal(false)} 

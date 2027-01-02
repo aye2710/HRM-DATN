@@ -403,16 +403,16 @@ export const DecisionCreate = () => {
       />
 
       {/* 2. Bố cục 2 Cột (Split-View): Trái Nhập Liệu - Phải Xem Trước Văn Bản Quyết Định Realtime */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'minmax(480px, 1.15fr) minmax(420px, 1fr)', gap: '1.25rem', alignItems: 'flex-start' }}>
+      <div className="resp-split" style={{ display: 'grid', gridTemplateColumns: 'minmax(480px, 1.15fr) minmax(420px, 1fr)', gap: '1.25rem', alignItems: 'flex-start' }}>
       <div style={{ width: '100%', display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
         
         {/* Card 1: Thông tin văn bản */}
-        <div style={{ backgroundColor: '#FFFFFF', borderRadius: '12px', border: '1px solid #E2E8F0', padding: '1.25rem' }}>
+        <div className="resp-card-pad" style={{ backgroundColor: '#FFFFFF', borderRadius: '12px', border: '1px solid #E2E8F0', padding: '1.25rem' }}>
           <h4 style={{ margin: '0 0 1rem 0', fontSize: '0.95rem', fontWeight: 700, color: '#0F172A', display: 'flex', alignItems: 'center', gap: '8px' }}>
             <FileText size={18} color="#2563EB" /> 1. Định danh & Loại quyết định
           </h4>
 
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
+          <div className="resp-grid-1" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
             <div>
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '4px' }}>
                 <label className="form-label" style={{ fontSize: '0.8rem', fontWeight: 600, margin: 0 }}>Số hiệu quyết định</label>
@@ -485,7 +485,7 @@ export const DecisionCreate = () => {
         </div>
 
         {/* Card 2: Nhân sự áp dụng & Chi tiết biến động */}
-        <div style={{ backgroundColor: '#FFFFFF', borderRadius: '12px', border: '1px solid #E2E8F0', padding: '1.25rem' }}>
+        <div className="resp-card-pad" style={{ backgroundColor: '#FFFFFF', borderRadius: '12px', border: '1px solid #E2E8F0', padding: '1.25rem' }}>
           <h4 style={{ margin: '0 0 1rem 0', fontSize: '0.95rem', fontWeight: 700, color: '#0F172A', display: 'flex', alignItems: 'center', gap: '8px' }}>
             <User size={18} color="#2563EB" /> 2. Nhân sự áp dụng & Chi tiết nội dung
           </h4>
@@ -540,7 +540,7 @@ export const DecisionCreate = () => {
                 <div style={{ fontSize: '0.85rem', fontWeight: 700, color: '#7C3AED', marginBottom: '8px', display: 'flex', alignItems: 'center', gap: '6px' }}>
                   <DollarSign size={16} /> Điều chỉnh Mức lương cơ bản
                 </div>
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
+                <div className="resp-grid-1" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
                   <div>
                     <label className="form-label" style={{ fontSize: '0.75rem' }}>Lương hợp đồng hiện tại</label>
                     <input
@@ -599,7 +599,7 @@ export const DecisionCreate = () => {
                 </div>
 
                 <div style={{ borderTop: '1px solid #E2E8F0', paddingTop: '10px' }}>
-                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
+                  <div className="resp-grid-1" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
                     <div>
                       <label className="form-label" style={{ fontSize: '0.75rem', fontWeight: 600 }}>Mức lương hiện tại</label>
                       <input
@@ -658,7 +658,7 @@ export const DecisionCreate = () => {
                 </div>
 
                 <div style={{ borderTop: '1px solid #E2E8F0', paddingTop: '10px' }}>
-                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
+                  <div className="resp-grid-1" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
                     <div>
                       <label className="form-label" style={{ fontSize: '0.75rem', fontWeight: 600 }}>Mức lương hiện tại</label>
                       <input
@@ -692,7 +692,7 @@ export const DecisionCreate = () => {
                   <ArrowRight size={16} /> Điều chuyển Công tác / Vị trí chuyên môn
                 </div>
                 
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
+                <div className="resp-grid-1" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
                   <div>
                     <label className="form-label" style={{ fontSize: '0.75rem', fontWeight: 600 }}>Đơn vị / Phòng ban tiếp nhận</label>
                     <select
@@ -729,7 +729,7 @@ export const DecisionCreate = () => {
                 </div>
 
                 <div style={{ borderTop: '1px solid #E2E8F0', paddingTop: '12px', display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
+                  <div className="resp-grid-1" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
                     <div>
                       <label className="form-label" style={{ fontSize: '0.75rem', fontWeight: 600, color: '#475569' }}>
                         Mức lương ban đầu (Hiện tại)
@@ -845,7 +845,7 @@ export const DecisionCreate = () => {
                 <div style={{ fontSize: '0.85rem', fontWeight: 700, color: '#1D4ED8', display: 'flex', alignItems: 'center', gap: '6px' }}>
                   <UserCheck size={16} /> Thông tin tiếp nhận chính thức (Chuyển ACTIVE)
                 </div>
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
+                <div className="resp-grid-1" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
                   <div>
                     <label className="form-label" style={{ fontSize: '0.75rem', fontWeight: 600 }}>Phòng ban tiếp nhận</label>
                     <select
@@ -896,7 +896,7 @@ export const DecisionCreate = () => {
                   <ShieldAlert size={16} /> Hình thức Kỷ luật theo Bộ luật Lao động 2019
                 </div>
 
-                <div style={{ display: 'grid', gridTemplateColumns: (formData.disciplineForm === 'Cách chức' || formData.disciplineForm?.includes('Kéo dài') || formData.disciplineForm === 'Khiển trách') ? '1fr 1fr' : '1fr', gap: '12px' }}>
+                <div className="resp-grid-1" style={{ display: 'grid', gridTemplateColumns: (formData.disciplineForm === 'Cách chức' || formData.disciplineForm?.includes('Kéo dài') || formData.disciplineForm === 'Khiển trách') ? '1fr 1fr' : '1fr', gap: '12px' }}>
                   <div>
                     <label className="form-label" style={{ fontSize: '0.75rem', fontWeight: 600 }}>Hình thức kỷ luật *</label>
                     <select
@@ -990,12 +990,12 @@ export const DecisionCreate = () => {
         </div>
 
         {/* Card 3: Thẩm quyền & Pháp lý */}
-        <div style={{ backgroundColor: '#FFFFFF', borderRadius: '12px', border: '1px solid #E2E8F0', padding: '1.25rem' }}>
+        <div className="resp-card-pad" style={{ backgroundColor: '#FFFFFF', borderRadius: '12px', border: '1px solid #E2E8F0', padding: '1.25rem' }}>
           <h4 style={{ margin: '0 0 1rem 0', fontSize: '0.95rem', fontWeight: 700, color: '#0F172A', display: 'flex', alignItems: 'center', gap: '8px' }}>
             <Calendar size={18} color="#2563EB" /> 3. Hiệu lực, Thẩm quyền ký & Tệp đính kèm
           </h4>
 
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
+          <div className="resp-grid-1" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
             <div>
               <label className="form-label" style={{ fontSize: '0.8rem', fontWeight: 600 }}>Ngày bắt đầu có hiệu lực *</label>
               <DateInput
@@ -1067,7 +1067,7 @@ export const DecisionCreate = () => {
         </div>
 
         {/* Action Buttons ở cuối trang */}
-        <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px', paddingBottom: '2rem' }}>
+        <div className="resp-modal-footer" style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px', paddingBottom: '2rem' }}>
           <button
             type="button"
             onClick={() => navigate(currentConfig?.backUrl || '/internal/decisions/all')}
@@ -1101,7 +1101,7 @@ export const DecisionCreate = () => {
       </div>
 
       {/* CỘT PHẢI: KHUNG XEM TRƯỚC VĂN BẢN HÀNH CHÍNH REALTIME (LIVE DOCUMENT PREVIEW) */}
-      <div style={{
+      <div className="resp-split-aside" style={{
         position: 'sticky',
         top: '16px',
         backgroundColor: '#FFFFFF',
@@ -1110,7 +1110,7 @@ export const DecisionCreate = () => {
         boxShadow: '0 10px 25px -5px rgba(15, 23, 42, 0.08)',
         overflow: 'hidden'
       }}>
-        <div style={{
+        <div className="resp-wrap" style={{
           padding: '0.75rem 1.25rem',
           backgroundColor: '#0F172A',
           color: '#FFFFFF',
@@ -1129,7 +1129,7 @@ export const DecisionCreate = () => {
           </span>
         </div>
 
-        <div style={{
+        <div className="resp-doc-a4 resp-page-unlock" style={{
           padding: '1.75rem 2rem',
           backgroundColor: '#FCFBF9',
           color: '#0F172A',
@@ -1140,7 +1140,7 @@ export const DecisionCreate = () => {
           overflowY: 'auto'
         }}>
           {/* Quốc hiệu & Tên công ty */}
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1.15fr', gap: '10px', textAlign: 'center', marginBottom: '1.25rem' }}>
+          <div className="resp-doc-a4-header" style={{ display: 'grid', gridTemplateColumns: '1fr 1.15fr', gap: '10px', textAlign: 'center', marginBottom: '1.25rem' }}>
             <div>
               <div style={{ fontWeight: 700, fontSize: '0.84rem', textTransform: 'uppercase' }}>CÔNG TY TNHH LLA</div>
               <div style={{ fontSize: '0.8rem', borderBottom: '1px solid #475569', display: 'inline-block', paddingBottom: '2px', marginTop: '2px' }}>
@@ -1251,7 +1251,7 @@ export const DecisionCreate = () => {
           </div>
 
           {/* Chữ ký & Nơi nhận */}
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem', marginTop: '1.5rem', fontSize: '0.82rem' }}>
+          <div className="resp-doc-a4-sig" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem', marginTop: '1.5rem', fontSize: '0.82rem' }}>
             <div>
               <div style={{ fontWeight: 700, fontStyle: 'italic' }}>Nơi nhận:</div>
               <div>- Như Điều 3 (để thi hành);</div>

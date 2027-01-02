@@ -268,8 +268,8 @@ export const OnboardingMgmt = () => {
       />
 
       {/* 2. Bộ lọc tìm kiếm */}
-      <div className="card glass" style={{ padding: '0.75rem 1.25rem', display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem' }}>
-        <div style={{ position: 'relative', width: '300px', maxWidth: '100%' }}>
+      <div className="card glass resp-filter-bar resp-card-pad" style={{ padding: '0.75rem 1.25rem', display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem' }}>
+        <div className="resp-filter-item" style={{ position: 'relative', width: '300px', maxWidth: '100%' }}>
           <Search size={16} color="var(--text-muted)" style={{ position: 'absolute', left: '0.85rem', top: '50%', transform: 'translateY(-50%)' }} />
           <input 
             type="text" 
@@ -281,9 +281,9 @@ export const OnboardingMgmt = () => {
           />
         </div>
 
-        <div style={{ width: '210px', maxWidth: '100%' }}>
+        <div className="resp-filter-item" style={{ width: '210px', maxWidth: '100%' }}>
           <select 
-            className="form-input" 
+            className="form-input resp-select-safe" 
             style={{ height: 38, fontSize: '0.85rem', backgroundColor: '#F8FAFC', width: '100%' }}
             value={filterProgress} 
             onChange={e => setFilterProgress(e.target.value)}
@@ -308,7 +308,7 @@ export const OnboardingMgmt = () => {
         </div>
 
         <div className="table-container" style={{ margin: 0, border: 'none' }}>
-          <table style={{ width: '100%' }}>
+          <table className="resp-table-min-lg" style={{ width: '100%' }}>
             <thead>
               <tr>
                 <th>Mã NV</th>
@@ -396,7 +396,7 @@ export const OnboardingMgmt = () => {
                         <div style={{ display: 'inline-flex', gap: '6px' }}>
                           <button
                             onClick={() => handleOpenPanel(emp)}
-                            className="btn btn-outline"
+                            className="btn btn-outline resp-icon-btn"
                             style={{ height: 28, width: 28, padding: 0, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', color: '#2563eb', borderColor: '#93c5fd' }}
                             title="Mở Phiếu Checklist Hội nhập"
                           >
@@ -424,12 +424,12 @@ export const OnboardingMgmt = () => {
 
       {/* MODAL 1: Phiếu Theo dõi Checklist Hội nhập (Kiểu dáng đồng bộ với HandoverDrawerModal bên Thôi việc) */}
       {selectedEmp && createPortal(
-        <div style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, zIndex: 1050, backgroundColor: 'rgba(15, 23, 42, 0.5)', backdropFilter: 'blur(4px)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '1rem' }} onClick={handleClosePanel}>
-          <div className="card glass animate-scale-up" style={{ width: '880px', maxWidth: '98%', maxHeight: '92vh', overflowY: 'auto', padding: 0, display: 'flex', flexDirection: 'column', backgroundColor: '#ffffff', borderRadius: '14px' }} onClick={e => e.stopPropagation()}>
+        <div className="resp-modal-overlay" style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, zIndex: 1050, backgroundColor: 'rgba(15, 23, 42, 0.5)', backdropFilter: 'blur(4px)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '1rem' }} onClick={handleClosePanel}>
+          <div className="card glass animate-scale-up resp-modal-box" style={{ width: '880px', maxWidth: '98%', maxHeight: '92vh', overflowY: 'auto', padding: 0, display: 'flex', flexDirection: 'column', backgroundColor: '#ffffff', borderRadius: '14px' }} onClick={e => e.stopPropagation()}>
 
             {/* Modal Header */}
-            <div style={{ padding: '1.25rem 1.5rem', borderBottom: '1px solid #e2e8f0', backgroundColor: '#f8fafc', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <div>
+            <div className="resp-modal-header" style={{ padding: '1.25rem 1.5rem', borderBottom: '1px solid #e2e8f0', backgroundColor: '#f8fafc', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <div className="resp-minw-0">
                 <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
                   <h3 style={{ fontSize: '1.15rem', fontWeight: 800, color: '#0f172a', margin: 0, display: 'flex', alignItems: 'center', gap: '8px' }}>
                     <CheckSquare size={20} color="#2563eb" /> Phiếu Theo dõi Hội nhập Nhân sự mới (Checklist)
@@ -442,11 +442,11 @@ export const OnboardingMgmt = () => {
                   Nhân sự: <strong style={{ color: '#0f172a' }}>{selectedEmp.fullName}</strong> ({selectedEmp.code}) • Phòng ban: {selectedEmp.department?.name || '—'} • Vị trí: {selectedEmp.position?.title || 'Nhân sự mới'}
                 </p>
               </div>
-              <button onClick={handleClosePanel} style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#64748b' }}><X size={20} /></button>
+              <button className="resp-modal-close" onClick={handleClosePanel} style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#64748b' }}><X size={20} /></button>
             </div>
 
             {/* Thanh Tiến Độ Tổng Thể */}
-            <div style={{ padding: '0.5rem 1.5rem', backgroundColor: '#f1f5f9', borderBottom: '1px solid #e2e8f0', display: 'flex', alignItems: 'center', gap: '12px' }}>
+            <div className="resp-shrink-0" style={{ padding: '0.5rem 1.5rem', backgroundColor: '#f1f5f9', borderBottom: '1px solid #e2e8f0', display: 'flex', alignItems: 'center', gap: '12px' }}>
               <div style={{ flex: 1, height: '7px', backgroundColor: '#cbd5e1', borderRadius: '99px', overflow: 'hidden' }}>
                 <div style={{ width: `${progressPercent}%`, height: '100%', backgroundColor: progressPercent === 100 ? '#16a34a' : '#2563eb', transition: 'width 0.3s ease' }}></div>
               </div>
@@ -456,7 +456,7 @@ export const OnboardingMgmt = () => {
             </div>
 
             {/* 4 TABS CHUYÊN TRÁCH 4 GIAI ĐOẠN */}
-            <div style={{ display: 'flex', borderBottom: '1px solid #e2e8f0', backgroundColor: '#ffffff', padding: '0 1rem', overflowX: 'auto', gap: '0.25rem' }}>
+            <div className="resp-tabs-scroll resp-shrink-0" style={{ display: 'flex', borderBottom: '1px solid #e2e8f0', backgroundColor: '#ffffff', padding: '0 1rem', overflowX: 'auto', gap: '0.25rem' }}>
               {checklistItems.map((group, idx) => {
                 const isCurrent = activeTab === idx;
                 const doneCount = group.items.filter(task => checkTaskStatus(task, group.category)).length;
@@ -500,7 +500,7 @@ export const OnboardingMgmt = () => {
             </div>
 
             {/* Modal Body: Nội dung từng Giai đoạn */}
-            <div style={{ padding: '1.5rem', display: 'flex', flexDirection: 'column', gap: '1.15rem', minHeight: '300px' }}>
+            <div className="resp-modal-body" style={{ padding: '1.5rem', display: 'flex', flexDirection: 'column', gap: '1.15rem', minHeight: '300px' }}>
               {(() => {
                 const group = checklistItems[activeTab];
                 const nextGroup = checklistItems[activeTab + 1];
@@ -529,12 +529,13 @@ export const OnboardingMgmt = () => {
                       </span>
                     </div>
 
-                    <div style={{ border: `1px solid ${group.panelBorder}`, borderRadius: '10px', padding: '1.1rem', backgroundColor: group.panelBg, display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                    <div className="resp-card-pad" style={{ border: `1px solid ${group.panelBorder}`, borderRadius: '10px', padding: '1.1rem', backgroundColor: group.panelBg, display: 'flex', flexDirection: 'column', gap: '10px' }}>
                       {group.items.map((task, tIdx) => {
                         const isDone = checkTaskStatus(task, group.category);
                         return (
                           <label
                             key={tIdx}
+                            className="resp-wrap"
                             style={{
                               display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px',
                               fontSize: '0.86rem', color: '#334155', cursor: 'pointer',
@@ -543,9 +544,10 @@ export const OnboardingMgmt = () => {
                               border: '1px solid', borderColor: isDone ? group.panelBorder : '#e2e8f0'
                             }}
                           >
-                            <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                            <div className="resp-minw-0" style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
                               <input
                                 type="checkbox"
+                                className="resp-shrink-0"
                                 checked={Boolean(isDone)}
                                 onChange={() => toggleTask(task, group.category, Boolean(isDone))}
                                 style={{ width: '18px', height: '18px', accentColor: group.badgeColor, cursor: 'pointer' }}
@@ -585,14 +587,14 @@ export const OnboardingMgmt = () => {
             </div>
 
             {/* Footer */}
-            <div style={{ padding: '1rem 1.5rem', borderTop: '1px solid #e2e8f0', backgroundColor: '#f8fafc', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem' }}>
+            <div className="resp-modal-footer" style={{ padding: '1rem 1.5rem', borderTop: '1px solid #e2e8f0', backgroundColor: '#f8fafc', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem' }}>
               <div style={{ fontSize: '0.78rem', color: '#64748b' }}>
                 {progressPercent < 100
                   ? `* Vui lòng hoàn thành 100% tất cả (${totalTasks}) đầu việc để kích hoạt chốt hội nhập.`
                   : `✓ Đã hoàn tất 100% checklist! Sẵn sàng chuyển sang ${selectedEmp.position?.level?.toLowerCase() === 'intern' ? 'Thực tập' : 'Thử việc'}.`}
               </div>
 
-              <div style={{ display: 'flex', gap: '0.6rem', alignItems: 'center' }}>
+              <div className="resp-wrap resp-full" style={{ display: 'flex', gap: '0.6rem', alignItems: 'center' }}>
                 <button type="button" onClick={handleClosePanel} className="btn btn-outline" style={{ fontSize: '0.84rem' }}>
                   Đóng
                 </button>
@@ -622,12 +624,12 @@ export const OnboardingMgmt = () => {
 
       {/* MODAL 2: Confirm Complete Onboarding */}
       {showConfirmPopup && selectedEmp && createPortal(
-        <div style={{
+        <div className="resp-modal-overlay" style={{
           position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, zIndex: 10000,
           backgroundColor: 'rgba(15, 23, 42, 0.5)', backdropFilter: 'blur(4px)',
           display: 'flex', alignItems: 'center', justifyContent: 'center'
         }}>
-          <div style={{
+          <div className="resp-modal-box resp-modal-pad" style={{
             backgroundColor: '#FFFFFF', borderRadius: '16px', width: '420px', maxWidth: '95vw',
             border: '1px solid var(--border)', boxShadow: '0 20px 25px -5px rgba(0,0,0,0.1)',
             padding: '2rem', textAlign: 'center', display: 'flex', flexDirection: 'column', alignItems: 'center'
@@ -652,7 +654,7 @@ export const OnboardingMgmt = () => {
               </strong>?
             </p>
 
-            <div style={{ display: 'flex', gap: '0.75rem', width: '100%' }}>
+            <div className="resp-modal-footer" style={{ display: 'flex', gap: '0.75rem', width: '100%' }}>
               <button onClick={() => setShowConfirmPopup(false)} className="btn btn-outline" style={{ flex: 1 }}>
                 Hủy bỏ
               </button>

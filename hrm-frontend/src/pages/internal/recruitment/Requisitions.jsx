@@ -335,8 +335,8 @@ export const Requisitions = () => {
 
       <div className="card glass flex-col gap-4" style={{ flex: 1 }}>
         <div className="flex justify-between items-center">
-          <div className="flex gap-4 items-center w-full">
-            <div style={{ position: 'relative', flex: 1, maxWidth: '400px' }}>
+          <div className="flex gap-4 items-center w-full resp-filter-bar">
+            <div className="resp-filter-item" style={{ position: 'relative', flex: 1, maxWidth: '400px' }}>
               <Search size={18} color="var(--text-muted)" style={{ position: 'absolute', left: '1rem', top: '50%', transform: 'translateY(-50%)' }} />
               <input 
                 type="text" 
@@ -349,7 +349,7 @@ export const Requisitions = () => {
             </div>
             
             <select
-              className="form-input"
+              className="form-input resp-filter-item resp-select-safe"
               style={{ width: '200px' }}
               value={deptFilter}
               onChange={(e) => { setDeptFilter(e.target.value); setCurrentPage(1); }}
@@ -361,7 +361,7 @@ export const Requisitions = () => {
             </select>
             
             <select
-              className="form-input"
+              className="form-input resp-filter-item resp-select-safe"
               style={{ width: '180px' }}
               value={statusFilter}
               onChange={(e) => { setStatusFilter(e.target.value); setCurrentPage(1); }}
@@ -375,7 +375,7 @@ export const Requisitions = () => {
         </div>
 
         <div className="table-container">
-          <table>
+          <table className="resp-table-min-lg">
             <thead>
               <tr>
                 <th>Chiến dịch / Vị trí</th>
@@ -535,9 +535,9 @@ export const Requisitions = () => {
 
       {/* Modal */}
       {showModal && createPortal(
-        <div className="flex items-center justify-center animate-fade-in" style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, zIndex: 100, backgroundColor: 'rgba(67, 89, 113, 0.5)', backdropFilter: 'blur(4px)' }}>
-          <div className="card glass flex-col overflow-hidden" style={{ width: '820px', maxWidth: '96vw', maxHeight: '92vh', padding: 0 }}>
-            <div className="flex justify-between items-center" style={{ padding: '1.25rem', borderBottom: '1px solid rgba(255,255,255,0.1)' }}>
+        <div className="flex items-center justify-center animate-fade-in resp-modal-overlay" style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, zIndex: 100, backgroundColor: 'rgba(67, 89, 113, 0.5)', backdropFilter: 'blur(4px)' }}>
+          <div className="card glass flex-col overflow-hidden resp-modal-box" style={{ width: '820px', maxWidth: '96vw', maxHeight: '92vh', padding: 0 }}>
+            <div className="flex justify-between items-center resp-modal-header" style={{ padding: '1.25rem', borderBottom: '1px solid rgba(255,255,255,0.1)' }}>
               <div>
                 <h3 className="text-xl font-bold text-[var(--text-main)]">
                   {modalMode === 'add' ? 'Lập Phiếu Yêu Cầu Tuyển Dụng' : 'Cập Nhật Phiếu Yêu Cầu Tuyển Dụng'}
@@ -546,12 +546,12 @@ export const Requisitions = () => {
                   Kiểm tra trần định biên nhân sự phòng ban và bảo vệ ngân sách quỹ lương
                 </p>
               </div>
-              <button onClick={() => setShowModal(false)} className="text-[var(--text-muted)] hover:text-[var(--primary)] transition-colors">
+              <button onClick={() => setShowModal(false)} className="text-[var(--text-muted)] hover:text-[var(--primary)] transition-colors resp-modal-close">
                 <X size={20} />
               </button>
             </div>
 
-            <div style={{ padding: '1.5rem', display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1.15rem', overflowY: 'auto' }}>
+            <div className="resp-modal-body resp-grid-1" style={{ padding: '1.5rem', display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1.15rem', overflowY: 'auto' }}>
               {isPublishedEdit && (
                 <div
                   style={{
@@ -620,7 +620,7 @@ export const Requisitions = () => {
               </div>
 
               <div className="flex-col gap-1.5" style={{ gridColumn: 'span 1' }}>
-                <div className="flex justify-between items-center">
+                <div className="flex justify-between items-center resp-wrap">
                   <label className="text-sm font-medium text-[var(--text-muted)]">
                     Phòng ban phụ trách <span className="text-xs text-[var(--text-muted)] font-normal">(Cố định theo vị trí)</span>
                   </label>
@@ -647,7 +647,7 @@ export const Requisitions = () => {
 
               {/* Row 2: Tiêu đề chiến dịch */}
               <div className="flex-col gap-1.5" style={{ gridColumn: 'span 2' }}>
-                <div className="flex justify-between items-center">
+                <div className="flex justify-between items-center resp-wrap">
                   <label className="text-sm font-medium text-[var(--text-muted)]">
                     Tiêu đề chiến dịch <span style={{ color: 'var(--error)' }}>*</span>
                   </label>
@@ -816,7 +816,7 @@ export const Requisitions = () => {
               </div>
 
               <div className="flex-col gap-1.5" style={{ gridColumn: 'span 1' }}>
-                <div className="flex justify-between items-center">
+                <div className="flex justify-between items-center resp-wrap">
                   <label className="text-sm font-medium text-[var(--text-muted)]">
                     Ngày kết thúc <span style={{ color: 'var(--error)' }}>*</span>
                   </label>
@@ -863,7 +863,7 @@ export const Requisitions = () => {
 
               {/* Row 9: Mô tả chi tiết JD */}
               <div className="flex-col gap-1.5" style={{ gridColumn: 'span 2' }}>
-                <div className="flex justify-between items-center">
+                <div className="flex justify-between items-center resp-wrap">
                   <label className="text-sm font-medium text-[var(--text-muted)]">Mô tả công việc & Quyền lợi (JD)</label>
                   {!lockCoreFields && (
                     <button
@@ -888,7 +888,7 @@ export const Requisitions = () => {
               </div>
             </div>
 
-            <div className="flex justify-end" style={{ gap: '0.75rem', padding: '1.25rem', borderTop: '1px solid rgba(255,255,255,0.1)', backgroundColor: 'var(--bg-hover)' }}>
+            <div className="flex justify-end resp-modal-footer" style={{ gap: '0.75rem', padding: '1.25rem', borderTop: '1px solid rgba(255,255,255,0.1)', backgroundColor: 'var(--bg-hover)' }}>
               <button onClick={() => setShowModal(false)} className="btn btn-outline" disabled={saving}>Hủy bỏ</button>
               <button onClick={handleSave} className="btn btn-primary" disabled={saving}>{saving ? 'Đang lưu...' : 'Lưu thông tin'}</button>
             </div>

@@ -269,6 +269,7 @@ export const PayrollPeriods = () => {
 
       {/* 2. Thanh Tóm tắt Tài chính & Trạng thái Chu kỳ (Financial Summary Bar - Chuẩn Enterprise) */}
       <div 
+        className="resp-grid-2 resp-grid-2-xs1"
         style={{ 
           display: 'grid', 
           gridTemplateColumns: 'repeat(4, 1fr)', 
@@ -279,7 +280,7 @@ export const PayrollPeriods = () => {
           overflow: 'hidden'
         }}
       >
-        <div style={{ padding: '1rem 1.25rem', borderRight: '1px solid var(--border)' }}>
+        <div className="resp-kpi-border-reset" style={{ padding: '1rem 1.25rem', borderRight: '1px solid var(--border)' }}>
           <div style={{ fontSize: '0.75rem', fontWeight: 600, color: 'var(--text-muted)', marginBottom: '0.35rem' }}>
             Tổng số kỳ lương đã lập
           </div>
@@ -288,7 +289,7 @@ export const PayrollPeriods = () => {
           </div>
         </div>
 
-        <div style={{ padding: '1rem 1.25rem', borderRight: '1px solid var(--border)' }}>
+        <div className="resp-kpi-border-reset" style={{ padding: '1rem 1.25rem', borderRight: '1px solid var(--border)' }}>
           <div style={{ fontSize: '0.75rem', fontWeight: 600, color: '#B45309', marginBottom: '0.35rem' }}>
             Kỳ đang mở (Bản nháp)
           </div>
@@ -297,7 +298,7 @@ export const PayrollPeriods = () => {
           </div>
         </div>
 
-        <div style={{ padding: '1rem 1.25rem', borderRight: '1px solid var(--border)' }}>
+        <div className="resp-kpi-border-reset" style={{ padding: '1rem 1.25rem', borderRight: '1px solid var(--border)' }}>
           <div style={{ fontSize: '0.75rem', fontWeight: 600, color: '#15803D', marginBottom: '0.35rem' }}>
             Kỳ đã khóa sổ (Chốt chi)
           </div>
@@ -306,7 +307,7 @@ export const PayrollPeriods = () => {
           </div>
         </div>
 
-        <div style={{ padding: '1rem 1.25rem' }}>
+        <div className="resp-kpi-border-reset" style={{ padding: '1rem 1.25rem' }}>
           <div style={{ fontSize: '0.75rem', fontWeight: 600, color: 'var(--text-muted)', marginBottom: '0.35rem' }}>
             Thực chi kỳ gần nhất (Lương Net)
           </div>
@@ -326,8 +327,8 @@ export const PayrollPeriods = () => {
           overflow: 'hidden'
         }}
       >
-        <div className="p-4 flex justify-between items-center gap-4 flex-wrap" style={{ borderBottom: '1px solid var(--border)' }}>
-          <div className="flex gap-3 items-center" style={{ flex: 1, minWidth: '280px', maxWidth: '420px' }}>
+        <div className="p-4 flex justify-between items-center gap-4 flex-wrap resp-filter-bar" style={{ borderBottom: '1px solid var(--border)' }}>
+          <div className="flex gap-3 items-center resp-filter-item" style={{ flex: 1, minWidth: '280px', maxWidth: '420px' }}>
             <div style={{ position: 'relative', width: '100%' }}>
               <Search size={16} color="var(--text-muted)" style={{ position: 'absolute', left: '0.85rem', top: '50%', transform: 'translateY(-50%)' }} />
               <input 
@@ -349,10 +350,10 @@ export const PayrollPeriods = () => {
             </div>
           </div>
 
-          <div className="flex gap-2 items-center">
+          <div className="flex gap-2 items-center resp-filter-item resp-wrap">
             <span className="text-xs text-muted font-medium">Trạng thái:</span>
             <select 
-              className="form-input" 
+              className="form-input resp-select-safe" 
               style={{ width: 'auto', height: 38, padding: '0 0.75rem', fontSize: '0.85rem' }}
               value={statusFilter} 
               onChange={e => setStatusFilter(e.target.value)}
@@ -365,7 +366,7 @@ export const PayrollPeriods = () => {
         </div>
 
         <div className="table-container" style={{ margin: 0, borderRadius: 0 }}>
-          <table>
+          <table className="resp-table-min">
             <thead>
               <tr style={{ background: 'rgba(255, 255, 255, 0.02)' }}>
                 <th>KỲ TÍNH LƯƠNG</th>
@@ -558,7 +559,7 @@ export const PayrollPeriods = () => {
 
       {/* 5. MODAL TẠO KỲ LƯƠNG MỚI (React Portal Full Screen Backdrop) */}
       {showCreateModal && createPortal(
-        <div style={{
+        <div className="resp-modal-overlay" style={{
           position: 'fixed',
           top: 0,
           left: 0,
@@ -572,7 +573,7 @@ export const PayrollPeriods = () => {
           zIndex: 9999,
           padding: '1rem'
         }}>
-          <div className="card animate-fade-in" style={{
+          <div className="card animate-fade-in resp-modal-box resp-modal-pad" style={{
             width: '100%',
             maxWidth: '520px',
             backgroundColor: '#FFFFFF',
@@ -582,12 +583,12 @@ export const PayrollPeriods = () => {
             padding: '2rem',
             color: '#0F172A'
           }}>
-            <div className="flex justify-between items-center mb-6" style={{ borderBottom: '1px solid #E2E8F0', paddingBottom: '1rem' }}>
-              <div className="flex items-center gap-3">
-                <div className="p-2.5 rounded-xl" style={{ backgroundColor: '#EFF6FF' }}>
+            <div className="flex justify-between items-center mb-6 resp-wrap" style={{ borderBottom: '1px solid #E2E8F0', paddingBottom: '1rem' }}>
+              <div className="flex items-center gap-3 resp-minw-0">
+                <div className="p-2.5 rounded-xl resp-shrink-0" style={{ backgroundColor: '#EFF6FF' }}>
                   <CalendarClock size={24} color="#2563EB" />
                 </div>
-                <div>
+                <div className="resp-minw-0">
                   <h2 style={{ fontSize: '1.2rem', fontWeight: 800, margin: 0, color: '#0F172A' }}>
                     Khởi Tạo Kỳ Lương Mới
                   </h2>
@@ -597,7 +598,7 @@ export const PayrollPeriods = () => {
               <button 
                 type="button"
                 onClick={() => setShowCreateModal(false)}
-                className="btn btn-outline" 
+                className="btn btn-outline resp-modal-close" 
                 style={{ padding: '0.4rem', border: 'none', borderRadius: '50%' }}
               >
                 <X size={20} color="#64748B" />
@@ -682,7 +683,7 @@ export const PayrollPeriods = () => {
                 </label>
               </div>
 
-              <div className="flex justify-end gap-3 mt-6 pt-4" style={{ borderTop: '1px solid #E2E8F0' }}>
+              <div className="flex justify-end gap-3 mt-6 pt-4 resp-modal-footer" style={{ borderTop: '1px solid #E2E8F0' }}>
                 <button 
                   type="button" 
                   onClick={() => setShowCreateModal(false)} 

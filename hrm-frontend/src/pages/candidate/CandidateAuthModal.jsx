@@ -123,7 +123,7 @@ export const CandidateAuthModal = ({ isOpen, onClose, onAuthSuccess }) => {
 
   return createPortal(
     <div
-      className="animate-fade-in"
+      className="animate-fade-in resp-modal-overlay"
       style={{
         position: 'fixed',
         inset: 0,
@@ -138,6 +138,7 @@ export const CandidateAuthModal = ({ isOpen, onClose, onAuthSuccess }) => {
       onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}
     >
       <div
+        className="resp-modal-box"
         style={{
           width: '100%',
           maxWidth: '430px',
@@ -149,6 +150,7 @@ export const CandidateAuthModal = ({ isOpen, onClose, onAuthSuccess }) => {
       >
         {/* Top Header Card */}
         <div
+          className="resp-modal-header"
           style={{
             padding: '1.75rem 1.75rem 1.25rem 1.75rem',
             background: 'linear-gradient(135deg, rgba(37, 99, 235, 0.04) 0%, rgba(124, 58, 237, 0.04) 100%)',
@@ -157,6 +159,7 @@ export const CandidateAuthModal = ({ isOpen, onClose, onAuthSuccess }) => {
           }}
         >
           <button
+            className="resp-modal-close"
             onClick={onClose}
             style={{
               position: 'absolute',
@@ -178,6 +181,7 @@ export const CandidateAuthModal = ({ isOpen, onClose, onAuthSuccess }) => {
 
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', marginBottom: '0.5rem' }}>
             <div
+              className="resp-shrink-0"
               style={{
                 width: 40,
                 height: 40,
@@ -192,7 +196,7 @@ export const CandidateAuthModal = ({ isOpen, onClose, onAuthSuccess }) => {
             >
               <Sparkles size={20} />
             </div>
-            <div>
+            <div className="resp-minw-0">
               <h3 style={{ margin: 0, fontSize: '1.2rem', fontWeight: 700, color: 'var(--text-main)' }}>
                 {tab === 'login' ? 'Cổng thông tin Ứng viên' : 'Đăng ký tài khoản'}
               </h3>
@@ -215,6 +219,7 @@ export const CandidateAuthModal = ({ isOpen, onClose, onAuthSuccess }) => {
           >
             <button
               type="button"
+              className="resp-touch-btn"
               onClick={() => { setTab('login'); setRegisterStep('form'); setOtp(''); }}
               style={{
                 flex: 1,
@@ -234,6 +239,7 @@ export const CandidateAuthModal = ({ isOpen, onClose, onAuthSuccess }) => {
             </button>
             <button
               type="button"
+              className="resp-touch-btn"
               onClick={() => setTab('register')}
               style={{
                 flex: 1,
@@ -255,7 +261,7 @@ export const CandidateAuthModal = ({ isOpen, onClose, onAuthSuccess }) => {
         </div>
 
         {/* Modal Form Body */}
-        <div style={{ padding: '1.5rem 1.75rem 1.75rem 1.75rem' }}>
+        <div className="resp-modal-body" style={{ padding: '1.5rem 1.75rem 1.75rem 1.75rem' }}>
           {tab === 'login' ? (
             <form onSubmit={handleLoginSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
               <div>
@@ -361,7 +367,7 @@ export const CandidateAuthModal = ({ isOpen, onClose, onAuthSuccess }) => {
                 </div>
               </div>
 
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
+              <div className="resp-grid-1" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
                 <div>
                   <label className="form-label" style={{ fontSize: '0.8rem', fontWeight: 600 }}>Mật khẩu *</label>
                   <input
@@ -412,9 +418,10 @@ export const CandidateAuthModal = ({ isOpen, onClose, onAuthSuccess }) => {
           ) : (
             /* BƯỚC 2: NHẬP MÃ XÁC THỰC OTP */
             <form onSubmit={handleVerifyOtpAndRegister} style={{ display: 'flex', flexDirection: 'column', gap: '1.1rem' }}>
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+              <div className="resp-wrap" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                 <button
                   type="button"
+                  className="resp-touch-btn"
                   onClick={() => setRegisterStep('form')}
                   style={{
                     border: 'none',
@@ -460,7 +467,7 @@ export const CandidateAuthModal = ({ isOpen, onClose, onAuthSuccess }) => {
                   Kiểm tra hộp thư đến
                 </div>
                 <div style={{ fontSize: '0.78rem', color: '#374151' }}>
-                  Mã 6 chữ số đã gửi đến: <strong style={{ color: '#1E40AF' }}>{registerData.email}</strong>
+                  Mã 6 chữ số đã gửi đến: <strong className="resp-break" style={{ color: '#1E40AF' }}>{registerData.email}</strong>
                 </div>
               </div>
 
@@ -476,7 +483,7 @@ export const CandidateAuthModal = ({ isOpen, onClose, onAuthSuccess }) => {
                     autoFocus
                     maxLength={6}
                     placeholder="• • • • • •"
-                    className="form-input"
+                    className="form-input resp-otp-input"
                     style={{
                       height: '48px',
                       paddingLeft: '2.5rem',
@@ -494,7 +501,7 @@ export const CandidateAuthModal = ({ isOpen, onClose, onAuthSuccess }) => {
                 </div>
               </div>
 
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.78rem' }}>
+              <div className="resp-wrap" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.78rem' }}>
                 <span style={{ color: 'var(--text-muted)' }}>Không nhận được mã?</span>
                 {countdown > 0 ? (
                   <span style={{ color: 'var(--text-muted)' }}>
@@ -503,6 +510,7 @@ export const CandidateAuthModal = ({ isOpen, onClose, onAuthSuccess }) => {
                 ) : (
                   <button
                     type="button"
+                    className="resp-touch-btn"
                     onClick={handleRequestOtp}
                     disabled={sendingOtp}
                     style={{

@@ -307,7 +307,7 @@ export const CandidateApplicationsModal = ({ isOpen, onClose, candidateUser }) =
     <>
       {createPortal(
         <div
-          className="animate-fade-in"
+          className="animate-fade-in resp-modal-overlay"
           style={{
             position: 'fixed',
             inset: 0,
@@ -322,6 +322,7 @@ export const CandidateApplicationsModal = ({ isOpen, onClose, candidateUser }) =
           onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}
         >
           <div
+            className="resp-modal-box"
             style={{
               width: '100%',
               maxWidth: '820px',
@@ -336,6 +337,7 @@ export const CandidateApplicationsModal = ({ isOpen, onClose, candidateUser }) =
           >
             {/* Modal Header */}
             <div
+              className="resp-modal-header"
               style={{
                 padding: '1.25rem 1.75rem',
                 borderBottom: '1px solid #E2E8F0',
@@ -345,8 +347,9 @@ export const CandidateApplicationsModal = ({ isOpen, onClose, candidateUser }) =
                 backgroundColor: '#FFFFFF'
               }}
             >
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.85rem' }}>
+              <div className="resp-minw-0" style={{ display: 'flex', alignItems: 'center', gap: '0.85rem' }}>
                 <div
+                  className="resp-shrink-0"
                   style={{
                     width: 40,
                     height: 40,
@@ -361,17 +364,18 @@ export const CandidateApplicationsModal = ({ isOpen, onClose, candidateUser }) =
                 >
                   <Briefcase size={20} />
                 </div>
-                <div>
+                <div className="resp-minw-0">
                   <h3 style={{ margin: 0, fontSize: '1.15rem', fontWeight: 700, color: '#0F172A', letterSpacing: '-0.02em' }}>
                     Hồ sơ ứng tuyển & Thư mời nhận việc
                   </h3>
                   <p style={{ margin: '0.2rem 0 0 0', fontSize: '0.8125rem', color: '#64748B' }}>
-                    Tài khoản ứng viên: <strong style={{ color: '#0F172A', fontWeight: 600 }}>{candidateUser?.email}</strong>
+                    Tài khoản ứng viên: <strong className="resp-break" style={{ color: '#0F172A', fontWeight: 600 }}>{candidateUser?.email}</strong>
                   </p>
                 </div>
               </div>
 
               <button
+                className="resp-modal-close"
                 onClick={onClose}
                 aria-label="Đóng"
                 style={{
@@ -394,7 +398,7 @@ export const CandidateApplicationsModal = ({ isOpen, onClose, candidateUser }) =
 
             {/* Modal Body */}
             <div
-              className="custom-scrollbar"
+              className="custom-scrollbar resp-modal-body"
               style={{
                 flex: 1,
                 overflowY: 'auto',
@@ -440,6 +444,7 @@ export const CandidateApplicationsModal = ({ isOpen, onClose, candidateUser }) =
                   return (
                     <div
                       key={app.id}
+                      className="resp-card-pad"
                       style={{
                         backgroundColor: '#FFFFFF',
                         borderRadius: '14px',
@@ -453,7 +458,7 @@ export const CandidateApplicationsModal = ({ isOpen, onClose, candidateUser }) =
                     >
                       {/* Job Title & Header */}
                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '0.75rem' }}>
-                        <div>
+                        <div className="resp-minw-0">
                           <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', flexWrap: 'wrap' }}>
                             <h4 style={{ margin: 0, fontSize: '1.2rem', fontWeight: 700, color: '#0F172A', letterSpacing: '-0.01em' }}>
                               {app.jobPosting?.title || 'Vị trí ứng tuyển'}
@@ -473,6 +478,7 @@ export const CandidateApplicationsModal = ({ isOpen, onClose, candidateUser }) =
                                 <span style={{ color: '#CBD5E1' }}>•</span>
                                 <button
                                   type="button"
+                                  className="resp-touch-btn"
                                   onClick={() => openSignedFile(app.cvUrl, localStorage.getItem('candidateToken'))}
                                   style={{ background: 'none', border: 'none', padding: 0, cursor: 'pointer', color: '#2563EB', display: 'flex', alignItems: 'center', gap: '0.25rem', fontWeight: 600 }}
                                 >
@@ -505,6 +511,7 @@ export const CandidateApplicationsModal = ({ isOpen, onClose, candidateUser }) =
                             return (
                               <div
                                 key={inv.id}
+                                className="resp-card-pad"
                                 style={{
                                   borderRadius: '10px',
                                   border: '1px solid #E2E8F0',
@@ -522,8 +529,8 @@ export const CandidateApplicationsModal = ({ isOpen, onClose, candidateUser }) =
                               >
                                 {/* Header của Lịch phỏng vấn */}
                                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.5rem' }}>
-                                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                                    <div style={{
+                                  <div className="resp-minw-0" style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                                    <div className="resp-shrink-0" style={{
                                       width: 28,
                                       height: 28,
                                       borderRadius: '6px',
@@ -604,7 +611,7 @@ export const CandidateApplicationsModal = ({ isOpen, onClose, candidateUser }) =
 
                                 {/* Ghi chú nếu đã xác nhận / từ chối */}
                                 {inv.candidateResponse && (
-                                  <div style={{ fontSize: '0.8125rem', color: isConfirmed ? '#059669' : '#DC2626', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                                  <div className="resp-break" style={{ fontSize: '0.8125rem', color: isConfirmed ? '#059669' : '#DC2626', display: 'flex', alignItems: 'center', gap: '6px' }}>
                                     <CheckCircle2 size={14} style={{ flexShrink: 0 }} />
                                     <span>Phản hồi của bạn: "{inv.candidateResponse}"</span>
                                   </div>
@@ -612,7 +619,7 @@ export const CandidateApplicationsModal = ({ isOpen, onClose, candidateUser }) =
 
                                 {/* Nút thao tác xác nhận / từ chối */}
                                 {isPending && !isExpired && (
-                                  <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.65rem', marginTop: '0.25rem' }}>
+                                  <div className="resp-modal-footer resp-wrap" style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.65rem', marginTop: '0.25rem' }}>
                                     <button
                                       type="button"
                                       onClick={() => handleOpenDeclineModal(inv, app)}
@@ -620,7 +627,7 @@ export const CandidateApplicationsModal = ({ isOpen, onClose, candidateUser }) =
                                       style={{
                                         fontSize: '0.8125rem',
                                         padding: '0.45rem 0.95rem',
-                                        height: '36px',
+                                        minHeight: '36px',
                                         borderRadius: '8px',
                                         color: '#DC2626',
                                         borderColor: '#FECACA'
@@ -637,7 +644,7 @@ export const CandidateApplicationsModal = ({ isOpen, onClose, candidateUser }) =
                                       style={{
                                         fontSize: '0.8125rem',
                                         padding: '0.45rem 1.15rem',
-                                        height: '36px',
+                                        minHeight: '36px',
                                         borderRadius: '8px',
                                         backgroundColor: '#10B981',
                                         borderColor: '#10B981',
@@ -671,6 +678,7 @@ export const CandidateApplicationsModal = ({ isOpen, onClose, candidateUser }) =
 
                         return (
                           <div
+                            className="resp-card-pad"
                             style={{
                               borderRadius: '10px',
                               border: '1px solid #E2E8F0',
@@ -696,8 +704,8 @@ export const CandidateApplicationsModal = ({ isOpen, onClose, candidateUser }) =
                           >
                             {/* Banner Header */}
                             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.5rem' }}>
-                              <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                                <div style={{
+                              <div className="resp-minw-0" style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                                <div className="resp-shrink-0" style={{
                                   width: 28,
                                   height: 28,
                                   borderRadius: '6px',
@@ -789,7 +797,7 @@ export const CandidateApplicationsModal = ({ isOpen, onClose, candidateUser }) =
                             </div>
 
                             {offer.notes && (
-                              <div style={{ fontSize: '0.85rem', color: '#475569', fontStyle: 'italic', lineHeight: 1.5 }}>
+                              <div className="resp-break" style={{ fontSize: '0.85rem', color: '#475569', fontStyle: 'italic', lineHeight: 1.5 }}>
                                 "{offer.notes}"
                               </div>
                             )}
@@ -832,7 +840,7 @@ export const CandidateApplicationsModal = ({ isOpen, onClose, candidateUser }) =
 
                             {/* ACTION BUTTONS */}
                             {isOfferPending && !isOfferExpired && (
-                              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.65rem', marginTop: '0.25rem' }}>
+                              <div className="resp-modal-footer resp-wrap" style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.65rem', marginTop: '0.25rem' }}>
                                 <button
                                   type="button"
                                   onClick={() => handleOpenRejectOffer(app)}
@@ -840,7 +848,7 @@ export const CandidateApplicationsModal = ({ isOpen, onClose, candidateUser }) =
                                   style={{
                                     fontSize: '0.8125rem',
                                     padding: '0.45rem 0.95rem',
-                                    height: '36px',
+                                    minHeight: '36px',
                                     borderRadius: '8px',
                                     color: '#DC2626',
                                     borderColor: '#FECACA'
@@ -855,7 +863,7 @@ export const CandidateApplicationsModal = ({ isOpen, onClose, candidateUser }) =
                                   style={{
                                     fontSize: '0.8125rem',
                                     padding: '0.45rem 1.15rem',
-                                    height: '36px',
+                                    minHeight: '36px',
                                     borderRadius: '8px',
                                     backgroundColor: '#4F46E5',
                                     borderColor: '#4F46E5',
@@ -892,7 +900,7 @@ export const CandidateApplicationsModal = ({ isOpen, onClose, candidateUser }) =
                             )}
 
                             {offer.status === 'REJECTED' && offer.declineReason && (
-                              <div style={{ fontSize: '0.8125rem', color: '#991B1B' }}>
+                              <div className="resp-break" style={{ fontSize: '0.8125rem', color: '#991B1B' }}>
                                 Lý do bạn từ chối: {offer.declineReason}
                               </div>
                             )}
@@ -912,7 +920,7 @@ export const CandidateApplicationsModal = ({ isOpen, onClose, candidateUser }) =
       {/* Modal Báo bận / Xin đổi lịch phỏng vấn */}
       {interviewDeclineModal.isOpen && createPortal(
         <div
-          className="animate-fade-in"
+          className="animate-fade-in resp-modal-overlay"
           style={{
             position: 'fixed',
             inset: 0,
@@ -931,6 +939,7 @@ export const CandidateApplicationsModal = ({ isOpen, onClose, candidateUser }) =
           }}
         >
           <div
+            className="resp-modal-box"
             style={{
               width: '100%',
               maxWidth: '560px',
@@ -945,6 +954,7 @@ export const CandidateApplicationsModal = ({ isOpen, onClose, candidateUser }) =
           >
             {/* Header */}
             <div
+              className="resp-modal-header"
               style={{
                 padding: '1.25rem 1.5rem',
                 borderBottom: '1px solid var(--border)',
@@ -954,8 +964,9 @@ export const CandidateApplicationsModal = ({ isOpen, onClose, candidateUser }) =
                 background: 'linear-gradient(to right, #FFFBEB, #FFFFFF)'
               }}
             >
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+              <div className="resp-minw-0" style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
                 <div
+                  className="resp-shrink-0"
                   style={{
                     width: '38px',
                     height: '38px',
@@ -970,7 +981,7 @@ export const CandidateApplicationsModal = ({ isOpen, onClose, candidateUser }) =
                 >
                   <RotateCcw size={20} />
                 </div>
-                <div>
+                <div className="resp-minw-0">
                   <h3 style={{ margin: 0, fontSize: '1.1rem', fontWeight: 700, color: 'var(--text-main)' }}>
                     Báo bận & Đề xuất đổi lịch phỏng vấn
                   </h3>
@@ -981,6 +992,7 @@ export const CandidateApplicationsModal = ({ isOpen, onClose, candidateUser }) =
               </div>
               <button
                 type="button"
+                className="resp-modal-close"
                 onClick={() => setInterviewDeclineModal(prev => ({ ...prev, isOpen: false }))}
                 disabled={interviewDeclineModal.submitting}
                 style={{
@@ -1000,7 +1012,7 @@ export const CandidateApplicationsModal = ({ isOpen, onClose, candidateUser }) =
 
             {/* Body */}
             <div
-              className="custom-scrollbar"
+              className="custom-scrollbar resp-modal-body"
               style={{
                 padding: '1.25rem 1.5rem',
                 overflowY: 'auto',
@@ -1019,7 +1031,7 @@ export const CandidateApplicationsModal = ({ isOpen, onClose, candidateUser }) =
                   fontSize: '0.8125rem'
                 }}
               >
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.4rem' }}>
+                <div className="resp-wrap" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.4rem' }}>
                   <span style={{ fontWeight: 600, color: 'var(--text-main)' }}>
                     {interviewDeclineModal.interview?.roundName || interviewDeclineModal.interview?.name || 'Buổi phỏng vấn'}
                   </span>
@@ -1040,8 +1052,8 @@ export const CandidateApplicationsModal = ({ isOpen, onClose, candidateUser }) =
                     </span>
                   </div>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
-                    <Building size={14} />
-                    <span>{interviewDeclineModal.interview?.location || 'Google Meet'}</span>
+                    <Building size={14} className="resp-shrink-0" />
+                    <span className="resp-break">{interviewDeclineModal.interview?.location || 'Google Meet'}</span>
                   </div>
                 </div>
               </div>
@@ -1051,7 +1063,7 @@ export const CandidateApplicationsModal = ({ isOpen, onClose, candidateUser }) =
                 <label style={{ display: 'block', fontSize: '0.8125rem', fontWeight: 600, color: 'var(--text-main)', marginBottom: '0.5rem' }}>
                   Bạn muốn phản hồi như thế nào?
                 </label>
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
+                <div className="resp-grid-1" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
                   <button
                     type="button"
                     onClick={() => handleSelectDeclineActionType('RESCHEDULE')}
@@ -1129,6 +1141,7 @@ export const CandidateApplicationsModal = ({ isOpen, onClose, candidateUser }) =
                       <button
                         key={reason}
                         type="button"
+                        className="resp-touch-btn"
                         onClick={() => handleSelectQuickReason(reason)}
                         style={{
                           padding: '0.35rem 0.65rem',
@@ -1166,25 +1179,25 @@ export const CandidateApplicationsModal = ({ isOpen, onClose, candidateUser }) =
                   <span style={{ fontSize: '0.8125rem', fontWeight: 600, color: 'var(--text-main)' }}>
                     🗓️ Thời gian bạn có thể tham gia (Đề xuất):
                   </span>
-                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
-                    <div>
+                  <div className="resp-grid-1" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
+                    <div className="resp-full resp-minw-0">
                       <label style={{ display: 'block', fontSize: '0.72rem', color: 'var(--text-muted)', marginBottom: '0.25rem' }}>
                         Ngày đề xuất
                       </label>
                       <DateInput
                         min={new Date().toISOString().split('T')[0]}
-                        className="form-input w-full bg-white"
+                        className="form-input w-full bg-white resp-full"
                         style={{ padding: '0.45rem 0.65rem', fontSize: '0.8125rem' }}
                         value={interviewDeclineModal.proposedDate}
                         onChange={e => setInterviewDeclineModal(prev => ({ ...prev, proposedDate: e.target.value }))}
                       />
                     </div>
-                    <div>
+                    <div className="resp-full resp-minw-0">
                       <label style={{ display: 'block', fontSize: '0.72rem', color: 'var(--text-muted)', marginBottom: '0.25rem' }}>
                         Khung giờ thuận tiện
                       </label>
                       <select
-                        className="form-input w-full bg-white"
+                        className="form-input w-full bg-white resp-select-safe"
                         style={{ padding: '0.45rem 0.65rem', fontSize: '0.8125rem' }}
                         value={interviewDeclineModal.proposedTimeSlot}
                         onChange={e => setInterviewDeclineModal(prev => ({ ...prev, proposedTimeSlot: e.target.value }))}
@@ -1217,6 +1230,7 @@ export const CandidateApplicationsModal = ({ isOpen, onClose, candidateUser }) =
 
             {/* Footer */}
             <div
+              className="resp-modal-footer"
               style={{
                 padding: '1rem 1.5rem',
                 borderTop: '1px solid var(--border)',
@@ -1265,7 +1279,7 @@ export const CandidateApplicationsModal = ({ isOpen, onClose, candidateUser }) =
       {/* Modal Từ chối Offer */}
       {offerRejectModal.isOpen && createPortal(
         <div
-          className="animate-fade-in"
+          className="animate-fade-in resp-modal-overlay"
           style={{
             position: 'fixed',
             inset: 0,
@@ -1284,6 +1298,7 @@ export const CandidateApplicationsModal = ({ isOpen, onClose, candidateUser }) =
           }}
         >
           <div
+            className="resp-modal-box"
             style={{
               width: '100%',
               maxWidth: '520px',
@@ -1296,6 +1311,7 @@ export const CandidateApplicationsModal = ({ isOpen, onClose, candidateUser }) =
             }}
           >
             <div
+              className="resp-modal-header"
               style={{
                 padding: '1.25rem 1.5rem',
                 borderBottom: '1px solid var(--border)',
@@ -1305,8 +1321,9 @@ export const CandidateApplicationsModal = ({ isOpen, onClose, candidateUser }) =
                 background: 'linear-gradient(to right, #FEF2F2, #FFFFFF)'
               }}
             >
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+              <div className="resp-minw-0" style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
                 <div
+                  className="resp-shrink-0"
                   style={{
                     width: '38px',
                     height: '38px',
@@ -1320,7 +1337,7 @@ export const CandidateApplicationsModal = ({ isOpen, onClose, candidateUser }) =
                 >
                   <AlertTriangle size={20} />
                 </div>
-                <div>
+                <div className="resp-minw-0">
                   <h3 style={{ margin: 0, fontSize: '1.1rem', fontWeight: 700, color: 'var(--text-main)' }}>
                     Từ chối Thư mời nhận việc (Offer)
                   </h3>
@@ -1331,6 +1348,7 @@ export const CandidateApplicationsModal = ({ isOpen, onClose, candidateUser }) =
               </div>
               <button
                 type="button"
+                className="resp-modal-close"
                 onClick={() => setOfferRejectModal(prev => ({ ...prev, isOpen: false }))}
                 disabled={offerRejectModal.submitting}
                 style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text-muted)' }}
@@ -1339,7 +1357,7 @@ export const CandidateApplicationsModal = ({ isOpen, onClose, candidateUser }) =
               </button>
             </div>
 
-            <div style={{ padding: '1.25rem 1.5rem', display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+            <div className="resp-modal-body" style={{ padding: '1.25rem 1.5rem', display: 'flex', flexDirection: 'column', gap: '1rem' }}>
               <div
                 style={{
                   padding: '0.75rem 1rem',
@@ -1369,6 +1387,7 @@ export const CandidateApplicationsModal = ({ isOpen, onClose, candidateUser }) =
                       <button
                         key={reason}
                         type="button"
+                        className="resp-touch-btn"
                         onClick={() => setOfferRejectModal(prev => ({ ...prev, quickReason: reason }))}
                         style={{
                           padding: '0.35rem 0.65rem',
@@ -1404,6 +1423,7 @@ export const CandidateApplicationsModal = ({ isOpen, onClose, candidateUser }) =
             </div>
 
             <div
+              className="resp-modal-footer"
               style={{
                 padding: '1rem 1.5rem',
                 borderTop: '1px solid var(--border)',

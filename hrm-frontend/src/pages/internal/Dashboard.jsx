@@ -343,7 +343,7 @@ export const InternalDashboard = () => {
       `}</style>
 
       {/* 1. Header Bảng Điều Hành */}
-      <div style={{
+      <div className="resp-card-pad" style={{
         backgroundColor: '#FFFFFF',
         borderRadius: '0.85rem',
         padding: '1rem 1.4rem',
@@ -355,7 +355,7 @@ export const InternalDashboard = () => {
         flexWrap: 'wrap',
         gap: '1rem'
       }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.85rem' }}>
+        <div className="resp-minw-0" style={{ display: 'flex', alignItems: 'center', gap: '0.85rem' }}>
           <div style={{
             width: 44,
             height: 44,
@@ -369,8 +369,8 @@ export const InternalDashboard = () => {
           }}>
             <Activity size={22} />
           </div>
-          <div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
+          <div className="resp-minw-0">
+            <div className="resp-wrap" style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
               <h1 style={{ margin: 0, fontSize: '1.35rem', fontWeight: 800, color: '#0F172A', letterSpacing: '-0.02em' }}>
                 Xin chào, {adminName}
               </h1>
@@ -390,7 +390,7 @@ export const InternalDashboard = () => {
                 Trực tiếp (Live)
               </span>
             </div>
-            <p style={{ margin: '0.2rem 0 0 0', fontSize: '0.82rem', color: '#64748B' }}>
+            <p className="resp-break" style={{ margin: '0.2rem 0 0 0', fontSize: '0.82rem', color: '#64748B' }}>
               Quản trị hệ thống • {todayVietnamese} {lastUpdated && `• Cập nhật lúc: ${lastUpdated}`}
             </p>
           </div>
@@ -476,7 +476,7 @@ export const InternalDashboard = () => {
           <button
             onClick={handleManualRefresh}
             disabled={isRefreshing}
-            className="btn btn-outline"
+            className="btn btn-outline resp-icon-btn"
             style={{
               height: 34,
               width: 34,
@@ -719,7 +719,7 @@ export const InternalDashboard = () => {
           justifyContent: 'space-between'
         }}>
           <div>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.3rem' }}>
+            <div className="resp-wrap" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.3rem' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
                 <TrendingUp size={17} color="#2563EB" />
                 <h3 style={{ margin: 0, fontSize: '0.95rem', fontWeight: 700, color: '#0F172A' }}>
@@ -742,70 +742,72 @@ export const InternalDashboard = () => {
             </p>
           </div>
 
-          <div style={{ position: 'relative', width: '100%', height: '145px', display: 'flex', alignItems: 'flex-end', paddingBottom: '22px' }}>
-            <svg viewBox="0 0 320 110" style={{ width: '100%', height: '100%', overflow: 'visible' }}>
-              <defs>
-                <linearGradient id="lexoraEmpGrad" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor="#2563EB" stopOpacity="0.3" />
-                  <stop offset="100%" stopColor="#2563EB" stopOpacity="0.0" />
-                </linearGradient>
-              </defs>
-              <line x1="0" y1="20" x2="320" y2="20" stroke="#F1F5F9" strokeDasharray="3 3" />
-              <line x1="0" y1="55" x2="320" y2="55" stroke="#F1F5F9" strokeDasharray="3 3" />
-              <line x1="0" y1="90" x2="320" y2="90" stroke="#F1F5F9" strokeDasharray="3 3" />
+          <div className="resp-chart-scroll">
+            <div className="resp-chart-inner" style={{ position: 'relative', width: '100%', height: '145px', display: 'flex', alignItems: 'flex-end', paddingBottom: '22px' }}>
+              <svg viewBox="0 0 320 110" style={{ width: '100%', height: '100%', overflow: 'visible' }}>
+                <defs>
+                  <linearGradient id="lexoraEmpGrad" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stopColor="#2563EB" stopOpacity="0.3" />
+                    <stop offset="100%" stopColor="#2563EB" stopOpacity="0.0" />
+                  </linearGradient>
+                </defs>
+                <line x1="0" y1="20" x2="320" y2="20" stroke="#F1F5F9" strokeDasharray="3 3" />
+                <line x1="0" y1="55" x2="320" y2="55" stroke="#F1F5F9" strokeDasharray="3 3" />
+                <line x1="0" y1="90" x2="320" y2="90" stroke="#F1F5F9" strokeDasharray="3 3" />
 
-              {growthChart.polygon && (
-                <polygon points={growthChart.polygon} fill="url(#lexoraEmpGrad)" />
-              )}
-              {growthChart.polyline && (
-                <polyline
-                  fill="none"
-                  stroke="#2563EB"
-                  strokeWidth="2.8"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  points={growthChart.polyline}
-                />
-              )}
-              {growthChart.coords.map((c, idx) => (
-                <circle
-                  key={c.point.key}
-                  cx={c.x}
-                  cy={c.y}
-                  r={idx === growthChart.coords.length - 1 ? 5 : 2.5}
-                  fill={idx === growthChart.coords.length - 1 ? '#FFFFFF' : '#2563EB'}
-                  stroke="#2563EB"
-                  strokeWidth={idx === growthChart.coords.length - 1 ? 2.5 : 1}
-                >
-                  <title>Tháng {c.point.fullLabel}: {c.point.headcount} NV</title>
-                </circle>
-              ))}
-              {growthChart.coords.length > 0 && (
-                <g transform={`translate(${Math.min(265, Math.max(0, growthChart.lastCoord.x - 28))}, ${Math.max(0, growthChart.lastCoord.y - 24)})`}>
-                  <rect width="52" height="18" rx="4" fill="#1D4ED8" />
-                  <text x="26" y="13" fill="#FFFFFF" fontSize="10" fontWeight="bold" textAnchor="middle">
-                    {growthChart.lastCoord?.point?.headcount ?? headcount.activeTotal} NV
-                  </text>
-                </g>
-              )}
-            </svg>
+                {growthChart.polygon && (
+                  <polygon points={growthChart.polygon} fill="url(#lexoraEmpGrad)" />
+                )}
+                {growthChart.polyline && (
+                  <polyline
+                    fill="none"
+                    stroke="#2563EB"
+                    strokeWidth="2.8"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    points={growthChart.polyline}
+                  />
+                )}
+                {growthChart.coords.map((c, idx) => (
+                  <circle
+                    key={c.point.key}
+                    cx={c.x}
+                    cy={c.y}
+                    r={idx === growthChart.coords.length - 1 ? 5 : 2.5}
+                    fill={idx === growthChart.coords.length - 1 ? '#FFFFFF' : '#2563EB'}
+                    stroke="#2563EB"
+                    strokeWidth={idx === growthChart.coords.length - 1 ? 2.5 : 1}
+                  >
+                    <title>Tháng {c.point.fullLabel}: {c.point.headcount} NV</title>
+                  </circle>
+                ))}
+                {growthChart.coords.length > 0 && (
+                  <g transform={`translate(${Math.min(265, Math.max(0, growthChart.lastCoord.x - 28))}, ${Math.max(0, growthChart.lastCoord.y - 24)})`}>
+                    <rect width="52" height="18" rx="4" fill="#1D4ED8" />
+                    <text x="26" y="13" fill="#FFFFFF" fontSize="10" fontWeight="bold" textAnchor="middle">
+                      {growthChart.lastCoord?.point?.headcount ?? headcount.activeTotal} NV
+                    </text>
+                  </g>
+                )}
+              </svg>
 
-            <div style={{ position: 'absolute', bottom: 0, left: 0, right: 0, display: 'flex', justifyContent: 'space-between', fontSize: '0.68rem', color: '#64748B' }}>
-              {growth12Months.points.map((p, idx) => (
-                <span
-                  key={p.key}
-                  style={{
-                    fontWeight: idx === growth12Months.points.length - 1 ? 700 : 400,
-                    color: idx === growth12Months.points.length - 1 ? '#1D4ED8' : '#64748B'
-                  }}
-                >
-                  {p.monthLabel}
-                </span>
-              ))}
+              <div style={{ position: 'absolute', bottom: 0, left: 0, right: 0, display: 'flex', justifyContent: 'space-between', fontSize: '0.68rem', color: '#64748B' }}>
+                {growth12Months.points.map((p, idx) => (
+                  <span
+                    key={p.key}
+                    style={{
+                      fontWeight: idx === growth12Months.points.length - 1 ? 700 : 400,
+                      color: idx === growth12Months.points.length - 1 ? '#1D4ED8' : '#64748B'
+                    }}
+                  >
+                    {p.monthLabel}
+                  </span>
+                ))}
+              </div>
             </div>
           </div>
 
-          <div style={{ marginTop: '0.85rem', paddingTop: '0.75rem', borderTop: '1px solid #F1F5F9', display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.74rem' }}>
+          <div className="resp-wrap" style={{ marginTop: '0.85rem', paddingTop: '0.75rem', borderTop: '1px solid #F1F5F9', display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.74rem' }}>
             <span style={{ color: '#64748B' }}>
               Biến động ròng 6 tháng: <strong style={{ color: net6MonthsChange >= 0 ? '#16A34A' : '#DC2626' }}>
                 {net6MonthsChange >= 0 ? `+${net6MonthsChange}` : net6MonthsChange} nhân sự
@@ -833,7 +835,7 @@ export const InternalDashboard = () => {
           justifyContent: 'space-between'
         }}>
           <div>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.3rem' }}>
+            <div className="resp-wrap" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.3rem' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
                 <PieChart size={17} color="#7C3AED" />
                 <h3 style={{ margin: 0, fontSize: '0.95rem', fontWeight: 700, color: '#0F172A' }}>
@@ -893,7 +895,7 @@ export const InternalDashboard = () => {
             </div>
           </div>
 
-          <div style={{ marginTop: '0.85rem', paddingTop: '0.75rem', borderTop: '1px solid #F1F5F9', display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.74rem' }}>
+          <div className="resp-wrap" style={{ marginTop: '0.85rem', paddingTop: '0.75rem', borderTop: '1px solid #F1F5F9', display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.74rem' }}>
             <span style={{ color: '#64748B' }}>Tổng hợp trực tiếp từ Position.level</span>
             <button
               onClick={() => navigate('/internal/organization/departments')}
@@ -917,7 +919,7 @@ export const InternalDashboard = () => {
           justifyContent: 'space-between'
         }}>
           <div>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.3rem' }}>
+            <div className="resp-wrap" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.3rem' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
                 <BarChart3 size={17} color="#059669" />
                 <h3 style={{ margin: 0, fontSize: '0.95rem', fontWeight: 700, color: '#0F172A' }}>
@@ -990,7 +992,7 @@ export const InternalDashboard = () => {
             </div>
           </div>
 
-          <div style={{ marginTop: '0.85rem', paddingTop: '0.75rem', borderTop: '1px solid #F1F5F9', display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.74rem' }}>
+          <div className="resp-wrap" style={{ marginTop: '0.85rem', paddingTop: '0.75rem', borderTop: '1px solid #F1F5F9', display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.74rem' }}>
             <span style={{ color: '#64748B' }}>
               Tỷ lệ giữ chân nhân sự đạt <strong>{headcount.retentionRate}%</strong>
             </span>
@@ -1201,7 +1203,7 @@ export const InternalDashboard = () => {
               </span>
             </div>
 
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.6rem', marginBottom: '0.85rem' }}>
+            <div className="resp-grid-2-xs1" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.6rem', marginBottom: '0.85rem' }}>
               <div style={{ backgroundColor: '#FFF7ED', padding: '0.65rem', borderRadius: '8px', border: '1px solid #FFEDD5' }}>
                 <div style={{ fontSize: '0.7rem', color: '#C2410C', fontWeight: 600 }}>Đơn chưa duyệt</div>
                 <div style={{ fontSize: '1.4rem', fontWeight: 800, color: '#EA580C', lineHeight: 1.1, marginTop: '2px' }}>
@@ -1402,33 +1404,35 @@ export const InternalDashboard = () => {
               Kiểm soát tiến độ xử lý hồ sơ hành chính &amp; nhân sự
             </p>
 
-            <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.75rem' }}>
-              <thead>
-                <tr style={{ color: '#64748B', borderBottom: '1px solid #F1F5F9', textAlign: 'left' }}>
-                  <th style={{ paddingBottom: '6px', fontWeight: 600 }}>LOẠI QUY TRÌNH</th>
-                  <th style={{ paddingBottom: '6px', textAlign: 'center', fontWeight: 700 }}>MỞ</th>
-                  <th style={{ paddingBottom: '6px', textAlign: 'center', fontWeight: 700, color: '#DC2626' }}>TRỄ</th>
-                </tr>
-              </thead>
-              <tbody>
-                {processes.map((proc, idx) => (
-                  <tr
-                    key={proc.label}
-                    onClick={() => navigate(proc.route)}
-                    style={{
-                      borderBottom: idx === processes.length - 1 ? 'none' : '1px solid #F8FAFC',
-                      cursor: 'pointer'
-                    }}
-                  >
-                    <td style={{ padding: '6px 0', color: '#0F172A', fontWeight: 600 }}>{proc.label}</td>
-                    <td style={{ padding: '6px 0', textAlign: 'center', fontWeight: 700, color: '#2563EB' }}>{proc.openCount}</td>
-                    <td style={{ padding: '6px 0', textAlign: 'center', fontWeight: 700, color: proc.lateCount > 0 ? '#DC2626' : '#64748B' }}>
-                      {proc.lateCount}
-                    </td>
+            <div className="resp-scroll-x">
+              <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.75rem' }}>
+                <thead>
+                  <tr style={{ color: '#64748B', borderBottom: '1px solid #F1F5F9', textAlign: 'left' }}>
+                    <th style={{ paddingBottom: '6px', fontWeight: 600 }}>LOẠI QUY TRÌNH</th>
+                    <th style={{ paddingBottom: '6px', textAlign: 'center', fontWeight: 700 }}>MỞ</th>
+                    <th style={{ paddingBottom: '6px', textAlign: 'center', fontWeight: 700, color: '#DC2626' }}>TRỄ</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {processes.map((proc, idx) => (
+                    <tr
+                      key={proc.label}
+                      onClick={() => navigate(proc.route)}
+                      style={{
+                        borderBottom: idx === processes.length - 1 ? 'none' : '1px solid #F8FAFC',
+                        cursor: 'pointer'
+                      }}
+                    >
+                      <td style={{ padding: '6px 0', color: '#0F172A', fontWeight: 600 }}>{proc.label}</td>
+                      <td style={{ padding: '6px 0', textAlign: 'center', fontWeight: 700, color: '#2563EB' }}>{proc.openCount}</td>
+                      <td style={{ padding: '6px 0', textAlign: 'center', fontWeight: 700, color: proc.lateCount > 0 ? '#DC2626' : '#64748B' }}>
+                        {proc.lateCount}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           </div>
 
           <div style={{ marginTop: '0.75rem', paddingTop: '0.65rem', borderTop: '1px solid #F1F5F9', textAlign: 'right' }}>
@@ -1534,7 +1538,7 @@ export const InternalDashboard = () => {
               Tỷ lệ hoàn thiện giấy tờ định danh, số tài khoản và MST
             </p>
 
-            <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', marginBottom: '0.65rem' }}>
+            <div className="resp-wrap" style={{ display: 'flex', alignItems: 'center', gap: '1rem', marginBottom: '0.65rem' }}>
               <div style={{ position: 'relative', width: 66, height: 66, flexShrink: 0 }}>
                 <svg viewBox="0 0 36 36" style={{ width: '100%', height: '100%', transform: 'rotate(-90deg)' }}>
                   <path
@@ -1558,7 +1562,7 @@ export const InternalDashboard = () => {
                 </div>
               </div>
 
-              <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: '0.35rem', fontSize: '0.73rem' }}>
+              <div className="resp-minw-0" style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: '0.35rem', fontSize: '0.73rem' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', color: '#475569' }}>
                   <span>Chưa có STK ngân hàng:</span>
                   <strong style={{ color: dataQuality.missingBank > 0 ? '#DC2626' : '#059669' }}>
@@ -1581,7 +1585,7 @@ export const InternalDashboard = () => {
             </div>
           </div>
 
-          <div style={{ marginTop: '0.75rem', paddingTop: '0.65rem', borderTop: '1px solid #F1F5F9', display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.72rem' }}>
+          <div className="resp-wrap" style={{ marginTop: '0.75rem', paddingTop: '0.65rem', borderTop: '1px solid #F1F5F9', display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.72rem' }}>
             <span style={{ color: '#64748B' }}>
               {dataQuality.completeProfiles}/{dataQuality.total} hồ sơ chuẩn
             </span>
@@ -1599,6 +1603,7 @@ export const InternalDashboard = () => {
       {/* Compliance Radar 2026: Quét tự động rủi ro pháp luật lao động & hồ sơ */}
       {complianceRadar && (
         <div
+          className="resp-card-pad"
           style={{
             marginTop: '1.25rem',
             backgroundColor: '#FFFFFF',
@@ -1609,9 +1614,9 @@ export const InternalDashboard = () => {
           }}
         >
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem', marginBottom: '0.9rem' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
-              <ShieldAlert size={20} color={complianceRadar.criticalCount > 0 ? '#DC2626' : '#059669'} />
-              <div>
+            <div className="resp-minw-0" style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
+              <ShieldAlert size={20} className="resp-shrink-0" color={complianceRadar.criticalCount > 0 ? '#DC2626' : '#059669'} />
+              <div className="resp-minw-0">
                 <h3 style={{ margin: 0, fontSize: '0.95rem', fontWeight: 700, color: '#0F172A' }}>
                   Radar Tuân Thủ Pháp Luật Lao Động 2026
                 </h3>
@@ -1620,7 +1625,7 @@ export const InternalDashboard = () => {
                 </div>
               </div>
             </div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
+            <div className="resp-wrap" style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
               <span style={{ padding: '4px 10px', borderRadius: '999px', fontSize: '0.75rem', fontWeight: 700, backgroundColor: '#FEF2F2', color: '#B91C1C' }}>
                 {complianceRadar.criticalCount} Nghiêm trọng
               </span>
@@ -1648,7 +1653,7 @@ export const InternalDashboard = () => {
             </div>
           ) : (
             <>
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(320px, 1fr))', gap: '0.65rem', maxHeight: 280, overflowY: 'auto' }}>
+              <div className="resp-grid-1" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(320px, 1fr))', gap: '0.65rem', maxHeight: 280, overflowY: 'auto' }}>
                 {complianceRadar.issues.map((issue, idx) => (
                   <div
                     key={`${issue.code}_${issue.employeeId || idx}`}
@@ -1676,7 +1681,7 @@ export const InternalDashboard = () => {
                 ))}
               </div>
               {(complianceRadar.isTruncated || (complianceRadar.totalIssues > (complianceRadar.issues?.length || 0))) && (
-                <div style={{ marginTop: '0.65rem', padding: '0.5rem 0.8rem', borderRadius: '8px', backgroundColor: '#F8FAFC', border: '1px solid #E2E8F0', fontSize: '0.76rem', color: '#475569', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <div className="resp-wrap" style={{ marginTop: '0.65rem', padding: '0.5rem 0.8rem', borderRadius: '8px', backgroundColor: '#F8FAFC', border: '1px solid #E2E8F0', fontSize: '0.76rem', color: '#475569', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                   <span>
                     Đang hiển thị {complianceRadar.issues.length} cảnh báo ưu tiên cao nhất trong tổng số <strong>{complianceRadar.totalIssues}</strong> vấn đề (còn <strong>+{complianceRadar.totalIssues - complianceRadar.issues.length}</strong> cảnh báo khác).
                   </span>

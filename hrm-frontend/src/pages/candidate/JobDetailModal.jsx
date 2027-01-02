@@ -21,7 +21,7 @@ export const JobDetailModal = ({ isOpen, onClose, job, onApply }) => {
 
   return createPortal(
     <div 
-      className="flex items-center justify-center animate-fade-in" 
+      className="flex items-center justify-center animate-fade-in resp-modal-overlay" 
       style={{ 
         position: 'fixed', 
         top: 0, 
@@ -36,7 +36,7 @@ export const JobDetailModal = ({ isOpen, onClose, job, onApply }) => {
       onClick={onClose}
     >
       <div 
-        className="card glass flex-col overflow-hidden relative" 
+        className="card glass flex-col overflow-hidden relative resp-modal-box" 
         style={{ 
           width: '760px', 
           maxWidth: '96vw', 
@@ -51,6 +51,7 @@ export const JobDetailModal = ({ isOpen, onClose, job, onApply }) => {
       >
         {/* Modal Header */}
         <div 
+          className="resp-modal-header"
           style={{ 
             padding: '1.75rem 2rem', 
             borderBottom: '1px solid var(--border)', 
@@ -59,7 +60,7 @@ export const JobDetailModal = ({ isOpen, onClose, job, onApply }) => {
           }}
         >
           <div className="flex justify-between items-start gap-4">
-            <div>
+            <div className="resp-minw-0">
               <div className="flex items-center gap-2 mb-2 flex-wrap">
                 <span className="badge badge-primary" style={{ padding: '0.25rem 0.75rem', fontSize: '0.75rem' }}>
                   {job.department?.name || 'Công nghệ & Kỹ thuật'}
@@ -76,10 +77,10 @@ export const JobDetailModal = ({ isOpen, onClose, job, onApply }) => {
                   </span>
                 )}
               </div>
-              <h2 style={{ fontSize: '1.65rem', fontWeight: 800, color: 'var(--text-main)', margin: '0 0 0.5rem 0', lineHeight: 1.25 }}>
+              <h2 className="resp-auth-title resp-break" style={{ fontSize: '1.65rem', fontWeight: 800, color: 'var(--text-main)', margin: '0 0 0.5rem 0', lineHeight: 1.25 }}>
                 {job.title}
               </h2>
-              <div className="flex items-center gap-5 text-muted" style={{ fontSize: '0.875rem', flexWrap: 'wrap' }}>
+              <div className="flex items-center gap-5 text-muted resp-wrap" style={{ fontSize: '0.875rem', flexWrap: 'wrap' }}>
                 <span className="flex items-center gap-1.5">
                   <MapPin size={16} /> {job.location || 'Hà Nội'} {job.workplaceType ? `(${job.workplaceType})` : ''}
                 </span>
@@ -90,18 +91,18 @@ export const JobDetailModal = ({ isOpen, onClose, job, onApply }) => {
               </div>
             </div>
 
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2 resp-shrink-0">
               <button 
                 onClick={handleShare}
                 title="Chia sẻ vị trí tuyển dụng"
-                className="btn btn-outline"
+                className="btn btn-outline resp-modal-close"
                 style={{ width: '38px', height: '38px', padding: 0, borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
               >
                 <Share2 size={16} />
               </button>
               <button 
                 onClick={onClose}
-                className="btn btn-outline"
+                className="btn btn-outline resp-modal-close"
                 style={{ width: '38px', height: '38px', padding: 0, borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
               >
                 <X size={18} />
@@ -111,10 +112,10 @@ export const JobDetailModal = ({ isOpen, onClose, job, onApply }) => {
         </div>
 
         {/* Modal Scrollable Body */}
-        <div style={{ padding: '2rem', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '2rem' }}>
+        <div className="resp-modal-body" style={{ padding: '2rem', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '2rem' }}>
           
           {/* Quick Info Grid */}
-          <div style={{ 
+          <div className="resp-card-pad" style={{ 
             display: 'grid', 
             gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', 
             gap: '1rem', 
@@ -149,7 +150,7 @@ export const JobDetailModal = ({ isOpen, onClose, job, onApply }) => {
               <Briefcase size={18} color="var(--primary)" /> 1. Mô tả công việc & Yêu cầu (Job Description)
             </h3>
             {job.description && job.description.trim() ? (
-              <p style={{ color: 'var(--text-main)', lineHeight: 1.7, whiteSpace: 'pre-line', fontSize: '0.925rem' }}>
+              <p className="resp-break" style={{ color: 'var(--text-main)', lineHeight: 1.7, whiteSpace: 'pre-line', fontSize: '0.925rem' }}>
                 {job.description}
               </p>
             ) : (
@@ -164,7 +165,7 @@ export const JobDetailModal = ({ isOpen, onClose, job, onApply }) => {
             <h3 style={{ fontSize: '1.15rem', fontWeight: 700, color: 'var(--text-main)', marginBottom: '0.75rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
               <Sparkles size={18} color="var(--primary)" /> 2. Chế độ đãi ngộ tại LLA
             </h3>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '0.85rem' }}>
+            <div className="resp-grid-1" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '0.85rem' }}>
               <div style={{ padding: '0.85rem 1rem', borderRadius: '0.5rem', backgroundColor: 'rgba(37, 99, 235, 0.04)', border: '1px solid rgba(37, 99, 235, 0.15)' }}>
                 <strong style={{ fontSize: '0.875rem', color: 'var(--primary)', display: 'block', marginBottom: '0.25rem' }}>Lương thưởng & Đánh giá KPI</strong>
                 <p style={{ margin: 0, fontSize: '0.8125rem', color: 'var(--text-muted)' }}>Thu nhập cạnh tranh, chính sách thưởng hiệu suất KPI và đánh giá định kỳ minh bạch.</p>
@@ -185,11 +186,11 @@ export const JobDetailModal = ({ isOpen, onClose, job, onApply }) => {
           </div>
 
           {/* Recruitment SLA / Timeline */}
-          <div style={{ backgroundColor: 'var(--bg-muted)', padding: '1.25rem', borderRadius: '0.75rem', border: '1px solid var(--border)' }}>
+          <div className="resp-card-pad" style={{ backgroundColor: 'var(--bg-muted)', padding: '1.25rem', borderRadius: '0.75rem', border: '1px solid var(--border)' }}>
             <h4 style={{ fontSize: '0.925rem', fontWeight: 700, color: 'var(--text-main)', marginBottom: '0.5rem', display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
               <Clock size={16} color="var(--primary)" /> Quy trình ứng tuyển dự kiến (SLA)
             </h4>
-            <div style={{ display: 'flex', justifyContent: 'space-between', gap: '1rem', fontSize: '0.8125rem', color: 'var(--text-muted)' }}>
+            <div className="resp-stack" style={{ display: 'flex', justifyContent: 'space-between', gap: '1rem', fontSize: '0.8125rem', color: 'var(--text-muted)' }}>
               <div><strong>Vòng 1:</strong> Tiếp nhận hồ sơ (Phản hồi trong 48h)</div>
               <div><strong>Vòng 2:</strong> Phỏng vấn chuyên môn (Kết quả trong 3 ngày)</div>
               <div><strong>Vòng 3:</strong> Thư mời nhận việc (Gửi trong 24h)</div>
@@ -200,6 +201,7 @@ export const JobDetailModal = ({ isOpen, onClose, job, onApply }) => {
 
         {/* Modal Footer CTA */}
         <div 
+          className="resp-modal-footer"
           style={{ 
             padding: '1.25rem 2rem', 
             borderTop: '1px solid var(--border)', 
@@ -211,11 +213,11 @@ export const JobDetailModal = ({ isOpen, onClose, job, onApply }) => {
           }}
         >
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', color: 'var(--text-muted)', fontSize: '0.8125rem' }}>
-            <ShieldCheck size={16} color="var(--success)" />
+            <ShieldCheck size={16} color="var(--success)" className="resp-shrink-0" />
             <span>Cam kết bảo mật dữ liệu theo Nghị định 13/2023/NĐ-CP</span>
           </div>
 
-          <div style={{ display: 'flex', gap: '0.75rem' }}>
+          <div className="resp-wrap resp-full" style={{ display: 'flex', gap: '0.75rem' }}>
             <button 
               onClick={onClose} 
               className="btn btn-outline" 

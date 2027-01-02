@@ -639,7 +639,7 @@ export const SystemParameters = () => {
         gap: '0.85rem',
         position: 'relative'
       }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', flex: '1 1 320px' }}>
+        <div className="resp-minw-0" style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', flex: '1 1 320px' }}>
           <div style={{
             width: 38,
             height: 38,
@@ -653,7 +653,7 @@ export const SystemParameters = () => {
           }}>
             <Settings size={20} />
           </div>
-          <div>
+          <div className="resp-minw-0">
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
               <h1 style={{ margin: 0, fontSize: '1.15rem', fontWeight: 800, color: '#0f172a' }}>
                 Cấu hình Tham số Nghiệp vụ Động
@@ -738,9 +738,9 @@ export const SystemParameters = () => {
       </div>
 
       {/* 2. Bố cục 2 vùng: Sidebar Trái (240px cố định) + Vùng làm việc Phải */}
-      <div style={{ display: 'flex', gap: '1rem', alignItems: 'flex-start', flexWrap: 'wrap' }}>
+      <div className="resp-split" style={{ display: 'flex', gap: '1rem', alignItems: 'flex-start', flexWrap: 'wrap' }}>
         {/* Cột Trái: Menu dọc + Bộ lọc trạng thái */}
-        <aside style={{
+        <aside className="resp-split-aside" style={{
           flex: '0 0 240px',
           minWidth: 220,
           position: 'sticky',
@@ -749,7 +749,7 @@ export const SystemParameters = () => {
           flexDirection: 'column',
           gap: '0.75rem'
         }}>
-          <div className="card" style={{ padding: '0.6rem', background: '#ffffff', borderRadius: '14px', border: '1px solid #e2e8f0', display: 'flex', flexDirection: 'column', gap: '2px' }}>
+          <div className="card resp-aside-nav-scroll" style={{ padding: '0.6rem', background: '#ffffff', borderRadius: '14px', border: '1px solid #e2e8f0', display: 'flex', flexDirection: 'column', gap: '2px' }}>
             {CATEGORIES.map(cat => {
               const count = cat.key === 'ALL'
                 ? settings.length
@@ -967,7 +967,7 @@ export const SystemParameters = () => {
                           textAlign: 'left'
                         }}
                       >
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
+                        <div className="resp-wrap resp-minw-0" style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
                           <div style={{ width: '4px', height: '18px', backgroundColor: catColor, borderRadius: '3px' }} />
                           <h3 style={{ margin: 0, fontSize: '0.92rem', fontWeight: 700, color: '#0f172a' }}>
                             {getCategoryTitle(catKey)}
@@ -981,7 +981,7 @@ export const SystemParameters = () => {
                             </span>
                           )}
                         </div>
-                        {isCollapsed ? <ChevronRight size={17} color="#64748b" /> : <ChevronDown size={17} color="#64748b" />}
+                        {isCollapsed ? <ChevronRight size={17} color="#64748b" className="resp-shrink-0" /> : <ChevronDown size={17} color="#64748b" className="resp-shrink-0" />}
                       </button>
 
                       {/* Items Content */}
@@ -1007,7 +1007,7 @@ export const SystemParameters = () => {
                                   </span>
                                 </div>
                               )}
-                              <div style={{
+                              <div className="resp-grid-1" style={{
                                 display: 'grid',
                                 gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))',
                                 gap: '0.85rem'
@@ -1108,7 +1108,7 @@ export const SystemParameters = () => {
 
                       {!isCollapsed && viewMode === 'TABLE' && (
                         <div className="table-container" style={{ margin: 0 }}>
-                          <table>
+                          <table className="resp-table-min">
                             <thead>
                               <tr>
                                 <th>THAM SỐ NGHIỆP VỤ</th>
@@ -1194,7 +1194,7 @@ export const SystemParameters = () => {
 
       {/* 3. Sticky Floating Action Bar ở đáy màn hình (Chỉ hiện khi có thay đổi chưa lưu) */}
       {dirtyCount > 0 && (
-        <div style={{
+        <div className="resp-floating-bar" style={{
           position: 'fixed',
           bottom: '1.25rem',
           left: '50%',
@@ -1214,7 +1214,7 @@ export const SystemParameters = () => {
           <span style={{ fontSize: '0.85rem', color: '#1e293b', fontWeight: 600 }}>
             Bạn có <strong style={{ color: '#d97706' }}>{dirtyCount} thay đổi</strong> chưa lưu
           </span>
-          <div style={{ display: 'flex', gap: '0.5rem' }}>
+          <div className="resp-floating-bar-actions" style={{ display: 'flex', gap: '0.5rem' }}>
             <button
               type="button"
               className="btn btn-outline"

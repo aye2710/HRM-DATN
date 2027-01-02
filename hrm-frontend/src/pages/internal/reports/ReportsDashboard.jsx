@@ -854,7 +854,7 @@ export const ReportsDashboard = () => {
         }
       >
         {/* 7 Tab Chuyển Đổi Góc Nhìn Quản Trị Toàn Diện */}
-        <div className="flex items-center gap-2 pt-2 overflow-x-auto" style={{ borderTop: '1px solid #F1F5F9' }}>
+        <div className="flex items-center gap-2 pt-2 overflow-x-auto resp-tabs-scroll" style={{ borderTop: '1px solid #F1F5F9' }}>
           <button 
             onClick={() => setActiveTab('DEPT_QUOTA')}
             className={`btn ${activeTab === 'DEPT_QUOTA' ? 'btn-primary' : 'btn-outline'}`}
@@ -1069,7 +1069,7 @@ export const ReportsDashboard = () => {
           {/* Bảng Hợp đồng sắp hết hạn trong 30 ngày (nếu có) */}
           {expiringContracts.length > 0 && (
             <div className="card glass flex-col gap-0" style={{ padding: 0, borderRadius: '16px', overflow: 'hidden', border: '1px solid #FDE68A' }}>
-              <div className="p-4 flex justify-between items-center" style={{ borderBottom: '1px solid #FDE68A', backgroundColor: '#FFFBEB' }}>
+              <div className="p-4 flex justify-between items-center resp-wrap" style={{ borderBottom: '1px solid #FDE68A', backgroundColor: '#FFFBEB' }}>
                 <div className="flex items-center gap-2">
                   <AlertCircle size={18} color="#D97706" />
                   <h3 style={{ fontSize: '1.02rem', fontWeight: 700, margin: 0, color: '#92400E' }}>
@@ -1146,9 +1146,9 @@ export const ReportsDashboard = () => {
             </div>
 
             {availablePayrollPeriods.length > 0 && (
-              <div className="flex items-center gap-2 flex-wrap">
+              <div className="flex items-center gap-2 flex-wrap resp-full">
                 <select
-                  className="form-input"
+                  className="form-input resp-select-safe"
                   style={{ minWidth: 260, height: 34, padding: '0 10px', fontSize: '0.85rem' }}
                   value={payrollPeriodFilter || selectedPayrollPeriod?.monthYear || ''}
                   onChange={e => setPayrollPeriodFilter(e.target.value)}
@@ -1230,22 +1230,24 @@ export const ReportsDashboard = () => {
 
             {/* SVG Trend Wave Chart */}
             {payrollTrends.length > 0 && (
-              <div style={{ height: '220px', width: '100%', position: 'relative', borderBottom: '1px solid var(--border)', display: 'flex', alignItems: 'flex-end', justifyContent: 'space-around', padding: '1rem 0' }}>
-                {payrollTrends.map((p, idx) => {
-                  const maxGross = Math.max(...payrollTrends.map(x => x.totalGross), 1);
-                  const grossHeight = (p.totalGross || 0) > 0 ? Math.max(16, Math.round((p.totalGross / maxGross) * 160)) : 0;
-                  const netHeight = (p.totalNet || 0) > 0 ? Math.max(12, Math.round((p.totalNet / maxGross) * 160)) : 0;
+              <div className="resp-chart-scroll">
+                <div className="resp-chart-inner" style={{ height: '220px', width: '100%', position: 'relative', borderBottom: '1px solid var(--border)', display: 'flex', alignItems: 'flex-end', justifyContent: 'space-around', padding: '1rem 0' }}>
+                  {payrollTrends.map((p, idx) => {
+                    const maxGross = Math.max(...payrollTrends.map(x => x.totalGross), 1);
+                    const grossHeight = (p.totalGross || 0) > 0 ? Math.max(16, Math.round((p.totalGross / maxGross) * 160)) : 0;
+                    const netHeight = (p.totalNet || 0) > 0 ? Math.max(12, Math.round((p.totalNet / maxGross) * 160)) : 0;
 
-                  return (
-                    <div key={idx} className="flex-col items-center gap-2" style={{ flex: 1, height: '100%', justifyContent: 'flex-end' }}>
-                      <div className="flex items-end gap-2" style={{ height: '160px' }}>
-                        <div style={{ width: 28, height: `${grossHeight}px`, background: 'linear-gradient(180deg, #3B82F6 0%, rgba(59,130,246,0.3) 100%)', borderRadius: '4px 4px 0 0' }} title={`Gross: ${formatCurrency(p.totalGross)}`} />
-                        <div style={{ width: 28, height: `${netHeight}px`, background: 'linear-gradient(180deg, #10B981 0%, rgba(16,185,129,0.3) 100%)', borderRadius: '4px 4px 0 0' }} title={`Net: ${formatCurrency(p.totalNet)}`} />
+                    return (
+                      <div key={idx} className="flex-col items-center gap-2" style={{ flex: 1, height: '100%', justifyContent: 'flex-end' }}>
+                        <div className="flex items-end gap-2" style={{ height: '160px' }}>
+                          <div style={{ width: 28, height: `${grossHeight}px`, background: 'linear-gradient(180deg, #3B82F6 0%, rgba(59,130,246,0.3) 100%)', borderRadius: '4px 4px 0 0' }} title={`Gross: ${formatCurrency(p.totalGross)}`} />
+                          <div style={{ width: 28, height: `${netHeight}px`, background: 'linear-gradient(180deg, #10B981 0%, rgba(16,185,129,0.3) 100%)', borderRadius: '4px 4px 0 0' }} title={`Net: ${formatCurrency(p.totalNet)}`} />
+                        </div>
+                        <span className="text-xs text-muted font-semibold">{p.name}</span>
                       </div>
-                      <span className="text-xs text-muted font-semibold">{p.name}</span>
-                    </div>
-                  );
-                })}
+                    );
+                  })}
+                </div>
               </div>
             )}
 
@@ -1294,10 +1296,10 @@ export const ReportsDashboard = () => {
       {/* TAB 3: CƠ CẤU LAO ĐỘNG & NHÂN KHẨU HỌC */}
       {activeTab === 'DEMOGRAPHICS' && (
         <div className="flex-col gap-5">
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(340px, 1fr))', gap: '1.25rem' }}>
+          <div className="resp-grid-1" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(340px, 1fr))', gap: '1.25rem' }}>
             {/* Card: Giới Tính (SVG Donut Chart) */}
             <div className="card glass p-5 flex-col gap-4" style={{ borderRadius: '16px' }}>
-              <div className="flex justify-between items-start gap-2">
+              <div className="flex justify-between items-start gap-2 resp-wrap">
                 <div>
                   <h3 style={{ fontSize: '1.1rem', fontWeight: 700, margin: 0, color: 'var(--text-main)' }}>
                     Cơ Cấu Giới Tính Nhân Sự
@@ -1371,7 +1373,7 @@ export const ReportsDashboard = () => {
                   const barColor = i === 0 ? '#3B82F6' : i === 1 ? '#10B981' : '#8B5CF6';
                   return (
                     <div key={i} className="flex-col gap-1.5 p-3 rounded-xl" style={{ backgroundColor: '#F8FAFC', border: '1px solid #E2E8F0' }}>
-                      <div className="flex justify-between items-center text-xs font-semibold">
+                      <div className="flex justify-between items-center text-xs font-semibold resp-wrap">
                         <span style={{ color: '#0F172A' }}>{s.label}</span>
                         <span className="badge badge-primary font-bold">{s.count} người ({s.percent}%)</span>
                       </div>
@@ -1386,13 +1388,13 @@ export const ReportsDashboard = () => {
           </div>
 
           {/* Cơ cấu Hợp đồng & Cấp bậc */}
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(340px, 1fr))', gap: '1.25rem' }}>
+          <div className="resp-grid-1" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(340px, 1fr))', gap: '1.25rem' }}>
             {(() => {
               const totalContracts = contractStats.reduce((sum, c) => sum + (c.count || 0), 0);
               const contractColors = ['#2563EB', '#10B981', '#F59E0B', '#8B5CF6'];
               return (
                 <div className="card glass p-5 flex-col gap-3" style={{ borderRadius: '16px' }}>
-                  <div className="flex justify-between items-start gap-2">
+                  <div className="flex justify-between items-start gap-2 resp-wrap">
                     <div>
                       <h3 style={{ fontSize: '1.1rem', fontWeight: 700, margin: 0, color: 'var(--text-main)' }}>
                         Cơ Cấu Hợp Đồng Lao Động
@@ -1413,7 +1415,7 @@ export const ReportsDashboard = () => {
                         const barColor = contractColors[i % contractColors.length];
                         return (
                           <div key={i} className="flex-col gap-1.5 p-3 rounded-xl" style={{ backgroundColor: '#F8FAFC', border: '1px solid #E2E8F0' }}>
-                            <div className="flex justify-between items-center gap-2">
+                            <div className="flex justify-between items-center gap-2 resp-wrap">
                               <span className="text-sm font-semibold" style={{ color: '#0F172A' }}>{getContractTypeLabel(c.type)}</span>
                               <span className="badge badge-primary font-bold">{c.count} HĐ ({pct}%)</span>
                             </div>
@@ -1453,7 +1455,7 @@ export const ReportsDashboard = () => {
             })()}
 
             <div className="card glass p-5 flex-col gap-3" style={{ borderRadius: '16px' }}>
-              <div className="flex justify-between items-start gap-2">
+              <div className="flex justify-between items-start gap-2 resp-wrap">
                 <div>
                   <h3 style={{ fontSize: '1.1rem', fontWeight: 700, margin: 0, color: 'var(--text-main)' }}>
                     Cơ Cấu Cấp Bậc Nhân Sự (Hierarchy)
@@ -1469,7 +1471,7 @@ export const ReportsDashboard = () => {
                   const barColor = levelColors[i % levelColors.length];
                   return (
                     <div key={i} className="flex-col gap-1.5 p-3 rounded-xl" style={{ backgroundColor: '#F8FAFC', border: '1px solid #E2E8F0' }}>
-                      <div className="flex justify-between items-center gap-2">
+                      <div className="flex justify-between items-center gap-2 resp-wrap">
                         <span className="text-sm font-semibold" style={{ color: '#0F172A' }}>{h.label || h.level}</span>
                         <span className="badge badge-info font-bold">{h.count} nhân sự ({pct}%)</span>
                       </div>
@@ -1489,9 +1491,9 @@ export const ReportsDashboard = () => {
       {activeTab === 'ASSETS' && (
         <div className="flex-col gap-5">
           {/* Hàng 1: Phân bổ theo phòng ban + Cơ cấu giá trị theo Trạng thái */}
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(340px, 1fr))', gap: '1.25rem' }}>
+          <div className="resp-grid-1" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(340px, 1fr))', gap: '1.25rem' }}>
             <div className="card glass p-5 flex-col gap-4" style={{ borderRadius: '16px' }}>
-              <div className="flex justify-between items-start gap-2">
+              <div className="flex justify-between items-start gap-2 resp-wrap">
                 <div>
                   <h3 style={{ fontSize: '1.1rem', fontWeight: 700, margin: 0, color: 'var(--text-main)' }}>
                     Phân Bổ Giá Trị Tài Sản Theo Phòng Ban
@@ -1536,7 +1538,7 @@ export const ReportsDashboard = () => {
 
             {/* Cơ cấu vốn phần cứng theo trạng thái sử dụng */}
             <div className="card glass p-5 flex-col gap-3" style={{ borderRadius: '16px' }}>
-              <div className="flex justify-between items-start gap-2">
+              <div className="flex justify-between items-start gap-2 resp-wrap">
                 <div>
                   <h3 style={{ fontSize: '1.1rem', fontWeight: 700, margin: 0, color: 'var(--text-main)' }}>
                     Phân Bổ Vốn Thiết Bị Theo Trạng Thái
@@ -1570,7 +1572,7 @@ export const ReportsDashboard = () => {
                   const valPct = assetStats.totalAssetValue > 0 ? Math.round((st.value / assetStats.totalAssetValue) * 100) : 0;
                   return (
                     <div key={idx} className="flex-col gap-1.5 p-3 rounded-xl" style={{ backgroundColor: '#F8FAFC', border: '1px solid #E2E8F0' }}>
-                      <div className="flex justify-between items-center text-xs font-semibold gap-2">
+                      <div className="flex justify-between items-center text-xs font-semibold gap-2 resp-wrap">
                         <span style={{ color: '#0F172A' }}>{st.label}</span>
                         <span className="font-bold" style={{ color: st.color }}>{st.count} cái • {formatCurrency(st.value)} ({valPct}%)</span>
                       </div>
@@ -1606,7 +1608,7 @@ export const ReportsDashboard = () => {
                 const valueShare = assetStats.totalAssetValue > 0 ? Math.round(((cat.totalValue || 0) / assetStats.totalAssetValue) * 100) : 0;
                 return (
                   <div key={idx} className="p-3.5 rounded-xl flex-col gap-2.5" style={{ backgroundColor: '#F8FAFC', border: '1px solid #E2E8F0' }}>
-                    <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center justify-between gap-2 resp-wrap">
                       <div className="flex items-center gap-2.5">
                         <div className="p-2 rounded-lg" style={{ background: 'rgba(99, 102, 241, 0.1)' }}>
                           <Laptop size={16} color="var(--primary)" />
@@ -1623,7 +1625,7 @@ export const ReportsDashboard = () => {
                       <div style={{ width: `${valueShare}%`, height: '100%', backgroundColor: '#2563EB', borderRadius: 4 }} />
                     </div>
 
-                    <div className="flex items-center justify-between text-xs text-muted">
+                    <div className="flex items-center justify-between text-xs text-muted resp-wrap">
                       <span>Sẵn kho: <strong style={{ color: '#2563EB' }}>{cat.availableCount || 0}</strong></span>
                       <span>Đang cấp: <strong style={{ color: '#059669' }}>{cat.assignedCount || 0}</strong></span>
                       <span>Bảo dưỡng: <strong style={{ color: '#DC2626' }}>{cat.maintenanceCount || 0}</strong></span>
@@ -1729,7 +1731,7 @@ export const ReportsDashboard = () => {
                   const share = (summary.totalDecisions || 0) > 0 ? Math.round((d.count / summary.totalDecisions) * 100) : 0;
                   return (
                     <div key={i} className="p-3.5 rounded-xl flex-col gap-2" style={{ backgroundColor: meta.bg, border: `1px solid ${meta.border}` }}>
-                      <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center justify-between gap-2 resp-wrap">
                         <div className="flex items-center gap-2">
                           <Award size={17} color={meta.color} />
                           <span className="text-sm font-bold" style={{ color: meta.color }}>{meta.label}</span>
@@ -1804,10 +1806,10 @@ export const ReportsDashboard = () => {
             </div>
           </div>
 
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(340px, 1fr))', gap: '1.25rem' }}>
+          <div className="resp-grid-1" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(340px, 1fr))', gap: '1.25rem' }}>
             {/* Phân Tích Kỷ Luật Đi Làm */}
             <div className="card glass p-5 flex-col gap-3" style={{ borderRadius: '16px' }}>
-              <div className="flex justify-between items-start gap-2">
+              <div className="flex justify-between items-start gap-2 resp-wrap">
                 <div>
                   <h3 style={{ fontSize: '1.1rem', fontWeight: 700, margin: 0, color: 'var(--text-main)' }}>
                     Tỷ Lệ Tuân Thủ Giờ Giấc Làm Việc
@@ -1834,7 +1836,7 @@ export const ReportsDashboard = () => {
                     const p = pct(r.val);
                     return (
                       <div key={i} className="flex-col gap-1.5 p-2.5 rounded-xl" style={{ backgroundColor: r.bg, border: `1px solid ${r.border}` }}>
-                        <div className="flex justify-between items-center text-xs font-semibold">
+                        <div className="flex justify-between items-center text-xs font-semibold resp-wrap">
                           <span style={{ color: '#0F172A' }}>{r.label}</span>
                           <span style={{ color: r.color, fontWeight: 700 }}>{r.val} lượt ({p}%)</span>
                         </div>
@@ -1860,27 +1862,27 @@ export const ReportsDashboard = () => {
               </div>
 
               <div className="flex-col gap-2.5 pt-1">
-                <div className="flex justify-between items-center p-3 rounded-xl" style={{ backgroundColor: '#F8FAFC', border: '1px solid #E2E8F0' }}>
+                <div className="flex justify-between items-center p-3 rounded-xl resp-wrap" style={{ backgroundColor: '#F8FAFC', border: '1px solid #E2E8F0' }}>
                   <span className="text-sm font-semibold">Nghỉ phép năm hưởng lương (Paid)</span>
                   <span className="badge badge-primary font-bold">{attendanceStats.paidLeaves || 0} đơn</span>
                 </div>
-                <div className="flex justify-between items-center p-3 rounded-xl" style={{ backgroundColor: '#F8FAFC', border: '1px solid #E2E8F0' }}>
+                <div className="flex justify-between items-center p-3 rounded-xl resp-wrap" style={{ backgroundColor: '#F8FAFC', border: '1px solid #E2E8F0' }}>
                   <span className="text-sm font-semibold">Nghỉ việc riêng không lương (Unpaid)</span>
                   <span className="badge badge-outline font-bold">{attendanceStats.unpaidLeaves || 0} đơn</span>
                 </div>
-                <div className="flex justify-between items-center p-3 rounded-xl" style={{ backgroundColor: '#F8FAFC', border: '1px solid #E2E8F0' }}>
+                <div className="flex justify-between items-center p-3 rounded-xl resp-wrap" style={{ backgroundColor: '#F8FAFC', border: '1px solid #E2E8F0' }}>
                   <span className="text-sm font-semibold">Đơn nghỉ phép (Chờ / Từ chối)</span>
                   <span className="badge badge-warning font-bold">{attendanceStats.pendingLeaves || 0} chờ • {attendanceStats.rejectedLeaves || 0} từ chối</span>
                 </div>
-                <div className="flex justify-between items-center p-3 rounded-xl" style={{ backgroundColor: '#F8FAFC', border: '1px solid #E2E8F0' }}>
+                <div className="flex justify-between items-center p-3 rounded-xl resp-wrap" style={{ backgroundColor: '#F8FAFC', border: '1px solid #E2E8F0' }}>
                   <span className="text-sm font-semibold">Tăng ca OT (Đã duyệt / Chờ / Từ chối)</span>
                   <span className="badge badge-info font-bold">{attendanceStats.totalOtHours || 0}h ({attendanceStats.approvedOtRequests || 0} duyệt • {attendanceStats.pendingOtRequests || 0} chờ • {attendanceStats.rejectedOtRequests || 0} từ chối)</span>
                 </div>
-                <div className="flex justify-between items-center p-3 rounded-xl" style={{ backgroundColor: '#F8FAFC', border: '1px solid #E2E8F0' }}>
+                <div className="flex justify-between items-center p-3 rounded-xl resp-wrap" style={{ backgroundColor: '#F8FAFC', border: '1px solid #E2E8F0' }}>
                   <span className="text-sm font-semibold">Giải trình công (Đã duyệt / Chờ / Từ chối)</span>
                   <span className="badge badge-outline font-bold">{attendanceStats.approvedAdjustments || 0} duyệt • {attendanceStats.pendingAdjustments || 0} chờ • {attendanceStats.rejectedAdjustments || 0} từ chối</span>
                 </div>
-                <div className="flex justify-between items-center p-3 rounded-xl" style={{ backgroundColor: '#EFF6FF', border: '1px solid #BFDBFE' }}>
+                <div className="flex justify-between items-center p-3 rounded-xl resp-wrap" style={{ backgroundColor: '#EFF6FF', border: '1px solid #BFDBFE' }}>
                   <span className="text-sm font-semibold text-blue-900">Quỹ phép năm {attendanceStats.leaveBalanceYear || now.getFullYear()} toàn công ty</span>
                   <span className="badge badge-primary font-bold">Đã dùng {attendanceStats.totalLeaveDaysUsed || 0} / {attendanceStats.totalLeaveDaysGranted || 0} ngày</span>
                 </div>
@@ -1943,7 +1945,7 @@ export const ReportsDashboard = () => {
           </div>
 
           {/* Hàng 2: Hiệu suất theo phòng ban & Top nhân sự đạt điểm cao */}
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(340px, 1fr))', gap: '1.25rem' }}>
+          <div className="resp-grid-1" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(340px, 1fr))', gap: '1.25rem' }}>
             <div className="card glass p-5 flex-col gap-3" style={{ borderRadius: '16px' }}>
               <div>
                 <h3 style={{ fontSize: '1.1rem', fontWeight: 700, margin: 0, color: 'var(--text-main)' }}>
@@ -1995,7 +1997,7 @@ export const ReportsDashboard = () => {
               ) : (
                 <div className="flex-col gap-2 pt-1">
                   {(kpiStats.topPerformers || []).map((emp, idx) => (
-                    <div key={emp.id || idx} className="flex items-center justify-between p-3 rounded-xl" style={{ backgroundColor: '#F8FAFC', border: '1px solid #E2E8F0' }}>
+                    <div key={emp.id || idx} className="flex items-center justify-between p-3 rounded-xl resp-wrap" style={{ backgroundColor: '#F8FAFC', border: '1px solid #E2E8F0' }}>
                       <div className="flex items-center gap-2.5">
                         <span className="badge badge-primary font-bold">#{idx + 1}</span>
                         <div>

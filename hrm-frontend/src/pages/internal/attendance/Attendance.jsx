@@ -719,7 +719,7 @@ export const AttendanceMgmt = () => {
       />
 
       {/* 2. Tab Bar & Single-Line Filter Controls */}
-      <div style={{
+      <div className="resp-stack" style={{
         backgroundColor: '#FFFFFF',
         borderRadius: '0.75rem',
         padding: '0.6rem 0.85rem',
@@ -731,7 +731,7 @@ export const AttendanceMgmt = () => {
         gap: '0.5rem'
       }}>
         {/* Tab Buttons */}
-        <div style={{ display: 'flex', gap: '0.2rem', backgroundColor: '#F1F5F9', padding: '0.2rem', borderRadius: '0.5rem' }}>
+        <div className="resp-tabs-scroll" style={{ display: 'flex', gap: '0.2rem', backgroundColor: '#F1F5F9', padding: '0.2rem', borderRadius: '0.5rem' }}>
           <button
             onClick={() => setActiveTab('matrix')}
             style={{
@@ -786,9 +786,9 @@ export const AttendanceMgmt = () => {
         </div>
 
         {/* Filters */}
-        <div style={{ display: 'flex', gap: '0.45rem', alignItems: 'center', flexWrap: 'wrap' }}>
+        <div className="resp-filter-bar" style={{ display: 'flex', gap: '0.45rem', alignItems: 'center', flexWrap: 'wrap' }}>
           {activeTab === 'daily' ? (
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
+            <div className="resp-filter-bar" style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
               <span style={{ fontSize: '0.78rem', fontWeight: 600, color: '#64748B', whiteSpace: 'nowrap' }}>Ngày:</span>
               <DateInput 
                 value={selectedDate} 
@@ -804,12 +804,12 @@ export const AttendanceMgmt = () => {
                     }
                   }
                 }}
-                className="form-input"
+                className="form-input resp-filter-item"
                 style={{ width: '150px', fontSize: '0.8rem', height: 32 }}
               />
             </div>
           ) : (
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
+            <div className="resp-wrap resp-full" style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
               <select 
                 value={selectedMonth} 
                 onChange={e => { setSelectedMonth(Number(e.target.value)); setMatrixPage(1); setMonthlyPage(1); }}
@@ -851,7 +851,7 @@ export const AttendanceMgmt = () => {
           <select 
             value={selectedDept} 
             onChange={e => { setSelectedDept(e.target.value); setMatrixPage(1); setDailyPage(1); setMonthlyPage(1); }}
-            className="form-input"
+            className="form-input resp-filter-item"
             style={{ width: 'auto', minWidth: 145, padding: '0.25rem 0.55rem', fontSize: '0.8rem', height: 32 }}
           >
             <option value="ALL">Tất cả phòng ban</option>
@@ -864,7 +864,7 @@ export const AttendanceMgmt = () => {
             <select 
               value={selectedStatus} 
               onChange={e => { setSelectedStatus(e.target.value); setDailyPage(1); }}
-              className="form-input"
+              className="form-input resp-filter-item"
               style={{ width: 'auto', minWidth: 135, padding: '0.25rem 0.55rem', fontSize: '0.8rem', height: 32 }}
             >
               <option value="ALL">Tất cả trạng thái</option>
@@ -877,7 +877,7 @@ export const AttendanceMgmt = () => {
             </select>
           )}
 
-          <div style={{ position: 'relative', width: 185 }}>
+          <div className="resp-filter-item" style={{ position: 'relative', width: 185 }}>
             <Search size={14} style={{ position: 'absolute', left: '0.6rem', top: '50%', transform: 'translateY(-50%)', color: '#94A3B8' }} />
             <input 
               type="text" 
@@ -950,7 +950,7 @@ export const AttendanceMgmt = () => {
                 </span>
               </div>
 
-              <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+              <div className="resp-tabs-scroll resp-full" style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
                 {['W1', 'W2', 'W3', 'W4', 'ALL'].map((key, i) => {
                   const labels = ['Tuần 1 (01-08)', 'Tuần 2 (09-16)', 'Tuần 3 (17-24)', 'Tuần 4 (25+)', 'Cả tháng'];
                   return (
@@ -976,11 +976,11 @@ export const AttendanceMgmt = () => {
               </div>
             </div>
 
-            <div style={{ overflowX: 'auto' }}>
+            <div className="resp-table-scroll" style={{ overflowX: 'auto' }}>
               <table style={{ width: '100%', borderCollapse: 'collapse', tableLayout: matrixRange === 'ALL' ? 'fixed' : 'auto' }}>
                 <thead>
                   <tr style={{ backgroundColor: '#F8FAFC', borderBottom: '1px solid #E2E8F0' }}>
-                    <th style={{
+                    <th className="resp-sticky-col" style={{
                       position: 'sticky',
                       left: 0,
                       zIndex: 3,
@@ -1039,7 +1039,7 @@ export const AttendanceMgmt = () => {
                     paginatedMatrixEmployees.map(emp => (
                       <tr key={emp.id} style={{ borderBottom: '1px solid #E2E8F0' }}>
                         {/* Cột Tên Nhân viên cố định bên trái */}
-                        <td style={{
+                        <td className="resp-sticky-col" style={{
                           position: 'sticky',
                           left: 0,
                           zIndex: 2,
@@ -1167,8 +1167,8 @@ export const AttendanceMgmt = () => {
         ) : activeTab === 'daily' ? (
           /* TAB 2: DAILY ATTENDANCE */
           <div>
-            <div style={{ overflowX: 'auto' }}>
-            <table className="w-full text-left" style={{ borderCollapse: 'collapse', width: '100%', fontSize: '0.85rem' }}>
+            <div className="resp-table-scroll" style={{ overflowX: 'auto' }}>
+            <table className="w-full text-left resp-table-min-lg" style={{ borderCollapse: 'collapse', width: '100%', fontSize: '0.85rem' }}>
               <thead>
                 <tr style={{ backgroundColor: '#F8FAFC', borderBottom: '1px solid #E2E8F0', color: '#475569', fontSize: '0.73rem', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
                   <th style={{ padding: '0.75rem 1rem', width: 100 }}>Mã NV</th>
@@ -1260,7 +1260,7 @@ export const AttendanceMgmt = () => {
                         <td style={{ padding: '0.65rem 1rem', textAlign: 'right' }}>
                           <button
                             onClick={() => handleOpenEditRow(att)}
-                            className="btn btn-outline"
+                            className="btn btn-outline resp-icon-btn"
                             style={{ padding: '0.3rem 0.5rem', height: 28, color: '#2563EB', borderColor: '#E2E8F0' }}
                             title="Chỉnh sửa công"
                           >
@@ -1289,8 +1289,8 @@ export const AttendanceMgmt = () => {
         ) : (
           /* TAB 3: MONTHLY SUMMARY */
           <div>
-            <div style={{ overflowX: 'auto' }}>
-            <table className="w-full text-left" style={{ borderCollapse: 'collapse', width: '100%', fontSize: '0.85rem' }}>
+            <div className="resp-table-scroll" style={{ overflowX: 'auto' }}>
+            <table className="w-full text-left resp-table-min-lg" style={{ borderCollapse: 'collapse', width: '100%', fontSize: '0.85rem' }}>
               <thead>
                 <tr style={{ backgroundColor: '#F8FAFC', borderBottom: '1px solid #E2E8F0', color: '#475569', fontSize: '0.73rem', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
                   <th style={{ padding: '0.75rem 1rem', width: 100 }}>Mã NV</th>
@@ -1363,19 +1363,19 @@ export const AttendanceMgmt = () => {
 
       {/* 4. Modal Điều chỉnh công thủ công (Manual Adjustment) */}
       {showManualModal && createPortal(
-        <div style={{
+        <div className="resp-modal-overlay" style={{
           position: 'fixed', inset: 0, zIndex: 9999,
           backgroundColor: 'rgba(15, 23, 42, 0.6)',
           display: 'flex', alignItems: 'center', justifyContent: 'center',
           padding: '1rem', backdropFilter: 'blur(3px)'
         }}>
-          <div style={{
+          <div className="resp-modal-box" style={{
             backgroundColor: '#FFFFFF', borderRadius: '1rem',
             width: '100%', maxWidth: '500px',
             boxShadow: '0 20px 25px -5px rgba(0,0,0,0.1)',
             border: '1px solid #E2E8F0', overflow: 'hidden'
           }}>
-            <div style={{
+            <div className="resp-modal-header" style={{
               padding: '1rem 1.25rem', borderBottom: '1px solid #F1F5F9',
               display: 'flex', alignItems: 'center', justifyContent: 'space-between',
               backgroundColor: '#F8FAFC'
@@ -1387,6 +1387,7 @@ export const AttendanceMgmt = () => {
                 <span style={{ fontSize: '0.78rem', color: '#64748B' }}>Cập nhật giờ Vào / Ra hoặc trạng thái nghỉ phép (P)</span>
               </div>
               <button 
+                className="resp-modal-close"
                 onClick={() => setShowManualModal(false)}
                 style={{ border: 'none', background: 'transparent', cursor: 'pointer', color: '#94A3B8' }}
               >
@@ -1394,7 +1395,7 @@ export const AttendanceMgmt = () => {
               </button>
             </div>
 
-            <form onSubmit={handleSubmitManual} style={{ padding: '1.25rem', display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
+            <form className="resp-modal-body" onSubmit={handleSubmitManual} style={{ padding: '1.25rem', display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
               <div>
                 <label className="form-label">Nhân sự <span style={{ color: '#EF4444' }}>*</span></label>
                 <select 
@@ -1414,7 +1415,7 @@ export const AttendanceMgmt = () => {
                 </select>
               </div>
 
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
+              <div className="resp-grid-1" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
                 <div>
                   <label className="form-label">Ngày chấm công <span style={{ color: '#EF4444' }}>*</span></label>
                   <DateInput 
@@ -1464,7 +1465,7 @@ export const AttendanceMgmt = () => {
                 </div>
               </div>
 
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
+              <div className="resp-grid-1" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
                 <div>
                   <label className="form-label">Giờ vào (Check-in)</label>
                   <input 
@@ -1554,7 +1555,7 @@ export const AttendanceMgmt = () => {
                 />
               </div>
 
-              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.5rem', marginTop: '0.25rem' }}>
+              <div className="resp-modal-footer" style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.5rem', marginTop: '0.25rem' }}>
                 <button type="button" onClick={() => setShowManualModal(false)} className="btn btn-outline">
                   Hủy
                 </button>

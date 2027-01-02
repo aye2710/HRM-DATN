@@ -102,26 +102,26 @@ const TopHeader = ({ portalName, onToggleSidebar }) => {
 
   return (
     <div className="top-header" style={{ padding: '0 2rem' }}>
-      <div className="flex items-center gap-4">
+      <div className="flex items-center gap-4 top-header-left">
         <button
           onClick={onToggleSidebar}
           title="Thu gọn / Mở rộng menu"
-          className="btn btn-outline"
+          className="btn btn-outline top-header-hamburger"
           style={{ padding: '0.25rem 0.5rem', border: 'none', background: 'transparent', cursor: 'pointer' }}
         >
           <Menu size={20} color="var(--text-main)" />
         </button>
-        <h2 style={{ margin: 0, fontSize: '1.25rem' }}>{portalName}</h2>
+        <h2 className="top-header-title" style={{ margin: 0, fontSize: '1.25rem' }}>{portalName}</h2>
       </div>
-      <div className="flex items-center gap-6" ref={menuRef} style={{ position: 'relative' }}>
+      <div className="flex items-center gap-6 top-header-right" ref={menuRef} style={{ position: 'relative' }}>
         <button
           type="button"
           onClick={() => setMenuOpen((prev) => !prev)}
-          className="flex items-center gap-3"
+          className="flex items-center gap-3 top-header-user-btn"
           style={{ background: 'transparent', border: 'none', cursor: 'pointer', padding: '0.25rem 0.5rem', borderRadius: '0.5rem' }}
         >
-          <div className="avatar" style={{ width: 32, height: 32, fontSize: '0.9rem' }}>{initial}</div>
-          <div className="flex-col" style={{ textAlign: 'left' }}>
+          <div className="avatar" style={{ width: 32, height: 32, fontSize: '0.9rem', flexShrink: 0 }}>{initial}</div>
+          <div className="flex-col top-header-user-meta" style={{ textAlign: 'left' }}>
             <span style={{ fontSize: '0.875rem', fontWeight: 600, color: 'var(--text-main)' }}>{fullName}</span>
             <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>{role}</span>
           </div>
@@ -130,6 +130,7 @@ const TopHeader = ({ portalName, onToggleSidebar }) => {
 
         {menuOpen && (
           <div
+            className="top-header-dropdown"
             style={{
               position: 'absolute',
               top: 'calc(100% + 8px)',
@@ -226,6 +227,7 @@ const TopHeader = ({ portalName, onToggleSidebar }) => {
 
       {accountModalOpen && (
         <div
+          className="resp-modal-overlay"
           onClick={() => setAccountModalOpen(false)}
           style={{
             position: 'fixed',
@@ -240,6 +242,7 @@ const TopHeader = ({ portalName, onToggleSidebar }) => {
           }}
         >
           <div
+            className="resp-modal-box"
             onClick={(e) => e.stopPropagation()}
             style={{
               width: '100%',
@@ -251,10 +254,11 @@ const TopHeader = ({ portalName, onToggleSidebar }) => {
               overflow: 'hidden'
             }}
           >
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '1rem 1.25rem', borderBottom: '1px solid #e2e8f0' }}>
+            <div className="resp-modal-header" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '1rem 1.25rem', borderBottom: '1px solid #e2e8f0' }}>
               <h3 style={{ margin: 0, fontSize: '1.05rem', fontWeight: 700, color: '#0f172a' }}>Thông tin tài khoản</h3>
               <button
                 type="button"
+                className="resp-modal-close"
                 onClick={() => setAccountModalOpen(false)}
                 style={{ background: 'transparent', border: 'none', cursor: 'pointer', color: '#64748b', padding: 4 }}
               >
@@ -262,11 +266,11 @@ const TopHeader = ({ portalName, onToggleSidebar }) => {
               </button>
             </div>
 
-            <div style={{ padding: '1.5rem 1.25rem' }}>
+            <div className="resp-modal-body" style={{ padding: '1.5rem 1.25rem' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', marginBottom: '1.25rem' }}>
-                <div className="avatar" style={{ width: 52, height: 52, fontSize: '1.35rem', fontWeight: 700 }}>{initial}</div>
-                <div>
-                  <div style={{ fontSize: '1.05rem', fontWeight: 700, color: '#0f172a' }}>{fullName}</div>
+                <div className="avatar" style={{ width: 52, height: 52, fontSize: '1.35rem', fontWeight: 700, flexShrink: 0 }}>{initial}</div>
+                <div style={{ minWidth: 0 }}>
+                  <div className="resp-break" style={{ fontSize: '1.05rem', fontWeight: 700, color: '#0f172a' }}>{fullName}</div>
                   <span style={{ display: 'inline-block', marginTop: 4, padding: '2px 10px', borderRadius: '999px', fontSize: '0.75rem', fontWeight: 600, backgroundColor: '#eff6ff', color: '#1d4ed8' }}>
                     {role}
                   </span>
@@ -274,22 +278,22 @@ const TopHeader = ({ portalName, onToggleSidebar }) => {
               </div>
 
               <div style={{ backgroundColor: '#f8fafc', borderRadius: '0.75rem', padding: '0.9rem 1rem', border: '1px solid #e2e8f0', display: 'flex', flexDirection: 'column', gap: '0.65rem', fontSize: '0.875rem' }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                <div className="resp-wrap" style={{ display: 'flex', justifyContent: 'space-between' }}>
                   <span style={{ color: '#64748b' }}>Tên đăng nhập:</span>
-                  <span style={{ fontWeight: 600, color: '#0f172a' }}>{username}</span>
+                  <span className="resp-break" style={{ fontWeight: 600, color: '#0f172a' }}>{username}</span>
                 </div>
-                <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                <div className="resp-wrap" style={{ display: 'flex', justifyContent: 'space-between' }}>
                   <span style={{ color: '#64748b' }}>Vai trò hệ thống:</span>
                   <span style={{ fontWeight: 600, color: '#0f172a' }}>{role}</span>
                 </div>
-                <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                <div className="resp-wrap" style={{ display: 'flex', justifyContent: 'space-between' }}>
                   <span style={{ color: '#64748b' }}>Cổng truy cập:</span>
                   <span style={{ fontWeight: 600, color: '#0f172a' }}>{isEmployeePortal ? 'Employee Self-Service' : 'Enterprise Admin Portal'}</span>
                 </div>
               </div>
             </div>
 
-            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.6rem', padding: '0.9rem 1.25rem', borderTop: '1px solid #e2e8f0', backgroundColor: '#f8fafc', flexWrap: 'wrap' }}>
+            <div className="resp-modal-footer" style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.6rem', padding: '0.9rem 1.25rem', borderTop: '1px solid #e2e8f0', backgroundColor: '#f8fafc', flexWrap: 'wrap' }}>
               <button
                 type="button"
                 onClick={() => {
@@ -360,6 +364,7 @@ const TopHeader = ({ portalName, onToggleSidebar }) => {
       {/* MODAL ĐỔI MẬT KHẨU TÀI KHOẢN (Cho phép đổi mật khẩu từ bất kỳ trang nào) */}
       {changePasswordModalOpen && (
         <div
+          className="resp-modal-overlay"
           onClick={() => setChangePasswordModalOpen(false)}
           style={{
             position: 'fixed',
@@ -374,6 +379,7 @@ const TopHeader = ({ portalName, onToggleSidebar }) => {
           }}
         >
           <div
+            className="resp-modal-box"
             onClick={(e) => e.stopPropagation()}
             style={{
               width: '100%',
@@ -385,13 +391,14 @@ const TopHeader = ({ portalName, onToggleSidebar }) => {
               overflow: 'hidden'
             }}
           >
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '1rem 1.25rem', borderBottom: '1px solid #e2e8f0' }}>
+            <div className="resp-modal-header" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '1rem 1.25rem', borderBottom: '1px solid #e2e8f0' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                 <KeyRound size={18} color="#2563EB" />
                 <h3 style={{ margin: 0, fontSize: '1.05rem', fontWeight: 700, color: '#0f172a' }}>Đổi mật khẩu tài khoản</h3>
               </div>
               <button
                 type="button"
+                className="resp-modal-close"
                 onClick={() => setChangePasswordModalOpen(false)}
                 style={{ background: 'transparent', border: 'none', cursor: 'pointer', color: '#64748b', padding: 4 }}
               >
@@ -400,7 +407,7 @@ const TopHeader = ({ portalName, onToggleSidebar }) => {
             </div>
 
             <form onSubmit={handleChangePasswordSubmit}>
-              <div style={{ padding: '1.25rem', display: 'flex', flexDirection: 'column', gap: '0.9rem' }}>
+              <div className="resp-modal-body" style={{ padding: '1.25rem', display: 'flex', flexDirection: 'column', gap: '0.9rem' }}>
                 {changePwdError && (
                   <div style={{ padding: '0.75rem 0.9rem', borderRadius: '0.5rem', backgroundColor: '#FEF2F2', border: '1px solid #FCA5A5', color: '#DC2626', fontSize: '0.825rem' }}>
                     {changePwdError}
@@ -477,7 +484,7 @@ const TopHeader = ({ portalName, onToggleSidebar }) => {
                 </div>
               </div>
 
-              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.6rem', padding: '0.9rem 1.25rem', borderTop: '1px solid #e2e8f0', backgroundColor: '#f8fafc' }}>
+              <div className="resp-modal-footer" style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.6rem', padding: '0.9rem 1.25rem', borderTop: '1px solid #e2e8f0', backgroundColor: '#f8fafc' }}>
                 <button
                   type="button"
                   onClick={() => setChangePasswordModalOpen(false)}
@@ -511,7 +518,7 @@ const DECISION_TYPE_MAP = {
   DISCIPLINE: '/internal/decisions/discipline'
 };
 
-const NavItem = ({ item }) => {
+const NavItem = ({ item, onNavigate }) => {
   const location = useLocation();
   const searchParams = new URLSearchParams(location.search);
   const typeParam = searchParams.get('type');
@@ -553,6 +560,7 @@ const NavItem = ({ item }) => {
               <NavLink
                 key={child.to}
                 to={child.to}
+                onClick={onNavigate}
                 className={({ isActive: childActive }) => `nav-link ${isChildActive(child.to, childActive) ? 'active' : ''}`}
                 style={{ padding: '0.32rem 0.85rem', fontSize: '0.82rem' }}
               >
@@ -569,6 +577,7 @@ const NavItem = ({ item }) => {
   return (
     <NavLink
       to={item.to}
+      onClick={onNavigate}
       className={({ isActive: linkActive }) => `nav-link ${linkActive ? 'active' : ''}`}
     >
       {item.icon}
@@ -577,32 +586,68 @@ const NavItem = ({ item }) => {
   );
 };
 
-const Sidebar = ({ links, collapsed }) => {
-  if (collapsed) return null;
+const Sidebar = ({ links, collapsed, isMobileViewport, mobileOpen, onCloseMobile }) => {
+  if (!isMobileViewport && collapsed) return null;
 
   return (
-    <div className="sidebar">
-      <div style={{ padding: '1rem 1.25rem', borderBottom: '1px solid rgba(255,255,255,0.05)' }}>
-        <h1 style={{ margin: 0, color: '#fff', fontSize: '1.15rem', display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
-          <BrandLogo size={32} />
-          <div className="flex-col">
-            <span style={{ lineHeight: 1, fontWeight: 800, letterSpacing: '-0.01em' }}>LLA HRM</span>
-            <span style={{ fontSize: '0.68rem', color: '#93C5FD', fontWeight: 500 }}>Enterprise Platform</span>
-          </div>
-        </h1>
+    <>
+      {isMobileViewport && mobileOpen && (
+        <div className="sidebar-backdrop" onClick={onCloseMobile} aria-hidden="true" />
+      )}
+      <div className={`sidebar ${mobileOpen ? 'sidebar-mobile-open' : ''}`}>
+        <div className="sidebar-brand-row" style={{ padding: '1rem 1.25rem', borderBottom: '1px solid rgba(255,255,255,0.05)' }}>
+          <h1 style={{ margin: 0, color: '#fff', fontSize: '1.15rem', display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
+            <BrandLogo size={32} />
+            <div className="flex-col">
+              <span style={{ lineHeight: 1, fontWeight: 800, letterSpacing: '-0.01em' }}>LLA HRM</span>
+              <span style={{ fontSize: '0.68rem', color: '#93C5FD', fontWeight: 500 }}>Enterprise Platform</span>
+            </div>
+          </h1>
+          <button
+            type="button"
+            className="sidebar-mobile-close"
+            onClick={onCloseMobile}
+            aria-label="Đóng menu"
+          >
+            <X size={20} />
+          </button>
+        </div>
+        
+        <nav style={{ padding: '0.65rem 0', display: 'flex', flexDirection: 'column', gap: '0.15rem', flex: 1, overflowY: 'auto' }}>
+          {links.map((link) => (
+            <NavItem
+              key={link.to}
+              item={link}
+              onNavigate={isMobileViewport ? onCloseMobile : undefined}
+            />
+          ))}
+        </nav>
       </div>
-      
-      <nav style={{ padding: '0.65rem 0', display: 'flex', flexDirection: 'column', gap: '0.15rem', flex: 1, overflowY: 'auto' }}>
-        {links.map((link) => (
-          <NavItem key={link.to} item={link} />
-        ))}
-      </nav>
-    </div>
+    </>
   );
 };
 
 export const AppLayout = ({ portalName, navLinks }) => {
+  const location = useLocation();
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [isMobileViewport, setIsMobileViewport] = useState(() =>
+    typeof window !== 'undefined' ? window.innerWidth < 1024 : false
+  );
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+
+  useEffect(() => {
+    const handleResize = () => {
+      const mobile = window.innerWidth < 1024;
+      setIsMobileViewport(mobile);
+      if (!mobile) setMobileMenuOpen(false);
+    };
+    window.addEventListener('resize', handleResize);
+    return () => window.removeEventListener('resize', handleResize);
+  }, []);
+
+  useEffect(() => {
+    setMobileMenuOpen(false);
+  }, [location.pathname, location.search]);
 
   const [mustChangePassword, setMustChangePassword] = useState(() => {
     return localStorage.getItem('mustChangePassword') === 'true';
@@ -678,11 +723,23 @@ export const AppLayout = ({ portalName, navLinks }) => {
 
   return (
     <div className="app-layout">
-      <Sidebar links={navLinks} collapsed={sidebarCollapsed} />
+      <Sidebar
+        links={navLinks}
+        collapsed={sidebarCollapsed}
+        isMobileViewport={isMobileViewport}
+        mobileOpen={mobileMenuOpen}
+        onCloseMobile={() => setMobileMenuOpen(false)}
+      />
       <div className="main-content">
         <TopHeader
           portalName={portalName}
-          onToggleSidebar={() => setSidebarCollapsed(prev => !prev)}
+          onToggleSidebar={() => {
+            if (isMobileViewport) {
+              setMobileMenuOpen(prev => !prev);
+            } else {
+              setSidebarCollapsed(prev => !prev);
+            }
+          }}
         />
         <div className="page-content" style={{ backgroundColor: 'var(--bg-main)' }}>
           {!mustChangePassword && <Outlet />}
@@ -691,7 +748,7 @@ export const AppLayout = ({ portalName, navLinks }) => {
 
       {/* MODAL BẮT BUỘC ĐỔI MẬT KHẨU LẦN ĐẦU TIÊN (KHÔNG THỂ TẮT HOẶC CLICK RA NGOÀI) */}
       {mustChangePassword && (
-        <div style={{
+        <div className="resp-modal-overlay" style={{
           position: 'fixed',
           top: 0,
           left: 0,
@@ -705,7 +762,7 @@ export const AppLayout = ({ portalName, navLinks }) => {
           justifyContent: 'center',
           padding: '1rem'
         }}>
-          <div style={{
+          <div className="resp-modal-box resp-modal-pad" style={{
             backgroundColor: '#FFFFFF',
             borderRadius: '16px',
             width: '100%',

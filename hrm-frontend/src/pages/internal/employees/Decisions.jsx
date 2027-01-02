@@ -730,10 +730,10 @@ export const Decisions = ({ fixedType = 'ALL' }) => {
       />
 
       {/* Main Table Card */}
-      <div className="card" style={{ padding: '1.25rem', background: '#ffffff', display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+      <div className="card resp-card-pad" style={{ padding: '1.25rem', background: '#ffffff', display: 'flex', flexDirection: 'column', gap: '1rem' }}>
         {/* Filter Bar */}
-        <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem' }}>
-          <div style={{ position: 'relative', width: '320px' }}>
+        <div className="resp-filter-bar" style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem' }}>
+          <div className="resp-filter-item" style={{ position: 'relative', width: '320px' }}>
             <Search size={16} color="var(--text-muted)" style={{ position: 'absolute', left: '0.875rem', top: '50%', transform: 'translateY(-50%)' }} />
             <input
               type="text"
@@ -746,7 +746,7 @@ export const Decisions = ({ fixedType = 'ALL' }) => {
           </div>
 
           <select
-            className="form-select"
+            className="form-select resp-filter-item resp-select-safe"
             style={{ width: '170px', height: '38px' }}
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value)}
@@ -761,7 +761,7 @@ export const Decisions = ({ fixedType = 'ALL' }) => {
 
           {!activeFixed && (
             <select
-              className="form-select"
+              className="form-select resp-filter-item resp-select-safe"
               style={{ width: '190px', height: '38px' }}
               value={typeFilter}
               onChange={(e) => setTypeFilter(e.target.value)}
@@ -929,30 +929,31 @@ export const Decisions = ({ fixedType = 'ALL' }) => {
 
       {/* MODAL XEM BẢN SCAN GỐC ĐÍNH KÈM */}
       {previewScanModal && createPortal(
-        <div style={{
+        <div className="resp-modal-overlay" style={{
           position: 'fixed', top: 0, left: 0, right: 0, bottom: 0,
           backgroundColor: 'rgba(15, 23, 42, 0.75)', zIndex: 9999,
           display: 'flex', alignItems: 'center', justifyContent: 'center',
           padding: '1.5rem', backdropFilter: 'blur(3px)'
         }}>
-          <div style={{
+          <div className="resp-modal-box" style={{
             backgroundColor: '#ffffff', borderRadius: '12px',
             width: '900px', maxWidth: '95vw', maxHeight: '90vh',
             display: 'flex', flexDirection: 'column', overflow: 'hidden',
             boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.25)'
           }}>
-            <div style={{
+            <div className="resp-modal-header resp-wrap" style={{
               padding: '1rem 1.25rem', borderBottom: '1px solid #e2e8f0',
               display: 'flex', justifyContent: 'space-between', alignItems: 'center',
               backgroundColor: '#f8fafc'
             }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                <Paperclip size={18} color="#2563eb" />
-                <strong style={{ fontSize: '1rem', color: '#0f172a' }}>
+              <div className="resp-minw-0 resp-break" style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                <Paperclip size={18} color="#2563eb" className="resp-shrink-0" />
+                <strong className="resp-minw-0 resp-break" style={{ fontSize: '1rem', color: '#0f172a' }}>
                   Bản scan văn bản gốc: {previewScanModal.title}
                 </strong>
               </div>
               <button
+                className="resp-modal-close"
                 onClick={() => setPreviewScanModal(null)}
                 style={{ background: 'transparent', border: 'none', cursor: 'pointer', padding: '4px', color: '#64748b' }}
               >

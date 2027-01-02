@@ -130,7 +130,7 @@ export const CandidateAuthPage = ({ defaultTab = 'login' }) => {
   };
 
   return (
-    <div style={{
+    <div className="resp-auth-wrap" style={{
       minHeight: '100vh',
       display: 'flex',
       alignItems: 'center',
@@ -144,7 +144,7 @@ export const CandidateAuthPage = ({ defaultTab = 'login' }) => {
       fontFamily: 'Inter, system-ui, -apple-system, sans-serif',
       position: 'relative'
     }}>
-      <div style={{
+      <div className="resp-auth-card" style={{
         width: '100%',
         maxWidth: '460px',
         backgroundColor: '#FFFFFF',
@@ -156,9 +156,10 @@ export const CandidateAuthPage = ({ defaultTab = 'login' }) => {
       }}>
             
             {/* Header Mobile / Back Link */}
-            <div style={{ marginBottom: '1.5rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <div className="resp-wrap" style={{ marginBottom: '1.5rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <Link 
                 to="/" 
+                className="resp-touch-btn"
                 style={{
                   display: 'inline-flex',
                   alignItems: 'center',
@@ -172,7 +173,7 @@ export const CandidateAuthPage = ({ defaultTab = 'login' }) => {
                 <ArrowLeft size={16} /> Trang chủ Tuyển dụng
               </Link>
 
-              <span style={{
+              <span className="resp-shrink-0" style={{
                 fontSize: '0.75rem',
                 fontWeight: 700,
                 color: '#2563EB',
@@ -186,7 +187,7 @@ export const CandidateAuthPage = ({ defaultTab = 'login' }) => {
 
             {/* Title */}
             <div style={{ marginBottom: '1.5rem' }}>
-              <h1 style={{
+              <h1 className="resp-auth-title" style={{
                 fontSize: '1.75rem',
                 fontWeight: 800,
                 color: '#0F172A',
@@ -213,6 +214,7 @@ export const CandidateAuthPage = ({ defaultTab = 'login' }) => {
             }}>
               <button
                 type="button"
+                className="resp-touch-btn"
                 onClick={() => { setTab('login'); setRegisterStep('form'); setOtp(''); }}
                 style={{
                   flex: 1,
@@ -232,6 +234,7 @@ export const CandidateAuthPage = ({ defaultTab = 'login' }) => {
               </button>
               <button
                 type="button"
+                className="resp-touch-btn"
                 onClick={() => setTab('register')}
                 style={{
                   flex: 1,
@@ -285,11 +288,12 @@ export const CandidateAuthPage = ({ defaultTab = 'login' }) => {
                 </div>
 
                 <div>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.4rem' }}>
+                  <div className="resp-wrap" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.4rem' }}>
                     <label style={{ fontSize: '0.8125rem', fontWeight: 600, color: '#1E293B' }}>
                       Mật khẩu
                     </label>
                     <span 
+                      className="resp-touch-btn"
                       style={{ fontSize: '0.75rem', color: '#2563EB', cursor: 'pointer', fontWeight: 600 }}
                       onClick={() => toast('Để đặt lại mật khẩu, vui lòng liên hệ phòng nhân sự qua email: tuyendung@lla.vn')}
                     >
@@ -321,6 +325,7 @@ export const CandidateAuthPage = ({ defaultTab = 'login' }) => {
                     />
                     <button
                       type="button"
+                      className="resp-icon-btn"
                       onClick={() => setShowPassword(!showPassword)}
                       style={{
                         position: 'absolute',
@@ -396,7 +401,7 @@ export const CandidateAuthPage = ({ defaultTab = 'login' }) => {
                   </div>
                 </div>
 
-                <div style={{ display: 'grid', gridTemplateColumns: '1.2fr 1fr', gap: '0.75rem' }}>
+                <div className="resp-grid-1" style={{ display: 'grid', gridTemplateColumns: '1.2fr 1fr', gap: '0.75rem' }}>
                   <div>
                     <label style={{ display: 'block', fontSize: '0.8125rem', fontWeight: 600, color: '#1E293B', marginBottom: '0.35rem' }}>
                       Email nhận mã OTP <span style={{ color: '#EF4444' }}>*</span>
@@ -480,6 +485,7 @@ export const CandidateAuthPage = ({ defaultTab = 'login' }) => {
                     />
                     <button
                       type="button"
+                      className="resp-icon-btn"
                       onClick={() => setShowPassword(!showPassword)}
                       style={{
                         position: 'absolute',
@@ -524,6 +530,7 @@ export const CandidateAuthPage = ({ defaultTab = 'login' }) => {
                     />
                     <button
                       type="button"
+                      className="resp-icon-btn"
                       onClick={() => setShowConfirmPassword(!showConfirmPassword)}
                       style={{
                         position: 'absolute',
@@ -575,9 +582,10 @@ export const CandidateAuthPage = ({ defaultTab = 'login' }) => {
             ) : (
               /* TAB: REGISTER - BƯỚC 2: NHẬP MÃ XÁC THỰC OTP */
               <form onSubmit={handleVerifyOtpAndRegister} style={{ display: 'flex', flexDirection: 'column', gap: '1.2rem' }}>
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                <div className="resp-wrap" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                   <button
                     type="button"
+                    className="resp-touch-btn"
                     onClick={() => setRegisterStep('form')}
                     style={{
                       border: 'none',
@@ -626,7 +634,7 @@ export const CandidateAuthPage = ({ defaultTab = 'login' }) => {
                   </div>
                   <div style={{ fontSize: '0.8125rem', color: '#374151' }}>
                     Mã xác thực 6 chữ số đã được gửi đến:
-                    <div style={{ fontWeight: 700, color: '#1E40AF', fontSize: '0.9rem', marginTop: '2px' }}>
+                    <div className="resp-break" style={{ fontWeight: 700, color: '#1E40AF', fontSize: '0.9rem', marginTop: '2px' }}>
                       {registerData.email}
                     </div>
                   </div>
@@ -647,6 +655,7 @@ export const CandidateAuthPage = ({ defaultTab = 'login' }) => {
                       autoFocus
                       maxLength={6}
                       placeholder="• • • • • •"
+                      className="resp-otp-input"
                       value={otp}
                       onChange={(e) => setOtp(e.target.value.replace(/\D/g, ''))}
                       style={{
@@ -669,7 +678,7 @@ export const CandidateAuthPage = ({ defaultTab = 'login' }) => {
                   </div>
                 </div>
 
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.8rem' }}>
+                <div className="resp-wrap" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.8rem' }}>
                   <span style={{ color: '#64748B' }}>Chưa nhận được mã?</span>
                   {countdown > 0 ? (
                     <span style={{ color: '#64748B', fontWeight: 500 }}>
@@ -678,6 +687,7 @@ export const CandidateAuthPage = ({ defaultTab = 'login' }) => {
                   ) : (
                     <button
                       type="button"
+                      className="resp-touch-btn"
                       onClick={handleRequestOtp}
                       disabled={sendingOtp}
                       style={{
@@ -731,6 +741,7 @@ export const CandidateAuthPage = ({ defaultTab = 'login' }) => {
                 <>
                   Chưa có tài khoản ứng viên?{' '}
                   <span
+                    className="resp-touch-btn"
                     onClick={() => setTab('register')}
                     style={{ color: '#2563EB', fontWeight: 700, cursor: 'pointer' }}
                   >
@@ -741,6 +752,7 @@ export const CandidateAuthPage = ({ defaultTab = 'login' }) => {
                 <>
                   Đã có tài khoản ứng viên?{' '}
                   <span
+                    className="resp-touch-btn"
                     onClick={() => setTab('login')}
                     style={{ color: '#2563EB', fontWeight: 700, cursor: 'pointer' }}
                   >

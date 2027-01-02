@@ -150,13 +150,13 @@ export const HandoverDrawerModal = ({
   const activeAssets = handoverDetail?.activeAssets || handoverDetail?.employee?.assetAssignments?.filter(a => a.status === 'ACTIVE') || [];
 
   return createPortal(
-    <div style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, zIndex: 1050, backgroundColor: 'rgba(15, 23, 42, 0.5)', backdropFilter: 'blur(4px)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '1rem' }}>
-      <div className="card glass animate-scale-up" style={{ width: '880px', maxWidth: '98%', maxHeight: '92vh', overflowY: 'auto', padding: 0, display: 'flex', flexDirection: 'column', backgroundColor: '#ffffff', borderRadius: '14px' }}>
+    <div className="resp-modal-overlay" style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, zIndex: 1050, backgroundColor: 'rgba(15, 23, 42, 0.5)', backdropFilter: 'blur(4px)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '1rem' }}>
+      <div className="card glass animate-scale-up resp-modal-box" style={{ width: '880px', maxWidth: '98%', maxHeight: '92vh', overflowY: 'auto', padding: 0, display: 'flex', flexDirection: 'column', backgroundColor: '#ffffff', borderRadius: '14px' }}>
         
         {/* Modal Header */}
-        <div style={{ padding: '1.25rem 1.5rem', borderBottom: '1px solid #e2e8f0', backgroundColor: '#f8fafc', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-          <div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+        <div className="resp-modal-header" style={{ padding: '1.25rem 1.5rem', borderBottom: '1px solid #e2e8f0', backgroundColor: '#f8fafc', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+          <div className="resp-minw-0">
+            <div className="resp-wrap" style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
               <h3 style={{ fontSize: '1.15rem', fontWeight: 800, color: '#0f172a', margin: 0, display: 'flex', alignItems: 'center', gap: '8px' }}>
                 <CheckSquare size={20} color="#b91c1c" /> Phiếu Theo dõi Bàn giao Thôi việc (Checklist)
               </h3>
@@ -168,7 +168,7 @@ export const HandoverDrawerModal = ({
               Nhân sự: <strong style={{ color: '#0f172a' }}>{employee.fullName}</strong> ({employee.code}) • Phòng ban: {employee.department?.name || '—'}
             </p>
           </div>
-          <button onClick={onClose} style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#64748b' }}><X size={20} /></button>
+          <button className="resp-modal-close" onClick={onClose} style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#64748b' }}><X size={20} /></button>
         </div>
 
         {/* Thanh Tiến Độ Tổng Thể */}
@@ -182,7 +182,7 @@ export const HandoverDrawerModal = ({
         </div>
 
         {/* 4 TABS CHUYÊN TRÁCH 4 GIAI ĐOẠN */}
-        <div style={{ display: 'flex', borderBottom: '1px solid #e2e8f0', backgroundColor: '#ffffff', padding: '0 1rem', overflowX: 'auto', gap: '0.25rem' }}>
+        <div className="resp-tabs-scroll" style={{ display: 'flex', borderBottom: '1px solid #e2e8f0', backgroundColor: '#ffffff', padding: '0 1rem', overflowX: 'auto', gap: '0.25rem' }}>
           
           {/* TAB 1: Chuyên môn */}
           <button
@@ -318,7 +318,7 @@ export const HandoverDrawerModal = ({
         </div>
 
         {/* Modal Body: Hiển thị nội dung theo từng Tab */}
-        <div style={{ padding: '1.5rem', display: 'flex', flexDirection: 'column', gap: '1.25rem', minHeight: '360px' }}>
+        <div className="resp-modal-body" style={{ padding: '1.5rem', display: 'flex', flexDirection: 'column', gap: '1.25rem', minHeight: '360px' }}>
           {loadingDetail ? (
             <div style={{ padding: '4rem', textAlign: 'center', color: '#64748b' }}>Đang nạp dữ liệu chi tiết bàn giao...</div>
           ) : handoverDetail && (
@@ -402,8 +402,8 @@ export const HandoverDrawerModal = ({
                     {activeAssets.length > 0 ? (
                       <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
                         {activeAssets.map(item => (
-                          <div key={item.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '8px 12px', backgroundColor: '#ffffff', borderRadius: '8px', border: '1px solid #86efac', fontSize: '0.82rem' }}>
-                            <div>
+                          <div key={item.id} className="resp-wrap" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '8px 12px', backgroundColor: '#ffffff', borderRadius: '8px', border: '1px solid #86efac', fontSize: '0.82rem' }}>
+                            <div className="resp-minw-0 resp-break">
                               <strong style={{ color: '#0f172a' }}>{item.asset?.name}</strong> 
                               <span style={{ color: '#64748b', marginLeft: '6px' }}>({item.asset?.code || item.asset?.assetCode} • Serial: {item.asset?.serialNumber || 'N/A'})</span>
                             </div>
@@ -591,7 +591,7 @@ export const HandoverDrawerModal = ({
         </div>
 
         {/* Modal Footer */}
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '1rem 1.5rem', backgroundColor: '#f8fafc', borderTop: '1px solid #e2e8f0', borderRadius: '0 0 14px 14px' }}>
+        <div className="resp-modal-footer" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '1rem 1.5rem', backgroundColor: '#f8fafc', borderTop: '1px solid #e2e8f0', borderRadius: '0 0 14px 14px' }}>
           <button onClick={onClose} className="btn btn-outline">
             Đóng lại
           </button>
@@ -652,18 +652,18 @@ export const InitiateOffboardingModal = ({ employee, onClose, onSuccess }) => {
   };
 
   return createPortal(
-    <div style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, zIndex: 1050, backgroundColor: 'rgba(15, 23, 42, 0.45)', backdropFilter: 'blur(4px)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '1rem' }}>
-      <div className="card glass animate-scale-up" style={{ width: '520px', maxWidth: '95%', padding: 0, backgroundColor: '#ffffff', overflow: 'hidden' }}>
-        <div style={{ padding: '1.25rem 1.5rem', borderBottom: '1px solid #e2e8f0', backgroundColor: '#fef2f2', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-          <div>
+    <div className="resp-modal-overlay" style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, zIndex: 1050, backgroundColor: 'rgba(15, 23, 42, 0.45)', backdropFilter: 'blur(4px)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '1rem' }}>
+      <div className="card glass animate-scale-up resp-modal-box" style={{ width: '520px', maxWidth: '95%', padding: 0, backgroundColor: '#ffffff', overflow: 'hidden' }}>
+        <div className="resp-modal-header" style={{ padding: '1.25rem 1.5rem', borderBottom: '1px solid #e2e8f0', backgroundColor: '#fef2f2', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+          <div className="resp-minw-0">
             <h3 style={{ fontSize: '1.1rem', fontWeight: 800, color: '#991b1b', margin: 0 }}>Khởi tạo Hồ sơ Thôi việc</h3>
             <span style={{ fontSize: '0.8rem', color: '#7f1d1d' }}>Bắt đầu chu trình bàn giao 4 giai đoạn cho nhân sự</span>
           </div>
-          <button onClick={onClose} style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#991b1b' }}><X size={20} /></button>
+          <button className="resp-modal-close" onClick={onClose} style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#991b1b' }}><X size={20} /></button>
         </div>
 
         <form onSubmit={handleSubmit}>
-          <div style={{ padding: '1.5rem', display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+          <div className="resp-modal-body" style={{ padding: '1.5rem', display: 'flex', flexDirection: 'column', gap: '1rem' }}>
             <div style={{ padding: '0.75rem', backgroundColor: '#f8fafc', borderRadius: '8px', border: '1px solid #e2e8f0' }}>
               <div style={{ fontSize: '0.75rem', color: '#64748b' }}>Nhân sự áp dụng thôi việc:</div>
               <div style={{ fontSize: '1rem', fontWeight: 700, color: '#0f172a' }}>{employee.fullName} ({employee.code})</div>
@@ -716,7 +716,7 @@ export const InitiateOffboardingModal = ({ employee, onClose, onSuccess }) => {
             </div>
           </div>
 
-          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.75rem', padding: '1rem 1.5rem', backgroundColor: '#f8fafc', borderTop: '1px solid #e2e8f0' }}>
+          <div className="resp-modal-footer" style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.75rem', padding: '1rem 1.5rem', backgroundColor: '#f8fafc', borderTop: '1px solid #e2e8f0' }}>
             <button type="button" onClick={onClose} className="btn btn-outline" disabled={submitting}>Hủy bỏ</button>
             <button type="submit" className="btn btn-primary" style={{ backgroundColor: '#dc2626', borderColor: '#dc2626' }} disabled={submitting}>
               {submitting ? 'Đang khởi tạo...' : 'Xác nhận Bắt đầu Bàn giao ➔'}
@@ -740,7 +740,7 @@ export const Bm02PrintModal = ({ employee, onClose }) => {
   };
 
   return createPortal(
-    <div style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, background: 'rgba(0,0,0,0.75)', backdropFilter: 'blur(5px)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1050, padding: '1rem' }}>
+    <div className="resp-modal-overlay" style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, background: 'rgba(0,0,0,0.75)', backdropFilter: 'blur(5px)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1050, padding: '1rem' }}>
       <style>{`
         @media print {
           body * { visibility: hidden; }
@@ -749,12 +749,12 @@ export const Bm02PrintModal = ({ employee, onClose }) => {
           .bm02-no-print { display: none !important; }
         }
       `}</style>
-      <div id="bm02-print-sheet" className="card animate-scale-up" style={{ width: '100%', maxWidth: '780px', maxHeight: '92vh', overflowY: 'auto', background: '#ffffff', color: '#1e293b', padding: '2.5rem' }}>
-        <div className="bm02-no-print" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid #e2e8f0', paddingBottom: '0.75rem', marginBottom: '1rem' }}>
+      <div id="bm02-print-sheet" className="card animate-scale-up resp-modal-box resp-doc-a4" style={{ width: '100%', maxWidth: '780px', maxHeight: '92vh', overflowY: 'auto', background: '#ffffff', color: '#1e293b', padding: '2.5rem' }}>
+        <div className="bm02-no-print resp-wrap" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid #e2e8f0', paddingBottom: '0.75rem', marginBottom: '1rem' }}>
           <span style={{ fontSize: '0.75rem', fontWeight: 800, textTransform: 'uppercase', color: '#059669' }}>
             Hệ thống Quản Trị Doanh Nghiệp • Biểu mẫu chuẩn BM-02
           </span>
-          <div style={{ display: 'flex', gap: '0.5rem' }}>
+          <div className="resp-wrap" style={{ display: 'flex', gap: '0.5rem' }}>
             <button onClick={handlePrint} className="btn btn-primary" style={{ padding: '4px 12px', fontSize: '0.8rem', display: 'inline-flex', alignItems: 'center', gap: '5px', backgroundColor: '#0284c7', borderColor: '#0284c7' }}>
               <Printer size={14} /> In Biên bản (A4)
             </button>
@@ -777,7 +777,7 @@ export const Bm02PrintModal = ({ employee, onClose }) => {
           Hôm nay, ngày {new Date().getDate()} tháng {new Date().getMonth() + 1} năm {new Date().getFullYear()}, tại Trụ sở Công ty Cổ phần Công nghệ LLA, các bên tiến hành lập biên bản xác nhận thu hồi thiết bị làm việc:
         </div>
 
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem', background: '#f8fafc', padding: '1rem', borderRadius: 8, border: '1px solid #e2e8f0', fontSize: '0.8rem', marginBottom: '1rem' }}>
+        <div className="resp-grid-1" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem', background: '#f8fafc', padding: '1rem', borderRadius: 8, border: '1px solid #e2e8f0', fontSize: '0.8rem', marginBottom: '1rem' }}>
           <div>
             <strong>BÊN TIẾP NHẬN THU HỒI (IT / HÀNH CHÍNH):</strong>
             <div>Bộ phận Quản trị Thiết bị CNTT & An ninh</div>
@@ -793,7 +793,8 @@ export const Bm02PrintModal = ({ employee, onClose }) => {
 
         <div style={{ marginBottom: '1rem' }}>
           <strong style={{ fontSize: '0.8rem', color: '#0f172a', display: 'block', marginBottom: '6px' }}>CHI TIẾT KIỂM KÊ THIẾT BỊ VÀ TÀI SẢN HOÀN TRẢ:</strong>
-          <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.8rem', border: '1px solid #cbd5e1' }}>
+          <div className="resp-scroll-x">
+          <table className="resp-table-min" style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.8rem', border: '1px solid #cbd5e1' }}>
             <thead>
               <tr style={{ background: '#f1f5f9' }}>
                 <th style={{ border: '1px solid #cbd5e1', padding: '6px', textAlign: 'center', width: '40px' }}>STT</th>
@@ -829,13 +830,14 @@ export const Bm02PrintModal = ({ employee, onClose }) => {
               )}
             </tbody>
           </table>
+          </div>
         </div>
 
         <div style={{ fontSize: '0.8rem', color: '#475569', lineHeight: 1.5, marginBottom: '2rem' }}>
           Biên bản này được lập thành 02 bản có giá trị pháp lý như nhau, mỗi bên giữ 01 bản để làm căn cứ thanh toán tiền lương kỳ cuối và thủ tục quyết toán BHXH.
         </div>
 
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '1rem', textAlign: 'center', fontSize: '0.8rem' }}>
+        <div className="resp-doc-a4-sig" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '1rem', textAlign: 'center', fontSize: '0.8rem' }}>
           <div>
             <strong>NGƯỜI LAO ĐỘNG</strong>
             <div style={{ fontSize: '0.7rem', color: '#64748b' }}>(Ký và ghi rõ họ tên)</div>

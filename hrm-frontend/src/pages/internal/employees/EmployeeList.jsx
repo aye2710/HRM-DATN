@@ -687,7 +687,7 @@ export const EmployeeList = () => {
       />
 
       {/* 2. Filter Toolbar */}
-      <div style={{
+      <div className="resp-stack resp-minw-0 resp-card-pad" style={{
         backgroundColor: '#FFFFFF',
         borderRadius: '0.75rem',
         padding: '0.85rem 1.25rem',
@@ -699,7 +699,7 @@ export const EmployeeList = () => {
         boxShadow: '0 1px 2px rgba(0,0,0,0.02)'
       }}>
         {/* Search */}
-        <div style={{ position: 'relative', width: '250px', maxWidth: '100%' }}>
+        <div className="resp-filter-item" style={{ position: 'relative', width: '250px', maxWidth: '100%' }}>
           <Search size={16} style={{ position: 'absolute', left: '0.75rem', top: '50%', transform: 'translateY(-50%)', color: '#94A3B8' }} />
           <input 
             type="text" 
@@ -712,7 +712,7 @@ export const EmployeeList = () => {
         </div>
 
         {/* Dept Filter */}
-        <div style={{ width: 190 }}>
+        <div className="resp-filter-item" style={{ width: 190 }}>
           <select 
             className="form-input w-full"
             value={deptFilter}
@@ -727,7 +727,7 @@ export const EmployeeList = () => {
         </div>
 
         {/* Status Filter */}
-        <div style={{ width: 175 }}>
+        <div className="resp-filter-item" style={{ width: 175 }}>
           <select 
             className="form-input w-full"
             value={statusFilter}
@@ -747,7 +747,7 @@ export const EmployeeList = () => {
         </div>
 
         {/* Level Filter */}
-        <div style={{ width: 155 }}>
+        <div className="resp-filter-item" style={{ width: 155 }}>
           <select 
             className="form-input w-full"
             value={levelFilter}
@@ -768,7 +768,7 @@ export const EmployeeList = () => {
         </div>
 
         {/* Checkbox Ẩn thôi việc */}
-        <label style={{
+        <label className="resp-touch-btn" style={{
           display: 'flex',
           alignItems: 'center',
           gap: '0.45rem',
@@ -824,8 +824,8 @@ export const EmployeeList = () => {
           </div>
         ) : (
           /* LIST TABLE VIEW */
-          <div style={{ overflowX: 'auto' }}>
-            <table className="w-full text-left" style={{ borderCollapse: 'collapse', width: '100%', fontSize: '0.875rem' }}>
+          <div className="resp-table-scroll" style={{ overflowX: 'auto' }}>
+            <table className="w-full text-left resp-table-min-lg" style={{ borderCollapse: 'collapse', width: '100%', fontSize: '0.875rem' }}>
               <thead>
                 <tr style={{ backgroundColor: '#F8FAFC', borderBottom: '1px solid #E2E8F0', color: '#475569', fontSize: '0.75rem', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
                   <th style={{ padding: '0.85rem 0.75rem', width: 44, textAlign: 'center' }}>
@@ -981,25 +981,25 @@ export const EmployeeList = () => {
 
       {/* 6. Modal Thêm / Sửa nhân sự */}
       {showModal && createPortal(
-        <div style={{
+        <div className="resp-modal-overlay" style={{
           position: 'fixed', inset: 0, zIndex: 9999,
           backgroundColor: 'rgba(15, 23, 42, 0.6)',
           display: 'flex', alignItems: 'center', justifyContent: 'center',
           padding: '1rem', backdropFilter: 'blur(3px)'
         }}>
-          <div style={{
+          <div className="resp-modal-box" style={{
             backgroundColor: '#FFFFFF', borderRadius: '1rem',
             width: '100%', maxWidth: '780px',
             maxHeight: '92vh', display: 'flex', flexDirection: 'column',
             boxShadow: '0 20px 25px -5px rgba(0,0,0,0.1), 0 10px 10px -5px rgba(0,0,0,0.04)',
             border: '1px solid #E2E8F0', overflow: 'hidden'
           }}>
-            <div style={{
+            <div className="resp-modal-header" style={{
               padding: '1.25rem 1.5rem', borderBottom: '1px solid #F1F5F9',
               display: 'flex', alignItems: 'center', justifyContent: 'space-between',
               backgroundColor: '#F8FAFC'
             }}>
-              <div>
+              <div className="resp-minw-0">
                 <h3 style={{ margin: 0, fontSize: '1.2rem', fontWeight: 700, color: '#0F172A' }}>
                   {isEditing ? 'Cập nhật Thông tin Nhân sự' : 'Tiếp nhận Nhân sự mới'}
                 </h3>
@@ -1008,6 +1008,7 @@ export const EmployeeList = () => {
                 </span>
               </div>
               <button 
+                className="resp-modal-close"
                 onClick={() => setShowModal(false)}
                 style={{ border: 'none', background: 'transparent', cursor: 'pointer', color: '#94A3B8' }}
               >
@@ -1015,14 +1016,14 @@ export const EmployeeList = () => {
               </button>
             </div>
 
-            <form onSubmit={handleSubmit} style={{ overflowY: 'auto', padding: '1.5rem', display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
+            <form className="resp-modal-body" onSubmit={handleSubmit} style={{ overflowY: 'auto', padding: '1.5rem', display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
               
               {/* Section 1 */}
               <div>
                 <h4 style={{ margin: '0 0 0.75rem 0', color: '#2563EB', fontSize: '0.9rem', fontWeight: 700, textTransform: 'uppercase', borderBottom: '1px solid #F1F5F9', paddingBottom: '0.35rem' }}>
                   1. Thông tin Cá nhân & Định danh
                 </h4>
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '0.75rem' }}>
+                <div className="resp-grid-1" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '0.75rem' }}>
                   <div>
                     <label className="form-label">Mã Nhân viên <span style={{ color: '#EF4444' }}>*</span></label>
                     <input 
@@ -1161,7 +1162,7 @@ export const EmployeeList = () => {
                 <h4 style={{ margin: '0 0 0.75rem 0', color: '#2563EB', fontSize: '0.9rem', fontWeight: 700, textTransform: 'uppercase', borderBottom: '1px solid #F1F5F9', paddingBottom: '0.35rem' }}>
                   2. Địa chỉ cư trú
                 </h4>
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '0.75rem' }}>
+                <div className="resp-grid-1" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '0.75rem' }}>
                   <div style={{ gridColumn: 'span 2' }}>
                     <label className="form-label">Địa chỉ thường trú</label>
                     <input 
@@ -1190,7 +1191,7 @@ export const EmployeeList = () => {
                 <h4 style={{ margin: '0 0 0.75rem 0', color: '#2563EB', fontSize: '0.9rem', fontWeight: 700, textTransform: 'uppercase', borderBottom: '1px solid #F1F5F9', paddingBottom: '0.35rem' }}>
                   3. Thông tin Công tác & Vị trí Quản lý
                 </h4>
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '0.75rem' }}>
+                <div className="resp-grid-1" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '0.75rem' }}>
                   <div>
                     <label className="form-label">Ngày vào làm <span style={{ color: '#EF4444' }}>*</span></label>
                     <DateInput 
@@ -1308,7 +1309,7 @@ export const EmployeeList = () => {
                 <h4 style={{ margin: '0 0 0.75rem 0', color: '#2563EB', fontSize: '0.9rem', fontWeight: 700, textTransform: 'uppercase', borderBottom: '1px solid #F1F5F9', paddingBottom: '0.35rem' }}>
                   4. Thuế TNCN, Bảo hiểm & Tài khoản Ngân hàng
                 </h4>
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '0.75rem' }}>
+                <div className="resp-grid-1" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '0.75rem' }}>
                   <div>
                     <label className="form-label">Mã số thuế cá nhân (MST)</label>
                     <input 
@@ -1373,7 +1374,7 @@ export const EmployeeList = () => {
               </div>
 
 
-              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.75rem', marginTop: '0.5rem', borderTop: '1px solid #F1F5F9', paddingTop: '1rem' }}>
+              <div className="resp-modal-footer" style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.75rem', marginTop: '0.5rem', borderTop: '1px solid #F1F5F9', paddingTop: '1rem' }}>
                 <button 
                   type="button" 
                   onClick={() => setShowModal(false)}
@@ -1410,10 +1411,10 @@ export const EmployeeList = () => {
 
       {/* 8. Modal HR Duyệt Yêu cầu Thay đổi Thông tin Hồ sơ (ProfileChangeRequest) */}
       {showChangeReqModal && createPortal(
-        <div style={{ position: 'fixed', inset: 0, zIndex: 9999, backgroundColor: 'rgba(15,23,42,0.65)', backdropFilter: 'blur(4px)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '1rem' }}>
-          <div style={{ width: '820px', maxWidth: '96vw', maxHeight: '88vh', backgroundColor: '#FFFFFF', borderRadius: '14px', boxShadow: '0 20px 40px -15px rgba(0,0,0,0.25)', display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
-            <div style={{ padding: '1.1rem 1.4rem', borderBottom: '1px solid #E2E8F0', display: 'flex', justifyContent: 'space-between', alignItems: 'center', backgroundColor: '#F8FAFC' }}>
-              <div>
+        <div className="resp-modal-overlay" style={{ position: 'fixed', inset: 0, zIndex: 9999, backgroundColor: 'rgba(15,23,42,0.65)', backdropFilter: 'blur(4px)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '1rem' }}>
+          <div className="resp-modal-box" style={{ width: '820px', maxWidth: '96vw', maxHeight: '88vh', backgroundColor: '#FFFFFF', borderRadius: '14px', boxShadow: '0 20px 40px -15px rgba(0,0,0,0.25)', display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
+            <div className="resp-modal-header" style={{ padding: '1.1rem 1.4rem', borderBottom: '1px solid #E2E8F0', display: 'flex', justifyContent: 'space-between', alignItems: 'center', backgroundColor: '#F8FAFC' }}>
+              <div className="resp-minw-0">
                 <h3 style={{ margin: 0, fontSize: '1.05rem', fontWeight: 700, color: '#0F172A' }}>
                   Yêu cầu thay đổi thông tin hồ sơ chờ duyệt ({pendingRequests.length})
                 </h3>
@@ -1421,11 +1422,11 @@ export const EmployeeList = () => {
                   Các trường thông tin nhạy cảm (CCCD, Ngân hàng, Thuế, BHXH...) do nhân viên gửi từ Cổng ESS
                 </div>
               </div>
-              <button type="button" onClick={() => setShowChangeReqModal(false)} style={{ border: 'none', background: 'none', cursor: 'pointer', color: '#64748B' }}>
+              <button className="resp-modal-close" type="button" onClick={() => setShowChangeReqModal(false)} style={{ border: 'none', background: 'none', cursor: 'pointer', color: '#64748B' }}>
                 <X size={20} />
               </button>
             </div>
-            <div style={{ padding: '1.25rem', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '0.9rem' }}>
+            <div className="resp-modal-body" style={{ padding: '1.25rem', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '0.9rem' }}>
               {pendingRequests.length === 0 ? (
                 <div style={{ textAlign: 'center', padding: '2.5rem 1rem', color: '#64748B', fontSize: '0.9rem' }}>
                   Hiện không có yêu cầu thay đổi thông tin hồ sơ nào đang chờ phê duyệt.
@@ -1438,7 +1439,7 @@ export const EmployeeList = () => {
                   return (
                     <div key={item.id} style={{ border: '1px solid #E2E8F0', borderRadius: '10px', padding: '1rem', backgroundColor: '#FFFFFF' }}>
                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '1rem', flexWrap: 'wrap', marginBottom: '0.65rem' }}>
-                        <div>
+                        <div className="resp-minw-0">
                           <div style={{ fontWeight: 700, color: '#0F172A', fontSize: '0.92rem' }}>
                             {item.employee?.fullName || 'Nhân viên'} <span style={{ color: '#2563EB', fontWeight: 600 }}>({item.employee?.code || '—'})</span>
                           </div>
@@ -1446,8 +1447,9 @@ export const EmployeeList = () => {
                             {item.employee?.department?.name || '—'} • {item.employee?.position?.title || '—'} • Gửi lúc {item.createdAt ? new Date(item.createdAt).toLocaleString('vi-VN') : '—'}
                           </div>
                         </div>
-                        <div style={{ display: 'flex', gap: '0.45rem' }}>
+                        <div className="resp-wrap" style={{ display: 'flex', gap: '0.45rem' }}>
                           <button
+                            className="resp-touch-btn"
                             type="button"
                             disabled={processingReqId === item.id}
                             onClick={() => handleApproveChangeReq(item)}
@@ -1456,6 +1458,7 @@ export const EmployeeList = () => {
                             <CheckCircle size={14} /> Phê duyệt
                           </button>
                           <button
+                            className="resp-touch-btn"
                             type="button"
                             disabled={processingReqId === item.id}
                             onClick={() => handleRejectChangeReq(item)}
@@ -1465,11 +1468,11 @@ export const EmployeeList = () => {
                           </button>
                         </div>
                       </div>
-                      <div style={{ backgroundColor: '#F8FAFC', borderRadius: '8px', padding: '0.65rem 0.85rem', border: '1px solid #E2E8F0', display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '0.45rem 1rem', fontSize: '0.8rem' }}>
+                      <div className="resp-grid-1" style={{ backgroundColor: '#F8FAFC', borderRadius: '8px', padding: '0.65rem 0.85rem', border: '1px solid #E2E8F0', display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '0.45rem 1rem', fontSize: '0.8rem' }}>
                         {entries.length === 0 ? (
                           <span style={{ color: '#94A3B8' }}>Không có trường thay đổi hợp lệ.</span>
                         ) : entries.map(([k, v]) => (
-                          <div key={k}>
+                          <div key={k} className="resp-minw-0 resp-break">
                             <span style={{ color: '#64748B' }}>{FIELD_LABELS[k] || k}: </span>
                             <span style={{ fontWeight: 600, color: '#0F172A' }}>{String(v)}</span>
                           </div>

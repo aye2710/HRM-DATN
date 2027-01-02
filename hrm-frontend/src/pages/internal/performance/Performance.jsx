@@ -316,20 +316,20 @@ export const Performance = () => {
       </div>
 
       {/* 3. Bảng Dữ Liệu & Bộ Lọc Nằm Gọn Gàng Trong 1 Khối */}
-      <div style={{
+      <div className="resp-card-pad" style={{
         backgroundColor: '#FFFFFF', borderRadius: '12px', border: '1px solid #E2E8F0',
         padding: '1rem', boxShadow: '0 1px 3px rgba(0,0,0,0.03)', display: 'flex', flexDirection: 'column', gap: '1rem'
       }}>
         
         {/* Thanh Lọc Ngang Chuẩn Hóa: Toàn bộ nằm trên 1 hàng */}
-        <div style={{
+        <div className="resp-filter-bar" style={{
           display: 'flex', justifyContent: 'space-between', alignItems: 'center',
           flexWrap: 'wrap', gap: '10px'
         }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flex: 1, minWidth: '320px', flexWrap: 'wrap' }}>
+          <div className="resp-filter-bar" style={{ display: 'flex', alignItems: 'center', gap: '10px', flex: 1, minWidth: '320px', flexWrap: 'wrap' }}>
             
             {/* Ô tìm kiếm có icon */}
-            <div style={{ position: 'relative', width: '280px' }}>
+            <div className="resp-filter-item" style={{ position: 'relative', width: '280px' }}>
               <Search size={16} color="#94A3B8" style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)' }} />
               <input 
                 type="text" 
@@ -343,7 +343,7 @@ export const Performance = () => {
 
             {/* Dropdown Phòng ban */}
             <select 
-              className="form-select" 
+              className="form-select resp-filter-item" 
               style={{ width: '190px', height: '36px', fontSize: '0.825rem' }}
               value={filterDept} 
               onChange={e => { setFilterDept(e.target.value); setCurrentPage(1); }}
@@ -356,7 +356,7 @@ export const Performance = () => {
 
             {/* Dropdown Xếp loại */}
             <select 
-              className="form-select" 
+              className="form-select resp-filter-item" 
               style={{ width: '180px', height: '36px', fontSize: '0.825rem' }}
               value={filterGrade} 
               onChange={e => { setFilterGrade(e.target.value); setCurrentPage(1); }}
@@ -389,7 +389,7 @@ export const Performance = () => {
 
         {/* 4. Table Danh Sách */}
         <div className="table-container">
-          <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+          <table className="resp-table-min-lg" style={{ width: '100%', borderCollapse: 'collapse' }}>
             <thead>
               <tr style={{ borderBottom: '1px solid #E2E8F0', backgroundColor: '#F8FAFC' }}>
                 <th style={{ padding: '10px 14px', fontSize: '0.76rem', color: '#64748B', textAlign: 'left', fontWeight: 700 }}>MÃ NV</th>
@@ -585,17 +585,17 @@ export const Performance = () => {
 
       {/* MODAL 2: Chấm Điểm & Đánh Giá */}
       {isReviewModalOpen && selectedReview && createPortal(
-        <div style={{
+        <div className="resp-modal-overlay" style={{
           position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, zIndex: 99999,
           backgroundColor: 'rgba(15, 23, 42, 0.5)', backdropFilter: 'blur(4px)',
           display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '1rem'
         }}>
-          <div style={{
+          <div className="resp-modal-box" style={{
             backgroundColor: '#FFFFFF', borderRadius: '16px', width: '580px', maxWidth: '95vw', maxHeight: '90vh',
             border: '1px solid #E2E8F0', boxShadow: '0 20px 25px -5px rgba(0,0,0,0.1)',
             overflowY: 'auto', display: 'flex', flexDirection: 'column'
           }}>
-            <div style={{
+            <div className="resp-modal-header" style={{
               padding: '1.25rem 1.5rem', borderBottom: '1px solid #E2E8F0',
               display: 'flex', justifyContent: 'space-between', alignItems: 'center',
               backgroundColor: '#F8FAFC'
@@ -606,12 +606,12 @@ export const Performance = () => {
                   Chấm điểm & Đánh giá Hiệu suất
                 </h3>
               </div>
-              <button onClick={() => setIsReviewModalOpen(false)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#64748B' }}>
+              <button className="resp-modal-close" onClick={() => setIsReviewModalOpen(false)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#64748B' }}>
                 <X size={20} />
               </button>
             </div>
 
-            <div style={{ padding: '1.5rem', display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+            <div className="resp-modal-body" style={{ padding: '1.5rem', display: 'flex', flexDirection: 'column', gap: '1rem' }}>
               <div style={{
                 backgroundColor: '#F8FAFC', border: '1px solid #E2E8F0',
                 borderRadius: '8px', padding: '0.75rem 1rem'
@@ -628,7 +628,7 @@ export const Performance = () => {
               {/* Banner Nhân viên Tự đánh giá (Quy trình 2 chiều) */}
               {selectedReview.selfComments && (
                 <div style={{ backgroundColor: '#F0FDF4', border: '1px solid #BBF7D0', borderRadius: '8px', padding: '10px 14px' }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <div className="resp-wrap" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                     <span style={{ fontSize: '0.8rem', fontWeight: 700, color: '#166534' }}>
                       💬 Nhân viên đã gửi Tự đánh giá ({selectedReview.selfScore || 0}đ):
                     </span>
@@ -649,7 +649,7 @@ export const Performance = () => {
                 </div>
               ) : empKpis.length > 0 ? (
                 <div style={{ backgroundColor: '#F8FAFC', border: '1px solid #E2E8F0', borderRadius: '8px', padding: '10px', display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <div className="resp-wrap" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                     <span style={{ fontSize: '0.8rem', fontWeight: 700, color: '#0F172A' }}>
                       Chi tiết các chỉ tiêu đã giao ({empKpis.length} chỉ tiêu):
                     </span>
@@ -683,7 +683,7 @@ export const Performance = () => {
               ) : null}
 
               {/* Cơ cấu 2 cấu phần tính điểm chuẩn Doanh nghiệp */}
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
+              <div className="resp-grid-1" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
                 <div style={{ backgroundColor: '#F8FAFC', padding: '10px 12px', borderRadius: '8px', border: '1px solid #E2E8F0' }}>
                   <div style={{ fontSize: '0.75rem', color: '#64748B', fontWeight: 600 }}>1. KPI Định Lượng ({kpiWeight}%)</div>
                   <div style={{ fontSize: '1.25rem', fontWeight: 800, color: '#1D4ED8', marginTop: '2px' }}>
@@ -721,7 +721,7 @@ export const Performance = () => {
                 <label style={{ fontSize: '0.85rem', fontWeight: 600, color: '#0F172A', display: 'block', marginBottom: '6px' }}>
                   Điểm tổng kết cuối cùng (Hệ thống tính: {empWeightedScore !== null ? Math.round((empWeightedScore * (kpiWeight/100)) + (competencyScore * (competencyWeight/100))) : score}đ) <span style={{ color: '#EF4444' }}>*</span>
                 </label>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
+                <div className="resp-wrap" style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
                   <input 
                     type="number" 
                     disabled={selectedReview.status === 'COMPLETED'}
@@ -760,7 +760,7 @@ export const Performance = () => {
               </div>
             </div>
 
-            <div style={{
+            <div className="resp-modal-footer" style={{
               padding: '1rem 1.5rem', backgroundColor: '#F8FAFC', borderTop: '1px solid #E2E8F0',
               display: 'flex', justifyContent: 'flex-end', gap: '0.75rem'
             }}>

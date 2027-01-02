@@ -3,7 +3,7 @@ import { Hammer } from 'lucide-react';
 
 export const PlaceholderPage = ({ title, description }) => {
   return (
-    <div className="flex-col gap-6 animate-fade-in" style={{ height: 'calc(100vh - 120px)' }}>
+    <div className="flex-col gap-6 animate-fade-in resp-page-unlock" style={{ height: 'calc(100vh - 120px)' }}>
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-bold mb-1" style={{ color: 'var(--text-main)' }}>{title}</h1>

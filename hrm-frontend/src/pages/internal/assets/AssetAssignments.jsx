@@ -436,9 +436,9 @@ export const AssetAssignments = () => {
       />
 
       {/* Control Filter Bar */}
-      <div className="card glass flex items-center justify-between gap-4" style={{ padding: '1rem 1.25rem' }}>
-        <div className="flex items-center gap-3 flex-1">
-          <div className="relative flex-1" style={{ maxWidth: 450 }}>
+      <div className="card glass flex items-center justify-between gap-4 resp-filter-bar" style={{ padding: '1rem 1.25rem' }}>
+        <div className="flex items-center gap-3 flex-1 resp-filter-bar">
+          <div className="relative flex-1 resp-filter-item" style={{ maxWidth: 450 }}>
             <Search size={16} className="text-muted" style={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)' }} />
             <input
               type="text"
@@ -450,10 +450,10 @@ export const AssetAssignments = () => {
             />
           </div>
 
-          <div className="flex items-center gap-2">
-            <Filter size={16} className="text-muted" />
+          <div className="flex items-center gap-2 resp-filter-item">
+            <Filter size={16} className="text-muted resp-shrink-0" />
             <select
-              className="form-input"
+              className="form-input resp-select-safe"
               style={{ width: 'auto', minWidth: 170 }}
               value={assignmentStatusFilter}
               onChange={(e) => setAssignmentStatusFilter(e.target.value)}
@@ -604,20 +604,20 @@ export const AssetAssignments = () => {
 
       {/* MODAL 1: BÀN GIAO THIẾT BỊ CHO NHÂN SỰ (NHANH GỌN, KHÔNG THỦ TỤC RƯỜM RÀ) */}
       {showBatchAssignModal && createPortal(
-        <div style={{
+        <div className="resp-modal-overlay" style={{
           position: 'fixed', top: 0, left: 0, right: 0, bottom: 0,
           background: 'rgba(0,0,0,0.7)', backdropFilter: 'blur(5px)',
           display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 10000, padding: '1rem'
         }}>
-          <div className="card glass flex-col gap-4 animate-scale-up" style={{ width: '100%', maxWidth: '780px', maxHeight: '92vh', overflowY: 'auto', background: '#fff' }}>
-            <div className="flex justify-between items-center border-b pb-3" style={{ borderColor: 'var(--border)' }}>
-              <div>
+          <div className="card glass flex-col gap-4 animate-scale-up resp-modal-box resp-modal-pad" style={{ width: '100%', maxWidth: '780px', maxHeight: '92vh', overflowY: 'auto', background: '#fff' }}>
+            <div className="flex justify-between items-center border-b pb-3 resp-wrap" style={{ borderColor: 'var(--border)' }}>
+              <div className="resp-minw-0">
                 <h2 className="text-lg font-bold" style={{ color: 'var(--text-main)', display: 'flex', alignItems: 'center', gap: 8 }}>
-                  <Send size={18} color="var(--primary)" /> Bàn Giao Thiết Bị Cho Nhân Sự
+                  <Send size={18} color="var(--primary)" className="resp-shrink-0" /> Bàn Giao Thiết Bị Cho Nhân Sự
                 </h2>
                 <p className="text-muted text-xs">Cấp phát nhanh thiết bị làm việc từ kho cho nhân viên (tự động chọn thiết bị khả dụng)</p>
               </div>
-              <button className="btn btn-outline" style={{ padding: '0.3rem', border: 'none' }} onClick={() => setShowBatchAssignModal(false)}>
+              <button className="btn btn-outline resp-modal-close" style={{ padding: '0.3rem', border: 'none' }} onClick={() => setShowBatchAssignModal(false)}>
                 <X size={18} />
               </button>
             </div>
@@ -644,7 +644,7 @@ export const AssetAssignments = () => {
                 <label className="text-xs font-semibold text-muted mb-1 block">Nhân sự tiếp nhận bàn giao *</label>
                 <select
                   required
-                  className="form-input font-medium"
+                  className="form-input font-medium resp-select-safe"
                   value={batchAssignForm.employeeId}
                   onChange={(e) => setBatchAssignForm({ ...batchAssignForm, employeeId: e.target.value })}
                 >
@@ -668,7 +668,7 @@ export const AssetAssignments = () => {
                   const availPcs = assets.filter(a => a.category === 'DESKTOP' && a.status === 'AVAILABLE');
                   return (
                     <div style={{ background: batchAssignForm.includePc ? '#eff6ff' : '#f8fafc', padding: '0.75rem 1rem', borderRadius: 8, border: `1px solid ${batchAssignForm.includePc ? '#bfdbfe' : '#e2e8f0'}` }}>
-                      <div className="flex items-center justify-between">
+                      <div className="flex items-center justify-between resp-wrap">
                         <label className="flex items-center gap-2.5 cursor-pointer font-semibold text-xs text-slate-800">
                           <input
                             type="checkbox"
@@ -681,13 +681,13 @@ export const AssetAssignments = () => {
                         <span className="badge badge-success text-xs font-mono">🟢 Còn {availPcs.length} máy trong kho</span>
                       </div>
                       {batchAssignForm.includePc && (
-                        <div className="mt-2.5 pt-2 border-t border-blue-200 flex items-center gap-3">
+                        <div className="mt-2.5 pt-2 border-t border-blue-200 flex items-center gap-3 resp-stack">
                           <span className="text-xs text-muted font-medium">Chọn máy cụ thể:</span>
                           {availPcs.length === 0 ? (
                             <span className="text-xs text-red-600 font-bold">Kho đã hết PC khả dụng</span>
                           ) : (
                             <select
-                              className="form-input text-xs font-mono font-bold flex-1"
+                              className="form-input text-xs font-mono font-bold flex-1 resp-select-safe"
                               value={batchAssignForm.pcAssetId}
                               onChange={(e) => setBatchAssignForm({ ...batchAssignForm, pcAssetId: e.target.value })}
                             >
@@ -709,7 +709,7 @@ export const AssetAssignments = () => {
                   const availMonitors = assets.filter(a => a.category === 'MONITOR' && a.status === 'AVAILABLE');
                   return (
                     <div style={{ background: batchAssignForm.includeMonitor ? '#eff6ff' : '#f8fafc', padding: '0.75rem 1rem', borderRadius: 8, border: `1px solid ${batchAssignForm.includeMonitor ? '#bfdbfe' : '#e2e8f0'}` }}>
-                      <div className="flex items-center justify-between">
+                      <div className="flex items-center justify-between resp-wrap">
                         <label className="flex items-center gap-2.5 cursor-pointer font-semibold text-xs text-slate-800">
                           <input
                             type="checkbox"
@@ -719,7 +719,7 @@ export const AssetAssignments = () => {
                           />
                           <span>🖥️ Màn hình E-Dra 27" (IPS - FHD - 120Hz)</span>
                         </label>
-                        <div className="flex items-center gap-3">
+                        <div className="flex items-center gap-3 resp-wrap">
                           {batchAssignForm.includeMonitor && (
                             <div className="flex items-center gap-1 bg-white p-1 rounded border border-blue-300">
                               <button
@@ -745,10 +745,10 @@ export const AssetAssignments = () => {
                       </div>
                       {batchAssignForm.includeMonitor && (
                         <div className="mt-2.5 pt-2 border-t border-blue-200 flex-col gap-2">
-                          <div className="flex items-center gap-3">
+                          <div className="flex items-center gap-3 resp-stack">
                             <span className="text-xs text-muted font-medium" style={{ minWidth: 90 }}>Màn hình 1:</span>
                             <select
-                              className="form-input text-xs font-mono font-bold flex-1"
+                              className="form-input text-xs font-mono font-bold flex-1 resp-select-safe"
                               value={batchAssignForm.monitor1AssetId}
                               onChange={(e) => {
                                 const nextM1 = e.target.value;
@@ -773,10 +773,10 @@ export const AssetAssignments = () => {
                             </select>
                           </div>
                           {batchAssignForm.monitorQty === 2 && (
-                            <div className="flex items-center gap-3">
+                            <div className="flex items-center gap-3 resp-stack">
                               <span className="text-xs text-muted font-medium" style={{ minWidth: 90 }}>Màn hình 2:</span>
                               <select
-                                className="form-input text-xs font-mono font-bold flex-1"
+                                className="form-input text-xs font-mono font-bold flex-1 resp-select-safe"
                                 value={batchAssignForm.monitor2AssetId}
                                 onChange={(e) => setBatchAssignForm({ ...batchAssignForm, monitor2AssetId: e.target.value })}
                               >
@@ -799,7 +799,7 @@ export const AssetAssignments = () => {
                   const availArms = assets.filter(isArmAsset);
                   return (
                     <div style={{ background: batchAssignForm.includeArm ? '#eff6ff' : '#f8fafc', padding: '0.75rem 1rem', borderRadius: 8, border: `1px solid ${batchAssignForm.includeArm ? '#bfdbfe' : '#e2e8f0'}` }}>
-                      <div className="flex items-center justify-between">
+                      <div className="flex items-center justify-between resp-wrap">
                         <label className="flex items-center gap-2.5 cursor-pointer font-semibold text-xs text-slate-800">
                           <input
                             type="checkbox"
@@ -812,10 +812,10 @@ export const AssetAssignments = () => {
                         <span className="badge badge-success text-xs font-mono">🟢 Còn {availArms.length} chiếc</span>
                       </div>
                       {batchAssignForm.includeArm && (
-                        <div className="mt-2.5 pt-2 border-t border-blue-200 flex items-center gap-3">
+                        <div className="mt-2.5 pt-2 border-t border-blue-200 flex items-center gap-3 resp-stack">
                           <span className="text-xs text-muted font-medium">Chọn chiếc Arm:</span>
                           <select
-                            className="form-input text-xs font-mono font-bold flex-1"
+                            className="form-input text-xs font-mono font-bold flex-1 resp-select-safe"
                             value={batchAssignForm.armAssetId}
                             onChange={(e) => setBatchAssignForm({ ...batchAssignForm, armAssetId: e.target.value })}
                           >
@@ -836,7 +836,7 @@ export const AssetAssignments = () => {
                   const availKbs = assets.filter(a => (a.code?.startsWith('TS-KB-') || a.name?.toLowerCase().includes('phím')) && a.status === 'AVAILABLE');
                   return (
                     <div style={{ background: batchAssignForm.includeKeyboard ? '#eff6ff' : '#f8fafc', padding: '0.75rem 1rem', borderRadius: 8, border: `1px solid ${batchAssignForm.includeKeyboard ? '#bfdbfe' : '#e2e8f0'}` }}>
-                      <div className="flex items-center justify-between">
+                      <div className="flex items-center justify-between resp-wrap">
                         <label className="flex items-center gap-2.5 cursor-pointer font-semibold text-xs text-slate-800">
                           <input
                             type="checkbox"
@@ -849,10 +849,10 @@ export const AssetAssignments = () => {
                         <span className="badge badge-success text-xs font-mono">🟢 Còn {availKbs.length} bộ</span>
                       </div>
                       {batchAssignForm.includeKeyboard && (
-                        <div className="mt-2.5 pt-2 border-t border-blue-200 flex items-center gap-3">
+                        <div className="mt-2.5 pt-2 border-t border-blue-200 flex items-center gap-3 resp-stack">
                           <span className="text-xs text-muted font-medium">Chọn bộ phím chuột:</span>
                           <select
-                            className="form-input text-xs font-mono font-bold flex-1"
+                            className="form-input text-xs font-mono font-bold flex-1 resp-select-safe"
                             value={batchAssignForm.keyboardAssetId}
                             onChange={(e) => setBatchAssignForm({ ...batchAssignForm, keyboardAssetId: e.target.value })}
                           >
@@ -886,7 +886,7 @@ export const AssetAssignments = () => {
                   const selectedExtras = batchAssignForm.extraAssetIds || [];
                   return (
                     <div style={{ background: selectedExtras.length > 0 ? '#eff6ff' : '#f8fafc', padding: '0.75rem 1rem', borderRadius: 8, border: `1px solid ${selectedExtras.length > 0 ? '#bfdbfe' : '#e2e8f0'}` }}>
-                      <div className="flex items-center justify-between gap-2 mb-2">
+                      <div className="flex items-center justify-between gap-2 mb-2 resp-wrap">
                         <span className="font-semibold text-xs text-slate-800">
                           📦 Thiết bị khác trong kho (Laptop, Điện thoại, Thẻ từ, Xe, Phụ kiện...)
                         </span>
@@ -966,7 +966,7 @@ export const AssetAssignments = () => {
                 />
               </div>
 
-              <div className="flex justify-end gap-3 pt-3 border-t" style={{ borderColor: 'var(--border)' }}>
+              <div className="flex justify-end gap-3 pt-3 border-t resp-modal-footer" style={{ borderColor: 'var(--border)' }}>
                 <button type="button" className="btn btn-outline" onClick={() => setShowBatchAssignModal(false)} disabled={assignSubmitting}>
                   Hủy
                 </button>
@@ -982,20 +982,20 @@ export const AssetAssignments = () => {
 
       {/* MODAL 2: THU HỒI TRỌN BỘ THIẾT BỊ THEO NHÂN VIÊN */}
       {showBatchReturnModal && createPortal(
-        <div style={{
+        <div className="resp-modal-overlay" style={{
           position: 'fixed', top: 0, left: 0, right: 0, bottom: 0,
           background: 'rgba(0,0,0,0.65)', backdropFilter: 'blur(4px)',
           display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 9999, padding: '1rem'
         }}>
-          <div className="card glass flex-col gap-4 animate-scale-up" style={{ width: '100%', maxWidth: '680px', maxHeight: '90vh', overflowY: 'auto' }}>
-            <div className="flex justify-between items-center border-b pb-3" style={{ borderColor: 'var(--border)' }}>
+          <div className="card glass flex-col gap-4 animate-scale-up resp-modal-box resp-modal-pad" style={{ width: '100%', maxWidth: '680px', maxHeight: '90vh', overflowY: 'auto' }}>
+            <div className="flex justify-between items-center border-b pb-3 resp-wrap" style={{ borderColor: 'var(--border)' }}>
               <div className="flex items-center gap-2">
                 <RotateCcw size={20} color="var(--warning)" />
                 <h2 className="text-lg font-bold" style={{ color: 'var(--text-main)' }}>
                   Thu Hồi Thiết Bị Về Kho
                 </h2>
               </div>
-              <button className="btn btn-outline" style={{ padding: '0.3rem', border: 'none' }} onClick={() => setShowBatchReturnModal(false)}>
+              <button className="btn btn-outline resp-modal-close" style={{ padding: '0.3rem', border: 'none' }} onClick={() => setShowBatchReturnModal(false)}>
                 <X size={18} />
               </button>
             </div>
@@ -1007,7 +1007,7 @@ export const AssetAssignments = () => {
                   Chọn nhân sự hoàn trả thiết bị *
                 </label>
                 <select
-                  className="form-input"
+                  className="form-input resp-select-safe"
                   style={{ width: '100%', fontWeight: 600 }}
                   value={batchReturnEmpId}
                   onChange={(e) => setBatchReturnEmpId(e.target.value)}
@@ -1028,7 +1028,7 @@ export const AssetAssignments = () => {
 
                 return (
                   <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: 8, padding: '0.85rem' }}>
-                    <div className="flex items-center justify-between mb-2">
+                    <div className="flex items-center justify-between mb-2 resp-wrap">
                       <span className="text-xs font-bold uppercase text-slate-700">
                         📦 Danh mục thiết bị nhân sự đang giữ ({heldList.length} thiết bị):
                       </span>
@@ -1040,8 +1040,8 @@ export const AssetAssignments = () => {
                     {heldList.length === 0 ? (
                       <div className="text-xs text-muted text-center py-3">Nhân sự này hiện không giữ thiết bị nào.</div>
                     ) : (
-                      <div style={{ maxHeight: '160px', overflowY: 'auto' }}>
-                        <table style={{ width: '100%', fontSize: '0.78rem', borderCollapse: 'collapse' }}>
+                      <div className="resp-scroll-x" style={{ maxHeight: '160px', overflowY: 'auto' }}>
+                        <table className="resp-table-min" style={{ width: '100%', fontSize: '0.78rem', borderCollapse: 'collapse' }}>
                           <thead>
                             <tr style={{ background: '#f1f5f9', borderBottom: '1px solid #cbd5e1', textAlign: 'left' }}>
                               <th style={{ padding: '4px 6px', width: 35, textAlign: 'center' }}>STT</th>
@@ -1108,7 +1108,7 @@ export const AssetAssignments = () => {
                 />
               </div>
 
-              <div className="flex justify-end gap-3 pt-3 border-t" style={{ borderColor: 'var(--border)' }}>
+              <div className="flex justify-end gap-3 pt-3 border-t resp-modal-footer" style={{ borderColor: 'var(--border)' }}>
                 <button type="button" className="btn btn-outline" onClick={() => setShowBatchReturnModal(false)} disabled={returnSubmitting}>
                   Hủy
                 </button>

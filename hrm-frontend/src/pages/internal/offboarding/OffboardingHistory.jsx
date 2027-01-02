@@ -91,8 +91,8 @@ export const OffboardingHistory = () => {
       <div className="card glass" style={{ display: 'flex', flexDirection: 'column', padding: 0 }}>
         
         {/* Search header */}
-        <div style={{ padding: '1rem 1.25rem', borderBottom: '1px solid var(--border)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem', backgroundColor: '#ffffff' }}>
-          <div style={{ position: 'relative', width: '350px' }}>
+        <div className="resp-wrap resp-card-pad" style={{ padding: '1rem 1.25rem', borderBottom: '1px solid var(--border)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem', backgroundColor: '#ffffff' }}>
+          <div className="resp-filter-item resp-full" style={{ position: 'relative', width: '350px' }}>
             <Search size={16} style={{ position: 'absolute', left: '0.75rem', top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)' }} />
             <input 
               type="text" 

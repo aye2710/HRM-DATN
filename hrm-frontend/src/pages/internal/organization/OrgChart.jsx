@@ -71,7 +71,7 @@ const OrgNode = ({ department, isRoot = false }) => {
         </div>
         
         {children.length > 0 && (
-          <div style={{ 
+          <div className="resp-icon-btn" style={{ 
             position: 'absolute', bottom: '-12px', left: '50%', transform: 'translateX(-50%)', 
             background: isExpanded ? 'var(--primary)' : '#fff', 
             color: isExpanded ? 'white' : 'var(--text-muted)', 
@@ -176,7 +176,7 @@ export const OrgChart = () => {
       />
 
       <div 
-        className="card flex-1 overflow-auto p-10" 
+        className="card flex-1 overflow-auto p-10 resp-orgchart-scroll" 
         style={{ 
           backgroundColor: '#F8FAFC', 
           backgroundImage: 'radial-gradient(#CBD5E1 1.5px, transparent 0)',
@@ -192,7 +192,7 @@ export const OrgChart = () => {
         ) : departments.length === 0 || tree.length === 0 ? (
            <div className="text-muted text-center p-10 font-medium">Chưa có phòng ban nào trong cơ cấu tổ chức.</div>
         ) : (
-           <div className="flex gap-16 justify-center min-w-max pt-4 pb-8 px-8">
+           <div className="flex gap-16 justify-center min-w-max pt-4 pb-8 px-8 resp-orgchart-canvas">
              {tree.map(rootNode => (
                <OrgNode key={rootNode.id} department={rootNode} isRoot={true} />
              ))}

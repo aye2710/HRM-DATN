@@ -232,12 +232,12 @@ export const PreOnboardingHub = () => {
       />
 
       {/* 2. Filter Bar */}
-      <div style={{
+      <div className="resp-filter-bar resp-card-pad" style={{
         backgroundColor: '#FFFFFF', borderRadius: '12px', padding: '0.75rem 1.25rem',
         border: '1px solid var(--border)', display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem',
         boxShadow: '0 1px 2px rgba(0,0,0,0.03)'
       }}>
-        <div style={{ position: 'relative', width: '280px', maxWidth: '100%' }}>
+        <div className="resp-filter-item" style={{ position: 'relative', width: '280px', maxWidth: '100%' }}>
           <Search size={16} color="var(--text-muted)" style={{ position: 'absolute', left: '0.85rem', top: '50%', transform: 'translateY(-50%)' }} />
           <input 
             type="text" 
@@ -249,9 +249,9 @@ export const PreOnboardingHub = () => {
           />
         </div>
 
-        <div style={{ width: '220px', maxWidth: '100%' }}>
+        <div className="resp-filter-item" style={{ width: '220px', maxWidth: '100%' }}>
           <select 
-            className="form-input" 
+            className="form-input resp-select-safe" 
             style={{ height: 38, fontSize: '0.85rem', backgroundColor: '#F8FAFC', width: '100%' }}
             value={filterProfile} 
             onChange={e => setFilterProfile(e.target.value)}
@@ -418,7 +418,7 @@ export const PreOnboardingHub = () => {
                         <div style={{ display: 'inline-flex', gap: '6px', justifyContent: 'flex-end', alignItems: 'center' }}>
                           <button
                             onClick={() => setSelectedCandidate(c)}
-                            className="btn btn-outline"
+                            className="btn btn-outline resp-icon-btn"
                             style={{ height: 30, width: 30, padding: 0, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontWeight: 600, borderColor: '#CBD5E1', color: '#334155' }}
                             title="Xem chi tiết hồ sơ kê khai sơ bộ online"
                           >
@@ -427,7 +427,7 @@ export const PreOnboardingHub = () => {
 
                           <button
                             onClick={() => handleOpenAcceptModal(c)}
-                            className="btn btn-primary"
+                            className="btn btn-primary resp-icon-btn"
                             style={{ height: 30, width: 30, padding: 0, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontWeight: 700, boxShadow: '0 1px 2px rgba(37,99,235,0.2)' }}
                             title="Tiếp nhận ứng viên chính thức"
                           >
@@ -457,12 +457,13 @@ export const PreOnboardingHub = () => {
 
       {/* MODAL 1: View Pre-onboarding Details with Revision/Revoke Actions */}
       {selectedCandidate && createPortal(
-        <div style={{
+        <div className="resp-modal-overlay" style={{
           position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, zIndex: 9999,
           backgroundColor: 'rgba(15, 23, 42, 0.5)', backdropFilter: 'blur(4px)',
           display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '1rem'
         }} onClick={() => setSelectedCandidate(null)}>
           <div 
+            className="resp-modal-box"
             style={{
               backgroundColor: '#FFFFFF', borderRadius: '16px', width: '600px', maxWidth: '95vw',
               border: '1px solid var(--border)', boxShadow: '0 25px 50px -12px rgba(0,0,0,0.25)',
@@ -470,7 +471,7 @@ export const PreOnboardingHub = () => {
             }}
             onClick={e => e.stopPropagation()}
           >
-            <div style={{
+            <div className="resp-modal-header" style={{
               padding: '1.25rem 1.5rem', borderBottom: '1px solid var(--border)',
               backgroundColor: '#F8FAFC', display: 'flex', justifyContent: 'space-between', alignItems: 'center'
             }}>
@@ -482,15 +483,15 @@ export const PreOnboardingHub = () => {
                   Ứng viên: <strong>{selectedCandidate.name}</strong> • {selectedCandidate.jobPosting?.title}
                 </div>
               </div>
-              <button onClick={() => setSelectedCandidate(null)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text-muted)' }}>
+              <button className="resp-modal-close" onClick={() => setSelectedCandidate(null)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text-muted)' }}>
                 <X size={18} />
               </button>
             </div>
 
-            <div style={{ padding: '1.5rem', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '1rem', fontSize: '0.85rem' }}>
+            <div className="resp-modal-body" style={{ padding: '1.5rem', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '1rem', fontSize: '0.85rem' }}>
               {selectedCandidate.preOnboarding ? (
                 <>
-                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
+                  <div className="resp-grid-1" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
                     <div>
                       <span style={{ color: 'var(--text-muted)', fontSize: '0.75rem', display: 'block' }}>Số CCCD / Định danh:</span>
                       <strong style={{ color: 'var(--text-heading)' }}>{selectedCandidate.preOnboarding.cccd || 'Chưa cung cấp'}</strong>
@@ -503,7 +504,7 @@ export const PreOnboardingHub = () => {
                     </div>
                   </div>
 
-                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
+                  <div className="resp-grid-1" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
                     <div>
                       <span style={{ color: 'var(--text-muted)', fontSize: '0.75rem', display: 'block' }}>Giới tính:</span>
                       <strong style={{ color: 'var(--text-heading)' }}>
@@ -551,8 +552,8 @@ export const PreOnboardingHub = () => {
               )}
             </div>
 
-            <div style={{ padding: '1rem 1.5rem', borderTop: '1px solid var(--border)', backgroundColor: '#F8FAFC', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.5rem' }}>
-              <div style={{ display: 'flex', gap: '0.5rem' }}>
+            <div className="resp-modal-footer" style={{ padding: '1rem 1.5rem', borderTop: '1px solid var(--border)', backgroundColor: '#F8FAFC', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.5rem' }}>
+              <div className="resp-wrap resp-full" style={{ display: 'flex', gap: '0.5rem' }}>
                 <button 
                   onClick={() => { setShowRevisionModal(true); setRevisionNote(''); }}
                   className="btn btn-outline" 
@@ -569,7 +570,7 @@ export const PreOnboardingHub = () => {
                 </button>
               </div>
 
-              <div style={{ display: 'flex', gap: '0.5rem' }}>
+              <div className="resp-wrap resp-full" style={{ display: 'flex', gap: '0.5rem' }}>
                 <button onClick={() => setSelectedCandidate(null)} className="btn btn-outline" style={{ height: 34, fontSize: '0.78rem' }}>
                   Đóng
                 </button>
@@ -593,12 +594,12 @@ export const PreOnboardingHub = () => {
 
       {/* MODAL 1.5: Yêu cầu Chỉnh sửa Hồ sơ */}
       {showRevisionModal && selectedCandidate && createPortal(
-        <div style={{
+        <div className="resp-modal-overlay" style={{
           position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, zIndex: 10001,
           backgroundColor: 'rgba(15, 23, 42, 0.6)', backdropFilter: 'blur(4px)',
           display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '1rem'
         }} onClick={() => setShowRevisionModal(false)}>
-          <div style={{ backgroundColor: '#FFFFFF', borderRadius: '16px', width: '460px', maxWidth: '95vw', border: '1px solid var(--border)', padding: '1.5rem', boxShadow: '0 25px 50px -12px rgba(0,0,0,0.25)' }} onClick={e => e.stopPropagation()}>
+          <div className="resp-modal-box resp-modal-pad" style={{ backgroundColor: '#FFFFFF', borderRadius: '16px', width: '460px', maxWidth: '95vw', border: '1px solid var(--border)', padding: '1.5rem', boxShadow: '0 25px 50px -12px rgba(0,0,0,0.25)' }} onClick={e => e.stopPropagation()}>
             <h3 style={{ fontSize: '1.05rem', fontWeight: 800, color: 'var(--text-heading)', margin: '0 0 6px 0' }}>
               Yêu cầu Bổ sung / Chỉnh sửa Hồ sơ
             </h3>
@@ -613,7 +614,7 @@ export const PreOnboardingHub = () => {
               value={revisionNote}
               onChange={e => setRevisionNote(e.target.value)}
             />
-            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.5rem' }}>
+            <div className="resp-modal-footer resp-wrap" style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.5rem' }}>
               <button onClick={() => setShowRevisionModal(false)} className="btn btn-outline" style={{ height: 34, fontSize: '0.78rem' }} disabled={isSubmitting}>Hủy</button>
               <button onClick={handleConfirmRevision} disabled={isSubmitting} className="btn btn-primary" style={{ height: 34, fontSize: '0.78rem', backgroundColor: '#D97706', borderColor: '#D97706' }}>
                 {isSubmitting ? 'Đang gửi...' : 'Gửi yêu cầu chỉnh sửa'}
@@ -626,12 +627,12 @@ export const PreOnboardingHub = () => {
 
       {/* MODAL 1.6: Từ chối Tiếp nhận / Hủy Offer */}
       {showRevokeModal && selectedCandidate && createPortal(
-        <div style={{
+        <div className="resp-modal-overlay" style={{
           position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, zIndex: 10001,
           backgroundColor: 'rgba(15, 23, 42, 0.6)', backdropFilter: 'blur(4px)',
           display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '1rem'
         }} onClick={() => setShowRevokeModal(false)}>
-          <div style={{ backgroundColor: '#FFFFFF', borderRadius: '16px', width: '460px', maxWidth: '95vw', border: '1px solid var(--border)', padding: '1.5rem', boxShadow: '0 25px 50px -12px rgba(0,0,0,0.25)' }} onClick={e => e.stopPropagation()}>
+          <div className="resp-modal-box resp-modal-pad" style={{ backgroundColor: '#FFFFFF', borderRadius: '16px', width: '460px', maxWidth: '95vw', border: '1px solid var(--border)', padding: '1.5rem', boxShadow: '0 25px 50px -12px rgba(0,0,0,0.25)' }} onClick={e => e.stopPropagation()}>
             <h3 style={{ fontSize: '1.05rem', fontWeight: 800, color: '#DC2626', margin: '0 0 6px 0' }}>
               Xác nhận Từ chối Tiếp nhận & Hủy Offer
             </h3>
@@ -646,7 +647,7 @@ export const PreOnboardingHub = () => {
               value={revokeReason}
               onChange={e => setRevokeReason(e.target.value)}
             />
-            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.5rem' }}>
+            <div className="resp-modal-footer resp-wrap" style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.5rem' }}>
               <button onClick={() => setShowRevokeModal(false)} className="btn btn-outline" style={{ height: 34, fontSize: '0.78rem' }} disabled={isSubmitting}>Hủy</button>
               <button onClick={handleConfirmRevoke} disabled={isSubmitting} className="btn btn-primary" style={{ height: 34, fontSize: '0.78rem', backgroundColor: '#DC2626', borderColor: '#DC2626' }}>
                 {isSubmitting ? 'Đang xử lý...' : 'Xác nhận Hủy Offer'}
@@ -660,12 +661,13 @@ export const PreOnboardingHub = () => {
 
       {/* MODAL 2: Confirm Formal Acceptance */}
       {showAcceptModal && acceptingCandidate && createPortal(
-        <div style={{
+        <div className="resp-modal-overlay" style={{
           position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, zIndex: 10000,
           backgroundColor: 'rgba(15, 23, 42, 0.6)', backdropFilter: 'blur(4px)',
           display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '1rem'
         }} onClick={() => setShowAcceptModal(false)}>
           <div 
+            className="resp-modal-box"
             style={{
               backgroundColor: '#FFFFFF', borderRadius: '16px', width: '480px', maxWidth: '95vw',
               border: '1px solid var(--border)', boxShadow: '0 25px 50px -12px rgba(0,0,0,0.25)',
@@ -673,19 +675,19 @@ export const PreOnboardingHub = () => {
             }}
             onClick={e => e.stopPropagation()}
           >
-            <div style={{
+            <div className="resp-modal-header" style={{
               padding: '1.25rem 1.5rem', borderBottom: '1px solid var(--border)',
               backgroundColor: '#F8FAFC', display: 'flex', justifyContent: 'space-between', alignItems: 'center'
             }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                <div style={{
+              <div className="resp-minw-0" style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                <div className="resp-shrink-0" style={{
                   width: 34, height: 34, borderRadius: '8px',
                   backgroundColor: '#EEF2FF', color: 'var(--primary)',
                   display: 'flex', alignItems: 'center', justifyContent: 'center'
                 }}>
                   <UserPlus size={18} />
                 </div>
-                <div>
+                <div className="resp-minw-0">
                   <h3 style={{ fontSize: '1rem', fontWeight: 800, color: 'var(--text-heading)', margin: 0 }}>
                     Tiếp nhận Chính thức vào Hội nhập
                   </h3>
@@ -694,12 +696,12 @@ export const PreOnboardingHub = () => {
                   </div>
                 </div>
               </div>
-              <button onClick={() => setShowAcceptModal(false)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text-muted)' }}>
+              <button className="resp-modal-close" onClick={() => setShowAcceptModal(false)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text-muted)' }}>
                 <X size={18} />
               </button>
             </div>
 
-            <div style={{ padding: '1.25rem 1.5rem', display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+            <div className="resp-modal-body" style={{ padding: '1.25rem 1.5rem', display: 'flex', flexDirection: 'column', gap: '1rem' }}>
               <div style={{
                 padding: '0.85rem 1rem', borderRadius: '10px', backgroundColor: '#EFF6FF',
                 border: '1px solid #BFDBFE', fontSize: '0.8rem', color: '#1E40AF', lineHeight: 1.5
@@ -708,16 +710,16 @@ export const PreOnboardingHub = () => {
               </div>
 
               {/* Thông tin Cấp mã Nhân viên 100% Tự động */}
-              <div style={{
+              <div className="resp-wrap" style={{
                 padding: '0.85rem 1rem', borderRadius: '10px',
                 backgroundColor: '#F8FAFC', border: '1px solid #E2E8F0',
                 display: 'flex', alignItems: 'center', justifyContent: 'space-between'
               }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                  <ShieldCheck size={20} color="#2563EB" />
-                  <div>
+                <div className="resp-minw-0" style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                  <ShieldCheck size={20} color="#2563EB" className="resp-shrink-0" />
+                  <div className="resp-minw-0">
                     <span style={{ fontSize: '0.74rem', color: '#64748B', display: 'block' }}>Mã nhân viên:</span>
-                    <strong style={{ fontSize: '0.86rem', color: '#0F172A' }}>Hệ thống tự động cấp số tiếp theo (NVxxxx)</strong>
+                    <strong className="resp-break" style={{ fontSize: '0.86rem', color: '#0F172A' }}>Hệ thống tự động cấp số tiếp theo (NVxxxx)</strong>
                   </div>
                 </div>
                 <span style={{
@@ -763,7 +765,7 @@ export const PreOnboardingHub = () => {
               )}
             </div>
 
-            <div style={{
+            <div className="resp-modal-footer resp-wrap" style={{
               padding: '1rem 1.5rem', borderTop: '1px solid var(--border)',
               backgroundColor: '#F8FAFC', display: 'flex', justifyContent: 'flex-end', gap: '0.75rem'
             }}>
@@ -786,12 +788,13 @@ export const PreOnboardingHub = () => {
 
       {/* MODAL 3: Bàn giao Tài khoản Cổng Nhân sự & Thông báo Email */}
       {createdAccountModal && createPortal(
-        <div style={{
+        <div className="resp-modal-overlay" style={{
           position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, zIndex: 10001,
           backgroundColor: 'rgba(15, 23, 42, 0.7)', backdropFilter: 'blur(5px)',
           display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '1rem'
         }} onClick={() => setCreatedAccountModal(null)}>
           <div
+            className="resp-modal-box"
             style={{
               backgroundColor: '#FFFFFF', borderRadius: '16px', width: '500px', maxWidth: '95vw',
               border: '1px solid #E2E8F0', boxShadow: '0 25px 50px -12px rgba(0,0,0,0.25)',
@@ -799,7 +802,7 @@ export const PreOnboardingHub = () => {
             }}
             onClick={e => e.stopPropagation()}
           >
-            <div style={{
+            <div className="resp-modal-header" style={{
               padding: '1.25rem 1.5rem',
               background: 'linear-gradient(135deg, #1e3a8a 0%, #2563eb 100%)',
               color: 'white', display: 'flex', justifyContent: 'space-between', alignItems: 'center'
@@ -812,17 +815,17 @@ export const PreOnboardingHub = () => {
                   Nhân sự: <strong>{createdAccountModal.candidateName}</strong>
                 </span>
               </div>
-              <button onClick={() => setCreatedAccountModal(null)} style={{ background: 'none', border: 'none', color: 'white', cursor: 'pointer' }}>
+              <button className="resp-modal-close" onClick={() => setCreatedAccountModal(null)} style={{ background: 'none', border: 'none', color: 'white', cursor: 'pointer' }}>
                 <X size={20} />
               </button>
             </div>
 
-            <div style={{ padding: '1.5rem', display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
+            <div className="resp-modal-body" style={{ padding: '1.5rem', display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
               <div style={{
                 padding: '0.85rem 1rem', borderRadius: '10px', backgroundColor: '#EFF6FF',
                 border: '1px solid #BFDBFE', fontSize: '0.825rem', color: '#1E40AF', lineHeight: 1.5
               }}>
-                ✉️ Hệ thống đã gửi email chào mừng kèm thông tin đăng nhập tới: <strong>{createdAccountModal.email || 'Email nhân viên'}</strong>.
+                ✉️ Hệ thống đã gửi email chào mừng kèm thông tin đăng nhập tới: <strong className="resp-break">{createdAccountModal.email || 'Email nhân viên'}</strong>.
               </div>
 
               <div style={{
@@ -831,23 +834,23 @@ export const PreOnboardingHub = () => {
                 <div style={{ fontSize: '0.75rem', fontWeight: 700, textTransform: 'uppercase', color: '#2563EB', marginBottom: '12px' }}>
                   Thông tin Tài khoản Đăng nhập
                 </div>
-                <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '8px', fontSize: '0.875rem' }}>
+                <div className="resp-wrap" style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '8px', fontSize: '0.875rem' }}>
                   <span style={{ color: '#64748B' }}>Mã nhân viên:</span>
-                  <strong style={{ color: '#2563EB', fontFamily: 'monospace' }}>{createdAccountModal.employeeCode}</strong>
+                  <strong className="resp-break" style={{ color: '#2563EB', fontFamily: 'monospace' }}>{createdAccountModal.employeeCode}</strong>
                 </div>
-                <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '8px', fontSize: '0.875rem' }}>
+                <div className="resp-wrap" style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '8px', fontSize: '0.875rem' }}>
                   <span style={{ color: '#64748B' }}>Tên đăng nhập (Username):</span>
-                  <strong style={{ color: '#0F172A', fontFamily: 'monospace' }}>{createdAccountModal.username}</strong>
+                  <strong className="resp-break" style={{ color: '#0F172A', fontFamily: 'monospace' }}>{createdAccountModal.username}</strong>
                 </div>
-                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.875rem' }}>
+                <div className="resp-wrap" style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.875rem' }}>
                   <span style={{ color: '#64748B' }}>Mật khẩu khởi tạo:</span>
-                  <span style={{ color: '#DC2626', backgroundColor: '#FEE2E2', padding: '2px 8px', borderRadius: '4px', fontWeight: 700, fontFamily: 'monospace' }}>
+                  <span className="resp-break" style={{ color: '#DC2626', backgroundColor: '#FEE2E2', padding: '2px 8px', borderRadius: '4px', fontWeight: 700, fontFamily: 'monospace' }}>
                     {createdAccountModal.temporaryPassword}
                   </span>
                 </div>
               </div>
 
-              <div style={{ display: 'flex', gap: '0.75rem' }}>
+              <div className="resp-modal-footer resp-wrap" style={{ display: 'flex', gap: '0.75rem' }}>
                 <button
                   type="button"
                   onClick={() => {

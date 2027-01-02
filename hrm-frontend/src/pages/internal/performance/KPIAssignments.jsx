@@ -568,12 +568,12 @@ export const KPIAssignments = () => {
       </div>
 
       {/* 3. Bảng Danh Sách KPI Chi Tiết */}
-      <div style={{ backgroundColor: '#FFFFFF', borderRadius: '12px', border: '1px solid #E2E8F0', padding: '1rem', boxShadow: '0 1px 3px rgba(0,0,0,0.03)' }}>
+      <div className="resp-card-pad" style={{ backgroundColor: '#FFFFFF', borderRadius: '12px', border: '1px solid #E2E8F0', padding: '1rem', boxShadow: '0 1px 3px rgba(0,0,0,0.03)' }}>
         
         {/* Bộ lọc tìm kiếm */}
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem', flexWrap: 'wrap', gap: '10px' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flex: 1, minWidth: '300px' }}>
-            <div style={{ position: 'relative', width: '280px' }}>
+        <div className="resp-filter-bar" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem', flexWrap: 'wrap', gap: '10px' }}>
+          <div className="resp-filter-bar" style={{ display: 'flex', alignItems: 'center', gap: '10px', flex: 1, minWidth: '300px' }}>
+            <div className="resp-filter-item" style={{ position: 'relative', width: '280px' }}>
               <Search size={16} color="#94A3B8" style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)' }} />
               <input 
                 type="text" 
@@ -586,7 +586,7 @@ export const KPIAssignments = () => {
             </div>
 
             <select
-              className="form-select"
+              className="form-select resp-filter-item"
               value={filterDept}
               onChange={e => { setFilterDept(e.target.value); setCurrentPage(1); }}
               style={{ width: '180px', height: '36px', fontSize: '0.825rem' }}
@@ -604,7 +604,7 @@ export const KPIAssignments = () => {
         </div>
 
         <div className="table-container">
-          <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+          <table className="resp-table-min-lg" style={{ width: '100%', borderCollapse: 'collapse' }}>
             <thead>
               <tr style={{ borderBottom: '1px solid #E2E8F0', backgroundColor: '#F8FAFC' }}>
                 <th style={{ padding: '10px 14px', fontSize: '0.78rem', color: '#64748B', textAlign: 'left' }}>NHÂN SỰ ÁP DỤNG</th>
@@ -734,7 +734,7 @@ export const KPIAssignments = () => {
                     <td style={{ padding: '12px 14px', textAlign: 'center' }}>
                       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px' }}>
                         <button
-                          className="btn btn-outline"
+                          className="btn btn-outline resp-icon-btn"
                           style={{ width: '32px', height: '32px', padding: 0, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', color: '#2563EB', borderColor: '#BFDBFE' }}
                           title="Cập nhật tiến độ thực tế"
                           onClick={() => {
@@ -746,7 +746,7 @@ export const KPIAssignments = () => {
                           <TrendingUp size={15} />
                         </button>
                         <button
-                          className="btn btn-outline"
+                          className="btn btn-outline resp-icon-btn"
                           style={{ width: '32px', height: '32px', padding: 0, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', color: '#059669', borderColor: '#A7F3D0' }}
                           title="Chỉnh sửa chỉ tiêu"
                           onClick={() => handleOpenEditKpi(k)}
@@ -754,7 +754,7 @@ export const KPIAssignments = () => {
                           <Edit2 size={15} />
                         </button>
                         <button
-                          className="btn btn-outline"
+                          className="btn btn-outline resp-icon-btn"
                           disabled={deletingId === k.id}
                           style={{ width: '32px', height: '32px', padding: 0, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', color: '#EF4444', borderColor: '#FECACA', opacity: deletingId === k.id ? 0.5 : 1 }}
                           title="Xóa chỉ tiêu này"
@@ -787,8 +787,8 @@ export const KPIAssignments = () => {
 
       {/* MODAL GIAO CHỈ TIÊU KPI (TỰ ĐỘNG QUÉT NHÂN SỰ THEO PHÒNG BAN & CHỨC DANH CỦA MẪU) */}
       {isAssignModalOpen && createPortal(
-        <div style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, zIndex: 99999, display: 'flex', alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(15, 23, 42, 0.6)', backdropFilter: 'blur(3px)', padding: '1rem' }}>
-          <div style={{ backgroundColor: '#FFFFFF', borderRadius: '14px', width: '840px', maxWidth: '95vw', maxHeight: '92vh', overflowY: 'auto', padding: '1.5rem', display: 'flex', flexDirection: 'column', gap: '1.25rem', boxShadow: '0 25px 50px -12px rgba(0,0,0,0.25)' }}>
+        <div className="resp-modal-overlay" style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, zIndex: 99999, display: 'flex', alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(15, 23, 42, 0.6)', backdropFilter: 'blur(3px)', padding: '1rem' }}>
+          <div className="resp-modal-box resp-modal-pad" style={{ backgroundColor: '#FFFFFF', borderRadius: '14px', width: '840px', maxWidth: '95vw', maxHeight: '92vh', overflowY: 'auto', padding: '1.5rem', display: 'flex', flexDirection: 'column', gap: '1.25rem', boxShadow: '0 25px 50px -12px rgba(0,0,0,0.25)' }}>
             
             {/* Modal Header */}
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', borderBottom: '1px solid #E2E8F0', paddingBottom: '0.85rem' }}>
@@ -802,6 +802,7 @@ export const KPIAssignments = () => {
               </div>
               <button 
                 type="button"
+                className="resp-modal-close"
                 onClick={() => setIsAssignModalOpen(false)} 
                 style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#64748B', padding: '4px' }}
               >
@@ -812,7 +813,7 @@ export const KPIAssignments = () => {
             <form onSubmit={handleSubmitAssign} style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
               
               {/* Chọn HÌNH THỨC GIAO (2 Tabs) */}
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px', backgroundColor: '#F1F5F9', padding: '5px', borderRadius: '10px' }}>
+              <div className="resp-grid-1" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px', backgroundColor: '#F1F5F9', padding: '5px', borderRadius: '10px' }}>
                 <button
                   type="button"
                   onClick={() => setAssignMode('TEMPLATE')}
@@ -889,7 +890,7 @@ export const KPIAssignments = () => {
                       <span>Thời gian áp dụng chỉ tiêu KPI:</span>
                     </span>
 
-                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
+                    <div className="resp-grid-1" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
                       <div>
                         <span style={{ fontSize: '0.75rem', color: '#475569', fontWeight: 600, display: 'block', marginBottom: '3px' }}>
                           Từ ngày (Ngày bắt đầu) *
@@ -917,14 +918,14 @@ export const KPIAssignments = () => {
 
                   {/* 2. Chọn Đối Tượng Áp Dụng (Theo Phòng ban CÓ CHECKBOX LỌC NGƯỜI HOẶC Chọn lẻ) */}
                   <div style={{ backgroundColor: '#F8FAFC', padding: '14px 16px', borderRadius: '10px', border: '1px solid #E2E8F0', display: 'flex', flexDirection: 'column', gap: '12px' }}>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                    <div className="resp-wrap" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                       <div style={{ fontSize: '0.82rem', fontWeight: 700, color: '#0F172A', display: 'flex', alignItems: 'center', gap: '6px' }}>
                         <UserCheck size={16} color="#2563EB" />
                         <span>2. Chọn nhân sự áp dụng:</span>
                       </div>
 
                       {/* Nút chuyển chế độ: Giao theo Phòng ban vs Chọn lẻ */}
-                      <div style={{ display: 'flex', gap: '6px' }}>
+                      <div className="resp-wrap" style={{ display: 'flex', gap: '6px' }}>
                         <button
                           type="button"
                           onClick={() => {
@@ -977,7 +978,7 @@ export const KPIAssignments = () => {
                     {/* NẾU LÀ GIAO THEO PHÒNG BAN */}
                     {assignTargetScope === 'DEPARTMENT' ? (
                       <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-                        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
+                        <div className="resp-grid-1" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
                           <div>
                             <label style={{ fontSize: '0.78rem', fontWeight: 600, color: '#475569', display: 'block', marginBottom: '4px' }}>
                               Chọn Phòng ban cần giao KPI:
@@ -1019,11 +1020,11 @@ export const KPIAssignments = () => {
                         </div>
 
                         {/* Tiêu đề & Nút Chọn tất cả / Bỏ chọn */}
-                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '4px', borderTop: '1px solid #E2E8F0', paddingTop: '8px' }}>
+                        <div className="resp-wrap" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '4px', borderTop: '1px solid #E2E8F0', paddingTop: '8px' }}>
                           <span style={{ fontSize: '0.8rem', fontWeight: 700, color: '#1E293B' }}>
                             Danh sách nhân sự phòng <u>{selectedDepartment}</u> {selectedPositionFilter ? `— Vị trí: "${selectedPositionFilter}"` : ''} (Tích chọn người nhận KPI):
                           </span>
-                          <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                          <div className="resp-wrap" style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
                             <button
                               type="button"
                               onClick={() => handleSelectAllInScope(deptEmployees)}
@@ -1082,16 +1083,16 @@ export const KPIAssignments = () => {
                     ) : (
                       /* NẾU LÀ CHỌN LẺ TỪNG NHÂN SỰ */
                       <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                        <div className="resp-filter-bar" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                           <input 
                             type="text" 
                             placeholder="Tìm nhân sự theo tên, mã NV hoặc phòng ban..." 
-                            className="form-input"
+                            className="form-input resp-filter-item"
                             value={empSearchTerm}
                             onChange={e => setEmpSearchTerm(e.target.value)}
                             style={{ height: '36px', fontSize: '0.82rem', width: '320px' }}
                           />
-                          <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                          <div className="resp-wrap" style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
                             <button
                               type="button"
                               onClick={() => handleSelectAllInScope(individualEmployees)}
@@ -1147,7 +1148,7 @@ export const KPIAssignments = () => {
 
                   {/* 3. Danh sách các chỉ tiêu trong mẫu */}
                   <div>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
+                    <div className="resp-wrap" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
                       <span style={{ fontSize: '0.82rem', fontWeight: 700, color: '#0F172A' }}>
                         3. Danh sách {templateItems.length} chỉ số đo lường trong mẫu:
                       </span>
@@ -1164,12 +1165,12 @@ export const KPIAssignments = () => {
 
                     <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', maxHeight: '240px', overflowY: 'auto', paddingRight: '4px' }}>
                       {templateItems.map((item, idx) => (
-                        <div key={idx} style={{ border: '1px solid #E2E8F0', borderRadius: '8px', padding: '10px 14px', backgroundColor: '#FFFFFF', display: 'grid', gridTemplateColumns: '2fr 1fr 1.2fr', gap: '12px', alignItems: 'center' }}>
+                        <div key={idx} className="resp-grid-1" style={{ border: '1px solid #E2E8F0', borderRadius: '8px', padding: '10px 14px', backgroundColor: '#FFFFFF', display: 'grid', gridTemplateColumns: '2fr 1fr 1.2fr', gap: '12px', alignItems: 'center' }}>
                           <div>
                             <div style={{ fontWeight: 700, fontSize: '0.85rem', color: '#0F172A' }}>
                               #{idx + 1}. {item.title}
                             </div>
-                            <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginTop: '4px' }}>
+                            <div className="resp-wrap" style={{ display: 'flex', alignItems: 'center', gap: '6px', marginTop: '4px' }}>
                               <span className="badge" style={{ backgroundColor: '#F1F5F9', color: '#475569', fontSize: '0.7rem' }}>
                                 {item.category || 'OUTPUT'}
                               </span>
@@ -1251,7 +1252,7 @@ export const KPIAssignments = () => {
                     />
                   </div>
 
-                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
+                  <div className="resp-grid-1" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
                     <div>
                       <label className="form-label" style={{ fontSize: '0.8rem', fontWeight: 600 }}>Nhóm chỉ số (Category)</label>
                       <select 
@@ -1281,7 +1282,7 @@ export const KPIAssignments = () => {
                     </div>
                   </div>
 
-                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '10px' }}>
+                  <div className="resp-grid-1" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '10px' }}>
                     <div>
                       <label className="form-label" style={{ fontSize: '0.8rem', fontWeight: 600 }}>Mục tiêu (`Target`) *</label>
                       <input 
@@ -1314,7 +1315,7 @@ export const KPIAssignments = () => {
                     </div>
                   </div>
 
-                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
+                  <div className="resp-grid-1" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
                     <div>
                       <label className="form-label" style={{ fontSize: '0.8rem', fontWeight: 600 }}>Trần điểm thưởng (Cap %)</label>
                       <input 
@@ -1341,7 +1342,7 @@ export const KPIAssignments = () => {
                     <span style={{ fontSize: '0.8rem', fontWeight: 700, color: '#0F172A', display: 'flex', alignItems: 'center', gap: '5px' }}>
                       <Calendar size={14} color="#2563EB" /> Thời gian áp dụng (Từ ngày — Đến ngày) *
                     </span>
-                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
+                    <div className="resp-grid-1" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
                       <div>
                         <span style={{ fontSize: '0.75rem', color: '#64748B', fontWeight: 600, display: 'block', marginBottom: '3px' }}>Ngày bắt đầu *</span>
                         <DateInput value={assignStartDate} onChange={e => setAssignStartDate(e.target.value)} required />
@@ -1356,7 +1357,7 @@ export const KPIAssignments = () => {
               )}
 
               {/* Modal Footer */}
-              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px', marginTop: '10px', borderTop: '1px solid #E2E8F0', paddingTop: '12px' }}>
+              <div className="resp-modal-footer" style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px', marginTop: '10px', borderTop: '1px solid #E2E8F0', paddingTop: '12px' }}>
                 <button 
                   type="button" 
                   onClick={() => setIsAssignModalOpen(false)} 
@@ -1393,14 +1394,14 @@ export const KPIAssignments = () => {
 
       {/* MODAL 3: CẬP NHẬT TIẾN ĐỘ THỰC TẾ (ACHIEVED) */}
       {updatingKpi && createPortal(
-        <div style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, zIndex: 99999, display: 'flex', alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(15, 23, 42, 0.6)', backdropFilter: 'blur(3px)', padding: '1rem' }}>
-          <div style={{ backgroundColor: '#FFFFFF', borderRadius: '12px', width: '480px', maxWidth: '95vw', padding: '1.5rem', display: 'flex', flexDirection: 'column', gap: '1rem', boxShadow: '0 20px 25px -5px rgba(0,0,0,0.1)' }}>
+        <div className="resp-modal-overlay" style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, zIndex: 99999, display: 'flex', alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(15, 23, 42, 0.6)', backdropFilter: 'blur(3px)', padding: '1rem' }}>
+          <div className="resp-modal-box resp-modal-pad" style={{ backgroundColor: '#FFFFFF', borderRadius: '12px', width: '480px', maxWidth: '95vw', padding: '1.5rem', display: 'flex', flexDirection: 'column', gap: '1rem', boxShadow: '0 20px 25px -5px rgba(0,0,0,0.1)' }}>
             
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid #E2E8F0', paddingBottom: '0.75rem' }}>
               <h3 style={{ margin: 0, fontSize: '1.1rem', fontWeight: 800, color: '#0F172A' }}>
                 Cập Nhật Tiến Độ Thực Tế (Achieved)
               </h3>
-              <button onClick={() => setUpdatingKpi(null)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#64748B' }}><X size={20} /></button>
+              <button className="resp-modal-close" onClick={() => setUpdatingKpi(null)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#64748B' }}><X size={20} /></button>
             </div>
 
             <form onSubmit={handleUpdateAchieved} style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
@@ -1411,7 +1412,7 @@ export const KPIAssignments = () => {
                 </div>
               </div>
 
-              <div style={{ backgroundColor: '#F8FAFC', padding: '10px 14px', borderRadius: '8px', border: '1px solid #E2E8F0', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <div className="resp-wrap" style={{ backgroundColor: '#F8FAFC', padding: '10px 14px', borderRadius: '8px', border: '1px solid #E2E8F0', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                 <span style={{ fontSize: '0.82rem', color: '#475569' }}>Mức mục tiêu cam kết (`Target`):</span>
                 <strong style={{ fontSize: '0.95rem', color: '#047857' }}>
                   {updatingKpi.target} {updatingKpi.unit || '%'}
@@ -1452,7 +1453,7 @@ export const KPIAssignments = () => {
                 />
               </div>
 
-              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px', marginTop: '10px', borderTop: '1px solid #E2E8F0', paddingTop: '10px' }}>
+              <div className="resp-modal-footer" style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px', marginTop: '10px', borderTop: '1px solid #E2E8F0', paddingTop: '10px' }}>
                 <button type="button" onClick={() => setUpdatingKpi(null)} className="btn btn-outline" style={{ fontSize: '0.85rem' }}>
                   Hủy
                 </button>
@@ -1469,14 +1470,14 @@ export const KPIAssignments = () => {
 
       {/* MODAL 4: CHỈNH SỬA CHỈ TIÊU KPI (QUẢN LÝ / HR) */}
       {editingKpi && createPortal(
-        <div style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, zIndex: 99999, display: 'flex', alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(15, 23, 42, 0.6)', backdropFilter: 'blur(3px)', padding: '1rem' }}>
-          <div style={{ backgroundColor: '#FFFFFF', borderRadius: '12px', width: '560px', maxWidth: '95vw', padding: '1.5rem', display: 'flex', flexDirection: 'column', gap: '1rem', boxShadow: '0 20px 25px -5px rgba(0,0,0,0.1)' }}>
+        <div className="resp-modal-overlay" style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, zIndex: 99999, display: 'flex', alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(15, 23, 42, 0.6)', backdropFilter: 'blur(3px)', padding: '1rem' }}>
+          <div className="resp-modal-box resp-modal-pad" style={{ backgroundColor: '#FFFFFF', borderRadius: '12px', width: '560px', maxWidth: '95vw', padding: '1.5rem', display: 'flex', flexDirection: 'column', gap: '1rem', boxShadow: '0 20px 25px -5px rgba(0,0,0,0.1)' }}>
             
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid #E2E8F0', paddingBottom: '0.75rem' }}>
               <h3 style={{ margin: 0, fontSize: '1.1rem', fontWeight: 800, color: '#0F172A', display: 'flex', alignItems: 'center', gap: '6px' }}>
                 <Edit2 size={16} color="#059669" /> Chỉnh Sửa Chỉ Tiêu KPI
               </h3>
-              <button onClick={() => setEditingKpi(null)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#64748B' }}><X size={20} /></button>
+              <button className="resp-modal-close" onClick={() => setEditingKpi(null)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#64748B' }}><X size={20} /></button>
             </div>
 
             <form onSubmit={handleSaveEditKpi} style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
@@ -1498,7 +1499,7 @@ export const KPIAssignments = () => {
                 />
               </div>
 
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
+              <div className="resp-grid-1" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
                 <div>
                   <label className="form-label" style={{ fontSize: '0.8rem', fontWeight: 600 }}>Mục tiêu (`Target`)</label>
                   <input 
@@ -1521,7 +1522,7 @@ export const KPIAssignments = () => {
                 </div>
               </div>
 
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
+              <div className="resp-grid-1" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
                 <div>
                   <label className="form-label" style={{ fontSize: '0.8rem', fontWeight: 600 }}>Đơn vị đo</label>
                   <input 
@@ -1571,7 +1572,7 @@ export const KPIAssignments = () => {
                 />
               </div>
 
-              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px', marginTop: '10px', borderTop: '1px solid #E2E8F0', paddingTop: '10px' }}>
+              <div className="resp-modal-footer" style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px', marginTop: '10px', borderTop: '1px solid #E2E8F0', paddingTop: '10px' }}>
                 <button type="button" onClick={() => setEditingKpi(null)} className="btn btn-outline" style={{ fontSize: '0.85rem' }}>
                   Hủy
                 </button>

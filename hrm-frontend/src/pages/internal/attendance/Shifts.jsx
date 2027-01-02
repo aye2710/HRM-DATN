@@ -256,8 +256,8 @@ export const Shifts = () => {
         border: '1px solid #E2E8F0',
         overflow: 'hidden'
       }}>
-        <div style={{ padding: '0.85rem 1.25rem', borderBottom: '1px solid #E2E8F0', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.5rem' }}>
-          <div style={{ position: 'relative', width: '280px' }}>
+        <div className="resp-filter-bar" style={{ padding: '0.85rem 1.25rem', borderBottom: '1px solid #E2E8F0', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.5rem' }}>
+          <div className="resp-filter-item" style={{ position: 'relative', width: '280px' }}>
             <Search size={15} style={{ position: 'absolute', left: '0.75rem', top: '50%', transform: 'translateY(-50%)', color: '#94A3B8' }} />
             <input 
               type="text" 
@@ -274,7 +274,7 @@ export const Shifts = () => {
         </div>
 
         <div className="table-responsive">
-          <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.84rem' }}>
+          <table className="resp-table-min" style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.84rem' }}>
             <thead>
               <tr style={{ backgroundColor: '#F8FAFC', borderBottom: '1px solid #E2E8F0', color: '#475569', fontSize: '0.74rem', textTransform: 'uppercase' }}>
                 <th style={{ padding: '0.75rem 1.25rem', textAlign: 'left', fontWeight: 700 }}>Tên Ca làm việc</th>
@@ -351,7 +351,7 @@ export const Shifts = () => {
                       <td style={{ padding: '0.8rem 1.25rem', textAlign: 'right' }}>
                         <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem' }}>
                           <button
-                            className="btn btn-outline"
+                            className="btn btn-outline resp-icon-btn"
                             style={{ height: 28, width: 28, padding: 0, display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}
                             title="Chỉnh sửa ca làm việc"
                             onClick={() => handleOpenModal(shift)}
@@ -359,7 +359,7 @@ export const Shifts = () => {
                             <Edit2 size={14} />
                           </button>
                           <button
-                            className="btn btn-outline"
+                            className="btn btn-outline resp-icon-btn"
                             style={{ height: 28, padding: '0 0.5rem', color: '#DC2626', borderColor: '#FECACA' }}
                             title="Xóa"
                             disabled={submitting}
@@ -416,7 +416,7 @@ export const Shifts = () => {
           <div className="modal-box" style={{ maxWidth: '440px', width: '100%' }}>
             <div className="modal-header">
               <h3 className="modal-title">{formData.id ? 'Cập nhật Ca làm việc' : 'Thêm Ca làm việc mới'}</h3>
-              <button className="modal-close" onClick={() => setIsModalOpen(false)}>
+              <button className="modal-close resp-modal-close" onClick={() => setIsModalOpen(false)}>
                 <X size={18} />
               </button>
             </div>
@@ -434,7 +434,7 @@ export const Shifts = () => {
                     placeholder="VD: Ca Hành chính Văn phòng"
                   />
                 </div>
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
+                <div className="resp-grid-1" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
                   <div>
                     <label className="form-label">Giờ bắt đầu (In) *</label>
                     <input
@@ -466,7 +466,7 @@ export const Shifts = () => {
                     placeholder="VD: 12:00 - 13:30"
                   />
                 </div>
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem', alignItems: 'end' }}>
+                <div className="resp-grid-1" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem', alignItems: 'end' }}>
                   <div>
                     <label className="form-label">Định mức giờ công *</label>
                     <input

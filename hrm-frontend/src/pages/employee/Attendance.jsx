@@ -209,8 +209,8 @@ export const EmployeeAttendance = () => {
       />
 
       {/* 2. Khối Trạng thái Máy chấm công hôm nay & Quy định Chấm công */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '0.9rem' }}>
-        <div style={{
+      <div className="resp-grid-1" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '0.9rem' }}>
+        <div className="resp-card-pad" style={{
           backgroundColor: '#FFFFFF',
           borderRadius: '0.75rem',
           padding: '1rem 1.2rem',
@@ -220,9 +220,9 @@ export const EmployeeAttendance = () => {
           justifyContent: 'flex-start',
           gap: '0.9rem'
         }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+          <div className="resp-wrap" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-              <Cpu size={18} color="#2563EB" />
+              <Cpu size={18} color="#2563EB" className="resp-shrink-0" />
               <strong style={{ fontSize: '0.9rem', color: '#0F172A' }}>
                 Log Máy chấm công hôm nay ({now.toLocaleDateString('vi-VN')})
               </strong>
@@ -232,7 +232,7 @@ export const EmployeeAttendance = () => {
             </span>
           </div>
 
-          <div style={{ display: 'grid', gridTemplateColumns: '1.2fr 1fr 1fr 1fr', gap: '0.6rem', alignItems: 'center', flex: 1 }}>
+          <div className="resp-grid-2" style={{ display: 'grid', gridTemplateColumns: '1.2fr 1fr 1fr 1fr', gap: '0.6rem', alignItems: 'center', flex: 1 }}>
             <div style={{ backgroundColor: '#F8FAFC', border: '1px solid #E2E8F0', borderRadius: '0.5rem', padding: '0.85rem 0.55rem', textAlign: 'center' }}>
               <div style={{ fontSize: '0.66rem', color: '#64748B', fontWeight: 600 }}>GIỜ HỆ THỐNG</div>
               <div style={{ fontSize: '1.2rem', fontWeight: 800, color: '#0F172A', fontFamily: 'monospace' }}>{currentTime}</div>
@@ -259,7 +259,7 @@ export const EmployeeAttendance = () => {
         </div>
 
         {/* Cột phải: Quy định chấm công */}
-        <div style={{
+        <div className="resp-card-pad" style={{
           backgroundColor: '#FFFFFF',
           borderRadius: '0.75rem',
           padding: '1rem 1.2rem',
@@ -269,7 +269,7 @@ export const EmployeeAttendance = () => {
           justifyContent: 'space-between',
           gap: '0.55rem'
         }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+          <div className="resp-wrap" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
             <strong style={{ fontSize: '0.9rem', color: '#0F172A' }}>
               Quy định Chấm công Công ty LLA (Ca HC {policyConfig.shiftStart} - {policyConfig.shiftEnd})
             </strong>
@@ -310,7 +310,7 @@ export const EmployeeAttendance = () => {
         border: '1px solid #E2E8F0',
         overflow: 'hidden'
       }}>
-        <div style={{ padding: '0.8rem 1.25rem', borderBottom: '1px solid #E2E8F0', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem' }}>
+        <div className="resp-card-pad" style={{ padding: '0.8rem 1.25rem', borderBottom: '1px solid #E2E8F0', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem' }}>
           <div>
             <strong style={{ fontSize: '0.95rem', color: '#0F172A' }}>
               Chi tiết Bảng chấm công Tháng {selectedMonth}/{selectedYear} ({filteredAttendanceRecords.length} ngày)
@@ -320,10 +320,10 @@ export const EmployeeAttendance = () => {
             </div>
           </div>
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
+          <div className="resp-wrap resp-full" style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
             {viewMode === 'TABLE' && (
               <select
-                className="form-input"
+                className="form-input resp-select-safe"
                 style={{ width: 'auto', minWidth: 185, height: 34, fontSize: '0.8rem' }}
                 value={statusFilter}
                 onChange={(e) => setStatusFilter(e.target.value)}
@@ -339,6 +339,7 @@ export const EmployeeAttendance = () => {
               <button
                 type="button"
                 onClick={() => setViewMode('TABLE')}
+                className="resp-touch-btn"
                 style={{
                   border: 'none',
                   borderRadius: '0.38rem',
@@ -359,6 +360,7 @@ export const EmployeeAttendance = () => {
               <button
                 type="button"
                 onClick={() => setViewMode('CALENDAR')}
+                className="resp-touch-btn"
                 style={{
                   border: 'none',
                   borderRadius: '0.38rem',
@@ -381,7 +383,7 @@ export const EmployeeAttendance = () => {
         </div>
 
         {viewMode === 'CALENDAR' ? (
-          <div style={{ padding: '1rem 1.25rem' }}>
+          <div className="resp-card-pad" style={{ padding: '1rem 1.25rem' }}>
             {(() => {
               const daysInMonth = new Date(selectedYear, selectedMonth, 0).getDate();
               const firstWeekday = (new Date(selectedYear, selectedMonth - 1, 1).getDay() + 6) % 7; // Mon=0..Sun=6
@@ -400,72 +402,74 @@ export const EmployeeAttendance = () => {
               const weekLabels = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'];
 
               return (
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
-                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, minmax(0, 1fr))', gap: '0.45rem' }}>
-                    {weekLabels.map((lbl, idx) => (
-                      <div key={lbl} style={{ textAlign: 'center', fontSize: '0.74rem', fontWeight: 700, color: idx >= 5 ? '#DC2626' : '#475569', padding: '0.25rem 0' }}>
-                        {lbl}
-                      </div>
-                    ))}
-                  </div>
-                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, minmax(0, 1fr))', gap: '0.45rem' }}>
-                    {cells.map((day, idx) => {
-                      if (!day) {
-                        return <div key={`empty-${idx}`} style={{ minHeight: 74, borderRadius: '0.5rem', backgroundColor: '#F8FAFC' }} />;
-                      }
-                      const rec = recordByDay.get(day);
-                      const inStr = rec ? fmtTime(rec.checkIn) : '';
-                      const outStr = rec ? fmtTime(rec.checkOut) : '';
-                      const lateMins = rec ? getLateMinutes(rec.checkIn, policyConfig.shiftStart) : 0;
-                      const isMissingOut = Boolean(rec && inStr && !outStr && rec.status !== 'ON_LEAVE' && rec.status !== 'HOLIDAY' && rec.status !== 'ABSENT');
-                      const isLate = Boolean(rec && lateMins > policyConfig.graceMinutes && rec.status !== 'NORMAL' && rec.status !== 'ON_LEAVE' && rec.status !== 'HOLIDAY');
-                      let cellBg = '#FFFFFF';
-                      let cellBorder = '#E2E8F0';
-                      let badgeText = '';
-                      let badgeColor = '#475569';
-                      if (rec) {
-                        if (rec.status === 'ON_LEAVE') {
-                          cellBg = '#EEF2FF'; cellBorder = '#C7D2FE'; badgeText = 'Nghỉ phép'; badgeColor = '#4338CA';
-                        } else if (rec.status === 'HOLIDAY') {
-                          cellBg = '#FAF5FF'; cellBorder = '#E9D5FF'; badgeText = 'Nghỉ lễ'; badgeColor = '#7E22CE';
-                        } else if (rec.status === 'ABSENT') {
-                          cellBg = '#FEF2F2'; cellBorder = '#FECACA'; badgeText = 'Vắng'; badgeColor = '#DC2626';
-                        } else if (isMissingOut) {
-                          cellBg = '#FFFBEB'; cellBorder = '#FDE68A'; badgeText = 'Thiếu Out'; badgeColor = '#B45309';
-                        } else if (isLate) {
-                          cellBg = '#FFFBEB'; cellBorder = '#FDE68A'; badgeText = `Muộn ${lateMins}p`; badgeColor = '#B45309';
-                        } else if (rec.status === 'EARLY_LEAVE') {
-                          cellBg = '#FFFBEB'; cellBorder = '#FDE68A'; badgeText = 'Về sớm'; badgeColor = '#B45309';
-                        } else {
-                          cellBg = '#F0FDF4'; cellBorder = '#BBF7D0'; badgeText = `${Number(rec.workingDay ?? 1)} công`; badgeColor = '#15803D';
+                <div className="resp-calendar-scroll">
+                  <div className="resp-calendar-inner" style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, minmax(0, 1fr))', gap: '0.45rem' }}>
+                      {weekLabels.map((lbl, idx) => (
+                        <div key={lbl} style={{ textAlign: 'center', fontSize: '0.74rem', fontWeight: 700, color: idx >= 5 ? '#DC2626' : '#475569', padding: '0.25rem 0' }}>
+                          {lbl}
+                        </div>
+                      ))}
+                    </div>
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, minmax(0, 1fr))', gap: '0.45rem' }}>
+                      {cells.map((day, idx) => {
+                        if (!day) {
+                          return <div key={`empty-${idx}`} style={{ minHeight: 74, borderRadius: '0.5rem', backgroundColor: '#F8FAFC' }} />;
                         }
-                      }
-                      return (
-                        <div key={day} style={{
-                          minHeight: 74,
-                          borderRadius: '0.5rem',
-                          border: `1px solid ${cellBorder}`,
-                          backgroundColor: cellBg,
-                          padding: '0.4rem 0.5rem',
-                          display: 'flex',
-                          flexDirection: 'column',
-                          justifyContent: 'space-between'
-                        }}>
-                          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                            <strong style={{ fontSize: '0.78rem', color: '#0F172A' }}>{day}</strong>
-                            {badgeText && (
-                              <span style={{ fontSize: '0.64rem', fontWeight: 700, color: badgeColor }}>{badgeText}</span>
+                        const rec = recordByDay.get(day);
+                        const inStr = rec ? fmtTime(rec.checkIn) : '';
+                        const outStr = rec ? fmtTime(rec.checkOut) : '';
+                        const lateMins = rec ? getLateMinutes(rec.checkIn, policyConfig.shiftStart) : 0;
+                        const isMissingOut = Boolean(rec && inStr && !outStr && rec.status !== 'ON_LEAVE' && rec.status !== 'HOLIDAY' && rec.status !== 'ABSENT');
+                        const isLate = Boolean(rec && lateMins > policyConfig.graceMinutes && rec.status !== 'NORMAL' && rec.status !== 'ON_LEAVE' && rec.status !== 'HOLIDAY');
+                        let cellBg = '#FFFFFF';
+                        let cellBorder = '#E2E8F0';
+                        let badgeText = '';
+                        let badgeColor = '#475569';
+                        if (rec) {
+                          if (rec.status === 'ON_LEAVE') {
+                            cellBg = '#EEF2FF'; cellBorder = '#C7D2FE'; badgeText = 'Nghỉ phép'; badgeColor = '#4338CA';
+                          } else if (rec.status === 'HOLIDAY') {
+                            cellBg = '#FAF5FF'; cellBorder = '#E9D5FF'; badgeText = 'Nghỉ lễ'; badgeColor = '#7E22CE';
+                          } else if (rec.status === 'ABSENT') {
+                            cellBg = '#FEF2F2'; cellBorder = '#FECACA'; badgeText = 'Vắng'; badgeColor = '#DC2626';
+                          } else if (isMissingOut) {
+                            cellBg = '#FFFBEB'; cellBorder = '#FDE68A'; badgeText = 'Thiếu Out'; badgeColor = '#B45309';
+                          } else if (isLate) {
+                            cellBg = '#FFFBEB'; cellBorder = '#FDE68A'; badgeText = `Muộn ${lateMins}p`; badgeColor = '#B45309';
+                          } else if (rec.status === 'EARLY_LEAVE') {
+                            cellBg = '#FFFBEB'; cellBorder = '#FDE68A'; badgeText = 'Về sớm'; badgeColor = '#B45309';
+                          } else {
+                            cellBg = '#F0FDF4'; cellBorder = '#BBF7D0'; badgeText = `${Number(rec.workingDay ?? 1)} công`; badgeColor = '#15803D';
+                          }
+                        }
+                        return (
+                          <div key={day} style={{
+                            minHeight: 74,
+                            borderRadius: '0.5rem',
+                            border: `1px solid ${cellBorder}`,
+                            backgroundColor: cellBg,
+                            padding: '0.4rem 0.5rem',
+                            display: 'flex',
+                            flexDirection: 'column',
+                            justifyContent: 'space-between'
+                          }}>
+                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                              <strong style={{ fontSize: '0.78rem', color: '#0F172A' }}>{day}</strong>
+                              {badgeText && (
+                                <span style={{ fontSize: '0.64rem', fontWeight: 700, color: badgeColor }}>{badgeText}</span>
+                              )}
+                            </div>
+                            {rec && (inStr || outStr) && (
+                              <div style={{ fontSize: '0.68rem', fontFamily: 'monospace', color: '#334155', lineHeight: 1.3 }}>
+                                <div>In: {inStr || '--:--'}</div>
+                                <div>Out: {outStr || '--:--'}</div>
+                              </div>
                             )}
                           </div>
-                          {rec && (inStr || outStr) && (
-                            <div style={{ fontSize: '0.68rem', fontFamily: 'monospace', color: '#334155', lineHeight: 1.3 }}>
-                              <div>In: {inStr || '--:--'}</div>
-                              <div>Out: {outStr || '--:--'}</div>
-                            </div>
-                          )}
-                        </div>
-                      );
-                    })}
+                        );
+                      })}
+                    </div>
                   </div>
                 </div>
               );
@@ -594,7 +598,7 @@ export const EmployeeAttendance = () => {
                               oldTime: `${inStr} / — (Thiếu giờ ra)`,
                               reason: 'do quên quét dấu vân tay lúc ra về (đã làm việc đủ thời gian tại công ty)',
                             })}
-                            className="btn btn-outline"
+                            className="btn btn-outline resp-touch-btn"
                             style={{ height: 28, padding: '0 0.65rem', fontSize: '0.73rem', fontWeight: 700, borderColor: '#2563EB', color: '#1D4ED8' }}
                           >
                             📄 Lập Đơn xác nhận công
@@ -608,7 +612,7 @@ export const EmployeeAttendance = () => {
                               oldTime: `${inStr || '--'} / ${outStr || '--'} (Về sớm)`,
                               reason: `Em xin phép về sớm ngày ${new Date(rec.date).toLocaleDateString('vi-VN')} do có việc đột xuất ạ`,
                             })}
-                            className="btn btn-outline"
+                            className="btn btn-outline resp-touch-btn"
                             style={{ height: 28, padding: '0 0.65rem', fontSize: '0.73rem', fontWeight: 700, borderColor: '#EA580C', color: '#C2410C' }}
                           >
                             🏃 Lập Đơn xin về sớm
@@ -622,7 +626,7 @@ export const EmployeeAttendance = () => {
                               oldTime: `${inStr} (Muộn ${lateMins} phút)`,
                               reason: `Em xin phép đến muộn ${lateMins} phút ngày ${new Date(rec.date).toLocaleDateString('vi-VN')} do có việc đột xuất đầu giờ sáng ạ`,
                             })}
-                            className="btn btn-outline"
+                            className="btn btn-outline resp-touch-btn"
                             style={{ height: 28, padding: '0 0.65rem', fontSize: '0.73rem', fontWeight: 700, borderColor: '#F59E0B', color: '#B45309' }}
                           >
                             ⏰ Lập Đơn xin đi muộn

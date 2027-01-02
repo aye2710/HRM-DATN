@@ -103,9 +103,9 @@ export const Holidays = () => {
         }
       />
 
-      <div className="card glass" style={{ display: 'flex', flexDirection: 'column', gap: '1rem', padding: '1.5rem' }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-          <div style={{ display: 'flex', gap: '1rem', alignItems: 'center', flex: 1, maxWidth: '400px' }}>
+      <div className="card glass resp-card-pad" style={{ display: 'flex', flexDirection: 'column', gap: '1rem', padding: '1.5rem' }}>
+        <div className="resp-filter-bar" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+          <div className="resp-filter-item" style={{ display: 'flex', gap: '1rem', alignItems: 'center', flex: 1, maxWidth: '400px' }}>
             <div style={{ position: 'relative', width: '100%' }}>
               <Search size={18} color="var(--text-muted)" style={{ position: 'absolute', left: '1rem', top: '50%', transform: 'translateY(-50%)' }} />
               <input 
@@ -121,7 +121,7 @@ export const Holidays = () => {
         </div>
 
         <div className="table-container">
-          <table>
+          <table className="resp-table-min">
             <thead>
               <tr>
                 <th>Tên Kỳ nghỉ</th>
@@ -152,7 +152,7 @@ export const Holidays = () => {
                     </td>
                     <td style={{ textAlign: 'center' }}>
                       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.5rem' }}>
-                        <button onClick={() => handleDelete(holiday.id)} disabled={submitting} className="btn btn-outline" style={{ padding: '0.4rem', border: 'none' }} title="Xóa ngày lễ">
+                        <button onClick={() => handleDelete(holiday.id)} disabled={submitting} className="btn btn-outline resp-icon-btn" style={{ padding: '0.4rem', border: 'none' }} title="Xóa ngày lễ">
                           <Trash2 size={16} color="var(--error)" />
                         </button>
                       </div>
@@ -178,11 +178,11 @@ export const Holidays = () => {
       </div>
 
       {showModal && createPortal(
-        <div style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(15, 23, 42, 0.65)', zIndex: 99999, display: 'flex', alignItems: 'center', justifyContent: 'center', backdropFilter: 'blur(4px)' }}>
-          <div className="card glass animate-fade-in" style={{ width: '450px', padding: '1.5rem', display: 'flex', flexDirection: 'column', gap: '1.5rem', backgroundColor: '#FFFFFF', borderRadius: '0.75rem', boxShadow: '0 20px 25px -5px rgba(0,0,0,0.2)' }}>
+        <div className="resp-modal-overlay" style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(15, 23, 42, 0.65)', zIndex: 99999, display: 'flex', alignItems: 'center', justifyContent: 'center', backdropFilter: 'blur(4px)' }}>
+          <div className="card glass animate-fade-in resp-modal-box resp-modal-pad" style={{ width: '450px', padding: '1.5rem', display: 'flex', flexDirection: 'column', gap: '1.5rem', backgroundColor: '#FFFFFF', borderRadius: '0.75rem', boxShadow: '0 20px 25px -5px rgba(0,0,0,0.2)' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <h2 style={{ fontSize: '1.25rem', fontWeight: 'bold', color: 'var(--text-main)', margin: 0 }}>Thêm Ngày Lễ</h2>
-              <button onClick={() => setShowModal(false)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text-muted)' }}>
+              <button className="resp-modal-close" onClick={() => setShowModal(false)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text-muted)' }}>
                 <XCircle size={20} />
               </button>
             </div>
@@ -196,7 +196,7 @@ export const Holidays = () => {
                 <label className="form-label">Ngày nghỉ</label>
                 <DateInput required className="form-input" style={{ width: '100%' }} value={formData.date} onChange={e => setFormData({...formData, date: e.target.value})} />
               </div>
-              <div style={{ display: 'flex', gap: '1rem', marginTop: '1rem' }}>
+              <div className="resp-modal-footer" style={{ display: 'flex', gap: '1rem', marginTop: '1rem' }}>
                 <button type="button" className="btn btn-outline" style={{ flex: 1 }} onClick={() => setShowModal(false)} disabled={submitting}>Hủy</button>
                 <button type="submit" className="btn btn-primary" style={{ flex: 1 }} disabled={submitting}>
                   {submitting ? 'Đang lưu...' : 'Lưu'}

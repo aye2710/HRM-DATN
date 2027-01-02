@@ -100,7 +100,7 @@ export const SearchableEmployeeSelect = ({
             }}>
               {selectedEmployee.fullName ? selectedEmployee.fullName.charAt(0).toUpperCase() : 'E'}
             </div>
-            <div style={{ overflow: 'hidden', whiteSpace: 'nowrap', textOverflow: 'ellipsis' }}>
+            <div className="resp-minw-0" style={{ overflow: 'hidden', whiteSpace: 'nowrap', textOverflow: 'ellipsis' }}>
               <span style={{ fontWeight: 600, color: '#0F172A', fontSize: '0.875rem' }}>
                 {selectedEmployee.fullName}
               </span>
@@ -166,6 +166,7 @@ export const SearchableEmployeeSelect = ({
               <input
                 ref={searchInputRef}
                 type="text"
+                className="resp-touch-btn"
                 value={searchTerm}
                 onChange={e => setSearchTerm(e.target.value)}
                 placeholder="Gõ tên, mã NV, phòng ban hoặc chức vụ để tìm..."

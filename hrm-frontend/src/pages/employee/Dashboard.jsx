@@ -237,7 +237,7 @@ export const EmployeeDashboard = () => {
     <div className="animate-fade-in" style={{ padding: '0 0.25rem', display: 'flex', flexDirection: 'column', gap: '1.15rem' }}>
       
       {/* 1. Welcome Banner */}
-      <div style={{
+      <div className="resp-card-pad" style={{
         background: 'linear-gradient(135deg, #0F172A 0%, #1E293B 100%)',
         color: '#FFFFFF',
         borderRadius: '0.85rem',
@@ -249,8 +249,8 @@ export const EmployeeDashboard = () => {
         gap: '1rem',
         boxShadow: '0 8px 20px -5px rgba(15, 23, 42, 0.18)'
       }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
-          <div style={{
+        <div className="resp-minw-0" style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
+          <div className="resp-shrink-0" style={{
             width: 50,
             height: 50,
             borderRadius: '50%',
@@ -265,8 +265,8 @@ export const EmployeeDashboard = () => {
           }}>
             {fullName.charAt(0).toUpperCase()}
           </div>
-          <div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', marginBottom: '0.2rem', flexWrap: 'wrap' }}>
+          <div className="resp-minw-0">
+            <div className="resp-wrap" style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', marginBottom: '0.2rem', flexWrap: 'wrap' }}>
               <h1 style={{ margin: 0, fontSize: '1.3rem', fontWeight: 800, color: '#FFFFFF' }}>
                 Xin chào, {fullName}!
               </h1>
@@ -294,16 +294,16 @@ export const EmployeeDashboard = () => {
                 </span>
               )}
             </div>
-            <p style={{ margin: 0, color: '#94A3B8', fontSize: '0.8rem' }}>
+            <p className="resp-break" style={{ margin: 0, color: '#94A3B8', fontSize: '0.8rem' }}>
               Công ty TNHH Thương Mại Dịch Vụ và Công Nghệ LLA • <span style={{ textTransform: 'capitalize' }}>{currentDate}</span>
             </p>
           </div>
         </div>
 
-        <div style={{ display: 'flex', gap: '0.6rem', flexWrap: 'wrap' }}>
+        <div className="resp-wrap" style={{ display: 'flex', gap: '0.6rem', flexWrap: 'wrap' }}>
           <button
             onClick={() => navigate('/employee/attendance/records')}
-            className="btn"
+            className="btn resp-touch-btn"
             style={{
               backgroundColor: '#F59E0B',
               border: 'none',
@@ -318,7 +318,7 @@ export const EmployeeDashboard = () => {
           </button>
           <button
             onClick={() => navigate('/employee/leave')}
-            className="btn btn-outline"
+            className="btn btn-outline resp-touch-btn"
             style={{
               backgroundColor: 'rgba(255,255,255,0.08)',
               borderColor: 'rgba(255,255,255,0.18)',
@@ -333,7 +333,7 @@ export const EmployeeDashboard = () => {
           </button>
           <button
             onClick={() => navigate('/employee/payslip')}
-            className="btn btn-primary"
+            className="btn btn-primary resp-touch-btn"
             style={{
               fontSize: '0.8rem',
               fontWeight: 600,
@@ -348,7 +348,7 @@ export const EmployeeDashboard = () => {
 
       {/* Cảnh báo nếu một số API gặp sự cố */}
       {loadErrors.length > 0 && (
-        <div style={{
+        <div className="resp-wrap" style={{
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between',
@@ -360,7 +360,7 @@ export const EmployeeDashboard = () => {
           color: '#92400E',
           fontSize: '0.82rem'
         }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+          <div className="resp-minw-0" style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
             <AlertTriangle size={16} color="#D97706" style={{ flexShrink: 0 }} />
             <span>
               Không tải được một số dữ liệu (<strong>{loadErrors.join(', ')}</strong>). Số liệu hiển thị có thể chưa đầy đủ.
@@ -369,7 +369,7 @@ export const EmployeeDashboard = () => {
           <button
             type="button"
             onClick={fetchOverview}
-            className="btn btn-outline"
+            className="btn btn-outline resp-touch-btn"
             style={{ height: 30, fontSize: '0.75rem', padding: '0 0.7rem', borderColor: '#F59E0B', color: '#92400E', backgroundColor: '#FFFFFF', flexShrink: 0 }}
           >
             <RefreshCw size={13} /> Thử lại
@@ -456,10 +456,10 @@ export const EmployeeDashboard = () => {
       </div>
 
       {/* 3. Nội quy Chấm công LLA & Lối tắt nhanh */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(340px, 1fr))', gap: '1rem' }}>
+      <div className="resp-grid-1" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(340px, 1fr))', gap: '1rem' }}>
         
         {/* Cột trái: Tóm tắt Quy định Chấm công Công ty LLA */}
-        <div style={{
+        <div className="resp-card-pad" style={{
           backgroundColor: '#FFFFFF',
           borderRadius: '0.75rem',
           padding: '1.2rem 1.35rem',
@@ -468,7 +468,7 @@ export const EmployeeDashboard = () => {
           flexDirection: 'column',
           gap: '0.75rem'
         }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+          <div className="resp-wrap" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
             <strong style={{ fontSize: '0.95rem', color: '#0F172A' }}>
               Sổ tay Quy định Chấm công (Công ty LLA)
             </strong>
@@ -495,7 +495,7 @@ export const EmployeeDashboard = () => {
         </div>
 
         {/* Cột phải: Truy cập nhanh các phân hệ cá nhân */}
-        <div style={{
+        <div className="resp-card-pad" style={{
           backgroundColor: '#FFFFFF',
           borderRadius: '0.75rem',
           padding: '1.2rem 1.35rem',
@@ -509,7 +509,7 @@ export const EmployeeDashboard = () => {
             Tiện ích Cổng Nhân viên (Self-Service)
           </strong>
 
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.65rem' }}>
+          <div className="resp-grid-2-xs1" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.65rem' }}>
             {[
               { to: '/employee/attendance/records', title: 'Theo dõi Chấm công', desc: 'Xem log máy chấm công & bảng công chi tiết theo tháng', icon: <Clock size={18} color="#2563EB" />, bg: '#EFF6FF' },
               { to: '/employee/attendance/explanations', title: 'Giải trình Công', desc: 'Đơn xác nhận công, xin đi muộn & xin về sớm', icon: <FileText size={18} color="#D97706" />, bg: '#FFFBEB' },
@@ -545,10 +545,10 @@ export const EmployeeDashboard = () => {
       </div>
 
       {/* 3.5. Biểu đồ Trực quan Cá nhân (Donut Ngày công & Cột Thu nhập) */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(340px, 1fr))', gap: '1rem' }}>
+      <div className="resp-grid-1" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(340px, 1fr))', gap: '1rem' }}>
         
         {/* Biểu đồ 1: Donut Cơ cấu Ngày công tháng này */}
-        <div style={{
+        <div className="resp-card-pad" style={{
           backgroundColor: '#FFFFFF',
           borderRadius: '0.75rem',
           padding: '1.2rem 1.35rem',
@@ -557,7 +557,7 @@ export const EmployeeDashboard = () => {
           flexDirection: 'column',
           gap: '0.85rem'
         }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+          <div className="resp-wrap" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
             <strong style={{ fontSize: '0.95rem', color: '#0F172A' }}>
               Biểu đồ Cơ cấu Ngày công tháng này
             </strong>
@@ -566,7 +566,7 @@ export const EmployeeDashboard = () => {
             </span>
           </div>
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: '1.5rem', flexWrap: 'wrap' }}>
+          <div className="resp-wrap" style={{ display: 'flex', alignItems: 'center', gap: '1.5rem', flexWrap: 'wrap' }}>
             <div style={{ position: 'relative', width: 126, height: 126, flexShrink: 0 }}>
               <svg viewBox="0 0 36 36" style={{ width: '100%', height: '100%', transform: 'rotate(-90deg)' }}>
                 <circle cx="18" cy="18" r="15.915" fill="transparent" stroke="#F1F5F9" strokeWidth="4" />
@@ -594,9 +594,9 @@ export const EmployeeDashboard = () => {
               </div>
             </div>
 
-            <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: '0.5rem', minWidth: '160px' }}>
+            <div className="resp-minw-0" style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: '0.5rem', minWidth: '160px' }}>
               {attendanceChart.segments.map((seg) => (
-                <div key={seg.key} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.8rem' }}>
+                <div key={seg.key} className="resp-wrap" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.8rem' }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: '#334155' }}>
                     <span style={{ width: 10, height: 10, borderRadius: '3px', backgroundColor: seg.color, display: 'inline-block' }} />
                     <span>{seg.label}</span>
@@ -609,7 +609,7 @@ export const EmployeeDashboard = () => {
         </div>
 
         {/* Biểu đồ 2: Cột Xu hướng Thu nhập Thực nhận (Net) */}
-        <div style={{
+        <div className="resp-card-pad" style={{
           backgroundColor: '#FFFFFF',
           borderRadius: '0.75rem',
           padding: '1.2rem 1.35rem',
@@ -618,13 +618,14 @@ export const EmployeeDashboard = () => {
           flexDirection: 'column',
           gap: '0.85rem'
         }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+          <div className="resp-wrap" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
             <strong style={{ fontSize: '0.95rem', color: '#0F172A' }}>
               Biểu đồ Xu hướng Thu nhập (6 kỳ gần nhất)
             </strong>
             <button
               type="button"
               onClick={() => setShowSalary(s => !s)}
+              className="resp-touch-btn"
               style={{ border: '1px solid #CBD5E1', background: '#F8FAFC', borderRadius: '6px', padding: '4px 8px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '4px', fontSize: '0.72rem', color: '#475569', fontWeight: 600 }}
             >
               {showSalary ? <EyeOff size={13} /> : <Eye size={13} />}
@@ -637,26 +638,28 @@ export const EmployeeDashboard = () => {
               Chưa có dữ liệu kỳ lương để vẽ biểu đồ xu hướng.
             </div>
           ) : (
-            <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'space-around', gap: '0.75rem', height: '132px', paddingTop: '18px', borderBottom: '1px solid #E2E8F0' }}>
-              {salaryChart.items.map((item) => (
-                <div key={item.id} style={{ flex: 1, maxWidth: '58px', height: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'flex-end', gap: '4px' }}>
-                  <span style={{ fontSize: '0.68rem', fontWeight: 700, color: '#2563EB', whiteSpace: 'nowrap' }}>
-                    {showSalary ? `${(item.net / 1_000_000).toFixed(1)}tr` : '•••'}
-                  </span>
-                  <div
-                    style={{
-                      width: '100%',
-                      height: `${item.heightPercent}%`,
-                      background: 'linear-gradient(180deg, #3B82F6 0%, #1D4ED8 100%)',
-                      borderRadius: '6px 6px 0 0',
-                      transition: 'height 0.25s ease'
-                    }}
-                  />
-                  <span style={{ fontSize: '0.72rem', fontWeight: 600, color: '#64748B', paddingBottom: '4px' }}>
-                    {item.label}
-                  </span>
-                </div>
-              ))}
+            <div className="resp-chart-scroll">
+              <div className="resp-chart-inner" style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'space-around', gap: '0.75rem', height: '132px', paddingTop: '18px', borderBottom: '1px solid #E2E8F0' }}>
+                {salaryChart.items.map((item) => (
+                  <div key={item.id} style={{ flex: 1, maxWidth: '58px', height: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'flex-end', gap: '4px' }}>
+                    <span style={{ fontSize: '0.68rem', fontWeight: 700, color: '#2563EB', whiteSpace: 'nowrap' }}>
+                      {showSalary ? `${(item.net / 1_000_000).toFixed(1)}tr` : '•••'}
+                    </span>
+                    <div
+                      style={{
+                        width: '100%',
+                        height: `${item.heightPercent}%`,
+                        background: 'linear-gradient(180deg, #3B82F6 0%, #1D4ED8 100%)',
+                        borderRadius: '6px 6px 0 0',
+                        transition: 'height 0.25s ease'
+                      }}
+                    />
+                    <span style={{ fontSize: '0.72rem', fontWeight: 600, color: '#64748B', paddingBottom: '4px' }}>
+                      {item.label}
+                    </span>
+                  </div>
+                ))}
+              </div>
             </div>
           )}
         </div>
@@ -664,10 +667,10 @@ export const EmployeeDashboard = () => {
       </div>
 
       {/* 4. Hoạt động gần đây & Tổng hợp Thu nhập / KPI / Tài sản */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(340px, 1fr))', gap: '1rem' }}>
+      <div className="resp-grid-1" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(340px, 1fr))', gap: '1rem' }}>
         
         {/* Cột trái: Đơn từ gần đây */}
-        <div style={{
+        <div className="resp-card-pad" style={{
           backgroundColor: '#FFFFFF',
           borderRadius: '0.75rem',
           padding: '1.2rem 1.35rem',
@@ -676,7 +679,7 @@ export const EmployeeDashboard = () => {
           flexDirection: 'column',
           gap: '0.75rem'
         }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+          <div className="resp-wrap" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
             <strong style={{ fontSize: '0.95rem', color: '#0F172A' }}>
               Đơn từ & Đề xuất gần đây
             </strong>
@@ -737,7 +740,7 @@ export const EmployeeDashboard = () => {
         </div>
 
         {/* Cột phải: Thu nhập, KPI, OT & Tài sản */}
-        <div style={{
+        <div className="resp-card-pad" style={{
           backgroundColor: '#FFFFFF',
           borderRadius: '0.75rem',
           padding: '1.2rem 1.35rem',
@@ -751,8 +754,8 @@ export const EmployeeDashboard = () => {
           </strong>
 
           {/* Phiếu lương gần nhất */}
-          <div style={{ padding: '0.85rem 1rem', borderRadius: '0.6rem', backgroundColor: '#F8FAFC', border: '1px solid #E2E8F0', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <div>
+          <div className="resp-wrap" style={{ padding: '0.85rem 1rem', borderRadius: '0.6rem', backgroundColor: '#F8FAFC', border: '1px solid #E2E8F0', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <div className="resp-minw-0">
               <div style={{ fontSize: '0.75rem', color: '#64748B', fontWeight: 600 }}>
                 Phiếu lương gần nhất {latestPayslip?.payrollPeriod?.monthYear ? `(Kỳ ${latestPayslip.payrollPeriod.monthYear})` : ''}
               </div>
@@ -762,12 +765,13 @@ export const EmployeeDashboard = () => {
                   : 'Chưa có kỳ lương'}
               </div>
             </div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+            <div className="resp-wrap" style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
               {latestPayslip && (
                 <button
                   type="button"
                   onClick={() => setShowSalary(s => !s)}
                   title={showSalary ? 'Ẩn số tiền' : 'Hiện số tiền'}
+                  className="resp-icon-btn"
                   style={{ border: '1px solid #CBD5E1', background: '#FFFFFF', borderRadius: '6px', padding: '6px', cursor: 'pointer', display: 'flex', alignItems: 'center' }}
                 >
                   {showSalary ? <EyeOff size={15} color="#475569" /> : <Eye size={15} color="#475569" />}
@@ -776,6 +780,7 @@ export const EmployeeDashboard = () => {
               <button
                 type="button"
                 onClick={() => navigate('/employee/payslip')}
+                className="resp-touch-btn"
                 style={{ border: 'none', background: '#EFF6FF', color: '#2563EB', fontWeight: 600, fontSize: '0.78rem', padding: '6px 10px', borderRadius: '6px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '2px' }}
               >
                 Chi tiết <ChevronRight size={14} />
@@ -784,7 +789,7 @@ export const EmployeeDashboard = () => {
           </div>
 
           {/* Tiến độ KPI & OT */}
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
+          <div className="resp-grid-2-xs1" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
             <div
               onClick={() => navigate('/employee/kpi')}
               style={{ padding: '0.85rem', borderRadius: '0.6rem', border: '1px solid #E2E8F0', cursor: 'pointer' }}
@@ -811,8 +816,8 @@ export const EmployeeDashboard = () => {
           </div>
 
           {/* Tài sản công ty đang giữ */}
-          <div style={{ padding: '0.8rem 1rem', borderRadius: '0.6rem', border: '1px solid #E2E8F0', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.75rem' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '10px', minWidth: 0 }}>
+          <div className="resp-wrap" style={{ padding: '0.8rem 1rem', borderRadius: '0.6rem', border: '1px solid #E2E8F0', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.75rem' }}>
+            <div className="resp-minw-0" style={{ display: 'flex', alignItems: 'center', gap: '10px', minWidth: 0 }}>
               <div style={{ width: 34, height: 34, borderRadius: '8px', backgroundColor: '#EFF6FF', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
                 <Laptop size={18} color="#2563EB" />
               </div>
@@ -830,6 +835,7 @@ export const EmployeeDashboard = () => {
             <button
               type="button"
               onClick={() => navigate('/employee/profile')}
+              className="resp-touch-btn"
               style={{ border: 'none', background: 'transparent', color: '#2563EB', fontWeight: 600, fontSize: '0.78rem', cursor: 'pointer', flexShrink: 0 }}
             >
               Xem hồ sơ

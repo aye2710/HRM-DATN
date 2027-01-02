@@ -269,7 +269,7 @@ export const EmployeeOT = () => {
         border: '1px solid #E2E8F0',
         overflow: 'hidden'
       }}>
-        <div style={{
+        <div className="resp-card-pad" style={{
           padding: '0.8rem 1.25rem',
           borderBottom: '1px solid #E2E8F0',
           display: 'flex',
@@ -287,14 +287,14 @@ export const EmployeeOT = () => {
               Giới hạn tối đa 4h/ngày • 40h/tháng • 200h/năm (mọi OT phải đăng ký trước khi làm)
             </div>
           </div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
+          <div className="resp-wrap resp-full" style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
             {otSummary.isMonthWarning && (
               <span style={{ fontSize: '0.76rem', backgroundColor: '#FFFBEB', border: '1px solid #FCD34D', padding: '3px 10px', borderRadius: '6px', color: '#B45309', fontWeight: 700 }}>
                 ⚠️ Cảnh báo: Đạt {otSummary.monthWarningPercent || 80}% hạn mức OT tháng
               </span>
             )}
             <select
-              className="form-input"
+              className="form-input resp-select-safe"
               style={{ width: 'auto', minWidth: 160, height: 34, fontSize: '0.8rem' }}
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value)}
@@ -402,7 +402,7 @@ export const EmployeeOT = () => {
                         {ot.status === 'PENDING' ? (
                           <button
                             onClick={() => setConfirmCancelOt(ot)}
-                            className="btn btn-outline"
+                            className="btn btn-outline resp-touch-btn"
                             style={{ height: 26, padding: '0 0.5rem', fontSize: '0.72rem', color: '#EF4444', borderColor: '#FECACA' }}
                             title="Hủy đơn OT"
                           >
@@ -435,17 +435,17 @@ export const EmployeeOT = () => {
 
       {/* Modal Đăng ký OT */}
       {showOtModal && createPortal(
-        <div style={{
+        <div className="resp-modal-overlay" style={{
           position: 'fixed', inset: 0, zIndex: 99999,
           backgroundColor: 'rgba(15, 23, 42, 0.5)',
           display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '1rem'
         }}>
-          <div style={{
+          <div className="resp-modal-box" style={{
             backgroundColor: '#FFFFFF', borderRadius: '0.75rem',
             width: '100%', maxWidth: 480, overflow: 'hidden',
             boxShadow: '0 20px 25px -5px rgba(0,0,0,0.1)'
           }}>
-            <div style={{
+            <div className="resp-modal-header resp-wrap" style={{
               padding: '1rem 1.25rem', borderBottom: '1px solid #E2E8F0',
               display: 'flex', justifyContent: 'space-between', alignItems: 'center',
               backgroundColor: '#FAF5FF'
@@ -457,13 +457,14 @@ export const EmployeeOT = () => {
               <button
                 type="button"
                 onClick={() => setShowOtModal(false)}
+                className="resp-modal-close"
                 style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#64748B' }}
               >
                 <X size={18} />
               </button>
             </div>
 
-            <form onSubmit={handleSubmitOt} style={{ padding: '1.25rem', display: 'flex', flexDirection: 'column', gap: '0.9rem' }}>
+            <form onSubmit={handleSubmitOt} className="resp-modal-body" style={{ padding: '1.25rem', display: 'flex', flexDirection: 'column', gap: '0.9rem' }}>
               <div style={{
                 backgroundColor: '#F8FAFC', border: '1px solid #E2E8F0', borderRadius: '0.5rem',
                 padding: '0.75rem 0.9rem', fontSize: '0.74rem', color: '#334155', lineHeight: 1.5
@@ -524,7 +525,7 @@ export const EmployeeOT = () => {
                 />
               </div>
 
-              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.5rem', marginTop: '0.5rem' }}>
+              <div className="resp-modal-footer" style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.5rem', marginTop: '0.5rem' }}>
                 <button type="button" onClick={() => setShowOtModal(false)} className="btn btn-outline">
                   Hủy
                 </button>
@@ -544,19 +545,19 @@ export const EmployeeOT = () => {
       )}
 
       {confirmCancelOt && createPortal(
-        <div className="modal-overlay" onClick={() => setConfirmCancelOt(null)}>
-          <div className="modal-card" style={{ maxWidth: 420 }} onClick={e => e.stopPropagation()}>
-            <div className="modal-header">
+        <div className="modal-overlay resp-modal-overlay" onClick={() => setConfirmCancelOt(null)}>
+          <div className="modal-card resp-modal-box" style={{ maxWidth: 420 }} onClick={e => e.stopPropagation()}>
+            <div className="modal-header resp-modal-header">
               <strong style={{ fontSize: '1rem', color: '#0F172A' }}>Xác nhận hủy đơn OT</strong>
-              <button onClick={() => setConfirmCancelOt(null)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#64748B' }}>
+              <button onClick={() => setConfirmCancelOt(null)} className="resp-modal-close" style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#64748B' }}>
                 <X size={18} />
               </button>
             </div>
-            <div style={{ padding: '1.1rem 1.25rem', fontSize: '0.875rem', color: '#334155', lineHeight: 1.5 }}>
+            <div className="resp-modal-body" style={{ padding: '1.1rem 1.25rem', fontSize: '0.875rem', color: '#334155', lineHeight: 1.5 }}>
               Bạn có chắc chắn muốn hủy đăng ký làm thêm giờ ngày{' '}
               <strong>{formatDate(confirmCancelOt.date)}</strong> ({Number(confirmCancelOt.requestHours).toFixed(1)}h)?
             </div>
-            <div style={{ padding: '0.85rem 1.25rem', borderTop: '1px solid #E2E8F0', display: 'flex', justifyContent: 'flex-end', gap: '0.5rem', backgroundColor: '#F8FAFC' }}>
+            <div className="resp-modal-footer" style={{ padding: '0.85rem 1.25rem', borderTop: '1px solid #E2E8F0', display: 'flex', justifyContent: 'flex-end', gap: '0.5rem', backgroundColor: '#F8FAFC' }}>
               <button type="button" onClick={() => setConfirmCancelOt(null)} className="btn btn-outline" disabled={cancellingOt}>
                 Giữ lại
               </button>

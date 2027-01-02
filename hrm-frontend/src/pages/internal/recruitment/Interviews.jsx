@@ -443,7 +443,7 @@ export const Interviews = () => {
       />
 
       {/* 2. Toolbar & Bộ lọc Tìm kiếm (1 hàng chia 4 ô đều nhau) */}
-      <div style={{
+      <div className="resp-grid-1 resp-card-pad" style={{
         backgroundColor: '#FFFFFF', borderRadius: '12px', padding: '0.75rem 1.25rem',
         border: '1px solid var(--border)', display: 'grid',
         gridTemplateColumns: (searchTerm || filterJob || filterStatus || filterEvaluation) ? 'repeat(4, minmax(0, 1fr)) auto' : 'repeat(4, minmax(0, 1fr))',
@@ -1003,19 +1003,19 @@ export const Interviews = () => {
 
       {/* MODAL 1: Lên lịch phỏng vấn (Bố cục 2 cột rộng rãi, chuyên nghiệp) */}
       {showScheduleModal && createPortal(
-        <div style={{
+        <div className="resp-modal-overlay" style={{
           position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, zIndex: 9999,
           backgroundColor: 'rgba(15, 23, 42, 0.6)', backdropFilter: 'blur(4px)',
           display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '1rem'
         }}>
-          <div style={{
+          <div className="resp-modal-box" style={{
             backgroundColor: '#FFFFFF', borderRadius: '16px', width: '960px', maxWidth: '96vw',
             maxHeight: '92vh', border: '1px solid var(--border)',
             boxShadow: '0 25px 50px -12px rgba(0,0,0,0.25)',
             display: 'flex', flexDirection: 'column', overflow: 'hidden'
           }}>
             {/* Header */}
-            <div style={{
+            <div className="resp-modal-header" style={{
               padding: '1.25rem 1.75rem', borderBottom: '1px solid var(--border)',
               display: 'flex', justifyContent: 'space-between', alignItems: 'center',
               background: 'linear-gradient(135deg, #F8FAFC 0%, #FFFFFF 100%)'
@@ -1031,6 +1031,7 @@ export const Interviews = () => {
               </div>
               <button 
                 type="button"
+                className="resp-modal-close"
                 onClick={() => setShowScheduleModal(false)} 
                 style={{ 
                   background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text-muted)',
@@ -1043,7 +1044,7 @@ export const Interviews = () => {
 
             {/* Form & 2-Column Body */}
             <form onSubmit={handleScheduleSubmit} style={{ display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0 }}>
-              <div style={{
+              <div className="resp-modal-body resp-grid-1-tablet resp-grid-1" style={{
                 padding: '1.5rem 1.75rem',
                 overflowY: 'auto',
                 display: 'grid',
@@ -1148,12 +1149,12 @@ export const Interviews = () => {
                 </div>
 
                 {/* CỘT 2: Chọn Hội đồng Phỏng vấn Nội bộ */}
-                <div style={{
+                <div className="resp-card-pad" style={{
                   display: 'flex', flexDirection: 'column', gap: '0.75rem',
                   backgroundColor: '#F8FAFC', padding: '1.25rem', borderRadius: '12px',
                   border: '1px solid #E2E8F0'
                 }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <div className="resp-wrap" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                     <div>
                       <span style={{ fontSize: '0.9rem', fontWeight: 700, color: 'var(--text-heading)', display: 'flex', alignItems: 'center', gap: '6px' }}>
                         <Users size={16} color="var(--primary)" />
@@ -1345,18 +1346,18 @@ export const Interviews = () => {
               </div>
 
               {/* Footer */}
-              <div style={{
+              <div className="resp-modal-footer" style={{
                 padding: '1rem 1.75rem', backgroundColor: '#F8FAFC', borderTop: '1px solid var(--border)',
                 display: 'flex', justifyContent: 'space-between', alignItems: 'center'
               }}>
-                <div style={{ fontSize: '0.78rem', color: '#64748B', maxWidth: '60%', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                <div className="resp-full" style={{ fontSize: '0.78rem', color: '#64748B', maxWidth: '60%', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                   {selectedInterviewers.length > 0 ? (
                     <span>📋 <strong>Hội đồng:</strong> {scheduleForm.interviewerId}</span>
                   ) : (
                     <span style={{ color: '#DC2626' }}>* Chưa chọn người phỏng vấn</span>
                   )}
                 </div>
-                <div style={{ display: 'flex', gap: '0.75rem' }}>
+                <div className="resp-full resp-wrap" style={{ display: 'flex', gap: '0.75rem' }}>
                   <button type="button" onClick={() => setShowScheduleModal(false)} className="btn btn-outline">
                     Hủy bỏ
                   </button>
@@ -1377,17 +1378,17 @@ export const Interviews = () => {
 
       {/* MODAL 2: Chấm điểm & Đánh giá ứng viên */}
       {showFeedbackModal && createPortal(
-        <div style={{
+        <div className="resp-modal-overlay" style={{
           position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, zIndex: 9999,
           backgroundColor: 'rgba(15, 23, 42, 0.5)', backdropFilter: 'blur(4px)',
           display: 'flex', alignItems: 'center', justifyContent: 'center'
         }}>
-          <div style={{
+          <div className="resp-modal-box" style={{
             backgroundColor: '#FFFFFF', borderRadius: '16px', width: '480px', maxWidth: '95vw',
             border: '1px solid var(--border)', boxShadow: '0 20px 25px -5px rgba(0,0,0,0.1)',
             overflow: 'hidden', display: 'flex', flexDirection: 'column'
           }}>
-            <div style={{
+            <div className="resp-modal-header" style={{
               padding: '1.25rem 1.5rem', borderBottom: '1px solid var(--border)',
               display: 'flex', justifyContent: 'space-between', alignItems: 'center',
               background: 'linear-gradient(135deg, #FEF3C7 0%, #FFFFFF 100%)'
@@ -1400,13 +1401,13 @@ export const Interviews = () => {
                   Ghi nhận điểm chuyên môn và nhận xét của Hội đồng
                 </span>
               </div>
-              <button onClick={() => setShowFeedbackModal(false)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text-muted)' }}>
+              <button className="resp-modal-close" onClick={() => setShowFeedbackModal(false)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text-muted)' }}>
                 <X size={20} />
               </button>
             </div>
 
             <form onSubmit={handleFeedbackSubmit}>
-              <div style={{ padding: '1.5rem', display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
+              <div className="resp-modal-body" style={{ padding: '1.5rem', display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
                 <div>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
                     <label style={{ fontSize: '0.85rem', fontWeight: 600, color: 'var(--text-heading)', margin: 0 }}>
@@ -1448,7 +1449,7 @@ export const Interviews = () => {
                 </div>
               </div>
 
-              <div style={{
+              <div className="resp-modal-footer" style={{
                 padding: '1rem 1.5rem', backgroundColor: '#F8FAFC', borderTop: '1px solid var(--border)',
                 display: 'flex', justifyContent: 'flex-end', gap: '0.75rem'
               }}>

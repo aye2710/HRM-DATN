@@ -158,9 +158,9 @@ export const LeaveTypes = () => {
         }
       />
 
-      <div className="card glass" style={{ display: 'flex', flexDirection: 'column', gap: '1rem', padding: '1.5rem' }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-          <div style={{ display: 'flex', gap: '1rem', alignItems: 'center', flex: 1, maxWidth: '400px' }}>
+      <div className="card glass resp-card-pad" style={{ display: 'flex', flexDirection: 'column', gap: '1rem', padding: '1.5rem' }}>
+        <div className="resp-filter-bar" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+          <div className="resp-filter-item" style={{ display: 'flex', gap: '1rem', alignItems: 'center', flex: 1, maxWidth: '400px' }}>
             <div style={{ position: 'relative', width: '100%' }}>
               <Search size={18} color="var(--text-muted)" style={{ position: 'absolute', left: '1rem', top: '50%', transform: 'translateY(-50%)' }} />
               <input 
@@ -176,7 +176,7 @@ export const LeaveTypes = () => {
         </div>
 
         <div className="table-container">
-          <table>
+          <table className="resp-table-min-lg">
             <thead>
               <tr>
                 <th style={{ width: '140px' }}>Mã loại phép</th>
@@ -277,7 +277,7 @@ export const LeaveTypes = () => {
                       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.5rem' }}>
                         <button 
                           onClick={() => handleOpenEdit(leave)} 
-                          className="btn btn-outline" 
+                          className="btn btn-outline resp-icon-btn" 
                           title="Chỉnh sửa loại phép"
                           style={{ padding: '0.4rem', border: '1px solid #E2E8F0', borderRadius: '6px', color: '#2563EB' }}
                         >
@@ -285,7 +285,7 @@ export const LeaveTypes = () => {
                         </button>
                         <button 
                           onClick={() => handleDelete(leave.id)} 
-                          className="btn btn-outline" 
+                          className="btn btn-outline resp-icon-btn" 
                           title="Xóa loại phép"
                           style={{ padding: '0.4rem', border: '1px solid #E2E8F0', borderRadius: '6px', color: 'var(--error)' }}
                         >
@@ -314,8 +314,8 @@ export const LeaveTypes = () => {
       </div>
 
       {showModal && createPortal(
-        <div style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(15, 23, 42, 0.65)', zIndex: 99999, display: 'flex', alignItems: 'center', justifyContent: 'center', backdropFilter: 'blur(4px)' }}>
-          <div className="card glass animate-fade-in" style={{ width: '520px', maxWidth: '95vw', padding: '1.75rem', display: 'flex', flexDirection: 'column', gap: '1.25rem', backgroundColor: '#FFFFFF', borderRadius: '0.75rem', boxShadow: '0 20px 25px -5px rgba(0,0,0,0.2)' }}>
+        <div className="resp-modal-overlay" style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(15, 23, 42, 0.65)', zIndex: 99999, display: 'flex', alignItems: 'center', justifyContent: 'center', backdropFilter: 'blur(4px)' }}>
+          <div className="card glass animate-fade-in resp-modal-box resp-modal-pad" style={{ width: '520px', maxWidth: '95vw', padding: '1.75rem', display: 'flex', flexDirection: 'column', gap: '1.25rem', backgroundColor: '#FFFFFF', borderRadius: '0.75rem', boxShadow: '0 20px 25px -5px rgba(0,0,0,0.2)' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <div>
                 <h2 style={{ fontSize: '1.25rem', fontWeight: 'bold', color: 'var(--text-main)', margin: 0 }}>
@@ -325,13 +325,13 @@ export const LeaveTypes = () => {
                   {editingItem ? `Cập nhật cấu hình loại phép "${editingItem.name}"` : 'Tạo mới loại phép phục vụ đăng ký và tính lương'}
                 </span>
               </div>
-              <button onClick={() => setShowModal(false)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text-muted)' }}>
+              <button className="resp-modal-close" onClick={() => setShowModal(false)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text-muted)' }}>
                 <XCircle size={20} />
               </button>
             </div>
 
             <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-              <div style={{ display: 'grid', gridTemplateColumns: '1.2fr 1fr', gap: '1rem' }}>
+              <div className="resp-grid-1" style={{ display: 'grid', gridTemplateColumns: '1.2fr 1fr', gap: '1rem' }}>
                 <div>
                   <label className="form-label" style={{ fontWeight: 600 }}>
                     Tên loại phép <span style={{ color: 'red' }}>*</span>
@@ -372,7 +372,7 @@ export const LeaveTypes = () => {
                 </div>
               </div>
 
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
+              <div className="resp-grid-1" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
                 <div>
                   <label className="form-label" style={{ fontWeight: 600 }}>Số ngày mặc định (Năm) <span style={{ color: 'red' }}>*</span></label>
                   <input 
@@ -399,7 +399,7 @@ export const LeaveTypes = () => {
                 </div>
               </div>
 
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
+              <div className="resp-grid-1" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
                 <div>
                   <label className="form-label" style={{ fontWeight: 600 }}>Nguồn chi trả thu nhập</label>
                   <select 
@@ -465,7 +465,7 @@ export const LeaveTypes = () => {
                 </label>
               </div>
               
-              <div style={{ display: 'flex', gap: '1rem', marginTop: '0.5rem' }}>
+              <div className="resp-modal-footer" style={{ display: 'flex', gap: '1rem', marginTop: '0.5rem' }}>
                 <button type="button" className="btn btn-outline" style={{ flex: 1 }} onClick={() => setShowModal(false)} disabled={submitting}>Hủy</button>
                 <button type="submit" className="btn btn-primary" style={{ flex: 1 }} disabled={submitting}>
                   {submitting ? 'Đang lưu...' : (editingItem ? 'Lưu Thay Đổi' : 'Tạo Loại Phép')}

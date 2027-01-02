@@ -87,7 +87,7 @@ export const MonthNavigator = ({
   };
 
   return (
-    <div style={{
+    <div className="resp-month-nav" style={{
       display: 'inline-flex',
       alignItems: 'center',
       gap: '0.25rem',
@@ -188,7 +188,7 @@ export const ExplanationA4Preview = ({
   const permMeta = PERMISSION_META[resolvedCategory];
 
   return (
-    <div style={{
+    <div className="resp-doc-a4" style={{
       backgroundColor: '#FFFFFF',
       borderRadius: '0.75rem',
       border: '1px solid #CBD5E1',
@@ -225,6 +225,7 @@ export const ExplanationA4Preview = ({
           </div>
           <div style={{ marginBottom: '1.25rem' }}>Trân trọng cảm ơn!</div>
 
+          <div className="resp-scroll-x">
           <table style={{ width: '100%', borderCollapse: 'collapse', border: '1px solid #000', textAlign: 'center', marginTop: '1rem' }}>
             <tbody>
               <tr>
@@ -244,6 +245,7 @@ export const ExplanationA4Preview = ({
               </tr>
             </tbody>
           </table>
+          </div>
         </div>
       ) : (
         <div>
@@ -261,8 +263,8 @@ export const ExplanationA4Preview = ({
 
           <div style={{ marginBottom: '0.75rem', paddingLeft: '1.25rem' }}>
             <strong>Kính gửi:</strong> - Giám đốc Công ty TNHH Thương Mại Dịch Vụ và Công Nghệ LLA<br />
-            <span style={{ paddingLeft: '4.1rem' }}>- Phòng HCNS - Kế Toán</span><br />
-            <span style={{ paddingLeft: '4.1rem' }}>- Trưởng bộ phận {deptName}</span>
+            <span className="resp-doc-indent" style={{ paddingLeft: '4.1rem' }}>- Phòng HCNS - Kế Toán</span><br />
+            <span className="resp-doc-indent" style={{ paddingLeft: '4.1rem' }}>- Trưởng bộ phận {deptName}</span>
           </div>
 
           <div>Tên tôi là: <strong>{fullName}</strong></div>
@@ -280,6 +282,7 @@ export const ExplanationA4Preview = ({
           </div>
           <div style={{ marginBottom: '1.25rem' }}>Tôi xin chân thành cảm ơn!</div>
 
+          <div className="resp-scroll-x">
           <table style={{ width: '100%', borderCollapse: 'collapse', border: '1px solid #000', textAlign: 'center', marginTop: '1rem' }}>
             <tbody>
               <tr>
@@ -304,6 +307,7 @@ export const ExplanationA4Preview = ({
               </tr>
             </tbody>
           </table>
+          </div>
         </div>
       )}
     </div>

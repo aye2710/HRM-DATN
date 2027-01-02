@@ -814,7 +814,7 @@ export const PayrollMgmt = () => {
 
       {/* Cảnh Báo Khóa chi trả do trễ nộp hồ sơ gốc cứng > 7 ngày */}
       {lockedCount > 0 && (
-        <div style={{
+        <div className="resp-wrap" style={{
           backgroundColor: '#FEF2F2',
           border: '1px solid #FECACA',
           borderRadius: '14px',
@@ -825,8 +825,8 @@ export const PayrollMgmt = () => {
           gap: '1rem',
           color: '#991B1B'
         }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.85rem' }}>
-            <ShieldAlert size={20} color="#DC2626" />
+          <div className="resp-minw-0" style={{ display: 'flex', alignItems: 'center', gap: '0.85rem' }}>
+            <ShieldAlert size={20} color="#DC2626" className="resp-shrink-0" />
             <div style={{ fontSize: '0.85rem' }}>
               <strong>CHẾ TÀI HỒ SƠ: Phát hiện {lockedCount} nhân sự bị TẠM KHÓA CHI TRẢ LƯƠNG</strong> do quá 7 ngày làm việc chưa nộp đủ hồ sơ gốc bản cứng.
             </div>
@@ -895,8 +895,8 @@ export const PayrollMgmt = () => {
           flexWrap: 'wrap',
           gap: '1rem'
         }}>
-          <div className="flex items-center gap-3">
-            <div style={{
+          <div className="flex items-center gap-3 resp-minw-0">
+            <div className="resp-shrink-0" style={{
               width: 46,
               height: 46,
               borderRadius: '12px',
@@ -912,7 +912,7 @@ export const PayrollMgmt = () => {
             }}>
               LLA
             </div>
-            <div>
+            <div className="resp-minw-0">
               <div style={{ fontWeight: 900, fontSize: '1.05rem', color: '#0284C7', letterSpacing: '0.5px' }}>
                 LLA <span style={{ fontWeight: 500, fontSize: '0.75rem', color: '#64748B' }}>Empowering Innovation</span>
               </div>
@@ -922,7 +922,7 @@ export const PayrollMgmt = () => {
             </div>
           </div>
 
-          <div style={{ textAlign: 'center', flex: 1, minWidth: '260px' }}>
+          <div className="resp-minw-0 resp-full" style={{ textAlign: 'center', flex: 1, minWidth: '260px' }}>
             <div style={{ fontFamily: '"Times New Roman", Times, serif', fontWeight: 800, fontSize: '1.3rem', color: '#0F172A', textTransform: 'uppercase' }}>
               BẢNG LƯƠNG THÁNG {String(month).padStart(2, '0')}/{year}
             </div>
@@ -932,8 +932,8 @@ export const PayrollMgmt = () => {
           </div>
 
           {/* Thanh Tìm Kiếm & Lọc Phòng Ban */}
-          <div className="flex items-center gap-2.5 flex-wrap">
-            <div style={{ position: 'relative', width: '230px' }}>
+          <div className="flex items-center gap-2.5 flex-wrap resp-filter-bar">
+            <div className="resp-filter-item" style={{ position: 'relative', width: '230px' }}>
               <Search size={15} color="var(--text-muted)" style={{ position: 'absolute', left: '0.75rem', top: '50%', transform: 'translateY(-50%)' }} />
               <input 
                 type="text" 
@@ -945,7 +945,7 @@ export const PayrollMgmt = () => {
               />
             </div>
             <select 
-              className="form-input" 
+              className="form-input resp-filter-item resp-select-safe" 
               style={{ width: 'auto', height: 34, padding: '0 0.65rem', fontSize: '0.82rem' }}
               value={selectedDept}
               onChange={e => setSelectedDept(e.target.value)}
@@ -972,7 +972,7 @@ export const PayrollMgmt = () => {
               </tr>
               <tr style={{ backgroundColor: '#F1F5F9', color: '#0F172A', borderBottom: '2px solid #334155' }}>
                 <th style={{ width: '48px', textAlign: 'center', borderRight: '1px solid #94A3B8', padding: '10px 6px', fontWeight: 700 }}>STT</th>
-                <th style={{ minWidth: '175px', textAlign: 'center', borderRight: '1px solid #94A3B8', padding: '10px 8px', fontWeight: 700 }}>Họ Và Tên</th>
+                <th className="resp-payroll-sticky-col" style={{ minWidth: '175px', textAlign: 'center', borderRight: '1px solid #94A3B8', padding: '10px 8px', fontWeight: 700 }}>Họ Và Tên</th>
                 <th style={{ width: '105px', textAlign: 'center', borderRight: '1px solid #94A3B8', padding: '10px 8px', fontWeight: 700 }}>Lương cơ bản</th>
                 <th style={{ width: '105px', textAlign: 'center', borderRight: '1px solid #94A3B8', padding: '10px 8px', fontWeight: 700 }}>Lương T{month}</th>
                 <th style={{ width: '88px', textAlign: 'center', borderRight: '1px solid #94A3B8', padding: '10px 6px', fontWeight: 700 }}>Ngày công thực tế</th>
@@ -1038,7 +1038,7 @@ export const PayrollMgmt = () => {
 
                           {/* Cột B: Họ Và Tên (gộp dọc khi tách chặng) */}
                           {segIdx === 0 && (
-                            <td rowSpan={segments.length} style={{ borderRight: '1px solid #CBD5E1', padding: '10px 10px' }}>
+                            <td rowSpan={segments.length} className="resp-payroll-sticky-col" style={{ borderRight: '1px solid #CBD5E1', padding: '10px 10px' }}>
                               <div style={{ fontWeight: 700, color: '#0F172A', fontSize: '0.92rem' }}>
                                 {pr.employee?.fullName}
                               </div>
@@ -1324,7 +1324,7 @@ export const PayrollMgmt = () => {
 
       {/* 5. MODAL CHỈNH SỬA TRỰC TIẾP DÒNG BẢNG LƯƠNG LLA */}
       {editingPayslip && createPortal(
-        <div style={{
+        <div className="resp-modal-overlay" style={{
           position: 'fixed',
           inset: 0,
           backgroundColor: 'rgba(15, 23, 42, 0.65)',
@@ -1335,7 +1335,7 @@ export const PayrollMgmt = () => {
           zIndex: 9999,
           padding: '1rem'
         }}>
-          <form onSubmit={handleSaveLlaEdit} className="card animate-fade-in" style={{
+          <form onSubmit={handleSaveLlaEdit} className="card animate-fade-in resp-modal-box resp-modal-pad" style={{
             width: '100%',
             maxWidth: '720px',
             backgroundColor: '#FFFFFF',
@@ -1345,14 +1345,14 @@ export const PayrollMgmt = () => {
             overflowY: 'auto',
             boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.35)'
           }}>
-            <div className="flex items-center justify-between pb-3 mb-4" style={{ borderBottom: '1px solid #E2E8F0' }}>
-              <div>
+            <div className="flex items-center justify-between pb-3 mb-4 resp-wrap" style={{ borderBottom: '1px solid #E2E8F0' }}>
+              <div className="resp-minw-0">
                 <span className="badge badge-info mb-1">ĐIỀU CHỈNH BẢNG LƯƠNG LLA — THÁNG {String(month).padStart(2, '0')}/{year}</span>
                 <h3 style={{ margin: 0, fontSize: '1.15rem', fontWeight: 800, color: '#0F172A' }}>
                   {editingPayslip.employee?.fullName} ({editingPayslip.employee?.code})
                 </h3>
               </div>
-              <button type="button" onClick={() => setEditingPayslip(null)} className="btn btn-outline" style={{ padding: '0.35rem', borderRadius: '50%' }}>
+              <button type="button" onClick={() => setEditingPayslip(null)} className="btn btn-outline resp-modal-close" style={{ padding: '0.35rem', borderRadius: '50%' }}>
                 <X size={18} />
               </button>
             </div>
@@ -1518,7 +1518,7 @@ export const PayrollMgmt = () => {
               </div>
             </div>
 
-            <div className="flex justify-end gap-2">
+            <div className="flex justify-end gap-2 resp-modal-footer">
               <button type="button" onClick={() => setEditingPayslip(null)} className="btn btn-outline">
                 Hủy
               </button>

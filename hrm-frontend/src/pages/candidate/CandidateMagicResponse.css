@@ -927,6 +927,74 @@
 }
 
 /* Responsive */
+@media (max-width: 767px) {
+  .cmr-grid-3 {
+    grid-template-columns: 1fr;
+  }
+
+  .cmr-btn {
+    white-space: normal;
+    text-align: center;
+    min-height: 42px;
+  }
+
+  .cmr-btn--lg {
+    padding: 0.72rem 1rem;
+  }
+
+  .cmr-btn--sm,
+  .cmr-btn--ghost-danger {
+    min-height: 40px;
+    padding: 0.55rem 0.9rem;
+  }
+
+  .cmr-nav-links {
+    flex-wrap: wrap;
+    gap: 0.35rem;
+  }
+
+  .cmr-nav-link {
+    min-height: 40px;
+    display: inline-flex;
+    align-items: center;
+  }
+
+  .cmr-nav-divider {
+    display: none;
+  }
+
+  .cmr-btn-row-end {
+    flex-wrap: wrap;
+  }
+
+  .cmr-btn-row-end .cmr-btn {
+    flex: 1 1 auto;
+  }
+
+  .cmr-detail-value,
+  .cmr-status-text {
+    overflow-wrap: anywhere;
+    word-break: break-word;
+  }
+
+  .cmr-brand,
+  .cmr-brand > div,
+  .cmr-status-box > div,
+  .cmr-section-header > div:first-child {
+    min-width: 0;
+  }
+
+  .cmr-error-card,
+  .cmr-offer-summary,
+  .cmr-subpanel {
+    padding: 14px;
+  }
+
+  .cmr-hero-title {
+    font-size: 1.25rem;
+  }
+}
+
 @media (max-width: 640px) {
   .cmr-page {
     padding: 1rem 0.75rem 2rem;

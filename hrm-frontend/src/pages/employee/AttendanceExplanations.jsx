@@ -280,8 +280,8 @@ export const EmployeeExplanations = () => {
           subtitle="Soạn thông tin ở cột trái ➔ Xem trước trực tiếp văn bản chuẩn A4 ở cột phải"
         />
 
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(360px, 1fr))', gap: '1.15rem', alignItems: 'start' }}>
-          <div style={{
+        <div className="resp-grid-1" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(360px, 1fr))', gap: '1.15rem', alignItems: 'start' }}>
+          <div className="resp-card-pad" style={{
             backgroundColor: '#FFFFFF',
             borderRadius: '0.75rem',
             border: '1px solid #E2E8F0',
@@ -299,7 +299,7 @@ export const EmployeeExplanations = () => {
               </span>
             </div>
 
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '0.4rem', backgroundColor: '#F1F5F9', padding: '0.35rem', borderRadius: '0.5rem' }}>
+            <div className="resp-grid-1" style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '0.4rem', backgroundColor: '#F1F5F9', padding: '0.35rem', borderRadius: '0.5rem' }}>
               {Object.values(FORM_CATEGORIES).map(cat => {
                 const active = requestForm.formCategory === cat.key;
                 return (
@@ -307,6 +307,7 @@ export const EmployeeExplanations = () => {
                     key={cat.key}
                     type="button"
                     onClick={() => handleSwitchCategory(cat.key)}
+                    className="resp-touch-btn"
                     style={{
                       padding: '0.5rem 0.4rem',
                       borderRadius: '0.4rem',
@@ -326,7 +327,7 @@ export const EmployeeExplanations = () => {
             </div>
 
             <form onSubmit={handleSubmitRequest} style={{ display: 'flex', flexDirection: 'column', gap: '0.9rem' }}>
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
+              <div className="resp-grid-1" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
                 <div>
                   <label className="form-label">Họ và tên người làm đơn</label>
                   <input type="text" className="form-input" value={fullName} disabled style={{ backgroundColor: '#F8FAFC' }} />
@@ -337,7 +338,7 @@ export const EmployeeExplanations = () => {
                 </div>
               </div>
 
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
+              <div className="resp-grid-1" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
                 <div>
                   <label className="form-label">Ngày áp dụng *</label>
                   <DateInput
@@ -526,7 +527,7 @@ export const EmployeeExplanations = () => {
         border: '1px solid #E2E8F0',
         overflow: 'hidden'
       }}>
-        <div style={{ padding: '0.8rem 1.25rem', borderBottom: '1px solid #E2E8F0', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem' }}>
+        <div className="resp-card-pad" style={{ padding: '0.8rem 1.25rem', borderBottom: '1px solid #E2E8F0', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem' }}>
           <div>
             <strong style={{ fontSize: '0.95rem', color: '#0F172A' }}>
               Danh sách Đơn giải trình Tháng {selectedMonth}/{selectedYear} ({filteredAdjustments.length})
@@ -536,9 +537,9 @@ export const EmployeeExplanations = () => {
             </div>
           </div>
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
+          <div className="resp-filter-bar" style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
             <select
-              className="form-input"
+              className="form-input resp-select-safe"
               style={{ width: 'auto', minWidth: 175, height: 34, fontSize: '0.82rem' }}
               value={typeFilter}
               onChange={e => setTypeFilter(e.target.value)}
@@ -549,7 +550,7 @@ export const EmployeeExplanations = () => {
               <option value="EARLY_LEAVE_PERMISSION">Xin về sớm</option>
             </select>
             <select
-              className="form-input"
+              className="form-input resp-select-safe"
               style={{ width: 'auto', minWidth: 165, height: 34, fontSize: '0.82rem' }}
               value={statusFilter}
               onChange={e => setStatusFilter(e.target.value)}
@@ -629,7 +630,7 @@ export const EmployeeExplanations = () => {
                       <td style={{ padding: '0.7rem 1.1rem', textAlign: 'right', whiteSpace: 'nowrap' }}>
                         <button
                           onClick={() => openExistingDoc(adj)}
-                          className="btn btn-outline"
+                          className="btn btn-outline resp-touch-btn"
                           style={{ height: 28, padding: '0 0.65rem', fontSize: '0.73rem', fontWeight: 700, color: '#1D4ED8', borderColor: '#BFDBFE' }}
                         >
                           <FileText size={13} /> Xem chi tiết đơn

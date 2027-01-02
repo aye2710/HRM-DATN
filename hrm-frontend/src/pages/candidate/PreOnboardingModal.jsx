@@ -119,7 +119,7 @@ export const PreOnboardingModal = ({ isOpen, onClose, candidate, offer, onSucces
 
   return createPortal(
     <div
-      className="animate-fade-in"
+      className="animate-fade-in resp-modal-overlay"
       style={{
         position: 'fixed',
         inset: 0,
@@ -134,6 +134,7 @@ export const PreOnboardingModal = ({ isOpen, onClose, candidate, offer, onSucces
       onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}
     >
       <div
+        className="resp-modal-box"
         style={{
           width: '100%',
           maxWidth: '680px',
@@ -148,6 +149,7 @@ export const PreOnboardingModal = ({ isOpen, onClose, candidate, offer, onSucces
       >
         {/* Header */}
         <div
+          className="resp-modal-header"
           style={{
             padding: '1.25rem 1.75rem',
             borderBottom: '1px solid var(--border)',
@@ -157,19 +159,20 @@ export const PreOnboardingModal = ({ isOpen, onClose, candidate, offer, onSucces
             alignItems: 'center'
           }}
         >
-          <div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+          <div className="resp-minw-0">
+            <div className="resp-wrap" style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
               <span className="badge badge-success" style={{ fontWeight: 600 }}>Pre-Onboarding</span>
               <h3 style={{ margin: 0, fontSize: '1.15rem', fontWeight: 700, color: 'var(--text-main)' }}>
                 Khai báo thông tin Tiếp nhận
               </h3>
             </div>
-            <p style={{ margin: '0.2rem 0 0 0', fontSize: '0.8rem', color: 'var(--text-muted)' }}>
+            <p className="resp-break" style={{ margin: '0.2rem 0 0 0', fontSize: '0.8rem', color: 'var(--text-muted)' }}>
               Ứng viên: <strong>{candidate.name}</strong> • Vị trí: <strong>{candidate.jobPosting?.title}</strong>
             </p>
           </div>
 
           <button
+            className="resp-modal-close"
             onClick={onClose}
             style={{
               border: 'none',
@@ -212,6 +215,7 @@ export const PreOnboardingModal = ({ isOpen, onClose, candidate, offer, onSucces
             }}
           >
             <span
+              className="resp-shrink-0"
               style={{
                 width: 22,
                 height: 22,
@@ -249,6 +253,7 @@ export const PreOnboardingModal = ({ isOpen, onClose, candidate, offer, onSucces
             }}
           >
             <span
+              className="resp-shrink-0"
               style={{
                 width: 22,
                 height: 22,
@@ -268,7 +273,7 @@ export const PreOnboardingModal = ({ isOpen, onClose, candidate, offer, onSucces
         </div>
 
         {/* Form Body */}
-        <div style={{ flex: 1, overflowY: 'auto', padding: '1.5rem 1.75rem' }} className="custom-scrollbar">
+        <div style={{ flex: 1, overflowY: 'auto', padding: '1.5rem 1.75rem' }} className="custom-scrollbar resp-modal-body">
           {step === 1 ? (
             <form id="step1-form" onSubmit={handleNextStep} style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
               <div
@@ -290,7 +295,7 @@ export const PreOnboardingModal = ({ isOpen, onClose, candidate, offer, onSucces
                 </span>
               </div>
 
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
+              <div className="resp-grid-1" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
                 <div>
                   <label className="form-label" style={{ fontSize: '0.8rem', fontWeight: 600 }}>
                     Số CCCD / CMND <span style={{ color: 'var(--error)' }}>*</span>
@@ -321,7 +326,7 @@ export const PreOnboardingModal = ({ isOpen, onClose, candidate, offer, onSucces
 
                 <div>
                   <label className="form-label" style={{ fontSize: '0.8rem', fontWeight: 600 }}>Giới tính</label>
-                  <div style={{ display: 'flex', gap: '0.5rem' }}>
+                  <div className="resp-wrap" style={{ display: 'flex', gap: '0.5rem' }}>
                     {[
                       { val: 'MALE', label: 'Nam' },
                       { val: 'FEMALE', label: 'Nữ' },
@@ -330,6 +335,7 @@ export const PreOnboardingModal = ({ isOpen, onClose, candidate, offer, onSucces
                       <button
                         key={g.val}
                         type="button"
+                        className="resp-touch-btn"
                         onClick={() => setFormData({ ...formData, gender: g.val })}
                         style={{
                           flex: 1,
@@ -352,7 +358,7 @@ export const PreOnboardingModal = ({ isOpen, onClose, candidate, offer, onSucces
 
                 <div>
                   <label className="form-label" style={{ fontSize: '0.8rem', fontWeight: 600 }}>Tình trạng hôn nhân</label>
-                  <div style={{ display: 'flex', gap: '0.5rem' }}>
+                  <div className="resp-wrap" style={{ display: 'flex', gap: '0.5rem' }}>
                     {[
                       { val: 'SINGLE', label: 'Độc thân' },
                       { val: 'MARRIED', label: 'Đã kết hôn' },
@@ -361,6 +367,7 @@ export const PreOnboardingModal = ({ isOpen, onClose, candidate, offer, onSucces
                       <button
                         key={m.val}
                         type="button"
+                        className="resp-touch-btn"
                         onClick={() => setFormData({ ...formData, maritalStatus: m.val })}
                         style={{
                           flex: 1,
@@ -402,7 +409,7 @@ export const PreOnboardingModal = ({ isOpen, onClose, candidate, offer, onSucces
                 <h4 style={{ margin: '0 0 0.75rem 0', fontSize: '0.85rem', fontWeight: 700, color: 'var(--primary)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
                   Thông tin Tài khoản nhận lương
                 </h4>
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
+                <div className="resp-grid-1" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
                   <div>
                     <label className="form-label" style={{ fontSize: '0.8rem', fontWeight: 600 }}>Ngân hàng nhận lương</label>
                     <input
@@ -468,7 +475,7 @@ export const PreOnboardingModal = ({ isOpen, onClose, candidate, offer, onSucces
                 <h4 style={{ margin: '0 0 0.75rem 0', fontSize: '0.85rem', fontWeight: 700, color: 'var(--accent)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
                   Thông tin Liên hệ khẩn cấp
                 </h4>
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '0.75rem' }}>
+                <div className="resp-grid-1" style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '0.75rem' }}>
                   <div>
                     <label className="form-label" style={{ fontSize: '0.8rem', fontWeight: 600 }}>Họ tên người thân</label>
                     <input
@@ -524,6 +531,7 @@ export const PreOnboardingModal = ({ isOpen, onClose, candidate, offer, onSucces
 
         {/* Footer actions */}
         <div
+          className="resp-modal-footer"
           style={{
             padding: '1rem 1.75rem',
             borderTop: '1px solid var(--border)',

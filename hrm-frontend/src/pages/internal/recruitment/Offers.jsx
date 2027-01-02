@@ -241,13 +241,13 @@ export const Offers = () => {
       />
 
       {/* 2. Toolbar & Bộ lọc Tìm kiếm (Flex gọn gàng, không bị kéo dãn) */}
-      <div style={{
+      <div className="resp-filter-bar resp-card-pad" style={{
         backgroundColor: '#FFFFFF', borderRadius: '12px', padding: '0.75rem 1.25rem',
         border: '1px solid var(--border)', display: 'flex', flexWrap: 'wrap',
         gap: '0.75rem', alignItems: 'center', boxShadow: '0 1px 2px rgba(0,0,0,0.03)'
       }}>
         {/* Ô 1: Tìm Kiếm */}
-        <div style={{ position: 'relative', width: '280px', maxWidth: '100%' }}>
+        <div className="resp-filter-item" style={{ position: 'relative', width: '280px', maxWidth: '100%' }}>
           <Search size={16} color="var(--text-muted)" style={{ position: 'absolute', left: '0.85rem', top: '50%', transform: 'translateY(-50%)' }} />
           <input 
             type="text" 
@@ -260,9 +260,9 @@ export const Offers = () => {
         </div>
 
         {/* Ô 2: Lọc Trạng thái Offer */}
-        <div style={{ width: '210px', maxWidth: '100%' }}>
+        <div className="resp-filter-item" style={{ width: '210px', maxWidth: '100%' }}>
           <select 
-            className="form-input" 
+            className="form-input resp-select-safe" 
             style={{ height: 38, fontSize: '0.85rem', backgroundColor: '#F8FAFC', width: '100%' }}
             value={filterStatus} 
             onChange={e => { setFilterStatus(e.target.value); setCurrentPage(1); }}
@@ -277,9 +277,9 @@ export const Offers = () => {
         </div>
 
         {/* Ô 3: Lọc theo Vị trí tuyển dụng */}
-        <div style={{ width: '220px', maxWidth: '100%' }}>
+        <div className="resp-filter-item" style={{ width: '220px', maxWidth: '100%' }}>
           <select 
-            className="form-input" 
+            className="form-input resp-select-safe" 
             style={{ height: 38, fontSize: '0.85rem', backgroundColor: '#F8FAFC', width: '100%' }}
             value={filterJob} 
             onChange={e => { setFilterJob(e.target.value); setCurrentPage(1); }}
@@ -292,9 +292,9 @@ export const Offers = () => {
         </div>
 
         {/* Ô 4: Lọc theo Phòng ban */}
-        <div style={{ width: '200px', maxWidth: '100%' }}>
+        <div className="resp-filter-item" style={{ width: '200px', maxWidth: '100%' }}>
           <select 
-            className="form-input" 
+            className="form-input resp-select-safe" 
             style={{ height: 38, fontSize: '0.85rem', backgroundColor: '#F8FAFC', width: '100%' }}
             value={filterDepartment} 
             onChange={e => { setFilterDepartment(e.target.value); setCurrentPage(1); }}
@@ -316,7 +316,7 @@ export const Offers = () => {
               setFilterDepartment('');
               setCurrentPage(1);
             }}
-            className="btn btn-outline"
+            className="btn btn-outline resp-filter-item"
             style={{ height: 38, fontSize: '0.8rem', padding: '0 0.85rem', color: '#64748B', whiteSpace: 'nowrap' }}
           >
             Xóa lọc
@@ -563,7 +563,7 @@ export const Offers = () => {
                             po ? (
                               <button
                                 onClick={() => handleViewProfile(c)}
-                                className="btn btn-outline"
+                                className="btn btn-outline resp-icon-btn"
                                 style={{ height: 28, width: 28, padding: 0, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', borderColor: '#CBD5E1', color: '#334155' }}
                                 title="Xem hồ sơ khai báo sơ bộ"
                               >
@@ -579,7 +579,7 @@ export const Offers = () => {
                               {po && (
                                 <button
                                   onClick={() => handleViewProfile(c)}
-                                  className="btn btn-outline"
+                                  className="btn btn-outline resp-icon-btn"
                                   style={{ height: 28, width: 28, padding: 0, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', borderColor: '#CBD5E1', color: '#334155' }}
                                   title="Xem hồ sơ Pre-Onboarding đã khai báo"
                                 >
@@ -588,7 +588,7 @@ export const Offers = () => {
                               )}
                               <button
                                 onClick={() => navigate('/internal/onboarding/pre-onboarding')}
-                                className="btn btn-primary"
+                                className="btn btn-primary resp-icon-btn"
                                 style={{
                                   height: 28, width: 28, padding: 0,
                                   display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
@@ -603,7 +603,7 @@ export const Offers = () => {
                             <>
                               <button
                                 onClick={() => handleOpenSendOffer(c)}
-                                className="btn btn-outline"
+                                className="btn btn-outline resp-icon-btn"
                                 style={{ height: 28, width: 28, padding: 0, display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}
                                 title={offer ? (isRejected ? 'Gửi lại Thư mời nhận việc' : 'Chỉnh sửa thỏa thuận Offer') : 'Tạo và gửi Thư mời nhận việc'}
                               >
@@ -613,6 +613,7 @@ export const Offers = () => {
                                 <button
                                   onClick={() => handleReject(c.id)}
                                   disabled={rejectingId === c.id}
+                                  className="resp-icon-btn"
                                   title="Từ chối / Hủy Offer"
                                   style={{
                                     height: 28, width: 28, display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
@@ -652,6 +653,7 @@ export const Offers = () => {
       {/* MODAL 1: Xem Hồ sơ tự khai Pre-Onboarding */}
       {showViewProfileModal && viewingProfile && createPortal(
         <div
+          className="resp-modal-overlay"
           style={{
             position: 'fixed',
             inset: 0,
@@ -666,6 +668,7 @@ export const Offers = () => {
           onClick={(e) => { if (e.target === e.currentTarget) setShowViewProfileModal(false); }}
         >
           <div
+            className="resp-modal-box"
             style={{
               width: '100%',
               maxWidth: '620px',
@@ -678,7 +681,7 @@ export const Offers = () => {
               flexDirection: 'column'
             }}
           >
-            <div style={{ padding: '1.25rem 1.5rem', borderBottom: '1px solid var(--border)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: '#F8FAFC' }}>
+            <div className="resp-modal-header" style={{ padding: '1.25rem 1.5rem', borderBottom: '1px solid var(--border)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: '#F8FAFC' }}>
               <div>
                 <h3 style={{ margin: 0, fontSize: '1.15rem', fontWeight: 700, color: '#0F172A' }}>
                   Hồ sơ Khai báo Onboarding của Ứng viên
@@ -687,18 +690,18 @@ export const Offers = () => {
                   Ứng viên: <strong>{viewingProfile.name}</strong> • Email: {viewingProfile.email}
                 </p>
               </div>
-              <button onClick={() => setShowViewProfileModal(false)} style={{ border: 'none', background: 'transparent', cursor: 'pointer', color: '#64748B' }}>
+              <button className="resp-modal-close" onClick={() => setShowViewProfileModal(false)} style={{ border: 'none', background: 'transparent', cursor: 'pointer', color: '#64748B' }}>
                 <X size={20} />
               </button>
             </div>
 
-            <div className="custom-scrollbar" style={{ flex: 1, overflowY: 'auto', padding: '1.5rem', display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
+            <div className="custom-scrollbar resp-modal-body" style={{ flex: 1, overflowY: 'auto', padding: '1.5rem', display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
               {/* Nhóm 1: Nhân thân */}
               <div style={{ border: '1px solid #E2E8F0', borderRadius: '10px', padding: '1rem', backgroundColor: '#FAFAFA' }}>
                 <h4 style={{ margin: '0 0 0.75rem 0', fontSize: '0.8rem', fontWeight: 700, color: '#0F172A', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
                   1. Thông tin cá nhân & Giấy tờ
                 </h4>
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem', fontSize: '0.8125rem' }}>
+                <div className="resp-grid-1" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem', fontSize: '0.8125rem' }}>
                   <div><span style={{ color: '#64748B', display: 'block', fontSize: '0.75rem' }}>Số CCCD / CMND:</span> <strong>{viewingProfile.preOnboarding?.cccd || '--'}</strong></div>
                   <div><span style={{ color: '#64748B', display: 'block', fontSize: '0.75rem' }}>Ngày sinh:</span> <strong>{viewingProfile.preOnboarding?.dateOfBirth ? new Date(viewingProfile.preOnboarding.dateOfBirth).toLocaleDateString('vi-VN') : '--'}</strong></div>
                   <div><span style={{ color: '#64748B', display: 'block', fontSize: '0.75rem' }}>Giới tính:</span> <strong>{viewingProfile.preOnboarding?.gender === 'MALE' ? 'Nam' : viewingProfile.preOnboarding?.gender === 'FEMALE' ? 'Nữ' : 'Khác'}</strong></div>
@@ -712,7 +715,7 @@ export const Offers = () => {
                 <h4 style={{ margin: '0 0 0.75rem 0', fontSize: '0.8rem', fontWeight: 700, color: '#0F172A', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
                   2. Tài khoản nhận lương & Thuế
                 </h4>
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem', fontSize: '0.8125rem' }}>
+                <div className="resp-grid-1" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem', fontSize: '0.8125rem' }}>
                   <div><span style={{ color: '#64748B', display: 'block', fontSize: '0.75rem' }}>Ngân hàng:</span> <strong>{viewingProfile.preOnboarding?.bankName || '--'}</strong></div>
                   <div><span style={{ color: '#64748B', display: 'block', fontSize: '0.75rem' }}>Số tài khoản:</span> <strong>{viewingProfile.preOnboarding?.bankAccount || '--'}</strong></div>
                   <div><span style={{ color: '#64748B', display: 'block', fontSize: '0.75rem' }}>Mã số thuế cá nhân:</span> <strong>{viewingProfile.preOnboarding?.taxCode || '--'}</strong></div>
@@ -725,7 +728,7 @@ export const Offers = () => {
                 <h4 style={{ margin: '0 0 0.75rem 0', fontSize: '0.8rem', fontWeight: 700, color: '#0F172A', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
                   3. Người liên hệ khẩn cấp
                 </h4>
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '0.75rem', fontSize: '0.8125rem' }}>
+                <div className="resp-grid-1" style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '0.75rem', fontSize: '0.8125rem' }}>
                   <div><span style={{ color: '#64748B', display: 'block', fontSize: '0.75rem' }}>Họ tên:</span> <strong>{viewingProfile.preOnboarding?.emergencyContactName || '--'}</strong></div>
                   <div><span style={{ color: '#64748B', display: 'block', fontSize: '0.75rem' }}>Mối quan hệ:</span> <strong>{viewingProfile.preOnboarding?.emergencyContactRelation || '--'}</strong></div>
                   <div><span style={{ color: '#64748B', display: 'block', fontSize: '0.75rem' }}>Số điện thoại:</span> <strong>{viewingProfile.preOnboarding?.emergencyContactPhone || '--'}</strong></div>
@@ -733,7 +736,7 @@ export const Offers = () => {
               </div>
             </div>
 
-            <div style={{ padding: '1rem 1.5rem', borderTop: '1px solid #E2E8F0', backgroundColor: '#F8FAFC', display: 'flex', justifyContent: 'flex-end' }}>
+            <div className="resp-modal-footer" style={{ padding: '1rem 1.5rem', borderTop: '1px solid #E2E8F0', backgroundColor: '#F8FAFC', display: 'flex', justifyContent: 'flex-end' }}>
               <button type="button" onClick={() => setShowViewProfileModal(false)} className="btn btn-outline" style={{ fontSize: '0.8125rem' }}>Đóng</button>
             </div>
           </div>
@@ -744,6 +747,7 @@ export const Offers = () => {
       {/* MODAL 2: Tạo / Gửi Offer */}
       {showSendOfferModal && selectedCandidate && createPortal(
         <div
+          className="resp-modal-overlay"
           style={{
             position: 'fixed',
             inset: 0,
@@ -758,6 +762,7 @@ export const Offers = () => {
           onClick={(e) => { if (e.target === e.currentTarget) setShowSendOfferModal(false); }}
         >
           <div
+            className="resp-modal-box"
             style={{
               width: '100%',
               maxWidth: '520px',
@@ -767,7 +772,7 @@ export const Offers = () => {
               overflow: 'hidden'
             }}
           >
-            <div style={{ padding: '1.25rem 1.5rem', borderBottom: '1px solid #E2E8F0', display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: '#F8FAFC' }}>
+            <div className="resp-modal-header" style={{ padding: '1.25rem 1.5rem', borderBottom: '1px solid #E2E8F0', display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: '#F8FAFC' }}>
               <div>
                 <h3 style={{ margin: 0, fontSize: '1.15rem', fontWeight: 700, color: '#0F172A' }}>
                   Gửi Thư mời nhận việc (Offer)
@@ -776,13 +781,13 @@ export const Offers = () => {
                   Ứng viên: <strong>{selectedCandidate.name}</strong> • {selectedCandidate.jobPosting?.title}
                 </p>
               </div>
-              <button onClick={() => setShowSendOfferModal(false)} style={{ border: 'none', background: 'transparent', cursor: 'pointer', color: '#64748B' }}>
+              <button className="resp-modal-close" onClick={() => setShowSendOfferModal(false)} style={{ border: 'none', background: 'transparent', cursor: 'pointer', color: '#64748B' }}>
                 <X size={20} />
               </button>
             </div>
 
             <form onSubmit={handleSendOfferSubmit}>
-              <div style={{ padding: '1.5rem', display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+              <div className="resp-modal-body" style={{ padding: '1.5rem', display: 'flex', flexDirection: 'column', gap: '1rem' }}>
                 <div
                   style={{
                     padding: '0.85rem 1rem',
@@ -802,7 +807,7 @@ export const Offers = () => {
                   </span>
                 </div>
 
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
+                <div className="resp-grid-1" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
                   <div>
                     <label className="form-label" style={{ fontSize: '0.8rem', fontWeight: 600 }}>Lương thỏa thuận (VNĐ) *</label>
                     <input
@@ -872,7 +877,7 @@ export const Offers = () => {
                 </div>
               </div>
 
-              <div style={{ padding: '1rem 1.5rem', borderTop: '1px solid #E2E8F0', backgroundColor: '#F8FAFC', display: 'flex', justifyContent: 'flex-end', gap: '0.75rem' }}>
+              <div className="resp-modal-footer" style={{ padding: '1rem 1.5rem', borderTop: '1px solid #E2E8F0', backgroundColor: '#F8FAFC', display: 'flex', justifyContent: 'flex-end', gap: '0.75rem' }}>
                 <button type="button" onClick={() => setShowSendOfferModal(false)} className="btn btn-outline" disabled={isSubmitting}>Hủy</button>
                 <button type="submit" className="btn btn-primary" style={{ fontWeight: 600, backgroundColor: '#0F172A', borderColor: '#0F172A' }} disabled={isSubmitting}>
                   <Send size={14} /> {isSubmitting ? 'Đang gửi...' : 'Gửi Offer tới Ứng viên'}

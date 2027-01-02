@@ -533,8 +533,8 @@ export const Departments = () => {
       <div className="card glass flex-col gap-4" style={{ flex: 1 }}>
         {/* Toolbar gọn nhẹ tối giản */}
         <div className="flex justify-between items-center flex-wrap gap-3">
-          <div style={{ display: 'flex', gap: '0.75rem', alignItems: 'center', flexWrap: 'wrap' }}>
-            <div style={{ position: 'relative', width: '260px', maxWidth: '100%' }}>
+          <div className="resp-filter-bar" style={{ display: 'flex', gap: '0.75rem', alignItems: 'center', flexWrap: 'wrap' }}>
+            <div className="resp-filter-item" style={{ position: 'relative', width: '260px', maxWidth: '100%' }}>
               <Search size={16} color="var(--text-muted)" style={{ position: 'absolute', left: '0.85rem', top: '50%', transform: 'translateY(-50%)' }} />
               <input
                 type="text"
@@ -546,7 +546,7 @@ export const Departments = () => {
               />
             </div>
             <select
-              className="form-input"
+              className="form-input resp-filter-item resp-select-safe"
               style={{ width: '175px', height: 38, fontSize: '0.85rem' }}
               value={statusFilter}
               onChange={(e) => { setStatusFilter(e.target.value); setCurrentPage(1); }}
@@ -569,7 +569,7 @@ export const Departments = () => {
 
         {/* Table */}
         <div className="table-container">
-          <table>
+          <table className="resp-table-min-lg">
             <thead>
               <tr>
                 <th style={{ width: '44px', textAlign: 'center' }}>
@@ -809,18 +809,18 @@ export const Departments = () => {
 
       {/* Add/Edit Modal */}
       {showModal && createPortal(
-        <div className="flex items-center justify-center animate-fade-in" style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, zIndex: 9999, backgroundColor: 'rgba(67, 89, 113, 0.5)', backdropFilter: 'blur(4px)' }}>
-          <div className="card glass flex-col overflow-hidden" style={{ width: '600px', maxWidth: '95vw', padding: 0, animation: 'slideUp 0.3s ease-out' }}>
-            <div className="flex justify-between items-center" style={{ padding: '1.25rem', borderBottom: '1px solid var(--border)' }}>
+        <div className="flex items-center justify-center animate-fade-in resp-modal-overlay" style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, zIndex: 9999, backgroundColor: 'rgba(67, 89, 113, 0.5)', backdropFilter: 'blur(4px)' }}>
+          <div className="card glass flex-col overflow-hidden resp-modal-box" style={{ width: '600px', maxWidth: '95vw', padding: 0, animation: 'slideUp 0.3s ease-out' }}>
+            <div className="flex justify-between items-center resp-modal-header" style={{ padding: '1.25rem', borderBottom: '1px solid var(--border)' }}>
               <h3 className="text-xl font-bold text-[var(--text-main)]">
                 {modalMode === 'add' ? 'Thêm Phòng ban Mới' : 'Cập nhật Phòng ban'}
               </h3>
-              <button onClick={() => setShowModal(false)} className="text-[var(--text-muted)] hover:text-[var(--primary)] transition-colors">
+              <button onClick={() => setShowModal(false)} className="text-[var(--text-muted)] hover:text-[var(--primary)] transition-colors resp-modal-close">
                 <X size={20} />
               </button>
             </div>
 
-            <div style={{ padding: '1.5rem', display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1.25rem' }}>
+            <div className="resp-modal-body resp-grid-1" style={{ padding: '1.5rem', display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1.25rem' }}>
               <div className="flex-col gap-2" style={{ gridColumn: 'span 1' }}>
                 <label className="text-sm font-medium text-[var(--text-muted)]">
                   Tên phòng ban <span style={{ color: 'var(--error)' }}>*</span>
@@ -917,7 +917,7 @@ export const Departments = () => {
               </div>
             </div>
 
-            <div className="flex justify-end" style={{ gap: '0.75rem', padding: '1.25rem', borderTop: '1px solid var(--border)' }}>
+            <div className="flex justify-end resp-modal-footer" style={{ gap: '0.75rem', padding: '1.25rem', borderTop: '1px solid var(--border)' }}>
               <button onClick={() => setShowModal(false)} className="btn btn-outline" disabled={isSubmitting}>Hủy bỏ</button>
               <button onClick={handleSave} className="btn btn-primary" disabled={isSubmitting}>
                 {isSubmitting ? 'Đang lưu...' : 'Lưu thông tin'}
@@ -930,8 +930,8 @@ export const Departments = () => {
 
       {/* Lock/Unlock Confirmation Modal */}
       {lockTarget && createPortal(
-        <div className="flex items-center justify-center animate-fade-in" style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, zIndex: 9999, backgroundColor: 'rgba(67, 89, 113, 0.5)', backdropFilter: 'blur(4px)' }}>
-          <div className="card glass flex-col items-center justify-center text-center gap-4" style={{ width: '420px', padding: '1.5rem', animation: 'zoomIn 0.2s ease-out' }}>
+        <div className="flex items-center justify-center animate-fade-in resp-modal-overlay" style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, zIndex: 9999, backgroundColor: 'rgba(67, 89, 113, 0.5)', backdropFilter: 'blur(4px)' }}>
+          <div className="card glass flex-col items-center justify-center text-center gap-4 resp-modal-box resp-modal-pad" style={{ width: '420px', padding: '1.5rem', animation: 'zoomIn 0.2s ease-out' }}>
             <div className="flex items-center justify-center mb-2" style={{ width: '4rem', height: '4rem', borderRadius: '50%', backgroundColor: lockTarget.status === 'ACTIVE' ? 'rgba(245, 158, 11, 0.15)' : 'rgba(16, 185, 129, 0.15)' }}>
               {lockTarget.status === 'ACTIVE' ? (
                 <Lock size={32} color="#F59E0B" />
@@ -950,7 +950,7 @@ export const Departments = () => {
               )}
             </p>
 
-            <div className="flex justify-center w-full" style={{ gap: '0.75rem' }}>
+            <div className="flex justify-center w-full resp-modal-footer" style={{ gap: '0.75rem' }}>
               <button onClick={() => setLockTarget(null)} className="btn btn-outline" style={{ flex: 1 }} disabled={isSubmitting}>Hủy</button>
               <button 
                 onClick={handleConfirmToggleStatus} 
@@ -973,8 +973,8 @@ export const Departments = () => {
 
       {/* Delete Confirmation Modal */}
       {deleteId && createPortal(
-        <div className="flex items-center justify-center animate-fade-in" style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, zIndex: 9999, backgroundColor: 'rgba(67, 89, 113, 0.5)', backdropFilter: 'blur(4px)' }}>
-          <div className="card glass flex-col items-center justify-center text-center gap-4" style={{ width: '400px', padding: '1.5rem', animation: 'zoomIn 0.2s ease-out' }}>
+        <div className="flex items-center justify-center animate-fade-in resp-modal-overlay" style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, zIndex: 9999, backgroundColor: 'rgba(67, 89, 113, 0.5)', backdropFilter: 'blur(4px)' }}>
+          <div className="card glass flex-col items-center justify-center text-center gap-4 resp-modal-box resp-modal-pad" style={{ width: '400px', padding: '1.5rem', animation: 'zoomIn 0.2s ease-out' }}>
             <div className="flex items-center justify-center mb-2" style={{ width: '4rem', height: '4rem', borderRadius: '50%', backgroundColor: 'var(--bg-hover)' }}>
               <AlertTriangle size={32} color="var(--error)" />
             </div>
@@ -983,7 +983,7 @@ export const Departments = () => {
               Hệ thống sẽ xóa phòng ban này nếu chưa có nhân sự, vị trí chức danh hoặc đơn vị con trực thuộc.
             </p>
 
-            <div className="flex justify-center w-full" style={{ gap: '0.75rem' }}>
+            <div className="flex justify-center w-full resp-modal-footer" style={{ gap: '0.75rem' }}>
               <button onClick={() => setDeleteId(null)} className="btn btn-outline" style={{ flex: 1 }} disabled={isSubmitting}>Hủy</button>
               <button onClick={handleDelete} className="btn" disabled={isSubmitting} style={{ flex: 1, backgroundColor: 'var(--error)', color: 'white' }}>
                 {isSubmitting ? 'Đang xóa...' : 'Xóa vĩnh viễn'}

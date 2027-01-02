@@ -157,7 +157,7 @@ export const EmployeeLogin = () => {
   };
 
   return (
-    <div style={{ 
+    <div className="resp-auth-wrap" style={{ 
       minHeight: '100vh', 
       display: 'flex', 
       alignItems: 'center',
@@ -173,7 +173,7 @@ export const EmployeeLogin = () => {
     }}>
       
       {/* Khung Đăng Nhập Căn Giữa Hiện Đại */}
-      <div style={{
+      <div className="resp-auth-card" style={{
         width: '100%',
         maxWidth: '460px',
         backgroundColor: '#FFFFFF',
@@ -184,10 +184,11 @@ export const EmployeeLogin = () => {
       }}>
         
         {/* Top Header Link */}
-        <div style={{ marginBottom: '1.5rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+        <div className="resp-wrap" style={{ marginBottom: '1.5rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
           <button 
             type="button"
             onClick={() => navigate('/')}
+            className="resp-touch-btn"
             style={{
               border: 'none',
               background: 'transparent',
@@ -204,7 +205,7 @@ export const EmployeeLogin = () => {
             <ArrowLeft size={16} /> Trang chủ Tuyển dụng
           </button>
 
-          <span style={{
+          <span className="resp-shrink-0" style={{
             fontSize: '0.75rem',
             fontWeight: 700,
             color: '#065F46',
@@ -230,7 +231,7 @@ export const EmployeeLogin = () => {
               }}>
                 <KeyRound size={26} />
               </div>
-              <h1 style={{ fontSize: '1.65rem', fontWeight: 800, color: '#0F172A', margin: '0 0 0.5rem 0', letterSpacing: '-0.02em' }}>
+              <h1 className="resp-auth-title" style={{ fontSize: '1.65rem', fontWeight: 800, color: '#0F172A', margin: '0 0 0.5rem 0', letterSpacing: '-0.02em' }}>
                 Thiết Lập Mật Khẩu Mới
               </h1>
               <p style={{ margin: 0, color: '#64748B', fontSize: '0.875rem', lineHeight: 1.5 }}>
@@ -281,6 +282,7 @@ export const EmployeeLogin = () => {
                   <button
                     type="button"
                     onClick={() => setShowNewPassword(!showNewPassword)}
+                    className="resp-icon-btn"
                     style={{
                       position: 'absolute',
                       right: '12px',
@@ -327,6 +329,7 @@ export const EmployeeLogin = () => {
                   <button
                     type="button"
                     onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+                    className="resp-icon-btn"
                     style={{
                       position: 'absolute',
                       right: '12px',
@@ -403,6 +406,7 @@ export const EmployeeLogin = () => {
                   setConfirmPassword('');
                   setError('');
                 }}
+                className="resp-touch-btn"
                 style={{
                   background: 'none',
                   border: 'none',
@@ -433,7 +437,7 @@ export const EmployeeLogin = () => {
               }}>
                 <Users size={26} />
               </div>
-              <h1 style={{ fontSize: '1.85rem', fontWeight: 800, color: '#0F172A', margin: '0 0 0.5rem 0', letterSpacing: '-0.02em' }}>
+              <h1 className="resp-auth-title" style={{ fontSize: '1.85rem', fontWeight: 800, color: '#0F172A', margin: '0 0 0.5rem 0', letterSpacing: '-0.02em' }}>
                 Đăng Nhập Cổng Nhân Sự
               </h1>
               <p style={{ margin: 0, color: '#64748B', fontSize: '0.925rem' }}>
@@ -458,7 +462,7 @@ export const EmployeeLogin = () => {
 
             {/* Hộp Thông Báo Phiên Đang Đăng Nhập */}
             {currentToken && (
-              <div style={{
+              <div className="resp-wrap" style={{
                 padding: '0.75rem 1rem',
                 borderRadius: '0.5rem',
                 backgroundColor: '#ECFDF5',
@@ -472,13 +476,14 @@ export const EmployeeLogin = () => {
                 flexWrap: 'wrap',
                 gap: '0.5rem'
               }}>
-                <div>
+                <div className="resp-minw-0 resp-break">
                   Đang có phiên: <strong>{currentFullName || 'Nhân viên'}</strong> ({currentRole})
                 </div>
-                <div style={{ display: 'flex', gap: '0.4rem' }}>
+                <div className="resp-wrap" style={{ display: 'flex', gap: '0.4rem' }}>
                   <button
                     type="button"
                     onClick={() => navigate(currentRole === 'EMPLOYEE' ? '/employee' : '/internal')}
+                    className="resp-touch-btn"
                     style={{
                       backgroundColor: '#059669',
                       color: '#FFFFFF',
@@ -495,6 +500,7 @@ export const EmployeeLogin = () => {
                   <button
                     type="button"
                     onClick={handleLogoutCurrent}
+                    className="resp-touch-btn"
                     style={{
                       backgroundColor: '#EF4444',
                       color: '#FFFFFF',
@@ -568,12 +574,13 @@ export const EmployeeLogin = () => {
 
               {/* Input Mật Khẩu */}
               <div>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.45rem' }}>
+                <div className="resp-wrap" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.45rem' }}>
                   <label style={{ fontSize: '0.8125rem', fontWeight: 600, color: '#334155' }}>
                     Mật khẩu
                   </label>
                   <span 
                     onClick={() => toast('Vui lòng liên hệ Phòng Hành chính - Nhân sự (HR) để được hỗ trợ đặt lại mật khẩu.', { icon: '🔑', duration: 4500 })}
+                    className="resp-touch-btn"
                     style={{ fontSize: '0.78rem', color: '#059669', cursor: 'pointer', fontWeight: 500 }}
                   >
                     Quên mật khẩu?
@@ -625,6 +632,7 @@ export const EmployeeLogin = () => {
                   <button 
                     type="button"
                     onClick={() => setShowPassword(!showPassword)}
+                    className="resp-icon-btn"
                     style={{
                       position: 'absolute',
                       right: '12px',
