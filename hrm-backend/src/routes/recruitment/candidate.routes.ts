@@ -208,11 +208,12 @@ router.post('/', applyLimiter, async (req: Request, res: Response): Promise<any>
 
     const now = new Date();
     const vnToday = getVnNowParts(now);
+    const vnTodayEndUtc = new Date(Date.UTC(vnToday.year, vnToday.month - 1, vnToday.day, 23, 59, 59, 999));
 
     if (!job || job.status !== 'PUBLISHED') {
       return res.status(400).json({ error: 'Vị trí tuyển dụng này hiện không mở tiếp nhận hồ sơ.' });
     }
-    if (job.publishDate && new Date(job.publishDate) > now) {
+    if (job.publishDate && new Date(job.publishDate) > vnTodayEndUtc) {
       return res.status(400).json({ error: 'Tin tuyển dụng này chưa tới ngày phát hành.' });
     }
     if (job.deadline && new Date(job.deadline) < vnToday.utcDate) {
@@ -284,6 +285,89 @@ router.post('/', applyLimiter, async (req: Request, res: Response): Promise<any>
 // ==========================================
 router.use(authenticateToken);
 router.use(adminOnly);
+
+// POST: HR tiếp nhận / tạo hồ sơ ứng viên nội bộ (không dính rate-limit public và ghi đúng accountId vào Audit Log)
+router.post('/internal', async (req: any, res: Response): Promise<any> => {
+  try {
+    const { name, email, phone, cvUrl, jobPostingId } = req.body;
+
+    if (!name?.trim() || !email?.trim() || !jobPostingId?.trim()) {
+      return res.status(400).json({ error: 'Họ tên, email và vị trí tuyển dụng không được để trống.' });
+    }
+    if (!isValidCvUrl(cvUrl)) {
+      return res.status(400).json({ error: 'Đường dẫn CV không hợp lệ (chỉ chấp nhận tệp tải lên /uploads/cvs/ hoặc liên kết http/https).' });
+    }
+
+    const cleanEmail = String(email).trim().toLowerCase();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+      return res.status(400).json({ error: 'Định dạng email không hợp lệ.' });
+    }
+
+    const job = await prisma.jobPosting.findUnique({
+      where: { id: String(jobPostingId).trim() },
+      select: { id: true, status: true, title: true, publishDate: true, deadline: true }
+    });
+
+    const now = new Date();
+    const vnToday = getVnNowParts(now);
+    const vnTodayEndUtc = new Date(Date.UTC(vnToday.year, vnToday.month - 1, vnToday.day, 23, 59, 59, 999));
+
+    if (!job || job.status !== 'PUBLISHED') {
+      return res.status(400).json({ error: 'Vị trí tuyển dụng này hiện không ở trạng thái đang phát hành.' });
+    }
+    if (job.publishDate && new Date(job.publishDate) > vnTodayEndUtc) {
+      return res.status(400).json({ error: 'Tin tuyển dụng này chưa tới ngày phát hành.' });
+    }
+    if (job.deadline && new Date(job.deadline) < vnToday.utcDate) {
+      return res.status(400).json({ error: 'Tin tuyển dụng này đã hết hạn tiếp nhận hồ sơ.' });
+    }
+    await assertJobHasOpenSlots(prisma, job.id);
+
+    const existing = await prisma.candidate.findFirst({
+      where: { email: cleanEmail, jobPostingId: job.id }
+    });
+    if (existing) {
+      return res.status(409).json({
+        error: 'Ứng viên với email này đã tồn tại trong chiến dịch tuyển dụng đã chọn.'
+      });
+    }
+
+    const newCandidate = await prisma.candidate.create({
+      data: {
+        name: String(name).trim(),
+        email: cleanEmail,
+        phone: phone ? String(phone).trim() : null,
+        cvUrl: cvUrl ? String(cvUrl).trim() : null,
+        jobPostingId: job.id,
+        status: 'SOURCED'
+      },
+      include: {
+        jobPosting: { select: { title: true } }
+      }
+    });
+
+    await createAuditLog({
+      action: 'CREATE_CANDIDATE_INTERNAL',
+      tableName: 'Candidate',
+      recordId: newCandidate.id,
+      accountId: req.user?.accountId,
+      details: `HR tạo hồ sơ ứng viên nội bộ ${newCandidate.name} (${newCandidate.email}) cho vị trí "${newCandidate.jobPosting?.title || ''}"`
+    });
+
+    return res.status(201).json(newCandidate);
+  } catch (error: any) {
+    if (error instanceof RecruitmentLimitError) {
+      return res.status(400).json({ error: error.message });
+    }
+    if (error.code === 'P2002') {
+      return res.status(409).json({
+        error: 'Ứng viên với email này đã tồn tại trong chiến dịch tuyển dụng đã chọn.'
+      });
+    }
+    console.error('Lỗi khi HR thêm ứng viên nội bộ:', error);
+    return res.status(500).json({ error: 'Lỗi khi thêm ứng viên' });
+  }
+});
 
 // GET: Lấy danh sách Ứng viên (cho ATS Kanban)
 router.get('/', async (req: Request, res: Response) => {

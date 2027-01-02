@@ -10,6 +10,7 @@ import { TablePagination, usePagination } from '../../../components/common/Table
 import { PageHeader } from '../../../components/common/PageHeader';
 import { DateInput } from '../../../components/common/DateInput';
 import { formatDate } from '../../../utils/dateUtils';
+import { openSignedFile } from '../../../services/api';
 
 const getCurrentQuarterBounds = () => {
   const now = new Date();
@@ -92,7 +93,7 @@ export const KPIAssignments = () => {
       setKpis(kpiRes.data || []);
       const emps = (empRes.data || []).filter(e => !['RESIGNED', 'SUSPENDED'].includes(e.status));
       setEmployees(emps);
-      const tpls = tplRes.data || [];
+      const tpls = (tplRes.data || []).filter(t => !t.status || t.status === 'Active');
       setTemplates(tpls);
       if (emps.length > 0 && !manualForm.employeeId) {
         setManualForm(prev => ({ ...prev, employeeId: emps[0].id }));
@@ -220,8 +221,9 @@ export const KPIAssignments = () => {
     setAssignTargetScope('DEPARTMENT');
     setEmpSearchTerm('');
     setSelectedPositionFilter('');
-    setAssignStartDate('2026-10-01');
-    setAssignEndDate('2026-12-31');
+    const qBounds = getCurrentQuarterBounds();
+    setAssignStartDate(qBounds.start);
+    setAssignEndDate(qBounds.end);
 
     if (templates.length > 0) {
       const firstTpl = templates[0];
@@ -297,7 +299,7 @@ export const KPIAssignments = () => {
       }
       const computedPeriod = (assignStartDate && assignEndDate) 
         ? `${formatDate(assignStartDate)} - ${formatDate(assignEndDate)}` 
-        : '01/10/2026 - 31/12/2026';
+        : `${formatDate(defaultQuarter.start)} - ${formatDate(defaultQuarter.end)}`;
 
       if (assignMode === 'TEMPLATE') {
         if (selectedEmployeeIds.length === 0) {
@@ -313,7 +315,7 @@ export const KPIAssignments = () => {
           return toast.error(`Tổng trọng số bộ chỉ tiêu phải bằng 100% (Hiện tại là ${totalTemplateWeight}%)`);
         }
 
-        await axios.post('/api/kpi/assign-template', {
+        const assignRes = await axios.post('/api/kpi/assign-template', {
           employeeIds: selectedEmployeeIds,
           templateId: selectedTemplateId,
           customItems: templateItems,
@@ -322,7 +324,12 @@ export const KPIAssignments = () => {
           endDate: assignEndDate
         });
 
-        toast.success(`Đã giao thành công bộ ${templateItems.length} KPI cho ${selectedEmployeeIds.length} nhân sự thuộc phòng ${currentTemplate?.department || ''}!`);
+        const createdCount = assignRes.data?.totalCreated;
+        const empCount = assignRes.data?.employeeCount;
+        toast.success(
+          assignRes.data?.message ||
+          `Đã giao thành công ${createdCount ?? templateItems.length} chỉ tiêu KPI cho ${empCount ?? selectedEmployeeIds.length} nhân sự!`
+        );
       } else {
         if (!manualForm.employeeId) {
           setAssignSubmitting(false);
@@ -662,7 +669,7 @@ export const KPIAssignments = () => {
                           {k.category || 'OUTPUT'}
                         </span>
                         <span style={{ fontSize: '0.7rem', padding: '2px 7px', borderRadius: '4px', backgroundColor: '#EFF6FF', color: '#1D4ED8', fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
-                          <Calendar size={11} /> Hạn: {k.period || '31/12/2026'}
+                          <Calendar size={11} /> Hạn: {k.period || formatDate(defaultQuarter.end)}
                         </span>
                         {k.direction === 'LOWER_IS_BETTER' && (
                           <span style={{ fontSize: '0.7rem', padding: '1px 6px', borderRadius: '4px', backgroundColor: '#FEF3C7', color: '#B45309', fontWeight: 600 }}>
@@ -675,14 +682,24 @@ export const KPIAssignments = () => {
                           </span>
                         )}
                         {k.evidenceUrl && (
-                          <a 
-                            href={k.evidenceUrl.startsWith('http') ? k.evidenceUrl : `https://${k.evidenceUrl}`} 
-                            target="_blank" 
-                            rel="noreferrer"
-                            style={{ fontSize: '0.7rem', padding: '1px 6px', borderRadius: '4px', backgroundColor: '#DCFCE7', color: '#15803D', fontWeight: 600, textDecoration: 'none' }}
-                          >
-                            📎 Xem minh chứng
-                          </a>
+                          String(k.evidenceUrl).trim().startsWith('/uploads/') ? (
+                            <button
+                              type="button"
+                              onClick={() => openSignedFile(String(k.evidenceUrl).trim())}
+                              style={{ border: 'none', cursor: 'pointer', fontSize: '0.7rem', padding: '1px 6px', borderRadius: '4px', backgroundColor: '#DCFCE7', color: '#15803D', fontWeight: 600 }}
+                            >
+                              📎 Xem minh chứng
+                            </button>
+                          ) : (
+                            <a 
+                              href={/^https?:\/\//i.test(String(k.evidenceUrl).trim()) ? String(k.evidenceUrl).trim() : `https://${String(k.evidenceUrl).trim()}`} 
+                              target="_blank" 
+                              rel="noopener noreferrer"
+                              style={{ fontSize: '0.7rem', padding: '1px 6px', borderRadius: '4px', backgroundColor: '#DCFCE7', color: '#15803D', fontWeight: 600, textDecoration: 'none' }}
+                            >
+                              📎 Xem minh chứng
+                            </a>
+                          )
                         )}
                       </div>
                     </td>
@@ -1192,6 +1209,7 @@ export const KPIAssignments = () => {
                             <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
                               <input 
                                 type="number" 
+                                step="any"
                                 className="form-input" 
                                 value={item.weight} 
                                 onChange={e => handleTemplateItemWeightChange(idx, e.target.value)}
@@ -1208,6 +1226,7 @@ export const KPIAssignments = () => {
                             <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
                               <input 
                                 type="number" 
+                                step="any"
                                 className="form-input" 
                                 value={item.target} 
                                 onChange={e => handleTemplateItemTargetChange(idx, e.target.value)}
@@ -1287,6 +1306,7 @@ export const KPIAssignments = () => {
                       <label className="form-label" style={{ fontSize: '0.8rem', fontWeight: 600 }}>Mục tiêu (`Target`) *</label>
                       <input 
                         type="number" 
+                        step="any"
                         className="form-input" 
                         required
                         value={manualForm.target}
@@ -1307,6 +1327,7 @@ export const KPIAssignments = () => {
                       <label className="form-label" style={{ fontSize: '0.8rem', fontWeight: 600 }}>Trọng số (%) *</label>
                       <input 
                         type="number" 
+                        step="any"
                         className="form-input" 
                         required
                         value={manualForm.weight}
@@ -1320,6 +1341,7 @@ export const KPIAssignments = () => {
                       <label className="form-label" style={{ fontSize: '0.8rem', fontWeight: 600 }}>Trần điểm thưởng (Cap %)</label>
                       <input 
                         type="number" 
+                        step="any"
                         className="form-input" 
                         value={manualForm.maxScoreCap}
                         onChange={e => setManualForm({ ...manualForm, maxScoreCap: e.target.value })}
@@ -1504,6 +1526,7 @@ export const KPIAssignments = () => {
                   <label className="form-label" style={{ fontSize: '0.8rem', fontWeight: 600 }}>Mục tiêu (`Target`)</label>
                   <input 
                     type="number" 
+                    step="any"
                     className="form-input" 
                     required
                     value={editKpiForm.target}
@@ -1514,6 +1537,7 @@ export const KPIAssignments = () => {
                   <label className="form-label" style={{ fontSize: '0.8rem', fontWeight: 600 }}>Thực tế (`Achieved`)</label>
                   <input 
                     type="number" 
+                    step="any"
                     className="form-input" 
                     required
                     value={editKpiForm.achieved}
@@ -1536,6 +1560,7 @@ export const KPIAssignments = () => {
                   <label className="form-label" style={{ fontSize: '0.8rem', fontWeight: 600 }}>Trọng số (%)</label>
                   <input 
                     type="number" 
+                    step="any"
                     className="form-input" 
                     required
                     value={editKpiForm.weight}

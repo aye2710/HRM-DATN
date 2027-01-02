@@ -4,6 +4,7 @@ import { prisma } from '../../db';
 import { authenticateToken, adminOnly, isAdminRole, requireSelfEmployeeId, canAccessEmployee } from '../../middlewares/auth.middleware';
 import { createAuditLog } from '../../utils/audit';
 import { expireOverdueContracts } from '../../services/contract.service';
+import { parseCalendarDateToUtc } from '../../utils/date';
 
 const router = Router();
 
@@ -129,6 +130,30 @@ router.post('/', hrOnly, async (req: Request, res: Response): Promise<any> => {
       return res.status(400).json({ error: 'Mã nhân viên, Họ và tên và Ngày vào làm không được để trống.' });
     }
 
+    const normalizedCreateStatus = String(status || 'ACTIVE').trim().toUpperCase();
+    const ALLOWED_CREATE_STATUSES = ['ACTIVE', 'PROBATION', 'INTERNSHIP', 'ONBOARDING', 'MATERNITY_LEAVE', 'UNPAID_LEAVE', 'SUSPENDED'];
+    if (normalizedCreateStatus === 'RESIGNED' || !ALLOWED_CREATE_STATUSES.includes(normalizedCreateStatus)) {
+      return res.status(400).json({ error: 'Không thể khởi tạo hồ sơ nhân sự mới trực tiếp ở trạng thái Đã thôi việc (RESIGNED) hoặc trạng thái không hợp lệ.' });
+    }
+
+    const parsedJoinDate = parseCalendarDateToUtc(joinDate);
+    if (!parsedJoinDate) {
+      return res.status(400).json({ error: 'Ngày vào làm không hợp lệ.' });
+    }
+    const parseCreateOptDate = (val: any, label: string): Date | null => {
+      if (!val) return null;
+      const p = parseCalendarDateToUtc(val);
+      if (!p) throw Object.assign(new Error(`${label} không hợp lệ.`), { statusCode: 400 });
+      return p.utcDate;
+    };
+    const parsedCccdIssueDate = parseCreateOptDate(cccdIssueDate, 'Ngày cấp CCCD');
+    const parsedCccdExpiryDate = parseCreateOptDate(cccdExpiryDate, 'Ngày hết hạn CCCD');
+    const parsedDob = parseCreateOptDate(dateOfBirth, 'Ngày sinh');
+    const parsedProbStart = parseCreateOptDate(probationStartDate, 'Ngày bắt đầu thử việc');
+    const parsedProbEnd = parseCreateOptDate(probationEndDate, 'Ngày kết thúc thử việc');
+    const parsedOfficialJoin = parseCreateOptDate(officialJoinDate, 'Ngày tiếp nhận chính thức');
+    const parsedResignDate = parseCreateOptDate(resignationDate, 'Ngày nghỉ việc');
+
     const cleanCode = String(code).trim().toUpperCase();
     const cleanCccd = cccd ? String(cccd).trim() : null;
     const cleanEmail = email ? String(email).trim().toLowerCase() : null;
@@ -180,6 +205,16 @@ router.post('/', hrOnly, async (req: Request, res: Response): Promise<any> => {
         }
       }
 
+      if (positionId) {
+        const pos = await tx.position.findUnique({ where: { id: positionId }, select: { id: true, title: true, status: true } });
+        if (!pos) {
+          throw Object.assign(new Error('Chức danh / vị trí đã chọn không tồn tại.'), { statusCode: 400 });
+        }
+        if (pos.status !== 'ACTIVE') {
+          throw Object.assign(new Error(`Chức danh "${pos.title}" đang tạm khóa (INACTIVE), không thể gán cho nhân sự mới.`), { statusCode: 400 });
+        }
+      }
+
       if (managerId) {
         const mgr = await tx.employee.findUnique({ where: { id: managerId }, select: { id: true, status: true } });
         if (!mgr || mgr.status === 'RESIGNED') {
@@ -192,9 +227,9 @@ router.post('/', hrOnly, async (req: Request, res: Response): Promise<any> => {
           code: cleanCode,
           fullName: String(fullName).trim(),
           cccd: cleanCccd,
-          cccdIssueDate: cccdIssueDate ? new Date(cccdIssueDate) : null,
+          cccdIssueDate: parsedCccdIssueDate,
           cccdIssuePlace: cccdIssuePlace ? String(cccdIssuePlace).trim() : null,
-          cccdExpiryDate: cccdExpiryDate ? new Date(cccdExpiryDate) : null,
+          cccdExpiryDate: parsedCccdExpiryDate,
           birthPlace: birthPlace ? String(birthPlace).trim() : null,
           hometown: hometown ? String(hometown).trim() : null,
           ethnicity: ethnicity ? String(ethnicity).trim() : null,
@@ -205,7 +240,7 @@ router.post('/', hrOnly, async (req: Request, res: Response): Promise<any> => {
           email: cleanEmail,
           phone: cleanPhone,
           gender: gender || null,
-          dateOfBirth: dateOfBirth ? new Date(dateOfBirth) : null,
+          dateOfBirth: parsedDob,
           address: permanentAddress || address || null,
           permanentAddress: permanentAddress ? String(permanentAddress).trim() : (address || null),
           temporaryAddress: temporaryAddress ? String(temporaryAddress).trim() : null,
@@ -227,18 +262,18 @@ router.post('/', hrOnly, async (req: Request, res: Response): Promise<any> => {
           workExperience: workExperience ? (typeof workExperience === 'string' ? workExperience : JSON.stringify(workExperience)) : null,
           attachedFiles: attachedFiles ? (typeof attachedFiles === 'string' ? attachedFiles : JSON.stringify(attachedFiles)) : null,
           
-          status: status || 'ACTIVE',
+          status: normalizedCreateStatus as any,
           managementRole: managementRole || 'STAFF',
           managerId: managerId || null,
           workLocation: workLocation || 'Trụ sở chính',
           employmentType: employmentType || 'FULL_TIME',
-          probationStartDate: probationStartDate ? new Date(probationStartDate) : null,
-          probationEndDate: probationEndDate ? new Date(probationEndDate) : null,
-          officialJoinDate: officialJoinDate ? new Date(officialJoinDate) : null,
-          resignationDate: resignationDate ? new Date(resignationDate) : null,
+          probationStartDate: parsedProbStart,
+          probationEndDate: parsedProbEnd,
+          officialJoinDate: parsedOfficialJoin,
+          resignationDate: parsedResignDate,
           resignationReason: resignationReason ? String(resignationReason).trim() : null,
           
-          joinDate: new Date(joinDate),
+          joinDate: parsedJoinDate.utcDate,
           departmentId: departmentId || null,
           positionId: positionId || null
         }
@@ -297,8 +332,8 @@ router.post('/bulk-import', hrOnly, async (req: Request, res: Response): Promise
           _count: { select: { employees: { where: { status: { not: 'RESIGNED' } } } } }
         }
       }),
-      prisma.position.findMany({ select: { id: true, title: true } }),
-      prisma.employee.findMany({ select: { code: true, cccd: true, phone: true, email: true } })
+      prisma.position.findMany({ select: { id: true, title: true, status: true } }),
+      prisma.employee.findMany({ select: { code: true, cccd: true, phone: true, email: true, taxCode: true } })
     ]);
     const deptHeadcountMap = new Map<string, number>(
       departments.map(d => [d.id, d._count.employees])
@@ -308,6 +343,8 @@ router.post('/bulk-import', hrOnly, async (req: Request, res: Response): Promise
     const existingCodes = new Set(existingEmps.map(e => e.code?.toLowerCase()));
     const existingCccds = new Set(existingEmps.map(e => e.cccd).filter(Boolean));
     const existingEmails = new Set(existingEmps.map(e => e.email?.toLowerCase()).filter(Boolean));
+    const existingPhones = new Set(existingEmps.map(e => e.phone?.trim()).filter(Boolean));
+    const existingTaxCodes = new Set(existingEmps.map(e => e.taxCode?.trim()).filter(Boolean));
 
     // Tính toán số thứ tự mã NV lớn nhất hiện có (ví dụ NV007, NV028 -> max = 28)
     let maxCodeNum = 0;
@@ -373,14 +410,34 @@ router.post('/bulk-import', hrOnly, async (req: Request, res: Response): Promise
         continue;
       }
 
-      // Ánh xạ Phòng ban + kiểm tra status ACTIVE & định biên quota
+      const cleanImportPhone = row.phone ? String(row.phone).trim() : null;
+      if (cleanImportPhone && existingPhones.has(cleanImportPhone)) {
+        results.skippedCount++;
+        results.errors.push(`Dòng ${i + 1}: Số điện thoại "${cleanImportPhone}" đã tồn tại.`);
+        continue;
+      }
+
+      const cleanImportTaxCode = row.taxCode ? String(row.taxCode).trim() : null;
+      if (cleanImportTaxCode && existingTaxCodes.has(cleanImportTaxCode)) {
+        results.skippedCount++;
+        results.errors.push(`Dòng ${i + 1}: Mã số thuế "${cleanImportTaxCode}" đã tồn tại.`);
+        continue;
+      }
+
+      // Ánh xạ Phòng ban + kiểm tra tồn tại, status ACTIVE & định biên quota
       let departmentId = row.departmentId || null;
-      if (!departmentId && row.departmentName) {
-        const foundDept = departments.find(d => 
-          d.name.toLowerCase() === String(row.departmentName).toLowerCase().trim() || 
-          d.code.toLowerCase() === String(row.departmentName).toLowerCase().trim()
+      if (!departmentId && row.departmentName && String(row.departmentName).trim()) {
+        const deptQuery = String(row.departmentName).toLowerCase().trim();
+        const foundDept = departments.find(d =>
+          d.name.toLowerCase() === deptQuery ||
+          d.code.toLowerCase() === deptQuery
         );
-        if (foundDept) departmentId = foundDept.id;
+        if (!foundDept) {
+          results.skippedCount++;
+          results.errors.push(`Dòng ${i + 1} (${fullName}): Không tìm thấy phòng ban "${String(row.departmentName).trim()}".`);
+          continue;
+        }
+        departmentId = foundDept.id;
       }
       if (departmentId) {
         const targetDept = deptByIdMap.get(departmentId);
@@ -402,31 +459,69 @@ router.post('/bulk-import', hrOnly, async (req: Request, res: Response): Promise
         }
       }
 
-      // Ánh xạ Chức vụ
+      // Ánh xạ Chức vụ + kiểm tra tồn tại
       let positionId = row.positionId || null;
-      if (!positionId && row.positionTitle) {
-        const foundPos = positions.find(p => p.title.toLowerCase() === String(row.positionTitle).toLowerCase().trim());
-        if (foundPos) positionId = foundPos.id;
+      if (!positionId && row.positionTitle && String(row.positionTitle).trim()) {
+        const posQuery = String(row.positionTitle).toLowerCase().trim();
+        const foundPos = positions.find(p => p.title.toLowerCase() === posQuery);
+        if (!foundPos) {
+          results.skippedCount++;
+          results.errors.push(`Dòng ${i + 1} (${fullName}): Không tìm thấy chức danh "${String(row.positionTitle).trim()}".`);
+          continue;
+        }
+        if (foundPos.status !== 'ACTIVE') {
+          results.skippedCount++;
+          results.errors.push(`Dòng ${i + 1} (${fullName}): Chức danh "${foundPos.title}" đang tạm khóa (INACTIVE).`);
+          continue;
+        }
+        positionId = foundPos.id;
       }
 
-      // Format ngày tháng (hỗ trợ cả Excel serial number lẫn DD/MM/YYYY và YYYY-MM-DD)
+      // Chuẩn hóa Giới tính (không phân biệt hoa thường, giữ nguyên OTHER/null)
+      const rawGender = String(row.gender || '').trim().toLowerCase();
+      let normalizedGender: string | null = null;
+      if (rawGender) {
+        if (['nữ', 'nu', 'female', 'f'].includes(rawGender)) normalizedGender = 'FEMALE';
+        else if (['nam', 'male', 'm'].includes(rawGender)) normalizedGender = 'MALE';
+        else if (['khác', 'khac', 'other'].includes(rawGender)) normalizedGender = 'OTHER';
+        else {
+          results.skippedCount++;
+          results.errors.push(`Dòng ${i + 1} (${fullName}): Giới tính "${row.gender}" không hợp lệ (chấp nhận Nam/Nữ/Khác).`);
+          continue;
+        }
+      }
+
+      // Chuẩn hóa Trạng thái (không phân biệt hoa thường, chặn RESIGNED)
+      const rawStatus = String(row.status || '').trim().toLowerCase();
+      let normalizedStatus = 'ACTIVE';
+      if (rawStatus) {
+        if (['active', 'chính thức', 'chinh thuc'].includes(rawStatus)) normalizedStatus = 'ACTIVE';
+        else if (['probation', 'thử việc', 'thu viec'].includes(rawStatus)) normalizedStatus = 'PROBATION';
+        else if (['internship', 'intern', 'thực tập', 'thuc tap'].includes(rawStatus)) normalizedStatus = 'INTERNSHIP';
+        else if (['onboarding', 'đang hội nhập', 'dang hoi nhap'].includes(rawStatus)) normalizedStatus = 'ONBOARDING';
+        else if (['maternity_leave', 'nghỉ thai sản', 'nghi thai san'].includes(rawStatus)) normalizedStatus = 'MATERNITY_LEAVE';
+        else if (['unpaid_leave', 'nghỉ không lương', 'nghi khong luong'].includes(rawStatus)) normalizedStatus = 'UNPAID_LEAVE';
+        else if (['suspended', 'tạm hoãn', 'tạm đình chỉ'].includes(rawStatus)) normalizedStatus = 'SUSPENDED';
+        else if (['resigned', 'đã thôi việc', 'nghỉ việc'].includes(rawStatus)) {
+          results.skippedCount++;
+          results.errors.push(`Dòng ${i + 1} (${fullName}): Không thể import nhân sự mới ở trạng thái Đã thôi việc (RESIGNED).`);
+          continue;
+        } else {
+          results.skippedCount++;
+          results.errors.push(`Dòng ${i + 1} (${fullName}): Trạng thái "${row.status}" không hợp lệ.`);
+          continue;
+        }
+      }
+
+      // Format ngày tháng (hỗ trợ cả Excel serial number lẫn DD/MM/YYYY và YYYY-MM-DD, chặn ngày sai lịch)
       const parseDate = (val: any) => {
         if (!val) return null;
         if (typeof val === 'number' && Number.isFinite(val)) {
           const d = new Date(Math.round((val - 25569) * 86400 * 1000));
           return isNaN(d.getTime()) ? null : d;
         }
-        if (typeof val === 'string' && val.includes('/')) {
-          const parts = val.split('/');
-          if (parts.length === 3) {
-            const pDay = parts[0].padStart(2, '0');
-            const pMonth = parts[1].padStart(2, '0');
-            const parsed = new Date(`${parts[2]}-${pMonth}-${pDay}`);
-            return isNaN(parsed.getTime()) ? null : parsed;
-          }
-        }
-        const d = new Date(val);
-        return isNaN(d.getTime()) ? null : d;
+        const parsed = parseCalendarDateToUtc(val);
+        return parsed ? parsed.utcDate : null;
       };
 
       const joinDate = parseDate(row.joinDate) || new Date();
@@ -438,19 +533,19 @@ router.post('/bulk-import', hrOnly, async (req: Request, res: Response): Promise
             data: {
               code,
               fullName,
-              phone: row.phone ? String(row.phone).trim() : null,
+              phone: cleanImportPhone,
               email: cleanImportEmail,
               cccd,
-              gender: row.gender === 'Nữ' || row.gender === 'FEMALE' ? 'FEMALE' : 'MALE',
+              gender: normalizedGender,
               dateOfBirth,
               address: row.address || row.permanentAddress || null,
               permanentAddress: row.permanentAddress || row.address || null,
               bankAccount: row.bankAccount ? String(row.bankAccount).trim() : null,
               bankName: row.bankName ? String(row.bankName).trim() : null,
-              taxCode: row.taxCode ? String(row.taxCode).trim() : null,
+              taxCode: cleanImportTaxCode,
               socialInsurance: row.socialInsurance ? String(row.socialInsurance).trim() : null,
               joinDate,
-              status: row.status === 'PROBATION' ? 'PROBATION' : 'ACTIVE',
+              status: normalizedStatus as any,
               departmentId,
               positionId
             }
@@ -470,6 +565,8 @@ router.post('/bulk-import', hrOnly, async (req: Request, res: Response): Promise
         existingCodes.add(code.toLowerCase());
         if (cccd) existingCccds.add(cccd);
         if (cleanImportEmail) existingEmails.add(cleanImportEmail);
+        if (cleanImportPhone) existingPhones.add(cleanImportPhone);
+        if (cleanImportTaxCode) existingTaxCodes.add(cleanImportTaxCode);
         if (departmentId) deptHeadcountMap.set(departmentId, (deptHeadcountMap.get(departmentId) || 0) + 1);
         results.successCount++;
       } catch (err: any) {
@@ -572,11 +669,11 @@ router.put('/change-requests/:requestId/approve', hrOnly, async (req: any, res: 
     }
     for (const dateField of ['dateOfBirth', 'cccdIssueDate', 'cccdExpiryDate']) {
       if (updatePayload[dateField]) {
-        const d = new Date(updatePayload[dateField]);
-        if (isNaN(d.getTime())) {
+        const parsed = parseCalendarDateToUtc(updatePayload[dateField]);
+        if (!parsed) {
           return res.status(400).json({ error: `Trường ngày ${dateField} không hợp lệ.` });
         }
-        updatePayload[dateField] = d;
+        updatePayload[dateField] = parsed.utcDate;
       }
     }
 
@@ -799,10 +896,15 @@ router.put('/:id', async (req: any, res: Response): Promise<any> => {
           const oldVal = (currentEmp as any)[field];
 
           if (['dateOfBirth', 'cccdIssueDate', 'cccdExpiryDate'].includes(field)) {
-            const oldStr = oldVal ? new Date(oldVal).toISOString().split('T')[0] : '';
-            const newStr = newVal ? new Date(newVal).toISOString().split('T')[0] : '';
-            if (oldStr !== newStr && newStr) {
-              proposedChanges[field] = newStr;
+            const oldStr = oldVal ? (parseCalendarDateToUtc(oldVal)?.dateStr || '') : '';
+            if (newVal) {
+              const parsedNew = parseCalendarDateToUtc(newVal);
+              if (!parsedNew) {
+                return res.status(400).json({ error: `Trường ngày ${field} không hợp lệ.` });
+              }
+              if (oldStr !== parsedNew.dateStr) {
+                proposedChanges[field] = parsedNew.dateStr;
+              }
             }
           } else {
             const oldStr = String(oldVal || '').trim();
@@ -933,11 +1035,19 @@ router.put('/:id', async (req: any, res: Response): Promise<any> => {
       }
     }
 
-    const parseOptDate = (val: any): Date | null => {
+    const parseOptDate = (val: any, fieldLabel?: string): Date | null => {
       if (!val) return null;
-      const d = new Date(val);
-      return isNaN(d.getTime()) ? null : d;
+      const parsed = parseCalendarDateToUtc(val);
+      if (!parsed) {
+        throw Object.assign(new Error(`Giá trị ngày ${fieldLabel || ''} không hợp lệ.`.trim()), { statusCode: 400 });
+      }
+      return parsed.utcDate;
     };
+
+    const parsedCccdIssueDate = cccdIssueDate !== undefined ? parseOptDate(cccdIssueDate, 'ngày cấp CCCD') : undefined;
+    const parsedCccdExpiryDate = cccdExpiryDate !== undefined ? parseOptDate(cccdExpiryDate, 'ngày hết hạn CCCD') : undefined;
+    const parsedDataConsentDate = dataConsentDate !== undefined ? parseOptDate(dataConsentDate, 'ngày đồng ý dữ liệu') : undefined;
+    const parsedDateOfBirth = dateOfBirth !== undefined ? parseOptDate(dateOfBirth, 'ngày sinh') : undefined;
 
     const updatedEmployee = await prisma.employee.update({
       where: { id },
@@ -945,21 +1055,21 @@ router.put('/:id', async (req: any, res: Response): Promise<any> => {
         ...(cleanCode && { code: cleanCode }),
         ...(fullName !== undefined && fullName && { fullName: String(fullName).trim() }),
         ...(cccd !== undefined && { cccd: cleanCccd }),
-        ...(cccdIssueDate !== undefined && { cccdIssueDate: parseOptDate(cccdIssueDate) }),
+        ...(parsedCccdIssueDate !== undefined && { cccdIssueDate: parsedCccdIssueDate }),
         ...(cccdIssuePlace !== undefined && { cccdIssuePlace: cccdIssuePlace ? String(cccdIssuePlace).trim() : null }),
-        ...(cccdExpiryDate !== undefined && { cccdExpiryDate: parseOptDate(cccdExpiryDate) }),
+        ...(parsedCccdExpiryDate !== undefined && { cccdExpiryDate: parsedCccdExpiryDate }),
         ...(birthPlace !== undefined && { birthPlace: birthPlace ? String(birthPlace).trim() : null }),
         ...(hometown !== undefined && { hometown: hometown ? String(hometown).trim() : null }),
         ...(ethnicity !== undefined && { ethnicity: ethnicity ? String(ethnicity).trim() : null }),
         ...(religion !== undefined && { religion: religion ? String(religion).trim() : null }),
         ...(dataConsent !== undefined && { dataConsent: Boolean(dataConsent) }),
-        ...(dataConsentDate !== undefined && { dataConsentDate: parseOptDate(dataConsentDate) }),
+        ...(parsedDataConsentDate !== undefined && { dataConsentDate: parsedDataConsentDate }),
 
         ...(email !== undefined && { email: cleanEmail }),
         ...(personalEmail !== undefined && { personalEmail: cleanPersonalEmail }),
         ...(phone !== undefined && { phone: cleanPhone }),
         ...(gender !== undefined && { gender: gender || null }),
-        ...(dateOfBirth !== undefined && { dateOfBirth: parseOptDate(dateOfBirth) }),
+        ...(parsedDateOfBirth !== undefined && { dateOfBirth: parsedDateOfBirth }),
         ...(permanentAddress !== undefined || address !== undefined
           ? {
               address: (permanentAddress || address) ? String(permanentAddress || address).trim() : null,
@@ -1022,7 +1132,10 @@ router.put('/:id', async (req: any, res: Response): Promise<any> => {
     });
 
     return res.json(updatedEmployee);
-  } catch (error) {
+  } catch (error: any) {
+    if (error?.statusCode === 400) {
+      return res.status(400).json({ error: error.message });
+    }
     console.error('Error updating employee:', error);
     return res.status(500).json({ error: 'Lỗi khi cập nhật nhân viên' });
   }

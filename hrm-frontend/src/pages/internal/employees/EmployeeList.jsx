@@ -269,7 +269,7 @@ export const EmployeeList = () => {
     getHeaderCheckState,
     clearSelection,
     getSelectedItems
-  } = useTableSelection(employees);
+  } = useTableSelection(sortedAndFilteredEmployees);
 
   const headerCheckState = getHeaderCheckState(paginatedEmployees);
 
@@ -488,7 +488,7 @@ export const EmployeeList = () => {
         cccd: emp.cccd || '',
         phone: emp.phone || '',
         email: emp.email || '',
-        gender: emp.gender === 'FEMALE' ? 'Nữ' : 'Nam',
+        gender: emp.gender === 'FEMALE' ? 'Nữ' : (emp.gender === 'MALE' ? 'Nam' : (emp.gender === 'OTHER' ? 'Khác' : '')),
         dateOfBirth: emp.dateOfBirth,
         departmentName: emp.department?.name || '',
         positionTitle: emp.position?.title || '',
@@ -1209,9 +1209,11 @@ export const EmployeeList = () => {
                       onChange={e => setFormData({ ...formData, departmentId: e.target.value })}
                     >
                       <option value="">-- Chọn phòng ban --</option>
-                      {departments.map(d => (
-                        <option key={d.id} value={d.id}>{d.name}</option>
-                      ))}
+                      {departments
+                        .filter(d => d.status === 'ACTIVE' || d.id === formData.departmentId)
+                        .map(d => (
+                          <option key={d.id} value={d.id}>{d.name}{d.status !== 'ACTIVE' ? ' (Đã khóa)' : ''}</option>
+                        ))}
                     </select>
                   </div>
                   <div>
@@ -1222,11 +1224,13 @@ export const EmployeeList = () => {
                       onChange={e => setFormData({ ...formData, positionId: e.target.value })}
                     >
                       <option value="">-- Chọn chức danh --</option>
-                      {positions.map(p => (
-                        <option key={p.id} value={p.id}>
-                          {p.title} {p.level ? `(${p.level})` : ''}
-                        </option>
-                      ))}
+                      {positions
+                        .filter(p => p.status === 'ACTIVE' || p.id === formData.positionId)
+                        .map(p => (
+                          <option key={p.id} value={p.id}>
+                            {p.title} {p.level ? `(${p.level})` : ''}{p.status !== 'ACTIVE' ? ' (Đã khóa)' : ''}
+                          </option>
+                        ))}
                     </select>
                   </div>
                   <div>
@@ -1253,11 +1257,13 @@ export const EmployeeList = () => {
                       onChange={e => setFormData({ ...formData, managerId: e.target.value })}
                     >
                       <option value="">-- Không có / Báo cáo cấp cao nhất --</option>
-                      {employees.filter(emp => !isEditing || emp.id !== formData.id).map(m => (
-                        <option key={m.id} value={m.id}>
-                          {m.fullName} ({m.code}) {m.position?.title ? ` - ${m.position.title}` : ''}
-                        </option>
-                      ))}
+                      {employees
+                        .filter(emp => (emp.status !== 'RESIGNED' || emp.id === formData.managerId) && (!isEditing || emp.id !== formData.id))
+                        .map(m => (
+                          <option key={m.id} value={m.id}>
+                            {m.fullName} ({m.code}) {m.position?.title ? ` - ${m.position.title}` : ''}
+                          </option>
+                        ))}
                     </select>
                   </div>
                   <div>
@@ -1298,7 +1304,7 @@ export const EmployeeList = () => {
                       <option value="MATERNITY_LEAVE">Nghỉ thai sản (Maternity Leave)</option>
                       <option value="UNPAID_LEAVE">Nghỉ không lương (Unpaid Leave)</option>
                       <option value="SUSPENDED">Tạm hoãn HĐ (Suspended)</option>
-                      <option value="RESIGNED">Đã thôi việc (Resigned)</option>
+                      {isEditing && <option value="RESIGNED">Đã thôi việc (Resigned)</option>}
                     </select>
                   </div>
                 </div>

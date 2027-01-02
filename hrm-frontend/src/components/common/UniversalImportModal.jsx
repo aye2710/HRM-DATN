@@ -1,4 +1,4 @@
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { 
   X, 
@@ -29,6 +29,16 @@ export const UniversalImportModal = ({
   const [isParsing, setIsParsing] = useState(false);
   const [previewRows, setPreviewRows] = useState([]);
   const [isSubmitting, setIsSubmitting] = useState(false);
+
+  useEffect(() => {
+    if (!isOpen) {
+      setSelectedFile(null);
+      setPreviewRows([]);
+      setIsParsing(false);
+      setIsSubmitting(false);
+      if (fileInputRef.current) fileInputRef.current.value = '';
+    }
+  }, [isOpen]);
 
   if (!isOpen) return null;
 
@@ -154,8 +164,16 @@ export const UniversalImportModal = ({
     try {
       const result = await onConfirmImport(validRows);
       if (result && typeof result.successCount === 'number') {
+        const totalCount = result.total ?? result.totalRows ?? validRows.length;
+        if (result.successCount === 0) {
+          const errDetail = Array.isArray(result.errors) && result.errors.length > 0
+            ? result.errors.slice(0, 3).join(' | ')
+            : (result.message || `Không có bản ghi nào được nhập (0/${totalCount}). Vui lòng kiểm tra dữ liệu trùng lặp hoặc không hợp lệ.`);
+          toast.error(errDetail);
+          return;
+        }
         if (result.skippedCount > 0) {
-          toast.success(`Đã nhập ${result.successCount}/${result.total || validRows.length} bản ghi (${result.skippedCount} dòng bị bỏ qua).`);
+          toast.success(`Đã nhập ${result.successCount}/${totalCount} bản ghi (${result.skippedCount} dòng bị bỏ qua).`);
           if (Array.isArray(result.errors) && result.errors.length > 0) {
             toast.error(result.errors.slice(0, 3).join(' | '));
           }
@@ -165,6 +183,7 @@ export const UniversalImportModal = ({
       } else {
         toast.success(`Đã nhập thành công ${validRows.length} bản ghi vào hệ thống!`);
       }
+      handleResetFile();
       onClose();
     } catch (err) {
       console.error(err);

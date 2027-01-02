@@ -115,6 +115,13 @@ export const runDailySecurityCutoff = async (accountId?: string) => {
   return { lockedCount: updateResult.count };
 };
 
+const TERMINATION_DECISION_WHERE = {
+  OR: [
+    { type: 'TERMINATION' as const },
+    { type: 'DISCIPLINE' as const, disciplineForm: { contains: 'sa thải', mode: 'insensitive' as const } }
+  ]
+};
+
 // 1. GET /api/offboarding/overview: Lấy tổng quan toàn bộ tiến trình nghỉ việc
 router.get('/overview', hrOnly, async (req: Request, res: Response): Promise<any> => {
   try {
@@ -130,7 +137,7 @@ router.get('/overview', hrOnly, async (req: Request, res: Response): Promise<any
           orderBy: { assignedDate: 'desc' }
         },
         decisions: {
-          where: { type: 'TERMINATION' },
+          where: TERMINATION_DECISION_WHERE,
           orderBy: { createdAt: 'desc' }
         },
         onboardingTasks: {
@@ -141,28 +148,35 @@ router.get('/overview', hrOnly, async (req: Request, res: Response): Promise<any
     });
 
     // 1.2 Lấy danh sách nhân viên ĐANG TRONG TIẾN TRÌNH THÔI VIỆC (IN PROGRESS)
-    // Bao gồm nhân viên có ngày nghỉ trong tương lai HOẶC có checklist bàn giao thôi việc HOẶC có quyết định thôi việc đang chờ duyệt
+    // Bao gồm nhân viên có ngày nghỉ trong tương lai HOẶC có checklist bàn giao thôi việc HOẶC có quyết định thôi việc/sa thải đang chờ/đã duyệt
     const inProgress = await prisma.employee.findMany({
       where: {
         status: { not: 'RESIGNED' },
         OR: [
           { resignationDate: { not: null } },
           { onboardingTasks: { some: { category: { startsWith: 'OFFBOARDING_' } } } },
-          { decisions: { some: { type: 'TERMINATION', status: { in: ['PENDING', 'APPROVED'] } } } }
+          {
+            decisions: {
+              some: {
+                status: { in: ['PENDING', 'APPROVED'] },
+                ...TERMINATION_DECISION_WHERE
+              }
+            }
+          }
         ]
       },
       include: {
         department: true,
         position: true,
         manager: { select: { id: true, fullName: true, code: true } },
-        contracts: { where: { status: 'ACTIVE' } },
+        contracts: { where: { status: 'ACTIVE' }, orderBy: [{ startDate: 'desc' }, { id: 'desc' }] },
         leaveBalances: true,
         assetAssignments: {
           include: { asset: true },
           orderBy: { assignedDate: 'desc' }
         },
         decisions: {
-          where: { type: 'TERMINATION' },
+          where: TERMINATION_DECISION_WHERE,
           orderBy: { createdAt: 'desc' }
         },
         onboardingTasks: {
@@ -218,7 +232,7 @@ router.get('/:employeeId/detail', hrOnly, async (req: Request, res: Response): P
           orderBy: { assignedDate: 'desc' }
         },
         decisions: {
-          where: { type: 'TERMINATION' },
+          where: TERMINATION_DECISION_WHERE,
           orderBy: { createdAt: 'desc' }
         },
         onboardingTasks: {
@@ -258,12 +272,26 @@ router.get('/:employeeId/detail', hrOnly, async (req: Request, res: Response): P
     const remainingLeaveDays = settlementCalc.remainingLeaveDays;
     const estimatedLeavePay = settlementCalc.settlementPay;
 
-    // Kiểm tra thời hạn báo trước theo Điều 35 Bộ luật Lao động 2019 (tính theo ngày lịch VN)
+    // Kiểm tra thời hạn báo trước theo Điều 35 Bộ luật Lao động 2019 (tính theo ngày khởi tạo/báo nghỉ ổn định, không trôi theo ngày hiện tại)
     const contractType = activeContract?.contractType || 'OFFICIAL_1Y';
     const requiredNoticeDays = contractType === 'INDEFINITE' ? 45 : (contractType === 'OFFICIAL_1Y' ? 30 : 3);
-    const noticeCreatedRaw = (employee as any).decisions?.[0]?.createdAt || new Date();
+    const latestInitLog = await prisma.auditLog.findFirst({
+      where: { action: 'INITIATE_OFFBOARDING', recordId: employeeId },
+      orderBy: { createdAt: 'desc' },
+      select: { createdAt: true }
+    });
+    const decisionCreatedAt = (employee as any).decisions?.[0]?.createdAt
+      ? new Date((employee as any).decisions[0].createdAt)
+      : null;
+    const initCreatedAt = latestInitLog?.createdAt ? new Date(latestInitLog.createdAt) : null;
+    let noticeCreatedRaw: Date;
+    if (decisionCreatedAt && initCreatedAt) {
+      noticeCreatedRaw = initCreatedAt < decisionCreatedAt ? initCreatedAt : decisionCreatedAt;
+    } else {
+      noticeCreatedRaw = decisionCreatedAt || initCreatedAt || new Date();
+    }
     const resignParsed = parseCalendarDateToUtc(refResignDate) || getVnNowParts();
-    const noticeParsed = getVnNowParts(new Date(noticeCreatedRaw));
+    const noticeParsed = getVnNowParts(noticeCreatedRaw);
     const actualNoticeDays = Math.max(0, Math.round((resignParsed.utcDate.getTime() - noticeParsed.utcDate.getTime()) / (1000 * 60 * 60 * 24)));
 
     const activeAssets = ((employee as any).assetAssignments || []).filter((a: any) => a.status === 'ACTIVE');
@@ -485,14 +513,29 @@ router.post('/finalize', hrOnly, async (req: any, res: Response): Promise<any> =
         );
       }
 
-      const incompleteTasks = await tx.onboardingTask.count({
+      const requiredTasks = DEFAULT_OFFBOARDING_TASKS.filter((t) => t.taskName !== securityTaskName);
+      const existingOffboardingTasks = await tx.onboardingTask.findMany({
         where: {
           employeeId,
-          category: { startsWith: 'OFFBOARDING_' },
-          taskName: { not: securityTaskName },
-          isCompleted: false
-        }
+          category: { startsWith: 'OFFBOARDING_' }
+        },
+        select: { taskName: true, category: true, isCompleted: true }
       });
+      const completedKeySet = new Set(
+        existingOffboardingTasks
+          .filter((t) => t.isCompleted)
+          .map((t) => `${t.category}::${t.taskName}`)
+      );
+      const missingOrIncompleteRequired = requiredTasks.filter(
+        (t) => !completedKeySet.has(`${t.category}::${t.taskName}`)
+      ).length;
+      const extraIncompleteTasks = existingOffboardingTasks.filter(
+        (t) =>
+          !t.isCompleted &&
+          t.taskName !== securityTaskName &&
+          !requiredTasks.some((reqT) => reqT.category === t.category && reqT.taskName === t.taskName)
+      ).length;
+      const incompleteTasks = missingOrIncompleteRequired + extraIncompleteTasks;
       if (incompleteTasks > 0 && !allowIncomplete) {
         throw Object.assign(
           new Error(`Nhân sự vẫn còn ${incompleteTasks} đầu việc bàn giao chưa đánh dấu hoàn thành. Vui lòng hoàn tất checklist hoặc xác nhận chốt ngoại lệ.`),

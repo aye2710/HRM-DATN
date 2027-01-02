@@ -33,6 +33,28 @@ const parseExcelOrIsoDate = (raw: any): Date | null => {
   return isNaN(d.getTime()) ? null : d;
 };
 
+const doesComboContainAsset = (
+  itemsJson: string | null | undefined,
+  asset: { id: string; code: string; serialNumber?: string | null }
+): boolean => {
+  if (!itemsJson) return false;
+  try {
+    const parsed = JSON.parse(itemsJson);
+    if (!Array.isArray(parsed)) return false;
+    return parsed.some((it: any) =>
+      it?.assetId === asset.id ||
+      (Array.isArray(it?.assetIds) && it.assetIds.includes(asset.id)) ||
+      (it?.code && String(it.code).trim().toUpperCase() === String(asset.code).trim().toUpperCase()) ||
+      (it?.serial && (
+        String(it.serial).includes(asset.code) ||
+        (asset.serialNumber && String(it.serial).includes(asset.serialNumber))
+      ))
+    );
+  } catch {
+    return false;
+  }
+};
+
 // Áp dụng xác thực cho toàn bộ phân hệ Quản lý Tài sản
 router.use(authenticateToken);
 
@@ -101,22 +123,18 @@ router.get('/', itOrHrOnly, async (req: Request, res: Response) => {
     for (const a of assets) {
       if ((!a.assignments || a.assignments.length === 0) && a.status === 'ASSIGNED') {
         for (const cb of activeCombos) {
-          try {
-            const parsed = JSON.parse(cb.itemsJson || '[]');
-            const found = parsed.some((it: any) => it.assetId === a.id || (Array.isArray(it.assetIds) && it.assetIds.includes(a.id)) || (it.serial && (it.serial.includes(a.code) || (a.serialNumber && it.serial.includes(a.serialNumber)))));
-            if (found) {
-              (a as any).assignments = [{
-                id: cb.id,
-                employeeId: cb.employee?.id || cb.employeeId,
-                status: AssignmentStatus.ACTIVE,
-                assignedDate: cb.assignedDate,
-                handoverDocCode: cb.handoverDocCode,
-                conditionOnAssign: cb.conditionOnAssign,
-                employee: cb.employee
-              }];
-              break;
-            }
-          } catch (e) {}
+          if (doesComboContainAsset(cb.itemsJson, a)) {
+            (a as any).assignments = [{
+              id: cb.id,
+              employeeId: cb.employee?.id || cb.employeeId,
+              status: AssignmentStatus.ACTIVE,
+              assignedDate: cb.assignedDate,
+              handoverDocCode: cb.handoverDocCode,
+              conditionOnAssign: cb.conditionOnAssign,
+              employee: cb.employee
+            }];
+            break;
+          }
         }
       }
     }
@@ -125,6 +143,33 @@ router.get('/', itOrHrOnly, async (req: Request, res: Response) => {
   } catch (error: any) {
     console.error('Error fetching assets:', error);
     res.status(500).json({ error: error.message });
+  }
+});
+
+// 2.1 GET /api/assets/next-codes - Tính mã tài sản trống tiếp theo cho từng chủng loại (tính cả bản ghi đã xóa mềm isDeleted=true)
+router.get('/next-codes', itOrHrOnly, async (req: Request, res: Response) => {
+  try {
+    const allCodes = await prisma.asset.findMany({
+      select: { code: true }
+    });
+    const nextCodes: Record<string, string> = {};
+    for (const cat of Object.values(AssetCategory)) {
+      const prefix = getAssetCategoryPrefix(cat);
+      const regex = new RegExp(`^TS-${prefix}-(\\d+)$`, 'i');
+      let maxNum = 0;
+      for (const a of allCodes) {
+        const m = a.code?.match(regex);
+        if (m) {
+          const n = parseInt(m[1], 10);
+          if (n > maxNum) maxNum = n;
+        }
+      }
+      nextCodes[cat] = `TS-${prefix}-${String(maxNum + 1).padStart(3, '0')}`;
+    }
+    return res.json({ nextCodes });
+  } catch (error: any) {
+    console.error('Error computing next asset codes:', error);
+    return res.status(500).json({ error: 'Lỗi khi tính mã tài sản gợi ý' });
   }
 });
 
@@ -802,15 +847,30 @@ router.post('/assignments/batch-return', itOrHrOnly, async (req: any, res: Respo
       whereAsset.id = { in: assetIds };
     }
 
-    const assignedAssets = await prisma.asset.findMany({
-      where: whereAsset,
-      include: {
-        assignments: {
-          where: { employeeId, status: AssignmentStatus.ACTIVE },
-          take: 1
+    const [assignedAssets, activeCombosForEmp] = await Promise.all([
+      prisma.asset.findMany({
+        where: whereAsset,
+        include: {
+          assignments: {
+            where: { employeeId, status: AssignmentStatus.ACTIVE },
+            take: 1
+          }
+        }
+      }),
+      prisma.assetAssignment.findMany({
+        where: { employeeId, status: AssignmentStatus.ACTIVE, itemsJson: { not: null } }
+      })
+    ]);
+
+    // Hỗ trợ cả tài sản gán trực tiếp lẫn bản ghi combo cũ (assetId: null, lưu qua itemsJson)
+    for (const a of assignedAssets) {
+      if (!a.assignments || a.assignments.length === 0) {
+        const matchedCombo = activeCombosForEmp.find(cb => doesComboContainAsset(cb.itemsJson, a));
+        if (matchedCombo) {
+          (a as any).assignments = [matchedCombo];
         }
       }
-    });
+    }
 
     const activeAssetsForEmp = assignedAssets.filter(a => a.assignments && a.assignments.length > 0);
     if (activeAssetsForEmp.length === 0) {
@@ -881,40 +941,47 @@ router.post('/assignments/batch-return', itOrHrOnly, async (req: any, res: Respo
       const comboParentAssignments = await tx.assetAssignment.findMany({
         where: { employeeId, status: AssignmentStatus.ACTIVE, assetId: null, itemsJson: { not: null } }
       });
-      for (const cb of comboParentAssignments) {
-        try {
-          const parsed = JSON.parse(cb.itemsJson || '[]');
-          const cbIds: string[] = [];
-          if (Array.isArray(parsed)) {
-            for (const it of parsed) {
-              if (it.assetId) cbIds.push(it.assetId);
-              if (Array.isArray(it.assetIds)) cbIds.push(...it.assetIds);
-            }
-          }
-          const uniqueCbIds = Array.from(new Set(cbIds));
-          let allReturned = uniqueCbIds.length === 0 || uniqueCbIds.every(cid => targetAssetIdSet.has(cid));
-          if (!allReturned && uniqueCbIds.length > 0) {
-            const remainingActiveCount = await tx.assetAssignment.count({
-              where: { employeeId, assetId: { in: uniqueCbIds }, status: AssignmentStatus.ACTIVE }
-            });
-            allReturned = remainingActiveCount === 0;
-          }
-          if (allReturned) {
-            const applyComp = !compApplied && parsedComp > 0 ? parsedComp : 0;
-            if (applyComp > 0) compApplied = true;
-            await tx.assetAssignment.update({
-              where: { id: cb.id },
-              data: {
-                status: AssignmentStatus.RETURNED,
-                returnedDate: retDate,
-                conditionOnReturn: cond,
-                compensationAmount: applyComp,
-                compensationReason: applyComp > 0 && compensationReason ? String(compensationReason).trim() : null,
-                notes: notes ? `Thu hồi trọn bộ: ${notes}` : 'Thu hồi trọn bộ'
+      if (comboParentAssignments.length > 0) {
+        const remainingAssignedAssets = await tx.asset.findMany({
+          where: { status: AssetStatus.ASSIGNED, isDeleted: false },
+          select: { id: true, code: true, serialNumber: true }
+        });
+        for (const cb of comboParentAssignments) {
+          try {
+            const parsed = JSON.parse(cb.itemsJson || '[]');
+            const cbIds: string[] = [];
+            if (Array.isArray(parsed)) {
+              for (const it of parsed) {
+                if (it?.assetId) cbIds.push(it.assetId);
+                if (Array.isArray(it?.assetIds)) cbIds.push(...it.assetIds);
               }
-            });
-          }
-        } catch (e) {}
+            }
+            const uniqueCbIds = Array.from(new Set(cbIds));
+            const stillHasAssignedAsset = remainingAssignedAssets.some(rem => doesComboContainAsset(cb.itemsJson, rem));
+            let allReturned = !stillHasAssignedAsset;
+            if (allReturned && uniqueCbIds.length > 0) {
+              const remainingActiveCount = await tx.assetAssignment.count({
+                where: { employeeId, assetId: { in: uniqueCbIds }, status: AssignmentStatus.ACTIVE }
+              });
+              allReturned = remainingActiveCount === 0;
+            }
+            if (allReturned) {
+              const applyComp = !compApplied && parsedComp > 0 ? parsedComp : 0;
+              if (applyComp > 0) compApplied = true;
+              await tx.assetAssignment.update({
+                where: { id: cb.id },
+                data: {
+                  status: AssignmentStatus.RETURNED,
+                  returnedDate: retDate,
+                  conditionOnReturn: cond,
+                  compensationAmount: applyComp,
+                  compensationReason: applyComp > 0 && compensationReason ? String(compensationReason).trim() : null,
+                  notes: notes ? `Thu hồi trọn bộ: ${notes}` : 'Thu hồi trọn bộ'
+                }
+              });
+            }
+          } catch (e) {}
+        }
       }
     });
 

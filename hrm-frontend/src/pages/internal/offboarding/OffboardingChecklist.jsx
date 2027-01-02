@@ -48,6 +48,7 @@ export const OffboardingChecklist = () => {
 
   const openHandoverDrawer = async (emp) => {
     setSelectedHandoverEmp(emp);
+    setHandoverDetail(null);
     setLoadingDetail(true);
     try {
       const res = await axios.get(`/api/offboarding/${emp.id}/detail`);
@@ -218,7 +219,7 @@ export const OffboardingChecklist = () => {
                 paginatedInProgress.map(emp => {
                   const tasks = emp.onboardingTasks || [];
                   const doneTasks = tasks.filter(t => t.isCompleted).length;
-                  const totalTasks = tasks.length || 13;
+                  const totalTasks = Math.max(tasks.length, 13);
                   const percent = Math.round((doneTasks / totalTasks) * 100);
                   const activeAssets = emp.assetAssignments?.filter(a => a.status === 'ACTIVE') || [];
 
@@ -297,7 +298,10 @@ export const OffboardingChecklist = () => {
           employee={selectedHandoverEmp}
           handoverDetail={handoverDetail}
           loadingDetail={loadingDetail}
-          onClose={() => setSelectedHandoverEmp(null)}
+          onClose={() => {
+            setSelectedHandoverEmp(null);
+            setHandoverDetail(null);
+          }}
           onRefresh={() => {
             fetchOverviewData();
             openHandoverDrawer(selectedHandoverEmp);

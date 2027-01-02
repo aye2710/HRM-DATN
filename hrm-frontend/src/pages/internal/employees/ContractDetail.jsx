@@ -67,6 +67,8 @@ export const ContractDetail = () => {
   const [policyConfig, setPolicyConfig] = useState({
     internDurationMonths: 3,
     probationDurationMonths: 2,
+    probationPeriodDays: 60,
+    probationPeriodCollege: 30,
     internMonth1Stipend: 800000,
     internMonth2_3Stipend: 1500000,
     probationSalaryPercent: 85,
@@ -108,6 +110,8 @@ export const ContractDetail = () => {
         setPolicyConfig({
           internDurationMonths: getNum('INTERN_DURATION_MONTHS', 3),
           probationDurationMonths: getNum('PROBATION_DURATION_MONTHS', 2),
+          probationPeriodDays: getNum('PROBATION_PERIOD_DAYS', 60),
+          probationPeriodCollege: getNum('PROBATION_PERIOD_COLLEGE', 30),
           internMonth1Stipend: getNum('INTERN_MONTH1_STIPEND', 800000),
           internMonth2_3Stipend: getNum('INTERN_MONTH2_3_STIPEND', 1500000),
           probationSalaryPercent: getNum('PROBATION_SALARY_PERCENT', 85),
@@ -147,9 +151,17 @@ export const ContractDetail = () => {
       const startCopy = new Date(d);
       d.setMonth(d.getMonth() + (policyConfig.probationDurationMonths || 2));
       d.setDate(d.getDate() - 1);
-      // BLLĐ 2019 Điều 25: Thử việc tối đa 60 ngày dương lịch
+      // BLLĐ 2019 Điều 25: Trung cấp/Sơ cấp tối đa 30 ngày, Cao đẳng/Đại học trở lên tối đa 60 ngày (tính cả 2 đầu mút)
+      const edu = String(employee?.highestEducation || '').toLowerCase();
+      const isVocational =
+        (edu.includes('trung cấp') || edu.includes('sơ cấp')) &&
+        !edu.includes('cao đẳng') &&
+        !edu.includes('đại học');
+      const maxProbDays = isVocational
+        ? (policyConfig.probationPeriodCollege || 30)
+        : (policyConfig.probationPeriodDays || 60);
       const maxEnd = new Date(startCopy);
-      maxEnd.setDate(maxEnd.getDate() + 59);
+      maxEnd.setDate(maxEnd.getDate() + Math.max(0, maxProbDays - 1));
       const finalDate = d > maxEnd ? maxEnd : d;
       return formatLocalISO(finalDate);
     }
@@ -231,9 +243,16 @@ export const ContractDetail = () => {
     setShowSignModal(true);
   };
 
+  const closeSignModal = () => {
+    setShowSignModal(false);
+    if (new URLSearchParams(location.search).get('action') === 'sign') {
+      navigate(`/internal/contracts/${employee?.id || id}`, { replace: true });
+    }
+  };
+
   // Tự động mở modal nếu có query param ?action=sign
   useEffect(() => {
-    if (employee) {
+    if (employee && employee.status !== 'RESIGNED') {
       const searchParams = new URLSearchParams(location.search);
       if (searchParams.get('action') === 'sign') {
         const isProb = employee.status === 'PROBATION' || employee.status === 'INTERNSHIP';
@@ -280,10 +299,21 @@ export const ContractDetail = () => {
   const handleModalFileUpload = (files) => {
     if (!files || files.length === 0) return;
     const fileArr = Array.from(files);
+    const MAX_TOTAL_BYTES = 15 * 1024 * 1024; // ~20MB sau mã hóa base64, an toàn dưới giới hạn 25MB JSON
+    const existingBytes = (formData.fileUrls || []).reduce((sum, item) => {
+      if (typeof item === 'object' && item?.fileSize) return sum + Number(item.fileSize);
+      const str = typeof item === 'string' ? item : String(item?.fileUrl || '');
+      return sum + Math.round((str.length * 3) / 4);
+    }, 0);
+    let addedBytes = 0;
     for (const f of fileArr) {
-      if (f.size > 15 * 1024 * 1024) {
-        return toast.error(`Tệp "${f.name}" vượt quá dung lượng tối đa 15MB!`);
+      if (f.size > 10 * 1024 * 1024) {
+        return toast.error(`Tệp "${f.name}" vượt quá dung lượng tối đa 10MB mỗi tệp!`);
       }
+      addedBytes += f.size;
+    }
+    if (existingBytes + addedBytes > MAX_TOTAL_BYTES) {
+      return toast.error('Tổng dung lượng tất cả tệp đính kèm vượt quá 15MB (giới hạn tải lên của máy chủ). Vui lòng nén hoặc bớt tệp!');
     }
 
     const t = toast.loading(`Đang xử lý ${fileArr.length} tệp...`);
@@ -320,16 +350,19 @@ export const ContractDetail = () => {
       setIsSubmitting(true);
       const t = toast.loading('Đang xử lý kết thúc thử việc...');
       try {
+        const isIntern = employee.status === 'INTERNSHIP';
         await axios.post('/api/contracts', {
           employeeId: employee.id,
+          contractType: isIntern ? 'INTERNSHIP' : 'PROBATION',
           evaluationResult: 'FAILED',
-          endDate: formData.endDate || toISODateString(new Date()),
-          appendixNote: formData.appendixNote || 'Không đạt đánh giá thử việc (Điều 27 BLLĐ 2019)'
+          endDate: formData.endDate || new Date().toLocaleDateString('en-CA'),
+          appendixNote: formData.appendixNote || (isIntern ? 'Không đạt đánh giá thực tập' : 'Không đạt đánh giá thử việc (Điều 27 BLLĐ 2019)')
         });
         toast.dismiss(t);
         toast.success('Đã hoàn tất đánh giá không đạt. Nhân sự đã chuyển sang trạng thái Thôi việc.');
         setShowSignModal(false);
         fetchEmployeeData();
+        navigate(`/internal/contracts/${employee.id}`, { replace: true });
       } catch (err) {
         toast.dismiss(t);
         toast.error(err.response?.data?.error || 'Lỗi khi cập nhật kết quả thử việc');
@@ -375,7 +408,9 @@ export const ContractDetail = () => {
       toast.dismiss(t);
       toast.success(
         formData.evaluationResult === 'PASSED'
-          ? 'Ký HĐ chính thức thành công! Nhân viên đã được nâng trạng thái sang CHÍNH THỨC.'
+          ? (formData.contractType === 'PROBATION'
+              ? 'Ký HĐ thử việc thành công! Nhân sự đã chuyển sang giai đoạn THỬ VIỆC.'
+              : 'Ký HĐ chính thức thành công! Nhân viên đã được nâng trạng thái sang CHÍNH THỨC.')
           : 'Ký hợp đồng thành công!'
       );
       setShowSignModal(false);
@@ -781,11 +816,19 @@ export const ContractDetail = () => {
                     <div>
                       <span className="text-slate-400 text-xs block">Lương cơ bản (Khởi điểm):</span>
                       <strong className="text-emerald-700 text-sm">{formatCurrency(contract.baseSalary)}</strong>
-                      {appendices.some(a => a.changeType === 'SALARY_ADJUSTMENT' && a.newSalary) && (
-                        <div style={{ fontSize: '0.72rem', color: '#16a34a', fontWeight: 600, marginTop: '2px' }}>
-                          Hiện hành: {formatCurrency(appendices.find(a => a.changeType === 'SALARY_ADJUSTMENT' && a.newSalary)?.newSalary)}
-                        </div>
-                      )}
+                      {(() => {
+                        const todayKey = new Date().toLocaleDateString('en-CA');
+                        const effectiveSalaryAppendices = appendices
+                          .filter(a => a.changeType === 'SALARY_ADJUSTMENT' && a.newSalary && (!a.effectiveDate || toISODateString(a.effectiveDate) <= todayKey))
+                          .sort((a, b) => new Date(b.effectiveDate || 0) - new Date(a.effectiveDate || 0));
+                        const latestEffective = effectiveSalaryAppendices[0];
+                        if (!latestEffective) return null;
+                        return (
+                          <div style={{ fontSize: '0.72rem', color: '#16a34a', fontWeight: 600, marginTop: '2px' }}>
+                            Hiện hành: {formatCurrency(latestEffective.newSalary)}
+                          </div>
+                        );
+                      })()}
                     </div>
                     <div>
                       <span className="text-slate-400 text-xs block">Phụ cấp lương:</span>
@@ -793,7 +836,11 @@ export const ContractDetail = () => {
                     </div>
                     <div>
                       <span className="text-slate-400 text-xs block">Lương đóng BHXH:</span>
-                      <strong className="text-blue-700 text-sm">{contract.insuranceSalary ? formatCurrency(contract.insuranceSalary) : formatCurrency(contract.baseSalary)}</strong>
+                      <strong className="text-blue-700 text-sm">
+                        {contract.insuranceSalary !== null && contract.insuranceSalary !== undefined
+                          ? formatCurrency(contract.insuranceSalary)
+                          : formatCurrency(contract.baseSalary)}
+                      </strong>
                     </div>
                     <div>
                       <span className="text-slate-400 text-xs block">Thời hạn hiệu lực:</span>
@@ -1057,8 +1104,9 @@ export const ContractDetail = () => {
                 </div>
               </div>
               <button 
+                type="button"
                 className="resp-modal-close"
-                onClick={() => setShowSignModal(false)}
+                onClick={closeSignModal}
                 style={{ border: 'none', background: 'transparent', cursor: 'pointer', color: '#64748b', padding: '6px', borderRadius: '6px' }}
               >
                 <X size={20} />
@@ -1088,7 +1136,11 @@ export const ContractDetail = () => {
                           name="evalResult" 
                           value="PASSED" 
                           checked={formData.evaluationResult === 'PASSED'} 
-                          onChange={() => setFormData({ ...formData, evaluationResult: 'PASSED' })} 
+                          onChange={() => setFormData(prev => ({
+                            ...prev,
+                            evaluationResult: 'PASSED',
+                            endDate: calculateDefaultEndDate(prev.contractType, prev.startDate, prev.termMonths || 12)
+                          }))} 
                           style={{ accentColor: '#16a34a' }}
                         />
                         <span>ĐẠT — Kích hoạt trạng thái CHÍNH THỨC & Giao kết HĐ mới</span>
@@ -1099,7 +1151,11 @@ export const ContractDetail = () => {
                           name="evalResult" 
                           value="FAILED" 
                           checked={formData.evaluationResult === 'FAILED'} 
-                          onChange={() => setFormData({ ...formData, evaluationResult: 'FAILED' })} 
+                          onChange={() => setFormData(prev => ({
+                            ...prev,
+                            evaluationResult: 'FAILED',
+                            endDate: new Date().toLocaleDateString('en-CA')
+                          }))} 
                           style={{ accentColor: '#ef4444' }}
                         />
                         <span>KHÔNG ĐẠT — Dừng thử việc & Chuyển sang Thôi việc</span>
@@ -1291,10 +1347,15 @@ export const ContractDetail = () => {
                       value={formData.baseSalary} 
                       onChange={e => {
                         const val = e.target.value;
-                        setFormData({ 
-                          ...formData, 
-                          baseSalary: val,
-                          insuranceSalary: (!formData.insuranceSalary || formData.insuranceSalary == formData.baseSalary) ? val : formData.insuranceSalary 
+                        setFormData(prev => {
+                          const isNoInsType = prev.contractType === 'PROBATION' || prev.contractType === 'INTERNSHIP';
+                          const isInsEmpty = prev.insuranceSalary === '' || prev.insuranceSalary === null || prev.insuranceSalary === undefined;
+                          const shouldSyncIns = !isNoInsType && (isInsEmpty || String(prev.insuranceSalary) === String(prev.baseSalary));
+                          return {
+                            ...prev,
+                            baseSalary: val,
+                            insuranceSalary: shouldSyncIns ? val : prev.insuranceSalary
+                          };
                         });
                       }} 
                     />
@@ -1333,7 +1394,11 @@ export const ContractDetail = () => {
                       onChange={e => setFormData({ ...formData, insuranceSalary: e.target.value })} 
                     />
                     <span style={{ fontSize: '0.75rem', color: '#64748b', marginTop: '3px', display: 'block' }}>
-                      {formatCurrency(formData.insuranceSalary || formData.baseSalary)}
+                      {formatCurrency(
+                        formData.insuranceSalary !== '' && formData.insuranceSalary !== null && formData.insuranceSalary !== undefined
+                          ? formData.insuranceSalary
+                          : formData.baseSalary
+                      )}
                     </span>
                   </div>
 
@@ -1447,7 +1512,7 @@ export const ContractDetail = () => {
           <div className="resp-modal-footer" style={{ padding: '14px 24px', borderTop: '1px solid #e2e8f0', display: 'flex', justifyContent: 'flex-end', gap: '10px', backgroundColor: '#f8fafc' }}>
             <button 
               type="button" 
-              onClick={() => setShowSignModal(false)} 
+              onClick={closeSignModal} 
               className="btn btn-outline" 
               style={{ padding: '7px 18px', fontSize: '0.85rem' }}
             >

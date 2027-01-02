@@ -21,6 +21,7 @@ const INITIAL_KPI_TEMPLATE_FORM = {
 
 export const KPITemplates = () => {
   const [searchTerm, setSearchTerm] = useState('');
+  const [statusFilter, setStatusFilter] = useState('ALL');
   const [templates, setTemplates] = useState([]);
   const [positions, setPositions] = useState([]);
   const [departments, setDepartments] = useState([]);
@@ -279,10 +280,14 @@ export const KPITemplates = () => {
     }
   };
 
-  const filteredTemplates = templates.filter(t => 
-    (t.name || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
-    (t.department || '').toLowerCase().includes(searchTerm.toLowerCase())
-  );
+  const filteredTemplates = templates.filter(t => {
+    const matchText =
+      (t.name || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
+      (t.department || '').toLowerCase().includes(searchTerm.toLowerCase());
+    const tplStatus = t.status || 'Active';
+    const matchStatus = statusFilter === 'ALL' || tplStatus === statusFilter;
+    return matchText && matchStatus;
+  });
 
   const {
     currentPage,
@@ -350,18 +355,30 @@ export const KPITemplates = () => {
       {/* 3. Bảng Danh Sách Mẫu KPI */}
       <div className="resp-card-pad" style={{ backgroundColor: '#FFFFFF', borderRadius: '12px', border: '1px solid #E2E8F0', padding: '1rem', boxShadow: '0 1px 3px rgba(0,0,0,0.03)' }}>
         
-        {/* Tìm kiếm */}
-        <div className="resp-filter-bar" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem', gap: '1rem' }}>
-          <div className="resp-filter-item" style={{ position: 'relative', width: '320px' }}>
-            <Search size={16} color="#94A3B8" style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)' }} />
-            <input 
-              type="text" 
-              placeholder="Tìm kiếm mẫu đánh giá theo tên hoặc phòng ban..." 
-              className="form-input"
-              style={{ paddingLeft: '34px', fontSize: '0.85rem', height: '36px' }}
-              value={searchTerm}
-              onChange={(e) => { setSearchTerm(e.target.value); setCurrentPage(1); }}
-            />
+        {/* Tìm kiếm & Lọc trạng thái */}
+        <div className="resp-filter-bar" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem', gap: '0.75rem', flexWrap: 'wrap' }}>
+          <div className="resp-filter-bar" style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap' }}>
+            <div className="resp-filter-item" style={{ position: 'relative', width: '320px' }}>
+              <Search size={16} color="#94A3B8" style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)' }} />
+              <input 
+                type="text" 
+                placeholder="Tìm kiếm mẫu đánh giá theo tên hoặc phòng ban..." 
+                className="form-input"
+                style={{ paddingLeft: '34px', fontSize: '0.85rem', height: '36px' }}
+                value={searchTerm}
+                onChange={(e) => { setSearchTerm(e.target.value); setCurrentPage(1); }}
+              />
+            </div>
+            <select
+              className="form-select resp-filter-item"
+              style={{ width: '175px', height: '36px', fontSize: '0.825rem' }}
+              value={statusFilter}
+              onChange={(e) => { setStatusFilter(e.target.value); setCurrentPage(1); }}
+            >
+              <option value="ALL">-- Tất cả trạng thái --</option>
+              <option value="Active">Đang áp dụng (Active)</option>
+              <option value="Inactive">Ngưng áp dụng (Inactive)</option>
+            </select>
           </div>
           <span style={{ fontSize: '0.8rem', color: '#64748B', fontWeight: 600 }}>
             Tổng số: <strong>{filteredTemplates.length}</strong> bộ mẫu chuẩn
@@ -417,9 +434,15 @@ export const KPITemplates = () => {
                       {tpl.weight || '100%'}
                     </td>
                     <td style={{ padding: '12px 14px', textAlign: 'center' }}>
-                      <span className="badge badge-success" style={{ fontSize: '0.72rem', padding: '3px 8px' }}>
-                        {tpl.status || 'Active'}
-                      </span>
+                      {(tpl.status || 'Active') === 'Inactive' ? (
+                        <span className="badge badge-warning" style={{ fontSize: '0.72rem', padding: '3px 8px' }}>
+                          Ngưng áp dụng
+                        </span>
+                      ) : (
+                        <span className="badge badge-success" style={{ fontSize: '0.72rem', padding: '3px 8px' }}>
+                          Đang áp dụng
+                        </span>
+                      )}
                     </td>
                     <td style={{ padding: '12px 14px', textAlign: 'center' }}>
                       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px' }}>
@@ -559,7 +582,7 @@ export const KPITemplates = () => {
                 />
               </div>
 
-              <div className="resp-grid-1" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
+              <div className="resp-grid-1" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 0.75fr', gap: '12px' }}>
                 <div>
                   <label className="form-label" style={{ fontSize: '0.8rem', fontWeight: 600, color: '#475569' }}>
                     Gợi ý Phòng ban áp dụng (Tùy chọn)
@@ -592,6 +615,19 @@ export const KPITemplates = () => {
                     {availableCreatePositions.map(p => (
                       <option key={p.id} value={p.id}>{p.title}</option>
                     ))}
+                  </select>
+                </div>
+                <div>
+                  <label className="form-label" style={{ fontSize: '0.8rem', fontWeight: 600, color: '#475569' }}>
+                    Trạng thái mẫu
+                  </label>
+                  <select
+                    className="form-select"
+                    value={formData.status || 'Active'}
+                    onChange={e => setFormData({ ...formData, status: e.target.value })}
+                  >
+                    <option value="Active">Đang áp dụng (Active)</option>
+                    <option value="Inactive">Ngưng áp dụng (Inactive)</option>
                   </select>
                 </div>
               </div>
@@ -643,6 +679,7 @@ export const KPITemplates = () => {
                       <div>
                         <input 
                           type="number" 
+                          step="any"
                           className="form-input" 
                           placeholder="Chỉ tiêu"
                           required
@@ -664,6 +701,7 @@ export const KPITemplates = () => {
                           <div className="resp-full" style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
                             <input 
                               type="number" 
+                              step="any"
                               className="form-input resp-full" 
                               placeholder="Trọng số %"
                               required
@@ -769,7 +807,7 @@ export const KPITemplates = () => {
                 />
               </div>
 
-              <div className="resp-grid-1" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
+              <div className="resp-grid-1" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 0.75fr', gap: '12px' }}>
                 <div>
                   <label className="form-label" style={{ fontSize: '0.8rem', fontWeight: 600, color: '#475569' }}>
                     Gợi ý Phòng ban áp dụng (Tùy chọn)
@@ -802,6 +840,19 @@ export const KPITemplates = () => {
                     {availableEditPositions.map(p => (
                       <option key={p.id} value={p.id}>{p.title}</option>
                     ))}
+                  </select>
+                </div>
+                <div>
+                  <label className="form-label" style={{ fontSize: '0.8rem', fontWeight: 600, color: '#475569' }}>
+                    Trạng thái mẫu
+                  </label>
+                  <select
+                    className="form-select"
+                    value={editFormData.status || 'Active'}
+                    onChange={e => setEditFormData({ ...editFormData, status: e.target.value })}
+                  >
+                    <option value="Active">Đang áp dụng (Active)</option>
+                    <option value="Inactive">Ngưng áp dụng (Inactive)</option>
                   </select>
                 </div>
               </div>
@@ -853,6 +904,7 @@ export const KPITemplates = () => {
                       <div>
                         <input 
                           type="number" 
+                          step="any"
                           className="form-input" 
                           placeholder="Chỉ tiêu"
                           required
@@ -874,6 +926,7 @@ export const KPITemplates = () => {
                           <div className="resp-full" style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
                             <input 
                               type="number" 
+                              step="any"
                               className="form-input resp-full" 
                               placeholder="Trọng số %"
                               required

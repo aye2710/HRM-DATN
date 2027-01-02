@@ -340,7 +340,11 @@ export const CandidateMagicResponse = () => {
   }
 
   const { type, expired, interview, offer, candidate } = data || {};
-  const isExpiredState = expired || remainingTimeStr === 'Đã hết hạn';
+  const isAwaitingResponse =
+    (type === 'INTERVIEW' && interview?.status === 'PENDING_CONFIRMATION') ||
+    (type === 'OFFER' && offer?.status === 'PENDING');
+  const isExpiredState = Boolean(expired || (isAwaitingResponse && remainingTimeStr === 'Đã hết hạn'));
+  const showSlaBanner = Boolean(remainingTimeStr && (isAwaitingResponse || isExpiredState));
 
   return (
     <div className="cmr-page">
@@ -377,7 +381,7 @@ export const CandidateMagicResponse = () => {
         )}
 
         {/* SLA / Expiration Banner */}
-        {remainingTimeStr && (
+        {showSlaBanner && (
           <div className={`cmr-banner ${isExpiredState ? 'cmr-banner--danger' : 'cmr-banner--warning'}`}>
             <div className="cmr-banner-left">
               <Clock size={18} style={{ color: isExpiredState ? '#dc2626' : '#d97706', flexShrink: 0 }} />
@@ -473,6 +477,23 @@ export const CandidateMagicResponse = () => {
                     <p className="cmr-status-time">
                       Đã ghi nhận lúc: {formatDateTime(interview.respondedAt)}
                     </p>
+                  </div>
+                </div>
+              )}
+
+              {interview.status === 'COMPLETED' && (
+                <div className="cmr-status-box cmr-status-box--success">
+                  <CheckCircle2 size={22} style={{ color: '#059669', flexShrink: 0, marginTop: 2 }} />
+                  <div>
+                    <h4 className="cmr-status-title">Buổi phỏng vấn đã hoàn thành</h4>
+                    <p className="cmr-status-text">
+                      {interview.candidateResponse || 'Cảm ơn bạn đã tham dự buổi phỏng vấn. Bộ phận Tuyển dụng sẽ thông báo kết quả tới bạn trong thời gian sớm nhất.'}
+                    </p>
+                    {interview.respondedAt && (
+                      <p className="cmr-status-time">
+                        Đã ghi nhận lúc: {formatDateTime(interview.respondedAt)}
+                      </p>
+                    )}
                   </div>
                 </div>
               )}

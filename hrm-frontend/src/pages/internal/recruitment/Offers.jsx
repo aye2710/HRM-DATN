@@ -35,7 +35,7 @@ import Swal from 'sweetalert2';
 import { useNavigate } from 'react-router-dom';
 import { TablePagination, usePagination } from '../../../components/common/TablePagination';
 import { DateInput } from '../../../components/common/DateInput';
-import { formatDate } from '../../../utils/dateUtils';
+import { formatDate, toISODateString } from '../../../utils/dateUtils';
 import { PageHeader } from '../../../components/common/PageHeader';
 
 // Avatar styling helpers (Bảng màu pastel hiện đại & monogram chữ cái)
@@ -80,6 +80,7 @@ export const Offers = () => {
   const [selectedCandidate, setSelectedCandidate] = useState(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [rejectingId, setRejectingId] = useState(null);
+  const [offerPolicy, setOfferPolicy] = useState({ minProbationRate: 85, expiryDays: 3 });
   const [offerForm, setOfferForm] = useState({
     candidateId: '',
     baseSalary: '15000000',
@@ -91,9 +92,21 @@ export const Offers = () => {
 
   const fetchOffers = () => {
     setLoading(true);
-    axios
-      .get('/api/offers')
-      .then((res) => setCandidates(res.data || []))
+    Promise.all([
+      axios.get('/api/offers'),
+      axios.get('/api/settings').catch(() => ({ data: [] }))
+    ])
+      .then(([offerRes, settingsRes]) => {
+        setCandidates(offerRes.data || []);
+        const list = Array.isArray(settingsRes.data) ? settingsRes.data : [];
+        const sMap = Object.fromEntries(list.map((s) => [s.key, s.value]));
+        const rawMinRate = Number(sMap.PROBATION_SALARY_PERCENT ?? 85);
+        const rawExpiry = Number(sMap.OFFER_EXPIRY_DAYS ?? 3);
+        setOfferPolicy({
+          minProbationRate: Number.isFinite(rawMinRate) && rawMinRate > 0 && rawMinRate <= 100 ? rawMinRate : 85,
+          expiryDays: Number.isFinite(rawExpiry) && rawExpiry >= 1 ? rawExpiry : 3
+        });
+      })
       .catch((err) => {
         console.error(err);
         toast.error('Lỗi khi tải danh sách Offer');
@@ -117,10 +130,10 @@ export const Offers = () => {
     setOfferForm({
       candidateId: candidate.id,
       baseSalary: candidate.offer ? String(candidate.offer.baseSalary) : '15000000',
-      probationRate: candidate.offer ? String(candidate.offer.probationRate) : '85',
+      probationRate: candidate.offer ? String(candidate.offer.probationRate) : String(offerPolicy.minProbationRate),
       startDate: candidate.offer?.startDate
-        ? new Date(candidate.offer.startDate).toLocaleDateString('en-CA')
-        : new Date(Date.now() + 7 * 86400000).toLocaleDateString('en-CA'),
+        ? toISODateString(candidate.offer.startDate)
+        : toISODateString(new Date(Date.now() + 7 * 86400000)),
       contractType: candidate.offer?.contractType || 'PROBATION',
       notes: candidate.offer?.notes || 'Chào mừng bạn gia nhập đội ngũ Công ty!'
     });
@@ -133,6 +146,10 @@ export const Offers = () => {
     if (isSubmitting) return;
     if (!offerForm.baseSalary || Number(offerForm.baseSalary) <= 0 || !offerForm.startDate) {
       return toast.error('Vui lòng điền Lương thỏa thuận (> 0) và Ngày nhận việc.');
+    }
+    const rate = Number(offerForm.probationRate);
+    if (!Number.isFinite(rate) || rate < offerPolicy.minProbationRate || rate > 100) {
+      return toast.error(`Tỷ lệ lương thử việc phải nằm trong khoảng ${offerPolicy.minProbationRate}% - 100% theo quy định công ty.`);
     }
 
     setIsSubmitting(true);
@@ -803,7 +820,7 @@ export const Offers = () => {
                 >
                   <Clock size={16} color="#475569" style={{ flexShrink: 0 }} />
                   <span>
-                    <strong>Thời hạn phản hồi Offer:</strong> Hạn chót phản hồi của ứng viên được áp dụng theo tham số cấu hình hệ thống (mặc định 3 ngày). Quá hạn mà chưa xác nhận, thư mời sẽ tự động đóng.
+                    <strong>Thời hạn phản hồi Offer:</strong> Hạn chót phản hồi của ứng viên được áp dụng theo tham số cấu hình hệ thống (hiện tại <strong>{offerPolicy.expiryDays} ngày</strong>). Quá hạn mà chưa xác nhận, thư mời sẽ tự động đóng.
                   </span>
                 </div>
 
@@ -814,7 +831,7 @@ export const Offers = () => {
                       type="number"
                       required
                       min="1"
-                      step="100000"
+                      step="1"
                       className="form-input"
                       value={offerForm.baseSalary}
                       onChange={(e) => setOfferForm({ ...offerForm, baseSalary: e.target.value })}
@@ -829,14 +846,14 @@ export const Offers = () => {
                     <input
                       type="number"
                       required
-                      min="50"
+                      min={offerPolicy.minProbationRate}
                       max="100"
                       className="form-input"
                       value={offerForm.probationRate}
                       onChange={(e) => setOfferForm({ ...offerForm, probationRate: e.target.value })}
                     />
                     <span style={{ fontSize: '0.75rem', color: '#64748B', marginTop: '0.25rem', display: 'block' }}>
-                      Mặc định 85% theo BLLĐ
+                      Tối thiểu {offerPolicy.minProbationRate}% theo cấu hình công ty &amp; BLLĐ
                     </span>
                   </div>
 

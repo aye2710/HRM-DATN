@@ -93,8 +93,23 @@ export async function validateContractCompliance(params: {
     }
   }
 
-  // Khoản 2 Điều 20 BLLĐ 2019: Tối đa MAX_DEFINITE_CONTRACTS (2) lần HĐ xác định thời hạn
+  // Khoản 1 & 2 Điều 20 BLLĐ 2019: HĐ xác định thời hạn bắt buộc có ngày kết thúc (tối đa 36 tháng) & tối đa 2 lần ký
   if (contractType === 'OFFICIAL_1Y') {
+    if (!normalizedEndDate) {
+      return {
+        ok: false,
+        error: 'Hợp đồng xác định thời hạn bắt buộc phải có ngày kết thúc (tối đa 36 tháng theo Khoản 1 Điều 20 BLLĐ 2019).'
+      };
+    }
+    const endParsed = parseCalendarDateToUtc(normalizedEndDate)!;
+    const maxEnd36Months = new Date(Date.UTC(startParsed.year, startParsed.month - 1 + 36, startParsed.day));
+    if (endParsed.utcDate > maxEnd36Months) {
+      return {
+        ok: false,
+        error: 'Thời hạn Hợp đồng xác định thời hạn không được vượt quá 36 tháng (Khoản 1 Điều 20 BLLĐ 2019).'
+      };
+    }
+
     const maxDefinite = Number(await getSettingValue('MAX_DEFINITE_CONTRACTS', 2)) || 2;
     const definiteCount = await dbClient.contract.count({
       where: {

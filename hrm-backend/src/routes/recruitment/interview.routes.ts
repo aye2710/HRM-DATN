@@ -304,12 +304,20 @@ router.put('/:id', async (req: Request, res: Response): Promise<any> => {
   try {
     const id = req.params.id as string;
     const { interviewerId, roundName, scheduledAt, location, status } = req.body;
-    const existing = await prisma.interviewRound.findUnique({ where: { id } });
+    const existing = await prisma.interviewRound.findUnique({
+      where: { id },
+      include: { candidate: true }
+    });
     if (!existing) {
       return res.status(404).json({ error: 'Không tìm thấy lịch phỏng vấn.' });
     }
     if (existing.status === 'COMPLETED') {
       return res.status(400).json({ error: 'Buổi phỏng vấn đã hoàn thành đánh giá, không thể dời lịch lại.' });
+    }
+    if (existing.candidate && !['SCREENING', 'INTERVIEWING'].includes(existing.candidate.status)) {
+      return res.status(400).json({
+        error: `Hồ sơ ứng viên đang ở trạng thái ${existing.candidate.status}, không thể chỉnh sửa lịch phỏng vấn.`
+      });
     }
 
     const now = new Date();
@@ -319,13 +327,30 @@ router.put('/:id', async (req: Request, res: Response): Promise<any> => {
       if (isNaN(parsedScheduledAt.getTime())) {
         return res.status(400).json({ error: 'Thời gian phỏng vấn không hợp lệ.' });
       }
-      if (parsedScheduledAt.getTime() < now.getTime() - 5 * 60 * 1000) {
+      const isTimeChangedFromExisting = Math.abs(parsedScheduledAt.getTime() - existing.scheduledAt.getTime()) > 60 * 1000;
+      if (isTimeChangedFromExisting && parsedScheduledAt.getTime() < now.getTime() - 5 * 60 * 1000) {
         return res.status(400).json({ error: 'Không thể dời lịch phỏng vấn về thời điểm trong quá khứ.' });
       }
     }
 
     const allowedEditStatuses = ['PENDING_CONFIRMATION', 'CONFIRMED', 'DECLINED', 'CANCELLED'];
-    const nextStatus = status ? String(status).toUpperCase() : 'PENDING_CONFIRMATION';
+    const timeChanged = parsedScheduledAt
+      ? Math.abs(parsedScheduledAt.getTime() - existing.scheduledAt.getTime()) > 60 * 1000
+      : false;
+    const locationChanged =
+      location !== undefined &&
+      String(location || '').trim() !== String(existing.location || '').trim();
+
+    // Nếu lịch đã CONFIRMED và HR chỉ sửa thông tin phụ (người phỏng vấn / tên vòng), giữ nguyên CONFIRMED & phản hồi ứng viên
+    const isMinorEditOnConfirmed =
+      existing.status === 'CONFIRMED' &&
+      !timeChanged &&
+      !locationChanged &&
+      (!status || String(status).toUpperCase() === 'CONFIRMED');
+
+    const nextStatus = status
+      ? String(status).toUpperCase()
+      : (isMinorEditOnConfirmed ? 'CONFIRMED' : 'PENDING_CONFIRMATION');
     if (!allowedEditStatuses.includes(nextStatus)) {
       return res.status(400).json({ error: 'Trạng thái lịch phỏng vấn không hợp lệ.' });
     }
@@ -339,9 +364,13 @@ router.put('/:id', async (req: Request, res: Response): Promise<any> => {
         location,
         status: nextStatus as any,
         scheduledAt: parsedScheduledAt,
-        expiresAt: newExpiresAt,
-        candidateResponse: null,
-        respondedAt: null
+        ...(isMinorEditOnConfirmed
+          ? {}
+          : {
+              expiresAt: newExpiresAt,
+              candidateResponse: null,
+              respondedAt: null
+            })
       },
       include: {
         candidate: {
@@ -350,7 +379,8 @@ router.put('/:id', async (req: Request, res: Response): Promise<any> => {
       }
     });
 
-    if (updated.candidate?.email) {
+    // Chỉ gửi lại email mời xác nhận (Magic Link 24h) khi lịch chuyển sang PENDING_CONFIRMATION (dời giờ/địa điểm/đặt lại)
+    if (!isMinorEditOnConfirmed && nextStatus === 'PENDING_CONFIRMATION' && updated.candidate?.email) {
       try {
         const JWT_SECRET = getJwtSecret();
         const magicToken = jwt.sign(
@@ -388,7 +418,7 @@ router.put('/:id', async (req: Request, res: Response): Promise<any> => {
       tableName: 'InterviewRound',
       recordId: updated.id,
       accountId: (req as any).user?.accountId,
-      details: `Cập nhật lịch phỏng vấn "${updated.roundName}"`
+      details: `Cập nhật lịch phỏng vấn "${updated.roundName}"${isMinorEditOnConfirmed ? ' (giữ nguyên xác nhận CONFIRMED)' : ''}`
     });
 
     return res.json(updated);
@@ -449,17 +479,17 @@ router.post('/:id/no-show', async (req: Request, res: Response): Promise<any> =>
     if (!interview) {
       return res.status(404).json({ error: 'Không tìm thấy lịch phỏng vấn.' });
     }
-    if (interview.candidate?.status === 'HIRED') {
-      return res.status(400).json({ error: 'Ứng viên đã được tiếp nhận chính thức (HIRED), không thể ghi nhận No-show.' });
+    if (interview.candidate?.status === 'HIRED' || interview.candidate?.status === 'REJECTED') {
+      return res.status(400).json({ error: `Ứng viên đang ở trạng thái ${interview.candidate.status}, không thể ghi nhận No-show.` });
     }
-    if (interview.status === 'COMPLETED') {
-      return res.status(400).json({ error: 'Lịch phỏng vấn đã hoàn tất đánh giá.' });
+    if (interview.status === 'COMPLETED' || interview.status === 'CANCELLED' || interview.status === 'DECLINED') {
+      return res.status(400).json({ error: 'Chỉ có thể ghi nhận vắng mặt (No-show) cho lịch phỏng vấn đang chờ hoặc đã xác nhận.' });
     }
 
     const cancelReason = reason || 'Ứng viên vắng mặt không lý do (No-show)';
 
     await prisma.$transaction(async (tx) => {
-      // 1. Cập nhật lịch thành CANCELLED
+      // 1. Cập nhật lịch hiện tại thành CANCELLED
       await tx.interviewRound.update({
         where: { id },
         data: {
@@ -469,11 +499,35 @@ router.post('/:id/no-show', async (req: Request, res: Response): Promise<any> =>
         }
       });
 
-      // 2. Tự động loại hồ sơ ứng viên nếu không phải dời lịch
+      // 2. Tự động loại hồ sơ ứng viên & hủy toàn bộ lịch PV / Offer đang mở khác nếu không phải dời lịch
       if (action !== 'RESCHEDULE') {
         await tx.candidate.update({
           where: { id: interview.candidateId },
           data: { status: 'REJECTED' }
+        });
+
+        await tx.interviewRound.updateMany({
+          where: {
+            candidateId: interview.candidateId,
+            id: { not: id },
+            status: { in: ['PENDING_CONFIRMATION', 'CONFIRMED'] }
+          },
+          data: {
+            status: 'CANCELLED',
+            candidateResponse: 'Hệ thống tự động hủy do ứng viên vắng mặt (No-show) và hồ sơ bị loại.'
+          }
+        });
+
+        await tx.jobOffer.updateMany({
+          where: {
+            candidateId: interview.candidateId,
+            status: 'PENDING'
+          },
+          data: {
+            status: 'REJECTED',
+            declineReason: 'Hệ thống tự động hủy do ứng viên vắng mặt phỏng vấn (No-show).',
+            respondedAt: new Date()
+          }
         });
       }
     });

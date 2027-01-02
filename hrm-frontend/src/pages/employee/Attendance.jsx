@@ -515,10 +515,12 @@ export const EmployeeAttendance = () => {
                   const isHoliday = rec.status === 'HOLIDAY';
                   const isAbsent = rec.status === 'ABSENT';
                   const isEarlyLeave = rec.status === 'EARLY_LEAVE';
-                  const isMissingOut = Boolean(inStr && !outStr && !isLeave && !isHoliday && !isAbsent);
+                  const dateIso = toISODateString(rec.date);
+                  const todayIso = toISODateString(new Date());
+                  const isTodayInProgress = Boolean(dateIso === todayIso && inStr && !outStr && !isLeave && !isHoliday && !isAbsent);
+                  const isMissingOut = Boolean(inStr && !outStr && !isLeave && !isHoliday && !isAbsent && !isTodayInProgress);
                   const isLateOverGrace = Boolean(lateMins > policyConfig.graceMinutes && rec.status !== 'NORMAL' && !isLeave && !isHoliday);
                   const isLateOver30 = Boolean(lateMins > 30 && rec.status !== 'NORMAL' && !isLeave && !isHoliday);
-                  const dateIso = toISODateString(rec.date);
                   const graceClock = addMinutesToTime(policyConfig.shiftStart, policyConfig.graceMinutes);
 
                   let rowBg = '#FFFFFF';
@@ -535,10 +537,10 @@ export const EmployeeAttendance = () => {
                         {rec.date ? new Date(rec.date).toLocaleDateString('vi-VN', { weekday: 'short', day: '2-digit', month: '2-digit', year: 'numeric' }) : ''}
                       </td>
                       <td style={{ padding: '0.7rem 0.9rem', fontFamily: 'monospace', fontWeight: 700, color: isLateOverGrace ? '#B45309' : '#15803D', whiteSpace: 'nowrap' }}>
-                        {isLeave || isHoliday ? '—' : (inStr || '—')} {isLateOverGrace ? `(Muộn ${lateMins}p)` : (lateMins > policyConfig.graceMinutes && rec.status === 'NORMAL' && !isLeave && !isHoliday) ? '(Đã duyệt đơn)' : lateMins > 0 && !isLeave && !isHoliday ? `(Ân hạn +${lateMins}p)` : ''}
+                        {isLeave || isHoliday || isAbsent ? '—' : (inStr || '—')} {isLateOverGrace ? `(Muộn ${lateMins}p)` : (lateMins > policyConfig.graceMinutes && rec.status === 'NORMAL' && !isLeave && !isHoliday && !isAbsent) ? '(Đã duyệt đơn)' : lateMins > 0 && !isLeave && !isHoliday && !isAbsent ? `(Ân hạn +${lateMins}p)` : ''}
                       </td>
-                      <td style={{ padding: '0.7rem 0.9rem', fontFamily: 'monospace', fontWeight: 700, color: isMissingOut ? '#B45309' : '#1E293B', whiteSpace: 'nowrap' }}>
-                        {isLeave || isHoliday ? '—' : (outStr || '⚠ — (Quên Check-out)')}
+                      <td style={{ padding: '0.7rem 0.9rem', fontFamily: 'monospace', fontWeight: 700, color: isMissingOut ? '#B45309' : (isTodayInProgress ? '#2563EB' : '#1E293B'), whiteSpace: 'nowrap' }}>
+                        {isLeave || isHoliday || isAbsent ? '—' : (outStr || (isTodayInProgress ? 'Đang trong ca...' : '⚠ — (Quên Check-out)'))}
                       </td>
                       <td style={{ padding: '0.7rem 0.9rem' }}>
                         {isPaidLeaveFull ? (
@@ -560,6 +562,10 @@ export const EmployeeAttendance = () => {
                         ) : isAbsent ? (
                           <span style={{ backgroundColor: '#FEE2E2', color: '#B91C1C', padding: '3px 8px', borderRadius: '999px', fontSize: '0.72rem', fontWeight: 700, whiteSpace: 'nowrap' }}>
                             ⛔ Vắng không phép (KP) — Trừ công
+                          </span>
+                        ) : isTodayInProgress ? (
+                          <span style={{ backgroundColor: '#EFF6FF', color: '#1D4ED8', padding: '3px 8px', borderRadius: '999px', fontSize: '0.72rem', fontWeight: 700, whiteSpace: 'nowrap' }}>
+                            🟢 Đang trong ca làm việc (Chờ Check-out)
                           </span>
                         ) : isMissingOut ? (
                           <span style={{ backgroundColor: '#FEF3C7', color: '#B45309', padding: '3px 8px', borderRadius: '999px', fontSize: '0.72rem', fontWeight: 700, whiteSpace: 'nowrap' }}>
@@ -589,6 +595,10 @@ export const EmployeeAttendance = () => {
                       <td style={{ padding: '0.7rem 1.1rem', textAlign: 'right', whiteSpace: 'nowrap' }}>
                         {isPaidLeaveFull || isPaidLeaveHalf || isUnpaidLeave || isHoliday ? (
                           <span style={{ fontSize: '0.73rem', color: '#64748B', fontWeight: 600 }}>Đã ghi nhận nghỉ</span>
+                        ) : isAbsent ? (
+                          <span style={{ fontSize: '0.73rem', color: '#B91C1C', fontWeight: 600 }}>Vắng không phép</span>
+                        ) : isTodayInProgress ? (
+                          <span style={{ fontSize: '0.73rem', color: '#2563EB', fontWeight: 600 }}>Đang làm việc</span>
                         ) : isMissingOut ? (
                           <button
                             onClick={() => goToExplanation({

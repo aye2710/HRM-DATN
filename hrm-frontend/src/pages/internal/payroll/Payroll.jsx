@@ -22,9 +22,10 @@ export const PayrollMgmt = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   const navigate = useNavigate();
 
-  // Mặc định mở Tháng 09/2026 (khớp bảng lương mẫu thực tế LLA) hoặc đọc từ URL params
-  const initialMonth = searchParams.get('month') ? Number(searchParams.get('month')) : 9;
-  const initialYear = searchParams.get('year') ? Number(searchParams.get('year')) : 2026;
+  // Mặc định mở tháng/năm hiện tại hoặc đọc từ URL params
+  const nowDate = new Date();
+  const initialMonth = searchParams.get('month') ? Number(searchParams.get('month')) : (nowDate.getMonth() + 1);
+  const initialYear = searchParams.get('year') ? Number(searchParams.get('year')) : nowDate.getFullYear();
 
   const [payrolls, setPayrolls] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -46,7 +47,13 @@ export const PayrollMgmt = () => {
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedDept, setSelectedDept] = useState('ALL');
   const [togglingLock, setTogglingLock] = useState(false);
-  const [insCaps, setInsCaps] = useState({ maxInsuranceSalary: 46800000, maxBhtnSalary: 106200000 });
+  const [insCaps, setInsCaps] = useState({
+    maxInsuranceSalary: 46800000,
+    maxBhtnSalary: 106200000,
+    bhxhRate: 8,
+    bhytRate: 1.5,
+    bhtnRate: 1
+  });
 
   // Modal chỉnh sửa dòng lương LLA
   const [editingPayslip, setEditingPayslip] = useState(null);
@@ -184,9 +191,15 @@ export const PayrollMgmt = () => {
         const list = Array.isArray(res.data) ? res.data : (res.data?.parameters || []);
         const maxIns = list.find(p => p.key === 'MAX_INSURANCE_SALARY')?.value;
         const maxBhtn = list.find(p => p.key === 'MAX_BHTN_SALARY')?.value;
+        const bhxhR = list.find(p => p.key === 'BHXH_EMPLOYEE_RATE')?.value;
+        const bhytR = list.find(p => p.key === 'BHYT_EMPLOYEE_RATE')?.value;
+        const bhtnR = list.find(p => p.key === 'BHTN_EMPLOYEE_RATE')?.value;
         setInsCaps({
           maxInsuranceSalary: maxIns !== undefined ? Number(maxIns) : 46800000,
-          maxBhtnSalary: maxBhtn !== undefined ? Number(maxBhtn) : 106200000
+          maxBhtnSalary: maxBhtn !== undefined ? Number(maxBhtn) : 106200000,
+          bhxhRate: bhxhR !== undefined ? Number(bhxhR) : 8,
+          bhytRate: bhytR !== undefined ? Number(bhytR) : 1.5,
+          bhtnRate: bhtnR !== undefined ? Number(bhtnR) : 1
         });
       })
       .catch(() => {});
@@ -200,7 +213,11 @@ export const PayrollMgmt = () => {
   }, [searchParams]);
 
   useEffect(() => {
-    setSearchParams({ month: String(month), year: String(year) });
+    const curM = searchParams.get('month');
+    const curY = searchParams.get('year');
+    if (curM !== String(month) || curY !== String(year)) {
+      setSearchParams({ month: String(month), year: String(year) }, { replace: true });
+    }
     setCurrentPage(1);
     fetchData();
   }, [month, year]);
@@ -364,7 +381,8 @@ export const PayrollMgmt = () => {
       advanceAmount: lla.advanceAmount,
       latePenaltyAmount: lla.latePenaltyAmount,
       unionFee: lla.unionFee,
-      _insDirty: false
+      _insDirty: false,
+      _insBaseChanged: false
     });
   };
 
@@ -373,13 +391,15 @@ export const PayrollMgmt = () => {
     if (!editingPayslip || savingEdit) return;
     setSavingEdit(true);
     try {
-      const { _insDirty, insuranceDeduction, ...restForm } = editForm;
+      const { _insDirty, _insBaseChanged, insuranceDeduction, ...restForm } = editForm;
       const payload = {
         ...restForm,
         standardWorkingDays: periodInfo.standardWorkingDays || 26
       };
       if (_insDirty) {
         payload.insuranceDeduction = insuranceDeduction;
+      } else if (_insBaseChanged) {
+        payload.resetCustomInsurance = true;
       }
       await axios.put(`/api/payroll/payslip/${editingPayslip.id}/lla-adjust`, payload);
       toast.success(`Đã cập nhật bảng lương của ${editingPayslip.employee?.fullName}!`);
@@ -1097,7 +1117,7 @@ export const PayrollMgmt = () => {
 
                           {/* Cột E: Ngày công thực tế */}
                           <td style={{ textAlign: 'right', borderRight: '1px solid #CBD5E1', padding: '8px', fontWeight: 700, color: '#0F172A' }}>
-                            {Number(seg.workingDays || 0).toFixed(1)}
+                            {Number(seg.workingDays || 0).toLocaleString('vi-VN', { minimumFractionDigits: 0, maximumFractionDigits: 2 })}
                           </td>
 
                           {/* Cột F: Tổng lương */}
@@ -1380,7 +1400,8 @@ export const PayrollMgmt = () => {
                 <label className="form-label text-xs font-bold">Ngày công thực tế / {periodInfo.standardWorkingDays || 26} (Cột E)</label>
                 <input
                   type="number"
-                  step="0.5"
+                  min="0"
+                  step="0.01"
                   className="form-input"
                   value={editForm.actualWorkingDays}
                   onChange={e => setEditForm({ ...editForm, actualWorkingDays: Number(e.target.value) })}
@@ -1434,10 +1455,9 @@ export const PayrollMgmt = () => {
                   value={editForm.insuranceBaseSalary}
                   onChange={e => {
                     const insBase = Math.max(0, Number(e.target.value));
-                    const curLla = editingPayslip ? getLla(editingPayslip) : {};
-                    const bhxhR = Number(curLla.bhxhRate ?? 8) / 100;
-                    const bhytR = Number(curLla.bhytRate ?? 1.5) / 100;
-                    const bhtnR = Number(curLla.bhtnRate ?? 1) / 100;
+                    const bhxhR = Number(insCaps.bhxhRate ?? 8) / 100;
+                    const bhytR = Number(insCaps.bhytRate ?? 1.5) / 100;
+                    const bhtnR = Number(insCaps.bhtnRate ?? 1) / 100;
                     const baseBhxhBhyt = Math.min(insBase, insCaps.maxInsuranceSalary);
                     const baseBhtn = Math.min(insBase, insCaps.maxBhtnSalary);
                     const autoDed = Math.round(baseBhxhBhyt * bhxhR) + Math.round(baseBhxhBhyt * bhytR) + Math.round(baseBhtn * bhtnR);
@@ -1445,7 +1465,8 @@ export const PayrollMgmt = () => {
                       ...editForm,
                       insuranceBaseSalary: insBase,
                       insuranceDeduction: autoDed,
-                      _insDirty: false
+                      _insDirty: false,
+                      _insBaseChanged: true
                     });
                   }}
                 />
@@ -1456,7 +1477,7 @@ export const PayrollMgmt = () => {
                   type="number"
                   className="form-input"
                   value={editForm.insuranceDeduction}
-                  onChange={e => setEditForm({ ...editForm, insuranceDeduction: Number(e.target.value), _insDirty: true })}
+                  onChange={e => setEditForm({ ...editForm, insuranceDeduction: Number(e.target.value), _insDirty: true, _insBaseChanged: false })}
                 />
               </div>
             </div>

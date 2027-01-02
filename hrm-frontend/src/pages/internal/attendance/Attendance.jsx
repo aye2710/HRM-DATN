@@ -21,7 +21,17 @@ export const AttendanceMgmt = () => {
   const [departments, setDepartments] = useState([]);
   const [loading, setLoading] = useState(true);
   const [sweeping, setSweeping] = useState(false);
-  const [shiftPolicy, setShiftPolicy] = useState({ startTime: '08:00', graceMinutes: 5 });
+  const [shiftPolicy, setShiftPolicy] = useState({
+    startTime: '08:00',
+    endTime: '17:30',
+    breakTime: '12:00 - 13:30',
+    workHours: 8,
+    graceMinutes: 5,
+    morningCutoff: '09:00',
+    calcMode: 'PRO_RATA',
+    minHoursFullDay: 7.0,
+    minHoursHalfDay: 3.5,
+  });
 
   // Filters
   const [selectedDate, setSelectedDate] = useState(initialTodayStr);
@@ -77,12 +87,19 @@ export const AttendanceMgmt = () => {
         shiftsList.find(s => s.isActive && s.name?.toLowerCase().includes('hành chính')) ||
         shiftsList.find(s => s.isActive && s.startTime === '08:00') ||
         shiftsList.find(s => s.isActive) ||
-        shiftsList[0];
+        null;
       const settingsList = Array.isArray(settingsRes.data) ? settingsRes.data : [];
-      const graceSetting = settingsList.find(s => s.key === 'LATE_GRACE_PERIOD_MINUTES');
+      const sMap = Object.fromEntries(settingsList.map(s => [s.key, s.value]));
       setShiftPolicy({
         startTime: defaultShift?.startTime || '08:00',
-        graceMinutes: Number(graceSetting?.value ?? 5)
+        endTime: defaultShift?.endTime || String(sMap.STANDARD_SHIFT_END_TIME || '17:30'),
+        breakTime: defaultShift?.breakTime ?? '12:00 - 13:30',
+        workHours: Number(defaultShift?.workHours ?? sMap.STANDARD_WORK_HOURS_PER_DAY ?? 8),
+        graceMinutes: Number(sMap.LATE_GRACE_PERIOD_MINUTES ?? 5),
+        morningCutoff: String(sMap.MORNING_LATE_CUTOFF_TIME || '09:00').trim(),
+        calcMode: String(sMap.ATTENDANCE_WORK_CALCULATION_MODE || 'PRO_RATA').toUpperCase().trim(),
+        minHoursFullDay: Number(sMap.MIN_HOURS_FULL_DAY ?? 7.0),
+        minHoursHalfDay: Number(sMap.MIN_HOURS_HALF_DAY ?? 3.5),
       });
 
       setAttendances(attRes.data || []);
@@ -246,9 +263,22 @@ export const AttendanceMgmt = () => {
       });
 
       const totalActualDays = empRecords.reduce((sum, r) => sum + (Number(r.workingDay) || 0), 0);
-      const lateCount = empRecords.filter(r => r.status === 'LATE' || (r.checkIn && !r.checkOut)).length;
+      const lateCount = empRecords.filter(
+        r =>
+          r.status === 'LATE' ||
+          r.status === 'EARLY_LEAVE' ||
+          (r.checkIn && !r.checkOut && !['ON_LEAVE', 'HOLIDAY', 'ABSENT'].includes(r.status))
+      ).length;
       const earlyLeaveCount = empRecords.filter(r => r.status === 'EARLY_LEAVE').length;
-      const onLeaveCount = empRecords.filter(r => r.status === 'ON_LEAVE').length;
+      const onLeaveCount = Number(
+        empRecords.reduce((sum, r) => {
+          if (r.status !== 'ON_LEAVE') return sum;
+          const wd = Number(r.workingDay || 0);
+          if (wd <= 0) return sum; // Nghỉ không lương (KL) không tính vào Nghỉ phép (P)
+          if (r.checkIn || r.checkOut) return sum + 0.5; // Nghỉ nửa buổi + đi làm nửa buổi
+          return sum + wd;
+        }, 0).toFixed(2)
+      );
       const holidayCount = empRecords.filter(r => r.status === 'HOLIDAY').length;
       const absentCount = empRecords.filter(r => r.status === 'ABSENT').length;
       const standardDays = Number(monthSchedule.standardDays || 26);
@@ -327,9 +357,21 @@ export const AttendanceMgmt = () => {
     if (!isoStr) return null;
     const d = new Date(isoStr);
     if (isNaN(d.getTime())) return null;
-    const hh = String(d.getHours()).padStart(2, '0');
-    const mm = String(d.getMinutes()).padStart(2, '0');
-    return `${hh}:${mm}`;
+    try {
+      const parts = new Intl.DateTimeFormat('en-GB', {
+        timeZone: 'Asia/Ho_Chi_Minh',
+        hour: '2-digit',
+        minute: '2-digit',
+        hour12: false,
+      }).formatToParts(d);
+      const hh = parts.find(p => p.type === 'hour')?.value || '00';
+      const mm = parts.find(p => p.type === 'minute')?.value || '00';
+      return `${hh === '24' ? '00' : hh}:${mm}`;
+    } catch {
+      const hh = String(d.getHours()).padStart(2, '0');
+      const mm = String(d.getMinutes()).padStart(2, '0');
+      return `${hh}:${mm}`;
+    }
   };
 
   // Submit Manual Adjustment
@@ -341,8 +383,8 @@ export const AttendanceMgmt = () => {
 
     setSubmittingManual(true);
     try {
-      const checkInISO = manualForm.checkInTime ? `${manualForm.date}T${manualForm.checkInTime}:00` : null;
-      const checkOutISO = manualForm.checkOutTime ? `${manualForm.date}T${manualForm.checkOutTime}:00` : null;
+      const checkInISO = manualForm.checkInTime ? `${manualForm.date}T${manualForm.checkInTime}:00+07:00` : null;
+      const checkOutISO = manualForm.checkOutTime ? `${manualForm.date}T${manualForm.checkOutTime}:00+07:00` : null;
 
       const finalStatus = manualForm.status;
       const finalWorkingDay = Number(manualForm.workingDay ?? 1.0);
@@ -382,13 +424,44 @@ export const AttendanceMgmt = () => {
     }
   };
 
-  // Tính toán số công & trạng thái tự động dựa trên giờ vào, giờ ra và ngày chấm công
+  const parseHHMM = (str, fallbackMins) => {
+    if (!str || typeof str !== 'string' || !str.includes(':')) return fallbackMins;
+    const [h, m] = str.trim().split(':').map(Number);
+    if (!Number.isFinite(h) || !Number.isFinite(m)) return fallbackMins;
+    return h * 60 + m;
+  };
+
+  // Tính toán số công & trạng thái tự động dựa trên giờ vào, giờ ra, cấu hình ca và ngày chấm công
   const calculateAutoWork = (inTime, outTime, dateStr, currentStatus) => {
+    // Thứ 7 cách tuần x2 công (áp dụng đồng bộ với backend cho cả nghỉ phép/lễ nếu rơi vào T7 làm việc)
+    let dayMult = 1.0;
+    if (dateStr) {
+      const parts = dateStr.split('-').map(Number);
+      if (parts.length === 3) {
+        const dObj = new Date(parts[0], parts[1] - 1, parts[2], 12, 0, 0);
+        if (dObj.getDay() === 6) {
+          const isWorkingSat = Boolean(monthSchedule?.workingSaturdays?.includes(dateStr));
+          if (isWorkingSat) {
+            dayMult = Number(monthSchedule?.satMultiplier || 2.0);
+          }
+        }
+      }
+    }
+
     // Nếu là các loại nghỉ phép/lễ đặc thù:
-    if (currentStatus === 'ON_LEAVE') return { work: 1.0, status: 'ON_LEAVE', hint: 'Nghỉ phép năm hưởng nguyên lương (1.0 công)' };
-    if (currentStatus === 'ON_LEAVE_HALF') return { work: 0.5, status: 'ON_LEAVE_HALF', hint: 'Nửa ngày phép có lương (0.5 công)' };
+    if (currentStatus === 'ON_LEAVE') {
+      const w = Number((1.0 * dayMult).toFixed(2));
+      return { work: w, status: 'ON_LEAVE', hint: `Nghỉ phép năm hưởng nguyên lương (${w} công)` };
+    }
+    if (currentStatus === 'ON_LEAVE_HALF') {
+      const w = Number((0.5 * dayMult).toFixed(2));
+      return { work: w, status: 'ON_LEAVE_HALF', hint: `Nửa ngày phép có lương (${w} công)` };
+    }
     if (currentStatus === 'UNPAID_LEAVE') return { work: 0.0, status: 'UNPAID_LEAVE', hint: 'Nghỉ không hưởng lương (0 công)' };
-    if (currentStatus === 'HOLIDAY') return { work: 1.0, status: 'HOLIDAY', hint: 'Nghỉ lễ tết theo quy định BLLĐ (1.0 công)' };
+    if (currentStatus === 'HOLIDAY') {
+      const w = Number((1.0 * dayMult).toFixed(2));
+      return { work: w, status: 'HOLIDAY', hint: `Nghỉ lễ tết theo quy định BLLĐ (${w} công)` };
+    }
     if (currentStatus === 'ABSENT') return { work: 0.0, status: 'ABSENT', hint: 'Vắng không phép (0 công)' };
 
     if (!inTime || !outTime) {
@@ -411,45 +484,46 @@ export const AttendanceMgmt = () => {
       return { work: 0.0, status: 'EARLY_LEAVE', hint: 'Giờ ra phải lớn hơn giờ vào' };
     }
 
-    // Thứ 7 cách tuần x2 công
-    let dayMult = 1.0;
-    if (dateStr) {
-      const parts = dateStr.split('-').map(Number);
-      if (parts.length === 3) {
-        const dObj = new Date(parts[0], parts[1] - 1, parts[2], 12, 0, 0);
-        if (dObj.getDay() === 6) {
-          const isWorkingSat = Boolean(monthSchedule?.workingSaturdays?.includes(dateStr));
-          if (isWorkingSat) {
-            dayMult = Number(monthSchedule?.satMultiplier || 2.0);
-          }
-        }
+    const shiftStart = parseHHMM(shiftPolicy.startTime, 8 * 60);
+    const shiftEnd = parseHHMM(shiftPolicy.endTime, 17 * 60 + 30);
+    let breakStart = null;
+    let breakEnd = null;
+    if (shiftPolicy.breakTime && shiftPolicy.breakTime.includes('-')) {
+      const [bStartStr, bEndStr] = shiftPolicy.breakTime.split('-');
+      const bs = parseHHMM(bStartStr, NaN);
+      const be = parseHHMM(bEndStr, NaN);
+      if (Number.isFinite(bs) && Number.isFinite(be) && be > bs) {
+        breakStart = bs;
+        breakEnd = be;
       }
     }
-
-    const shiftStart = 8 * 60; // 08:00
-    const shiftEnd = 17 * 60 + 30; // 17:30
-    const breakStart = 12 * 60; // 12:00
-    const breakEnd = 13 * 60 + 30; // 13:30
-    const cutoffMins = 9 * 60; // 09:00 (Cổng chặn kỷ luật)
-    const graceMins = 5; // 08:05 (Ân hạn)
+    const cutoffMins = parseHHMM(shiftPolicy.morningCutoff, 9 * 60);
+    const graceMins = Number.isFinite(shiftPolicy.graceMinutes) ? shiftPolicy.graceMinutes : 5;
+    const standardHours = Number(shiftPolicy.workHours) > 0 ? Number(shiftPolicy.workHours) : 8.0;
+    const minFull = Number(shiftPolicy.minHoursFullDay) > 0 ? Number(shiftPolicy.minHoursFullDay) : 7.0;
+    const minHalf = Number(shiftPolicy.minHoursHalfDay) > 0 ? Number(shiftPolicy.minHoursHalfDay) : 3.5;
+    const calcMode = shiftPolicy.calcMode === 'STEP_BASED' ? 'STEP_BASED' : 'PRO_RATA';
+    const cutoffLabel = shiftPolicy.morningCutoff || '09:00';
 
     const morningForfeited = inMins > cutoffMins;
     const isLate = inMins > (shiftStart + graceMins);
     const isEarly = outMins < shiftEnd;
 
-    const effStart = morningForfeited ? Math.max(inMins, breakEnd) : Math.max(inMins, shiftStart);
+    const effStart = morningForfeited
+      ? Math.max(inMins, breakEnd ?? (shiftStart + Math.floor((shiftEnd - shiftStart) / 2)))
+      : Math.max(inMins, shiftStart);
     const effEnd = Math.min(outMins, shiftEnd);
 
     if (effEnd <= effStart) {
       return {
         work: 0.0,
         status: morningForfeited ? 'LATE' : 'EARLY_LEAVE',
-        hint: morningForfeited ? 'Đến sau 09:00 (hủy công sáng) & không làm ca chiều → 0 công' : 'Thời gian làm ngoài ca'
+        hint: morningForfeited ? `Đến sau ${cutoffLabel} (hủy công sáng) & không làm ca chiều → 0 công` : 'Thời gian làm ngoài ca'
       };
     }
 
     let breakDeduction = 0;
-    if (!morningForfeited) {
+    if (!morningForfeited && breakStart !== null && breakEnd !== null) {
       const overlapStart = Math.max(effStart, breakStart);
       const overlapEnd = Math.min(effEnd, breakEnd);
       if (overlapEnd > overlapStart) {
@@ -468,57 +542,86 @@ export const AttendanceMgmt = () => {
     }
 
     if (morningForfeited) {
-      if (netHours < 3.5) {
+      if (netHours < minHalf) {
         return {
           work: 0.0,
           status: 'LATE',
-          hint: `Đến sau 09:00 (hủy công sáng) & Chiều làm ${netHours}h < 3.5h → 0 công`
+          hint: `Đến sau ${cutoffLabel} (hủy công sáng) & Chiều làm ${netHours}h < ${minHalf}h → 0 công`
         };
       }
-      const afternoonWork = Number((0.5 * dayMult).toFixed(2));
+      const afternoonBase = calcMode === 'PRO_RATA'
+        ? Math.min(0.5, Math.round((netHours / standardHours) * 100) / 100)
+        : 0.5;
+      const afternoonWork = Number((afternoonBase * dayMult).toFixed(2));
       return {
         work: afternoonWork,
         status: 'LATE',
-        hint: `Đến sau 09:00 (hủy công sáng) & Chiều làm ${netHours}h → ${afternoonWork} công`
+        hint: `Đến sau ${cutoffLabel} (hủy công sáng) & Chiều làm ${netHours}h → ${afternoonWork} công`
       };
     }
 
-    if (!isEarly && netHours >= 7.75) {
+    if (calcMode === 'STEP_BASED') {
+      if (netHours >= minFull) {
+        const fullWork = Number((1.0 * dayMult).toFixed(2));
+        return {
+          work: fullWork,
+          status: autoStatus,
+          hint: `Đạt ngưỡng cả ngày (${netHours}h ≥ ${minFull}h) → ${fullWork} công`
+        };
+      }
+      if (netHours >= minHalf) {
+        const halfWork = Number((0.5 * dayMult).toFixed(2));
+        return {
+          work: halfWork,
+          status: autoStatus,
+          hint: `Đạt ngưỡng nửa ngày (${netHours}h ≥ ${minHalf}h) → ${halfWork} công`
+        };
+      }
+      return {
+        work: 0.0,
+        status: autoStatus,
+        hint: `Thời gian làm ${netHours}h < ${minHalf}h (dưới sàn nửa ngày) → 0 công`
+      };
+    }
+
+    if (!isEarly && netHours >= standardHours - 0.25) {
       const fullWork = Number((1.0 * dayMult).toFixed(2));
       return {
         work: fullWork,
         status: autoStatus,
-        hint: `Đủ ca chuẩn (${netHours}h / 8.0h) → ${fullWork} công`
+        hint: `Đủ ca chuẩn (${netHours}h / ${standardHours}h) → ${fullWork} công`
       };
     }
 
-    if (netHours < 3.5) {
+    if (netHours < minHalf) {
       return {
         work: 0.0,
         status: autoStatus,
-        hint: `Thời gian làm ${netHours}h < 3.5h (dưới sàn nửa ngày) → 0 công`
+        hint: `Thời gian làm ${netHours}h < ${minHalf}h (dưới sàn nửa ngày) → 0 công`
       };
     }
 
-    // Pro-rata: netHours / 8.0
-    const ratio = Math.min(1.0, Math.round((netHours / 8.0) * 100) / 100);
+    // Pro-rata: netHours / standardHours
+    const ratio = Math.min(1.0, Math.round((netHours / standardHours) * 100) / 100);
     const proRataWork = Number((ratio * dayMult).toFixed(2));
     return {
       work: proRataWork,
       status: autoStatus,
-      hint: `Làm thực tế ${netHours}h / 8.0h (trừ 1.5h trưa) → ${proRataWork} công (${isEarly ? 'Về sớm' : 'Đúng giờ'})`
+      hint: `Làm thực tế ${netHours}h / ${standardHours}h → ${proRataWork} công (${isEarly ? 'Về sớm' : 'Đúng giờ'})`
     };
   };
 
   // Mở modal điều chỉnh công mới từ nút bấm header (reset trắng để HR tự chọn)
   const handleOpenNewAdjust = () => {
     const todayStr = toISODateString(new Date());
-    const auto = calculateAutoWork('08:00', '17:30', todayStr, 'NORMAL');
+    const defaultStart = shiftPolicy.startTime || '08:00';
+    const defaultEnd = shiftPolicy.endTime || '17:30';
+    const auto = calculateAutoWork(defaultStart, defaultEnd, todayStr, 'NORMAL');
     setManualForm({
       employeeId: '',
       date: todayStr,
-      checkInTime: '08:00',
-      checkOutTime: '17:30',
+      checkInTime: defaultStart,
+      checkOutTime: defaultEnd,
       status: auto.status,
       workingDay: auto.work,
       note: '',
@@ -531,6 +634,7 @@ export const AttendanceMgmt = () => {
     if (!att?.status) return 'NORMAL';
     if (att.status === 'ON_LEAVE') {
       const wd = Number(att.workingDay ?? 1);
+      if (att.checkIn || att.checkOut) return 'ON_LEAVE_HALF';
       if (wd === 0) return 'UNPAID_LEAVE';
       if (wd > 0 && wd < 1) return 'ON_LEAVE_HALF';
       return 'ON_LEAVE';
@@ -562,13 +666,15 @@ export const AttendanceMgmt = () => {
         autoHint: auto.hint
       }));
     } else {
-      const auto = calculateAutoWork('08:00', '17:30', dateStr, 'NORMAL');
+      const defaultStart = shiftPolicy.startTime || '08:00';
+      const defaultEnd = shiftPolicy.endTime || '17:30';
+      const auto = calculateAutoWork(defaultStart, defaultEnd, dateStr, 'NORMAL');
       setManualForm(prev => ({
         ...prev,
         employeeId: empId,
         date: dateStr,
-        checkInTime: '08:00',
-        checkOutTime: '17:30',
+        checkInTime: defaultStart,
+        checkOutTime: defaultEnd,
         status: auto.status,
         workingDay: auto.work,
         autoHint: auto.hint
@@ -597,12 +703,14 @@ export const AttendanceMgmt = () => {
         autoHint: auto.hint
       });
     } else {
-      const auto = calculateAutoWork('07:50', '17:35', targetDate, 'NORMAL');
+      const defaultStart = shiftPolicy.startTime || '08:00';
+      const defaultEnd = shiftPolicy.endTime || '17:30';
+      const auto = calculateAutoWork(defaultStart, defaultEnd, targetDate, 'NORMAL');
       setManualForm({
         employeeId: targetEmpId,
         date: targetDate,
-        checkInTime: '07:50',
-        checkOutTime: '17:35',
+        checkInTime: defaultStart,
+        checkOutTime: defaultEnd,
         status: auto.status,
         workingDay: auto.work,
         note: 'Bổ sung công trực tiếp trên bảng ma trận',
@@ -750,7 +858,16 @@ export const AttendanceMgmt = () => {
             Bảng chấm công (Ma trận)
           </button>
           <button
-            onClick={() => setActiveTab('daily')}
+            onClick={() => {
+              setActiveTab('daily');
+              if (selectedDate && /^\d{4}-\d{2}-\d{2}$/.test(selectedDate)) {
+                const [sy, sm] = selectedDate.split('-').map(Number);
+                if (sy && sm && (sy !== Number(selectedYear) || sm !== Number(selectedMonth))) {
+                  setSelectedYear(sy);
+                  setSelectedMonth(sm);
+                }
+              }
+            }}
             style={{
               padding: '0.38rem 0.85rem',
               borderRadius: '0.375rem',
@@ -1210,10 +1327,12 @@ export const AttendanceMgmt = () => {
                     const checkInDate = att.checkIn ? new Date(att.checkIn) : null;
                     const checkOutDate = att.checkOut ? new Date(att.checkOut) : null;
 
+                    const checkInShort = formatTimeShort(att.checkIn);
                     let lateMinutes = 0;
-                    if (checkInDate && att.status !== 'ON_LEAVE' && att.status !== 'HOLIDAY' && att.status !== 'ABSENT') {
+                    if (checkInShort && att.status !== 'ON_LEAVE' && att.status !== 'HOLIDAY' && att.status !== 'ABSENT') {
                       const [sH = 8, sM = 0] = String(shiftPolicy.startTime || '08:00').split(':').map(Number);
-                      const totalMin = checkInDate.getHours() * 60 + checkInDate.getMinutes();
+                      const [cH = 0, cM = 0] = checkInShort.split(':').map(Number);
+                      const totalMin = cH * 60 + cM;
                       const standardMin = sH * 60 + sM;
                       if (totalMin > standardMin) {
                         lateMinutes = totalMin - standardMin;

@@ -190,6 +190,7 @@ export async function hireCandidateTx(
       gender: po?.gender || null,
       dateOfBirth: po?.dateOfBirth ? new Date(po.dateOfBirth) : null,
       address: po?.address || null,
+      permanentAddress: po?.address || null,
       nationality: po?.nationality || 'Việt Nam',
       maritalStatus: po?.maritalStatus || null,
       taxCode: po?.taxCode || null,

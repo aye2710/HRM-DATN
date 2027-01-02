@@ -202,6 +202,60 @@ export const EmployeeLeave = () => {
   const leaveDaysCount = formData.startDate && formData.endDate 
     ? calculateDays(formData.startDate, formData.endDate, formData.session) 
     : 0;
+  const approvalThreshold = quotaInfo.approvalThreshold ?? 2;
+
+  const previewAvailableDays = useMemo(() => {
+    const expiryMmDd = /^\d{2}-\d{2}$/.test(String(quotaInfo.carryExpirySetting || ''))
+      ? String(quotaInfo.carryExpirySetting)
+      : '03-31';
+    const currentYear = new Date().getFullYear();
+    const sStr = toISODateString(formData.startDate);
+    const eStr = toISODateString(formData.endDate);
+    if (!sStr || !eStr || eStr < sStr) return availableDays;
+
+    const [sy, sm, sd] = sStr.split('-').map(Number);
+    const [ey, em, ed] = eStr.split('-').map(Number);
+    const cur = new Date(Date.UTC(sy, sm - 1, sd));
+    const endUtc = new Date(Date.UTC(ey, em - 1, ed));
+
+    let carryEligibleDays = 0;
+    while (cur <= endUtc) {
+      const y = cur.getUTCFullYear();
+      const m = cur.getUTCMonth() + 1;
+      const d = cur.getUTCDate();
+      const dow = cur.getUTCDay();
+      const dStr = `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+      if (!holidaySet.has(dStr) && dow !== 0 && (dow !== 6 || isWorkingSaturday(y, m, d))) {
+        let fraction = 1.0;
+        const isFirst = cur.getTime() === Date.UTC(sy, sm - 1, sd);
+        const isLast = cur.getTime() === endUtc.getTime();
+        if (isFirst && isLast && (formData.session === 'MORNING' || formData.session === 'AFTERNOON')) {
+          fraction = 0.5;
+        }
+        const dayMult = dow === 6 ? Number(satConfig.multiplier || 2) : 1.0;
+        if (y === currentYear && dStr.slice(5) <= expiryMmDd) {
+          carryEligibleDays = Number((carryEligibleDays + fraction * dayMult).toFixed(2));
+        }
+      }
+      cur.setUTCDate(cur.getUTCDate() + 1);
+    }
+
+    const rawCarryRemain = Math.max(0, Number(balance.carryForwardDays || 0) - Number(balance.carryForwardUsed || 0));
+    const usableCarry = Number(Math.min(carryEligibleDays, rawCarryRemain).toFixed(2));
+    return Number(Math.max(0, totalDays - usedDays + usableCarry).toFixed(2));
+  }, [
+    formData.startDate,
+    formData.endDate,
+    formData.session,
+    quotaInfo.carryExpirySetting,
+    balance.carryForwardDays,
+    balance.carryForwardUsed,
+    totalDays,
+    usedDays,
+    availableDays,
+    holidaySet,
+    satConfig
+  ]);
 
   // Kiểm tra thời hạn báo trước theo Company-wide Policies (cập nhật 14/10/2026: >= 48 giờ làm việc)
   const isUrgentNotice = useMemo(() => {
@@ -872,7 +926,7 @@ export const EmployeeLeave = () => {
                     const currentType = leaveTypes.find(t => t.id === formData.leaveTypeId);
                     const deductsAnnual = currentType ? currentType.deductAnnualLeave : formData.leaveType === 'PAID';
                     if (!deductsAnnual || leaveDaysCount <= 0) return null;
-                    const projected = availableDays - leaveDaysCount;
+                    const projected = Number((previewAvailableDays - leaveDaysCount).toFixed(2));
                     const overQuota = projected < 0;
                     return (
                       <div className="resp-wrap" style={{
@@ -889,8 +943,8 @@ export const EmployeeLeave = () => {
                         <span>Dự kiến quỹ phép sau đơn này:</span>
                         <strong>
                           {overQuota
-                            ? `Vượt ${Math.abs(projected)} ngày (Còn ${availableDays} ngày)`
-                            : `Còn ${projected} / ${availableDays} ngày`}
+                            ? `Vượt ${Math.abs(projected)} ngày (Khả dụng: ${previewAvailableDays} ngày)`
+                            : `Còn ${projected} / ${previewAvailableDays} ngày`}
                         </strong>
                       </div>
                     );
@@ -912,7 +966,7 @@ export const EmployeeLeave = () => {
                   )}
 
                   {/* Quy định bàn giao & duyệt cấp BGĐ nếu nghỉ vượt ngưỡng LEAVE_APPROVAL_THRESHOLD */}
-                  {leaveDaysCount > (quotaInfo.approvalThreshold || 2) && (
+                  {leaveDaysCount > approvalThreshold && (
                     <div style={{
                       padding: '0.65rem 0.85rem',
                       borderRadius: '0.5rem',
@@ -922,13 +976,13 @@ export const EmployeeLeave = () => {
                       color: '#166534',
                       lineHeight: 1.45
                     }}>
-                      <strong>📋 Nghỉ trên {quotaInfo.approvalThreshold || 2} ngày ({leaveDaysCount} ngày):</strong> Đơn nghỉ dài ngày sẽ được chuyển lên <strong>Ban Giám Đốc phê duyệt</strong> và bắt buộc chỉ định <strong>Người nhận bàn giao công việc</strong> bên dưới.
+                      <strong>📋 Nghỉ trên {approvalThreshold} ngày ({leaveDaysCount} ngày):</strong> Đơn nghỉ dài ngày sẽ được chuyển lên <strong>Ban Giám Đốc phê duyệt</strong> và bắt buộc chỉ định <strong>Người nhận bàn giao công việc</strong> bên dưới.
                     </div>
                   )}
                 </div>
               )}
 
-              {leaveDaysCount > (quotaInfo.approvalThreshold || 2) && (
+              {leaveDaysCount > approvalThreshold && (
                 <div>
                   <label style={{ display: 'block', fontSize: '0.8125rem', fontWeight: 600, color: '#334155', marginBottom: '0.4rem' }}>
                     Người nhận bàn giao công việc trong thời gian nghỉ <span style={{ color: '#EF4444' }}>*</span>

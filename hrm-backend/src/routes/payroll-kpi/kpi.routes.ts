@@ -11,12 +11,26 @@ const hrOnly = adminOnly;
 const managerOrHr = adminOnly;
 
 async function getOrCreateCurrentQuarterCycle(dbClient: any = prisma) {
+  const vnNow = getVnNowParts();
+
+  // Tự động đóng các kỳ đánh giá ACTIVE đã quá hạn chót (endDate < hôm nay giờ VN)
+  await dbClient.reviewCycle.updateMany({
+    where: {
+      status: 'ACTIVE',
+      endDate: { lt: vnNow.utcDate }
+    },
+    data: { status: 'CLOSED' }
+  });
+
   let activeCycle = await dbClient.reviewCycle.findFirst({
-    where: { status: 'ACTIVE' },
+    where: {
+      status: 'ACTIVE',
+      endDate: { gte: vnNow.utcDate }
+    },
     orderBy: { startDate: 'desc' }
   });
+
   if (!activeCycle) {
-    const vnNow = getVnNowParts();
     const q = Math.floor((vnNow.month - 1) / 3) + 1;
     const startMonth = (q - 1) * 3 + 1;
     const endMonth = q * 3;
@@ -774,6 +788,14 @@ router.post('/assign-template', authenticateToken, managerOrHr, async (req: any,
     if (!activeCycle) {
       return res.status(400).json({ error: 'Không tìm thấy chu kỳ đánh giá hợp lệ.' });
     }
+    if (activeCycle.status !== 'ACTIVE') {
+      return res.status(400).json({ error: 'Chu kỳ đánh giá đã đóng, không thể giao thêm KPI.' });
+    }
+    const vnTodayAssign = getVnNowParts();
+    const assignCycleEnd = parseCalendarDateToUtc(activeCycle.endDate);
+    if (assignCycleEnd && vnTodayAssign.dateStr > assignCycleEnd.dateStr) {
+      return res.status(400).json({ error: 'Chu kỳ đánh giá đã quá hạn chót, không thể giao thêm KPI.' });
+    }
     const targetCycleId = activeCycle.id;
     const defaultPeriodStr = formatCyclePeriodFallback(activeCycle);
 
@@ -888,7 +910,7 @@ router.post('/assign-template', authenticateToken, managerOrHr, async (req: any,
 // Gán KPI đơn lẻ thủ công cho nhân viên hoặc nhóm nhân viên (Quản lý / HR Only)
 router.post('/kpi', authenticateToken, managerOrHr, async (req: any, res: Response): Promise<any> => {
   try {
-    const { employeeId, employeeIds, departmentId, department, positionId, scope, description, target, achieved, unit, weight, category, period, startDate, endDate, reviewCycleId, direction, maxScoreCap, minScoreFloor } = req.body;
+    const { employeeId, employeeIds, departmentId, department, positionId, scope, description, target, achieved, unit, weight, category, period, startDate, endDate, reviewCycleId, direction, maxScoreCap, minScoreFloor, evidenceUrl } = req.body;
 
     let targetEmployeeIds: string[] = [];
     if (employeeIds && Array.isArray(employeeIds) && employeeIds.length > 0) {
@@ -949,6 +971,14 @@ router.post('/kpi', authenticateToken, managerOrHr, async (req: any, res: Respon
     if (!activeCycle) {
       return res.status(400).json({ error: 'Không tìm thấy chu kỳ đánh giá hợp lệ.' });
     }
+    if (activeCycle.status !== 'ACTIVE') {
+      return res.status(400).json({ error: 'Chu kỳ đánh giá đã đóng, không thể gán thêm KPI.' });
+    }
+    const vnTodayKpi = getVnNowParts();
+    const kpiCycleEnd = parseCalendarDateToUtc(activeCycle.endDate);
+    if (kpiCycleEnd && vnTodayKpi.dateStr > kpiCycleEnd.dateStr) {
+      return res.status(400).json({ error: 'Chu kỳ đánh giá đã quá hạn chót, không thể gán thêm KPI.' });
+    }
     const targetCycleId = activeCycle.id;
     const defaultPeriodStr = formatCyclePeriodFallback(activeCycle);
     const cleanDesc = String(description).trim();
@@ -966,6 +996,10 @@ router.post('/kpi', authenticateToken, managerOrHr, async (req: any, res: Respon
       }
 
       let createdCount = 0;
+      const cleanEvidenceUrl =
+        evidenceUrl !== undefined && evidenceUrl !== null && String(evidenceUrl).trim() !== ''
+          ? String(evidenceUrl).trim()
+          : null;
       for (const empId of eligibleIds) {
         await tx.kPI.create({
           data: {
@@ -981,6 +1015,7 @@ router.post('/kpi', authenticateToken, managerOrHr, async (req: any, res: Respon
             minScoreFloor: parsedMinFloor,
             category: category || 'OUTPUT',
             period: period || (startDate && endDate ? `${startDate} - ${endDate}` : defaultPeriodStr),
+            evidenceUrl: cleanEvidenceUrl,
             status: 'IN_PROGRESS'
           }
         });

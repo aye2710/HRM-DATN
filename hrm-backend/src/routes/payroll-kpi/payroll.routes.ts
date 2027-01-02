@@ -668,20 +668,33 @@ router.put('/payslip/:id/lla-adjust', authenticateToken, hrOrAccountant, async (
 
     const salaryByDays = stdDays > 0 ? Math.round((appliedMonthSalary / stdDays) * actualWorkingDays) : 0;
 
+    const prevOverrides = currentLla.manualOverrides || {};
     const insParams = await loadInsuranceParams();
     const insCalc = computeInsuranceBreakdown(rawInsuranceBaseSalary, insParams);
     const insuranceBaseSalary = insCalc.insuranceBaseSalary;
     const bhtnBaseSalary = insCalc.bhtnBaseSalary;
+    const insBaseChanged = Math.abs(insuranceBaseSalary - currentLla.insuranceBaseSalary) > 0.5;
+    const resetCustomInsurance = Boolean(req.body.resetCustomInsurance);
     const hasCustomInsDed = req.body.insuranceDeduction !== undefined && req.body.insuranceDeduction !== null && req.body.insuranceDeduction !== '';
     const customInsVal = hasCustomInsDed ? Number(req.body.insuranceDeduction) : 0;
     if (hasCustomInsDed && (!Number.isFinite(customInsVal) || customInsVal < 0)) {
       return res.status(400).json({ error: 'Tiền trích nộp bảo hiểm phải là số không âm.' });
     }
-    const insuranceDeduction = hasCustomInsDed ? customInsVal : insCalc.insuranceDeduction;
+
+    const preservePrevCustomIns =
+      !hasCustomInsDed &&
+      !insBaseChanged &&
+      !resetCustomInsurance &&
+      prevOverrides.customInsuranceDeduction !== undefined;
+
+    const useCustomIns = hasCustomInsDed || preservePrevCustomIns;
+    const insuranceDeduction = hasCustomInsDed
+      ? customInsVal
+      : (preservePrevCustomIns ? Number(prevOverrides.customInsuranceDeduction) : insCalc.insuranceDeduction);
     const totalRate = Math.max(0.1, insParams.bhxhRate + insParams.bhytRate + insParams.bhtnRate);
-    const bhxhDeduction = hasCustomInsDed ? Math.round((insuranceDeduction * insParams.bhxhRate) / totalRate) : insCalc.bhxhDeduction;
-    const bhytDeduction = hasCustomInsDed ? Math.round((insuranceDeduction * insParams.bhytRate) / totalRate) : insCalc.bhytDeduction;
-    const bhtnDeduction = hasCustomInsDed ? Math.max(0, insuranceDeduction - bhxhDeduction - bhytDeduction) : insCalc.bhtnDeduction;
+    const bhxhDeduction = useCustomIns ? Math.round((insuranceDeduction * insParams.bhxhRate) / totalRate) : insCalc.bhxhDeduction;
+    const bhytDeduction = useCustomIns ? Math.round((insuranceDeduction * insParams.bhytRate) / totalRate) : insCalc.bhytDeduction;
+    const bhtnDeduction = useCustomIns ? Math.max(0, insuranceDeduction - bhxhDeduction - bhytDeduction) : insCalc.bhtnDeduction;
 
     const companyPayout = salaryByDays + ctpAndCommission + fixedAllowance + otAndBonus - insuranceDeduction;
     const grossSalary = salaryByDays + ctpAndCommission + fixedAllowance + otAndBonus;
@@ -705,13 +718,16 @@ router.put('/payslip/:id/lla-adjust', authenticateToken, hrOrAccountant, async (
     const effectiveGrossSalary = effectiveSalaryByDays + ctpAndCommission + fixedAllowance + otAndBonus;
     const effectiveNetSalary = Math.max(0, effectiveCompanyPayout - advanceAmount - unionFee);
 
-    const prevOverrides = currentLla.manualOverrides || {};
     const nextOverrides: Record<string, any> = { ...prevOverrides };
     if (Math.abs(ctpAndCommission - currentLla.ctpAndCommission) > 0.5) nextOverrides.ctpAndCommission = ctpAndCommission;
     if (Math.abs(fixedAllowance - currentLla.fixedAllowance) > 0.5) nextOverrides.fixedAllowance = fixedAllowance;
     if (Math.abs(otAndBonus - currentLla.otAndBonus) > 0.5) nextOverrides.otAndBonus = otAndBonus;
-    if (Math.abs(insuranceBaseSalary - currentLla.insuranceBaseSalary) > 0.5) nextOverrides.insuranceBaseSalary = insuranceBaseSalary;
-    if (hasCustomInsDed) nextOverrides.customInsuranceDeduction = insuranceDeduction;
+    if (insBaseChanged) nextOverrides.insuranceBaseSalary = insuranceBaseSalary;
+    if (hasCustomInsDed) {
+      nextOverrides.customInsuranceDeduction = insuranceDeduction;
+    } else if (insBaseChanged || resetCustomInsurance) {
+      delete nextOverrides.customInsuranceDeduction;
+    }
     if (Math.abs(advanceAmount - currentLla.advanceAmount) > 0.5) nextOverrides.advanceAmount = advanceAmount;
     if (Math.abs(latePenaltyAmount - currentLla.latePenaltyAmount) > 0.5) nextOverrides.latePenaltyAmount = latePenaltyAmount;
     if (Math.abs(unionFee - currentLla.unionFee) > 0.5) nextOverrides.unionFee = unionFee;
@@ -751,6 +767,14 @@ router.put('/payslip/:id/lla-adjust', authenticateToken, hrOrAccountant, async (
           segmentNetSalary: Math.max(0, segCompanyPayout - segAdv - segUn)
         };
       });
+      // Đảm bảo tổng segmentNetSalary === effectiveNetSalary ngay cả khi chặng cuối có companyPayout âm
+      const sumSegNet = updatedSegments.reduce((s, x) => s + Number(x.segmentNetSalary || 0), 0);
+      let excess = sumSegNet - effectiveNetSalary;
+      for (let i = updatedSegments.length - 1; i >= 0 && excess > 0; i--) {
+        const cut = Math.min(Number(updatedSegments[i].segmentNetSalary || 0), excess);
+        updatedSegments[i].segmentNetSalary = Number(updatedSegments[i].segmentNetSalary || 0) - cut;
+        excess -= cut;
+      }
     }
 
     const newMeta = {
@@ -964,7 +988,19 @@ router.post('/generate', authenticateToken, hrOrAccountant, async (req: any, res
     const monthSchedule = await calculateMonthlyStandardDays(numYear, numMonth);
     const configuredStandardDays = Math.max(1, Number(await getSettingValue('STANDARD_WORKING_DAYS', 26)) || 26);
     const calendarWorkingDays = monthSchedule.standardDays || configuredStandardDays;
-    const dynamicStandardDays = configuredStandardDays;
+    const requestedStdDaysRaw = req.body.standardWorkingDays;
+    const requestedStdDays =
+      requestedStdDaysRaw !== undefined && requestedStdDaysRaw !== null && requestedStdDaysRaw !== ''
+        ? Number(requestedStdDaysRaw)
+        : null;
+    if (requestedStdDays !== null && (!Number.isFinite(requestedStdDays) || requestedStdDays < 1 || requestedStdDays > 31)) {
+      return res.status(400).json({ error: 'Số ngày công chuẩn tùy chỉnh phải nằm trong khoảng 1 - 31.' });
+    }
+    // Tôn trọng ngày công chuẩn tùy chỉnh đã khai báo của kỳ lương (chỉ dùng SystemSetting mặc định khi tạo kỳ mới)
+    const dynamicStandardDays =
+      requestedStdDays !== null
+        ? Math.round(requestedStdDays)
+        : (period && period.standardWorkingDays > 0 ? period.standardWorkingDays : configuredStandardDays);
 
     // Lấy toàn bộ tham số nghiệp vụ động từ Database (SystemSetting)
     const probationSalaryPercent = Number(await getSettingValue('PROBATION_SALARY_PERCENT', 85));
@@ -1004,7 +1040,7 @@ router.post('/generate', authenticateToken, hrOrAccountant, async (req: any, res
           status: 'DRAFT'
         }
       });
-    } else if (period.standardWorkingDays !== Math.round(dynamicStandardDays)) {
+    } else if (requestedStdDays !== null && period.standardWorkingDays !== Math.round(dynamicStandardDays)) {
       period = await prisma.payrollPeriod.update({
         where: { id: period.id },
         data: { standardWorkingDays: Math.round(dynamicStandardDays) }
@@ -1504,6 +1540,17 @@ router.post('/generate', authenticateToken, hrOrAccountant, async (req: any, res
               };
             });
 
+        // Đảm bảo tổng segmentNetSalary === netSalary ngay cả khi chặng cuối âm (VD: bảo hiểm lớn hơn lương chặng cuối)
+        if (!preserveManual && enrichedSegments.length > 1) {
+          const sumSegNet = enrichedSegments.reduce((s: number, x: any) => s + Number(x.segmentNetSalary || 0), 0);
+          let excess = sumSegNet - netSalary;
+          for (let i = enrichedSegments.length - 1; i >= 0 && excess > 0; i--) {
+            const cut = Math.min(Number(enrichedSegments[i].segmentNetSalary || 0), excess);
+            enrichedSegments[i].segmentNetSalary = Number(enrichedSegments[i].segmentNetSalary || 0) - cut;
+            excess -= cut;
+          }
+        }
+
         const llaMeta = preserveManual
           ? {
               ...prevLla!,
@@ -1685,7 +1732,7 @@ router.get('/period/info', authenticateToken, async (req: Request, res: Response
 
     return res.json({
       ...(period || { monthYear: monthYearStr, status: 'DRAFT' }),
-      standardWorkingDays: period && period.status === 'LOCKED' ? period.standardWorkingDays : configuredStandardDays,
+      standardWorkingDays: period && period.standardWorkingDays > 0 ? period.standardWorkingDays : configuredStandardDays,
       calendarWorkingDays: monthSchedule.standardDays,
       weekdayCount: monthSchedule.weekdayCount,
       workingSaturdays: monthSchedule.workingSaturdays,

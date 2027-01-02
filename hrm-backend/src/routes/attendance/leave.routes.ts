@@ -31,27 +31,34 @@ async function ensureLeaveBalanceForYear(
   year: number,
   quota: { totalDays: number; maxCarryDays: number }
 ) {
+  const vnNow = getVnNowParts();
+  const isFutureYear = year > vnNow.year;
+
   let balance = await dbClient.leaveBalance.findFirst({
     where: { employeeId, year }
   });
 
-  if (!balance) {
-    // Lazy year-end carry-forward rollover từ năm trước sang năm mới (chặn vượt maxCarryDays)
+  const computeCarryFromPrev = async () => {
+    if (isFutureYear) return 0;
     const prevBalance = await dbClient.leaveBalance.findFirst({
       where: { employeeId, year: year - 1 }
     });
-    let carryForwardDays = 0;
-    if (prevBalance) {
-      const prevRemain = Math.max(0, Number(prevBalance.totalDays || 0) - Number(prevBalance.usedDays || 0));
-      carryForwardDays = Number(Math.min(quota.maxCarryDays, prevRemain).toFixed(2));
-    }
+    if (!prevBalance) return 0;
+    const prevRemain = Math.max(0, Number(prevBalance.totalDays || 0) - Number(prevBalance.usedDays || 0));
+    return Number(Math.min(quota.maxCarryDays, prevRemain).toFixed(2));
+  };
+
+  if (!balance) {
+    // Năm tương lai (year > vnNow.year): KHÔNG ghi cứng totalDays ứng trước hay snapshot carryForwardDays sớm;
+    // chỉ tạo bản ghi giữ chỗ (totalDays = 0, carryForwardDays = 0) để ghi nhận usedDays đã soft-lock.
+    const carryForwardDays = await computeCarryFromPrev();
 
     balance = await dbClient.leaveBalance.upsert({
       where: { employeeId_year: { employeeId, year } },
       create: {
         employeeId,
         year,
-        totalDays: quota.totalDays,
+        totalDays: isFutureYear ? 0 : quota.totalDays,
         usedDays: 0,
         carryForwardDays,
         carryForwardUsed: 0
@@ -60,12 +67,29 @@ async function ensureLeaveBalanceForYear(
     });
   }
 
-  // Luôn đồng bộ tăng totalDays khi phép cộng dồn hàng tháng tăng lên (tránh đóng băng ở mức tháng 1)
-  if (Number(balance.totalDays) < quota.totalDays) {
-    balance = await dbClient.leaveBalance.update({
-      where: { id: balance.id },
-      data: { totalDays: quota.totalDays }
-    });
+  // Chỉ đồng bộ tăng totalDays & rollover phép tồn thực tế khi đã bước vào năm tương ứng (year <= vnNow.year)
+  if (!isFutureYear) {
+    const updates: Record<string, any> = {};
+    const wasFuturePlaceholder =
+      Number(balance.totalDays || 0) === 0 &&
+      Number(balance.carryForwardDays || 0) === 0 &&
+      Number(balance.carryForwardUsed || 0) === 0;
+
+    if (Number(balance.totalDays) < quota.totalDays) {
+      updates.totalDays = quota.totalDays;
+    }
+    if (wasFuturePlaceholder) {
+      const rolledCarry = await computeCarryFromPrev();
+      if (rolledCarry > 0) {
+        updates.carryForwardDays = rolledCarry;
+      }
+    }
+    if (Object.keys(updates).length > 0) {
+      balance = await dbClient.leaveBalance.update({
+        where: { id: balance.id },
+        data: updates
+      });
+    }
   }
 
   return balance;
@@ -931,17 +955,22 @@ router.post('/', authenticateToken, async (req: any, res: Response): Promise<any
           }
 
           const balance = await ensureLeaveBalanceForYear(tx, empId, yr, yrQuota);
+          const isFutureYear = yr > vnNow.year;
 
           // Chỉ các ngày nghỉ có MM-DD <= CARRY_FORWARD_EXPIRY_DATE (VD: 03-31) mới được trừ vào phép tồn năm cũ
+          // Năm tương lai (yr > vnNow.year) không snapshot phép tồn sớm và kiểm tra hạn mức trên yrQuota.totalDays trong bộ nhớ
           const carryEligibleDays = Number(
             yrEntries
               .filter(e => e.dateStr.slice(5) <= expiryMmDd)
               .reduce((s, e) => s + e.weightedDays, 0)
               .toFixed(2)
           );
-          const rawCarryAvailable = Math.max(0, Number(balance.carryForwardDays || 0) - Number(balance.carryForwardUsed || 0));
+          const rawCarryAvailable = isFutureYear
+            ? 0
+            : Math.max(0, Number(balance.carryForwardDays || 0) - Number(balance.carryForwardUsed || 0));
           const usableCarry = Number(Math.min(carryEligibleDays, rawCarryAvailable).toFixed(2));
-          const annualAvailable = Math.max(0, Number(balance.totalDays) - Number(balance.usedDays));
+          const effectiveTotalDays = isFutureYear ? yrQuota.totalDays : Number(balance.totalDays);
+          const annualAvailable = Math.max(0, Number((effectiveTotalDays - Number(balance.usedDays)).toFixed(2)));
           const totalAvailableForRequest = Number((annualAvailable + usableCarry).toFixed(2));
 
           if (yrDays > totalAvailableForRequest) {

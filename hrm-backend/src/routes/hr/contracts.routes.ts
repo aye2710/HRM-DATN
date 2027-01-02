@@ -41,30 +41,55 @@ router.post('/', cbOnly, async (req: Request, res: Response): Promise<any> => {
         });
       }
 
-      const now = new Date();
-      now.setHours(0, 0, 0, 0);
-      const effDate = endDate ? new Date(endDate) : now;
-      if (isNaN(effDate.getTime())) {
-        return res.status(400).json({ error: 'Ngày kết thúc không hợp lệ.' });
+      let effDate = getVnNowParts().utcDate;
+      if (endDate) {
+        const parsedEnd = parseCalendarDateToUtc(endDate);
+        if (!parsedEnd) {
+          return res.status(400).json({ error: 'Ngày kết thúc không hợp lệ.' });
+        }
+        effDate = parsedEnd.utcDate;
       }
       const autoLock = await getSettingValue('AUTO_LOCK_RESIGNED_ACCOUNTS', true);
+      const isInternFail = contractType === 'INTERNSHIP' || emp.status === 'INTERNSHIP';
+      const defaultFailReason = isInternFail
+        ? 'Không đạt đánh giá thực tập'
+        : 'Không đạt đánh giá thử việc (Điều 27 BLLĐ 2019)';
+      const cleanNote = appendixNote ? String(appendixNote).trim() : '';
+      const reasonText = cleanNote || defaultFailReason;
 
       const result = await prisma.$transaction(async (tx) => {
-        await tx.contract.updateMany({
-          where: { employeeId, status: 'ACTIVE' },
-          data: { 
-            status: 'TERMINATED', 
-            endDate: effDate, 
-            appendixNote: appendixNote ? String(appendixNote).trim() : 'Không đạt đánh giá thử việc (Điều 27 BLLĐ 2019)' 
-          }
+        const activeContracts = await tx.contract.findMany({
+          where: { employeeId, status: 'ACTIVE' }
         });
-        const reasonText = appendixNote || (contractType === 'INTERNSHIP' ? 'Không đạt đánh giá thực tập' : 'Không đạt đánh giá thử việc');
+        for (const c of activeContracts) {
+          const nextEndDate = c.startDate && effDate < c.startDate ? c.startDate : effDate;
+          await tx.contract.update({
+            where: { id: c.id },
+            data: {
+              status: 'TERMINATED',
+              endDate: nextEndDate,
+              appendixNote: reasonText
+            }
+          });
+        }
         const updatedEmployee = await tx.employee.update({
           where: { id: employeeId },
           data: {
             status: 'RESIGNED',
             resignationDate: effDate,
             resignationReason: reasonText
+          }
+        });
+        await tx.decision.updateMany({
+          where: {
+            employeeId,
+            status: { in: ['DRAFT', 'PENDING', 'APPROVED'] },
+            appliedAt: null,
+            type: { not: 'TERMINATION' }
+          },
+          data: {
+            status: 'CANCELLED',
+            revokeReason: 'Tự động hủy do nhân sự không đạt đánh giá thử việc/thực tập và đã thôi việc.'
           }
         });
         if (autoLock !== false && String(autoLock) !== 'false') {

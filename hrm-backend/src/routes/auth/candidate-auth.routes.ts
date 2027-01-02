@@ -10,6 +10,7 @@ import { checkAndExpireInterviews } from '../recruitment/interview.routes';
 import { assertJobHasOpenSlots, RecruitmentLimitError } from '../../utils/recruitment.helper';
 import { sendCandidateVerificationOtpEmail } from '../../utils/mailer';
 import { getJwtSecret } from '../../utils/jwt';
+import { getVnNowParts, parseCalendarDateToUtc } from '../../utils/date';
 
 const router = Router();
 const JWT_SECRET = getJwtSecret();
@@ -344,8 +345,9 @@ router.post('/offers/:candidateId/accept', authenticateCandidateToken, async (re
       return res.status(400).json({ error: 'Bạn cần đồng ý điều khoản xử lý dữ liệu cá nhân để tiếp tục.' });
     }
 
-    const dobDate = new Date(dateOfBirth);
-    if (!dateOfBirth || isNaN(dobDate.getTime()) || dobDate > new Date()) {
+    const parsedDob = parseCalendarDateToUtc(dateOfBirth);
+    const vnTodayDob = getVnNowParts();
+    if (!parsedDob || parsedDob.dateStr > vnTodayDob.dateStr) {
       return res.status(400).json({ error: 'Ngày sinh không hợp lệ hoặc không thể ở tương lai.' });
     }
 
@@ -406,7 +408,7 @@ router.post('/offers/:candidateId/accept', authenticateCandidateToken, async (re
           candidateId,
           cccd: cccd ? String(cccd).trim() : null,
           gender: gender || null,
-          dateOfBirth: dateOfBirth ? new Date(dateOfBirth) : null,
+          dateOfBirth: parsedDob.utcDate,
           address: address || null,
           nationality: nationality || 'Việt Nam',
           maritalStatus: maritalStatus || null,
@@ -425,7 +427,7 @@ router.post('/offers/:candidateId/accept', authenticateCandidateToken, async (re
         update: {
           cccd: cccd ? String(cccd).trim() : null,
           gender: gender || null,
-          dateOfBirth: dateOfBirth ? new Date(dateOfBirth) : null,
+          dateOfBirth: parsedDob.utcDate,
           address: address || null,
           nationality: nationality || 'Việt Nam',
           maritalStatus: maritalStatus || null,
@@ -669,8 +671,15 @@ router.get('/magic-respond/:token', magicRespondLimiter, async (req: Request, re
         });
       }
 
+      const isAutoCancelledInterview = Boolean(
+        interview.status === 'CANCELLED' &&
+        !interview.respondedAt &&
+        interview.expiresAt &&
+        now > new Date(interview.expiresAt)
+      );
       const isExpired = Boolean(
-        interview.status === 'CANCELLED' || (interview.expiresAt && now > new Date(interview.expiresAt))
+        (interview.status === 'PENDING_CONFIRMATION' && interview.expiresAt && now > new Date(interview.expiresAt)) ||
+        isAutoCancelledInterview
       );
 
       return res.json({
@@ -723,8 +732,15 @@ router.get('/magic-respond/:token', magicRespondLimiter, async (req: Request, re
         });
       }
 
+      const isAutoExpiredOffer = Boolean(
+        offer.status === 'REJECTED' &&
+        !offer.respondedAt &&
+        offer.expiresAt &&
+        now > new Date(offer.expiresAt)
+      );
       const isExpired = Boolean(
-        offer.status === 'REJECTED' || (offer.expiresAt && now > new Date(offer.expiresAt))
+        (offer.status === 'PENDING' && offer.expiresAt && now > new Date(offer.expiresAt)) ||
+        isAutoExpiredOffer
       );
 
       // Không trả về PII nhạy cảm (CCCD, STK, địa chỉ...) qua link công khai sau khi ứng viên đã chấp thuận Offer
@@ -743,6 +759,7 @@ router.get('/magic-respond/:token', magicRespondLimiter, async (req: Request, re
           contractType: offer.contractType,
           notes: offer.notes,
           status: offer.status,
+          createdAt: offer.createdAt,
           expiresAt: offer.expiresAt,
           declineReason: offer.declineReason,
           respondedAt: offer.respondedAt
@@ -951,8 +968,9 @@ router.post('/magic-respond/:token', magicRespondLimiter, async (req: Request, r
           return res.status(400).json({ error: 'Bạn cần đồng ý điều khoản xử lý dữ liệu cá nhân để tiếp tục.' });
         }
 
-        const dobDate = new Date(dateOfBirth);
-        if (!dateOfBirth || isNaN(dobDate.getTime()) || dobDate > new Date()) {
+        const parsedMagicDob = parseCalendarDateToUtc(dateOfBirth);
+        const vnTodayMagic = getVnNowParts();
+        if (!parsedMagicDob || parsedMagicDob.dateStr > vnTodayMagic.dateStr) {
           return res.status(400).json({ error: 'Vui lòng cung cấp ngày sinh hợp lệ và không ở tương lai.' });
         }
 
@@ -987,7 +1005,7 @@ router.post('/magic-respond/:token', magicRespondLimiter, async (req: Request, r
               candidateId,
               cccd: cleanCccd,
               gender: gender || 'MALE',
-              dateOfBirth: new Date(dateOfBirth),
+              dateOfBirth: parsedMagicDob.utcDate,
               address: address.trim(),
               nationality: nationality || 'Việt Nam',
               maritalStatus: maritalStatus || 'SINGLE',
@@ -1006,7 +1024,7 @@ router.post('/magic-respond/:token', magicRespondLimiter, async (req: Request, r
             update: {
               cccd: cleanCccd,
               gender: gender || 'MALE',
-              dateOfBirth: new Date(dateOfBirth),
+              dateOfBirth: parsedMagicDob.utcDate,
               address: address.trim(),
               nationality: nationality || 'Việt Nam',
               maritalStatus: maritalStatus || 'SINGLE',

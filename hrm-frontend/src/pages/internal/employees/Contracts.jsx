@@ -159,10 +159,27 @@ export const Contracts = () => {
     return true;
   };
 
+  const getContractStatusSortLabel = (emp) => {
+    const c = getCurrentEffectiveContract(emp);
+    if (!c) return 'Chưa có HĐ';
+    if (c.status === 'TERMINATED') return 'Đã chấm dứt';
+    let diffDays = null;
+    if (c.endDate && c.contractType !== 'INDEFINITE') {
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      const end = new Date(c.endDate);
+      end.setHours(0, 0, 0, 0);
+      diffDays = Math.ceil((end - today) / (1000 * 3600 * 24));
+    }
+    if (c.status === 'EXPIRED' || (diffDays !== null && diffDays < 0)) return 'Đã hết hạn';
+    if (diffDays !== null && diffDays <= 30) return 'Sắp hết hạn';
+    return 'Đang hiệu lực';
+  };
+
   // Điểm ưu tiên sắp xếp
   const getPriorityScore = (emp) => {
     if (emp.status === 'RESIGNED') return 999;
-    const contract = emp.contracts?.find(c => c.status === 'ACTIVE') || emp.contracts?.[0];
+    const contract = getCurrentEffectiveContract(emp);
     if (!contract) return 800;
     if (contract.status === 'TERMINATED') return 700;
 
@@ -194,7 +211,7 @@ export const Contracts = () => {
         }
 
         if (contractTypeFilter !== 'ALL') {
-          const activeC = emp.contracts?.find(c => c.status === 'ACTIVE') || emp.contracts?.[0];
+          const activeC = getCurrentEffectiveContract(emp);
           if (contractTypeFilter === 'NO_CONTRACT') {
             if (emp.contracts && emp.contracts.length > 0) return false;
           } else {
@@ -232,7 +249,7 @@ export const Contracts = () => {
         }
 
         if (sortField === 'STATUS') {
-          const comp = getEmployeeStatusName(a.status).localeCompare(getEmployeeStatusName(b.status), 'vi');
+          const comp = getContractStatusSortLabel(a).localeCompare(getContractStatusSortLabel(b), 'vi');
           return sortOrder === 'asc' ? comp : -comp;
         }
 
@@ -325,7 +342,7 @@ export const Contracts = () => {
       'Loại hợp đồng hiện tại', 'Ngày bắt đầu', 'Ngày kết thúc', 'Tình trạng hợp đồng'
     ];
     const rows = sortedAndFilteredEmployees.map(emp => {
-      const c = emp.contracts?.find(x => x.status === 'ACTIVE') || emp.contracts?.[0];
+      const c = getCurrentEffectiveContract(emp);
       return [
         escapeCsvCell(emp.code || ''),
         escapeCsvCell(emp.fullName || ''),
@@ -596,7 +613,7 @@ export const Contracts = () => {
                 </tr>
               ) : (
                 paginatedEmployees.map(emp => {
-                  const activeContract = emp.contracts?.find(c => c.status === 'ACTIVE') || emp.contracts?.[0];
+                  const activeContract = getCurrentEffectiveContract(emp);
                   const defCount = getDefiniteContractCount(emp);
                   const isResigned = emp.status === 'RESIGNED';
                   const isProb = emp.status === 'PROBATION' || emp.status === 'INTERNSHIP';

@@ -2,7 +2,7 @@ import { Router, Request, Response, NextFunction } from 'express';
 import { prisma } from '../../db';
 import { authenticateToken, adminOnly } from '../../middlewares/auth.middleware';
 import { createAuditLog } from '../../utils/audit';
-import { getVnNowParts } from '../../utils/date';
+import { getVnNowParts, parseCalendarDateToUtc } from '../../utils/date';
 
 const router = Router();
 
@@ -24,8 +24,8 @@ const hasDateFieldChanged = (incoming: unknown, existing: Date | null | undefine
   if (!incomingStr && !existing) return false;
   if (!incomingStr || !existing) return true;
   const utcStr = existing.toISOString().slice(0, 10);
-  const localStr = existing.toLocaleDateString('en-CA');
-  return incomingStr !== utcStr && incomingStr !== localStr;
+  const vnStr = getVnNowParts(existing).dateStr;
+  return incomingStr !== utcStr && incomingStr !== vnStr;
 };
 
 // GET: Lấy danh sách Job Posting (hỗ trợ ?status=PUBLISHED cho Cổng tuyển dụng công khai)
@@ -33,10 +33,11 @@ router.get('/', async (req: Request, res: Response, next: NextFunction): Promise
   try {
     const statusQuery = req.query.status as string;
 
-    // BR-CAN-01: Cổng ứng viên chỉ nhận tin PUBLISHED, đã đến ngày phát hành và chưa hết hạn (theo giờ VN UTC+7)
+    // BR-CAN-01: Cổng ứng viên chỉ nhận tin PUBLISHED, đã đến ngày phát hành và chưa hết hạn (theo ngày lịch VN UTC+7)
     if (statusQuery === 'PUBLISHED') {
       const now = new Date();
       const vnToday = getVnNowParts(now);
+      const vnTodayEndUtc = new Date(Date.UTC(vnToday.year, vnToday.month - 1, vnToday.day, 23, 59, 59, 999));
 
       const publicJobs = await prisma.jobPosting.findMany({
         where: {
@@ -45,7 +46,7 @@ router.get('/', async (req: Request, res: Response, next: NextFunction): Promise
             {
               OR: [
                 { publishDate: null },
-                { publishDate: { lte: now } }
+                { publishDate: { lte: vnTodayEndUtc } }
               ]
             },
             {
@@ -123,13 +124,17 @@ router.post('/', authenticateToken, adminOnly, async (req: Request, res: Respons
       return res.status(400).json({ error: 'Số lượng cần tuyển phải là số nguyên >= 1.' });
     }
 
-    const parsedPublish = publishDate ? new Date(publishDate as string) : new Date();
-    const parsedDeadline = deadline ? new Date(deadline as string) : null;
-    const parsedTargetStart = targetStartDate ? new Date(targetStartDate as string) : null;
-    if (isNaN(parsedPublish.getTime()) || (parsedDeadline && isNaN(parsedDeadline.getTime())) || (parsedTargetStart && isNaN(parsedTargetStart.getTime()))) {
+    const vnToday = getVnNowParts();
+    const parsedPublishPart = publishDate ? parseCalendarDateToUtc(publishDate) : vnToday;
+    const parsedDeadlinePart = deadline ? parseCalendarDateToUtc(deadline) : null;
+    const parsedTargetStartPart = targetStartDate ? parseCalendarDateToUtc(targetStartDate) : null;
+    if (!parsedPublishPart || (deadline && !parsedDeadlinePart) || (targetStartDate && !parsedTargetStartPart)) {
       return res.status(400).json({ error: 'Định dạng ngày phát hành / ngày kết thúc / ngày nhận việc dự kiến không hợp lệ.' });
     }
-    if (parsedDeadline && parsedDeadline.toISOString().slice(0, 10) < parsedPublish.toISOString().slice(0, 10)) {
+    const parsedPublish = parsedPublishPart.utcDate;
+    const parsedDeadline = parsedDeadlinePart ? parsedDeadlinePart.utcDate : null;
+    const parsedTargetStart = parsedTargetStartPart ? parsedTargetStartPart.utcDate : null;
+    if (parsedDeadlinePart && parsedDeadlinePart.dateStr < parsedPublishPart.dateStr) {
       return res.status(400).json({ error: 'Ngày kết thúc không được nhỏ hơn Ngày phát hành.' });
     }
 
@@ -342,21 +347,19 @@ router.put('/:id', authenticateToken, adminOnly, async (req: Request, res: Respo
       }
     }
 
-    // 4. Kiểm tra Ngày kết thúc >= Ngày phát hành
-    const effectivePublish = publishDate !== undefined ? (publishDate ? new Date(publishDate as string) : null) : existingJob.publishDate;
-    const effectiveDeadline = deadline !== undefined ? (deadline ? new Date(deadline as string) : null) : existingJob.deadline;
-    const effectiveTargetStart = targetStartDate !== undefined ? (targetStartDate ? new Date(targetStartDate as string) : null) : existingJob.targetStartDate;
+    // 4. Kiểm tra Ngày kết thúc >= Ngày phát hành (chuẩn hóa theo ngày lịch UTC midnight, tránh lệch giờ VN)
+    const parsedPublishPart = publishDate !== undefined ? (publishDate ? parseCalendarDateToUtc(publishDate) : null) : (existingJob.publishDate ? parseCalendarDateToUtc(existingJob.publishDate) : null);
+    const parsedDeadlinePart = deadline !== undefined ? (deadline ? parseCalendarDateToUtc(deadline) : null) : (existingJob.deadline ? parseCalendarDateToUtc(existingJob.deadline) : null);
+    const parsedTargetStartPart = targetStartDate !== undefined ? (targetStartDate ? parseCalendarDateToUtc(targetStartDate) : null) : (existingJob.targetStartDate ? parseCalendarDateToUtc(existingJob.targetStartDate) : null);
     if (
-      (effectivePublish && isNaN(effectivePublish.getTime())) ||
-      (effectiveDeadline && isNaN(effectiveDeadline.getTime())) ||
-      (effectiveTargetStart && isNaN(effectiveTargetStart.getTime()))
+      (publishDate !== undefined && publishDate && !parsedPublishPart) ||
+      (deadline !== undefined && deadline && !parsedDeadlinePart) ||
+      (targetStartDate !== undefined && targetStartDate && !parsedTargetStartPart)
     ) {
       return res.status(400).json({ error: 'Định dạng ngày phát hành / ngày kết thúc / ngày nhận việc dự kiến không hợp lệ.' });
     }
-    if (effectivePublish && effectiveDeadline) {
-      const pubKey = effectivePublish.toISOString().slice(0, 10);
-      const endKey = effectiveDeadline.toISOString().slice(0, 10);
-      if (endKey < pubKey) {
+    if (parsedPublishPart && parsedDeadlinePart) {
+      if (parsedDeadlinePart.dateStr < parsedPublishPart.dateStr) {
         return res.status(400).json({ error: 'Ngày kết thúc không được nhỏ hơn Ngày phát hành.' });
       }
     }
@@ -366,16 +369,16 @@ router.put('/:id', authenticateToken, adminOnly, async (req: Request, res: Respo
       ? {
           status: effectiveFinalStatus,
           amount: parsedAmount,
-          deadline: deadline !== undefined ? (deadline ? new Date(deadline as string) : null) : undefined
+          deadline: deadline !== undefined ? (parsedDeadlinePart ? parsedDeadlinePart.utcDate : null) : undefined
         }
       : {
           title: title as string,
           description: description as string,
           status: effectiveFinalStatus,
           amount: parsedAmount,
-          publishDate: publishDate !== undefined ? (publishDate ? new Date(publishDate as string) : null) : undefined,
-          deadline: deadline !== undefined ? (deadline ? new Date(deadline as string) : null) : undefined,
-          targetStartDate: targetStartDate !== undefined ? (targetStartDate ? new Date(targetStartDate as string) : null) : undefined,
+          publishDate: publishDate !== undefined ? (parsedPublishPart ? parsedPublishPart.utcDate : null) : undefined,
+          deadline: deadline !== undefined ? (parsedDeadlinePart ? parsedDeadlinePart.utcDate : null) : undefined,
+          targetStartDate: targetStartDate !== undefined ? (parsedTargetStartPart ? parsedTargetStartPart.utcDate : null) : undefined,
           departmentId: departmentId === '' ? null : (departmentId ? (departmentId as string) : undefined),
           positionId: positionId === '' ? null : (positionId ? (positionId as string) : undefined),
           salaryRange: salaryRange !== undefined ? (salaryRange as string) : undefined,

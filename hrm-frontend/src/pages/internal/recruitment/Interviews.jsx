@@ -25,14 +25,45 @@ const formatInterviewersToString = (list) => {
   }).join(' & ');
 };
 
+// Tách danh sách người phỏng vấn theo &, ;, , CHỈ KHI ở ngoài dấu ngoặc đơn (tránh cắt vỡ chức danh như "Chuyên viên C&B")
+const splitOutsideParens = (str) => {
+  const parts = [];
+  let current = '';
+  let depth = 0;
+  for (let i = 0; i < str.length; i++) {
+    const ch = str[i];
+    if (ch === '(') {
+      depth++;
+      current += ch;
+    } else if (ch === ')') {
+      if (depth > 0) depth--;
+      current += ch;
+    } else if (depth === 0 && (ch === '&' || ch === ';' || ch === ',')) {
+      if (current.trim()) parts.push(current.trim());
+      current = '';
+    } else {
+      current += ch;
+    }
+  }
+  if (current.trim()) parts.push(current.trim());
+  return parts;
+};
+
 // Hàm tiện ích: Phân tích chuỗi text người phỏng vấn ngược lại thành các tags
 const parseInterviewerString = (str, empList = []) => {
   if (!str || !str.trim()) return [];
-  const parts = str.split(/\s*&\s*|\s*,\s*|\s*;\s*/).map(p => p.trim()).filter(Boolean);
+  const parts = splitOutsideParens(str);
   return parts.map(part => {
-    const matchedEmp = empList.find(e => 
-      e.fullName && (part.toLowerCase().includes(e.fullName.toLowerCase()) || e.fullName.toLowerCase().includes(part.toLowerCase()))
-    );
+    const match = part.match(/^([^(]+?)(?:\s*\((.*)\))?$/);
+    const extractedName = match ? match[1].trim() : part.trim();
+    const extractedTitle = match && match[2] ? match[2].trim() : '';
+
+    const matchedEmp =
+      empList.find(e => e.fullName && e.fullName.trim().toLowerCase() === extractedName.toLowerCase()) ||
+      empList.find(e =>
+        e.fullName &&
+        (part.toLowerCase().includes(e.fullName.toLowerCase()) || e.fullName.toLowerCase().includes(extractedName.toLowerCase()))
+      );
     if (matchedEmp) {
       return {
         id: matchedEmp.id,
@@ -42,13 +73,10 @@ const parseInterviewerString = (str, empList = []) => {
         isExternal: false
       };
     }
-    const match = part.match(/^([^(]+)(?:\((.*)\))?$/);
-    const name = match ? match[1].trim() : part;
-    const title = match && match[2] ? match[2].trim() : '';
     return {
       id: 'legacy-' + Math.random().toString(36).substr(2, 9),
-      name: name || part,
-      title: title || '',
+      name: extractedName || part,
+      title: extractedTitle || '',
       department: '',
       isExternal: false
     };
@@ -332,7 +360,12 @@ export const Interviews = () => {
           toast.success(`Đã chuyển ứng viên sang trạng thái: ${status === 'OFFERING' ? 'Chốt Offer' : 'Từ chối'}!`);
           fetchData();
         })
-        .catch((err) => toast.error(err.response?.data?.error || "Lỗi khi cập nhật trạng thái ứng viên"));
+        .catch((err) => {
+          toast.error(err.response?.data?.error || "Lỗi khi cập nhật trạng thái ứng viên");
+          fetchData();
+        });
+    } else {
+      fetchData();
     }
   };
 
@@ -757,17 +790,19 @@ export const Interviews = () => {
                                 }}>
                                   Đề xuất đổi lịch
                                 </span>
-                                <button
-                                  type="button"
-                                  onClick={() => handleOpenEdit(inv)}
-                                  style={{
-                                    background: 'none', border: 'none', padding: 0,
-                                    color: '#2563EB', fontSize: '0.72rem', fontWeight: 500,
-                                    cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '2px', marginTop: '2px'
-                                  }}
-                                >
-                                  Sắp xếp lại lịch hẹn →
-                                </button>
+                                {inv.candidate && ['SCREENING', 'INTERVIEWING'].includes(inv.candidate.status) && (
+                                  <button
+                                    type="button"
+                                    onClick={() => handleOpenEdit(inv)}
+                                    style={{
+                                      background: 'none', border: 'none', padding: 0,
+                                      color: '#2563EB', fontSize: '0.72rem', fontWeight: 500,
+                                      cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '2px', marginTop: '2px'
+                                    }}
+                                  >
+                                    Sắp xếp lại lịch hẹn →
+                                  </button>
+                                )}
                               </div>
                             ) : (
                               <span style={{
@@ -890,7 +925,11 @@ export const Interviews = () => {
                           </div>
                         ) : isPast ? (
                           <button 
-                            onClick={() => { setSelectedInterviewId(inv.id); setShowFeedbackModal(true); }} 
+                            onClick={() => {
+                              setFeedbackForm({ score: 5, comments: '' });
+                              setSelectedInterviewId(inv.id);
+                              setShowFeedbackModal(true);
+                            }} 
                             style={{
                               padding: '4px 10px',
                               borderRadius: '6px',
@@ -916,70 +955,83 @@ export const Interviews = () => {
 
                       {/* Cột 7: Thao tác */}
                       <td style={{ padding: '1rem', verticalAlign: 'middle', textAlign: 'center' }}>
-                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '4px' }}>
-                          {!isCancelled && !hasFeedback && (
-                            <>
-                              <button 
-                                onClick={() => handleOpenEdit(inv)} 
-                                style={{
-                                  width: 30, height: 30, borderRadius: '6px',
-                                  backgroundColor: 'transparent', border: '1px solid #E2E8F0',
-                                  color: '#64748B', cursor: 'pointer',
-                                  display: 'flex', alignItems: 'center', justifyContent: 'center'
-                                }}
-                                title="Chỉnh sửa lịch hẹn"
-                              >
-                                <Edit2 size={13} />
-                              </button>
-                              <button 
-                                onClick={() => handleReportNoShow(inv)} 
-                                style={{
-                                  width: 30, height: 30, borderRadius: '6px',
-                                  backgroundColor: 'transparent', border: '1px solid #E2E8F0',
-                                  color: '#94A3B8', cursor: 'pointer',
-                                  display: 'flex', alignItems: 'center', justifyContent: 'center',
-                                  transition: 'all 0.15s ease'
-                                }}
-                                onMouseEnter={e => {
-                                  e.currentTarget.style.backgroundColor = '#FEF2F2';
-                                  e.currentTarget.style.borderColor = '#FECACA';
-                                  e.currentTarget.style.color = '#EF4444';
-                                }}
-                                onMouseLeave={e => {
-                                  e.currentTarget.style.backgroundColor = 'transparent';
-                                  e.currentTarget.style.borderColor = '#E2E8F0';
-                                  e.currentTarget.style.color = '#94A3B8';
-                                }}
-                                title="Báo ứng viên bùng hẹn / vắng mặt (No-show)"
-                              >
-                                <UserX size={13} />
-                              </button>
-                            </>
-                          )}
-                          <button 
-                            onClick={() => handleDelete(inv.id)} 
-                            style={{
-                              width: 30, height: 30, borderRadius: '6px',
-                              backgroundColor: 'transparent', border: '1px solid #E2E8F0',
-                              color: '#94A3B8', cursor: 'pointer',
-                              display: 'flex', alignItems: 'center', justifyContent: 'center',
-                              transition: 'all 0.15s ease'
-                            }}
-                            onMouseEnter={e => {
-                              e.currentTarget.style.backgroundColor = '#FEF2F2';
-                              e.currentTarget.style.borderColor = '#FECACA';
-                              e.currentTarget.style.color = '#EF4444';
-                            }}
-                            onMouseLeave={e => {
-                              e.currentTarget.style.backgroundColor = 'transparent';
-                              e.currentTarget.style.borderColor = '#E2E8F0';
-                              e.currentTarget.style.color = '#94A3B8';
-                            }}
-                            title="Xóa bản ghi"
-                          >
-                            <Trash2 size={13} />
-                          </button>
-                        </div>
+                        {(() => {
+                          const isCandidateClosed = ['HIRED', 'REJECTED', 'OFFERING'].includes(inv.candidate?.status);
+                          const isRescheduleRequest = isDeclined && inv.candidateResponse?.includes('[XIN ĐỔI LỊCH]') && !isCandidateClosed;
+                          const canEdit = !isCompleted && !hasFeedback && !isCancelled && !isCandidateClosed && (!isDeclined || isRescheduleRequest);
+                          const canNoShow = !isCompleted && !hasFeedback && !isCancelled && !isDeclined && !isCandidateClosed;
+                          const canDelete = !isCompleted && !hasFeedback;
+                          return (
+                            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '4px' }}>
+                              {canEdit && (
+                                <button 
+                                  onClick={() => handleOpenEdit(inv)} 
+                                  style={{
+                                    width: 30, height: 30, borderRadius: '6px',
+                                    backgroundColor: 'transparent', border: '1px solid #E2E8F0',
+                                    color: '#64748B', cursor: 'pointer',
+                                    display: 'flex', alignItems: 'center', justifyContent: 'center'
+                                  }}
+                                  title="Chỉnh sửa lịch hẹn"
+                                >
+                                  <Edit2 size={13} />
+                                </button>
+                              )}
+                              {canNoShow && (
+                                <button 
+                                  onClick={() => handleReportNoShow(inv)} 
+                                  style={{
+                                    width: 30, height: 30, borderRadius: '6px',
+                                    backgroundColor: 'transparent', border: '1px solid #E2E8F0',
+                                    color: '#94A3B8', cursor: 'pointer',
+                                    display: 'flex', alignItems: 'center', justifyContent: 'center',
+                                    transition: 'all 0.15s ease'
+                                  }}
+                                  onMouseEnter={e => {
+                                    e.currentTarget.style.backgroundColor = '#FEF2F2';
+                                    e.currentTarget.style.borderColor = '#FECACA';
+                                    e.currentTarget.style.color = '#EF4444';
+                                  }}
+                                  onMouseLeave={e => {
+                                    e.currentTarget.style.backgroundColor = 'transparent';
+                                    e.currentTarget.style.borderColor = '#E2E8F0';
+                                    e.currentTarget.style.color = '#94A3B8';
+                                  }}
+                                  title="Báo ứng viên bùng hẹn / vắng mặt (No-show)"
+                                >
+                                  <UserX size={13} />
+                                </button>
+                              )}
+                              {canDelete ? (
+                                <button 
+                                  onClick={() => handleDelete(inv.id)} 
+                                  style={{
+                                    width: 30, height: 30, borderRadius: '6px',
+                                    backgroundColor: 'transparent', border: '1px solid #E2E8F0',
+                                    color: '#94A3B8', cursor: 'pointer',
+                                    display: 'flex', alignItems: 'center', justifyContent: 'center',
+                                    transition: 'all 0.15s ease'
+                                  }}
+                                  onMouseEnter={e => {
+                                    e.currentTarget.style.backgroundColor = '#FEF2F2';
+                                    e.currentTarget.style.borderColor = '#FECACA';
+                                    e.currentTarget.style.color = '#EF4444';
+                                  }}
+                                  onMouseLeave={e => {
+                                    e.currentTarget.style.backgroundColor = 'transparent';
+                                    e.currentTarget.style.borderColor = '#E2E8F0';
+                                    e.currentTarget.style.color = '#94A3B8';
+                                  }}
+                                  title="Xóa bản ghi"
+                                >
+                                  <Trash2 size={13} />
+                                </button>
+                              ) : (
+                                <span style={{ fontSize: '0.72rem', color: '#94A3B8' }}>—</span>
+                              )}
+                            </div>
+                          );
+                        })()}
                       </td>
                     </tr>
                   );
@@ -1401,7 +1453,7 @@ export const Interviews = () => {
                   Ghi nhận điểm chuyên môn và nhận xét của Hội đồng
                 </span>
               </div>
-              <button className="resp-modal-close" onClick={() => setShowFeedbackModal(false)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text-muted)' }}>
+              <button className="resp-modal-close" onClick={() => { setShowFeedbackModal(false); setFeedbackForm({ score: 5, comments: '' }); }} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text-muted)' }}>
                 <X size={20} />
               </button>
             </div>
@@ -1453,15 +1505,16 @@ export const Interviews = () => {
                 padding: '1rem 1.5rem', backgroundColor: '#F8FAFC', borderTop: '1px solid var(--border)',
                 display: 'flex', justifyContent: 'flex-end', gap: '0.75rem'
               }}>
-                <button type="button" onClick={() => setShowFeedbackModal(false)} className="btn btn-outline">
+                <button type="button" disabled={feedbackSubmitting} onClick={() => { setShowFeedbackModal(false); setFeedbackForm({ score: 5, comments: '' }); }} className="btn btn-outline">
                   Hủy bỏ
                 </button>
                 <button 
                   type="submit" 
+                  disabled={feedbackSubmitting}
                   className="btn btn-primary" 
                   style={{ backgroundColor: '#D97706', borderColor: '#D97706' }}
                 >
-                  Lưu Đánh Giá
+                  {feedbackSubmitting ? 'Đang lưu...' : 'Lưu Đánh Giá'}
                 </button>
               </div>
             </form>

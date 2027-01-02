@@ -196,12 +196,27 @@ export const OTMgmt = () => {
   // Xác nhận Duyệt hoặc Từ chối
   const handleReviewAction = async (status) => {
     if (!selectedRequest) return;
-    if (status === 'APPROVED' && (!Number(actualHoursInput) || Number(actualHoursInput) < 0)) {
-      return toast.error('Số giờ nghiệm thu thực tế không hợp lệ!');
+    const complianceStatus = selectedRequest.crossCheck?.complianceStatus;
+    const isApprovalBlocked = ['NO_CHECKOUT', 'ZERO_OT', 'PENDING_TIME'].includes(complianceStatus);
+    const maxApprovableHours = Math.min(
+      Number(selectedRequest.maxDayCap || 12),
+      Number(selectedRequest.requestHours || 12)
+    );
+    if (status === 'APPROVED') {
+      if (isApprovalBlocked) {
+        return toast.error('Không thể duyệt đơn khi dữ liệu máy chấm công chưa đạt điều kiện đối soát!');
+      }
+      const parsedHours = Number(actualHoursInput);
+      if (!Number.isFinite(parsedHours) || parsedHours <= 0) {
+        return toast.error('Số giờ nghiệm thu thực tế phải lớn hơn 0!');
+      }
+      if (parsedHours > maxApprovableHours) {
+        return toast.error(`Số giờ nghiệm thu không được vượt quá ${maxApprovableHours}h (mức xin trên đơn / trần ngày).`);
+      }
     }
     setSubmittingReview(true);
     try {
-      await axios.put(
+      const res = await axios.put(
         `/api/ot/${selectedRequest.id}/status`,
         {
           status,
@@ -212,6 +227,9 @@ export const OTMgmt = () => {
       );
 
       toast.success(status === 'APPROVED' ? 'Đã phê duyệt đơn OT thành công!' : 'Đã từ chối đơn làm thêm!');
+      if (res.data?.warning) {
+        toast(res.data.warning, { icon: '⚠️', duration: 6000 });
+      }
       setReviewModalOpen(false);
       setSelectedRequest(null);
       await fetchData();
@@ -234,7 +252,7 @@ export const OTMgmt = () => {
 
     setSubmittingCreate(true);
     try {
-      await axios.post(
+      const res = await axios.post(
         '/api/ot',
         {
           employeeId: createForm.employeeId,
@@ -245,6 +263,9 @@ export const OTMgmt = () => {
         { headers }
       );
       toast.success('Đã tạo đơn đăng ký làm thêm giờ thành công!');
+      if (res.data?.warning) {
+        toast(res.data.warning, { icon: '⚠️', duration: 6000 });
+      }
       setCreateModalOpen(false);
       setCreateForm({
         employeeId: '',
@@ -743,7 +764,7 @@ export const OTMgmt = () => {
                   {selectedRequest.employee?.fullName} ({selectedRequest.employee?.code})
                 </div>
                 <div style={{ fontSize: '0.75rem', color: '#475569', marginTop: 2 }}>
-                  Ngày làm thêm: <strong>{new Date(selectedRequest.date).toLocaleDateString('vi-VN')}</strong>
+                  Ngày làm thêm: <strong>{formatDate(selectedRequest.date)}</strong>
                 </div>
                 <div style={{ fontSize: '0.75rem', color: '#475569', marginTop: 2 }}>
                   Lý do: <em>{selectedRequest.reason || 'Làm thêm dự án'}</em>
@@ -863,102 +884,129 @@ export const OTMgmt = () => {
                 </>
               ) : (
                 /* CHẾ ĐỘ PHÊ DUYỆT (PENDING) */
-                <>
-                  <div>
-                    <div className="resp-wrap" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.25rem' }}>
-                      <label className="form-label" style={{ fontWeight: 600, fontSize: '0.8rem', color: '#334155', margin: 0 }}>
-                        Số giờ nghiệm thu thực tế (tính lương) <span style={{ color: '#EF4444' }}>*</span>
-                      </label>
-                      {selectedRequest.crossCheck?.suggestedHours !== undefined && (
+                (() => {
+                  const complianceStatus = selectedRequest.crossCheck?.complianceStatus;
+                  const isApprovalBlocked = ['NO_CHECKOUT', 'ZERO_OT', 'PENDING_TIME'].includes(complianceStatus);
+                  const maxApprovableHours = Math.min(
+                    Number(selectedRequest.maxDayCap || 12),
+                    Number(selectedRequest.requestHours || 12)
+                  );
+                  return (
+                    <>
+                      <div>
+                        <div className="resp-wrap" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.25rem' }}>
+                          <label className="form-label" style={{ fontWeight: 600, fontSize: '0.8rem', color: '#334155', margin: 0 }}>
+                            Số giờ nghiệm thu thực tế (tính lương) <span style={{ color: '#EF4444' }}>*</span>
+                          </label>
+                          {!isApprovalBlocked && selectedRequest.crossCheck?.suggestedHours !== undefined && (
+                            <button
+                              type="button"
+                              onClick={() => setActualHoursInput(selectedRequest.crossCheck.suggestedHours)}
+                              style={{
+                                background: 'none',
+                                border: 'none',
+                                color: '#2563EB',
+                                fontSize: '0.72rem',
+                                cursor: 'pointer',
+                                fontWeight: 600,
+                                textDecoration: 'underline'
+                              }}
+                            >
+                              Điền theo máy ({selectedRequest.crossCheck.suggestedHours}h)
+                            </button>
+                          )}
+                        </div>
+                        <input
+                          type="number"
+                          step="0.5"
+                          min="0"
+                          max={maxApprovableHours}
+                          disabled={isApprovalBlocked}
+                          className="form-input w-full"
+                          value={actualHoursInput}
+                          onChange={e => setActualHoursInput(e.target.value)}
+                          style={{
+                            fontWeight: 700,
+                            fontSize: '1rem',
+                            color: isApprovalBlocked ? '#94A3B8' : (Number(actualHoursInput) > 0 ? '#15803D' : '#EF4444'),
+                            backgroundColor: isApprovalBlocked ? '#F1F5F9' : undefined
+                          }}
+                        />
+                        <div className="resp-wrap" style={{ fontSize: '0.7rem', color: '#64748B', marginTop: 4, display: 'flex', justifyContent: 'space-between' }}>
+                          <span>Tối đa có thể duyệt: <strong>{maxApprovableHours.toFixed(1)}h</strong> (Xin: {Number(selectedRequest.requestHours).toFixed(1)}h)</span>
+                          <span>Đề xuất từ máy chấm công: <strong>{selectedRequest.crossCheck?.suggestedHours ?? 0}h</strong></span>
+                        </div>
+
+                        {isApprovalBlocked ? (
+                          <div style={{
+                            marginTop: 6,
+                            padding: '6px 8px',
+                            backgroundColor: '#FEF2F2',
+                            border: '1px solid #FECACA',
+                            borderRadius: 4,
+                            fontSize: '0.72rem',
+                            color: '#B91C1C'
+                          }}>
+                            ⛔ <strong>Không thể phê duyệt (chặn tự động):</strong> Dữ liệu máy chấm công không đủ điều kiện nghiệm thu OT (<strong>{selectedRequest.crossCheck?.complianceTitle || complianceStatus}</strong>) và hệ thống không cho phép đặc cách. Nhân viên cần hoàn tất giải trình chấm công trước hoặc HR từ chối đơn.
+                          </div>
+                        ) : selectedRequest.crossCheck && Number(actualHoursInput) > (selectedRequest.crossCheck.stayHours || 0) && (
+                          <div style={{
+                            marginTop: 6,
+                            padding: '6px 8px',
+                            backgroundColor: '#FFFBEB',
+                            border: '1px solid #FDE68A',
+                            borderRadius: 4,
+                            fontSize: '0.72rem',
+                            color: '#B45309'
+                          }}>
+                            ⚠️ <strong>Lưu ý:</strong> Bạn đang nhập {actualHoursInput}h, lớn hơn số giờ quẹt thẻ ở lại sau ca ({selectedRequest.crossCheck.stayHours || 0}h). Vui lòng ghi rõ lý do đặc cách bên dưới.
+                          </div>
+                        )}
+                      </div>
+
+                      <div>
+                        <label className="form-label" style={{ fontWeight: 600, fontSize: '0.8rem', color: '#334155', marginBottom: '0.25rem', display: 'block' }}>
+                          Ghi chú phê duyệt / Lý do đặc cách (nếu có)
+                        </label>
+                        <input
+                          type="text"
+                          className="form-input w-full"
+                          placeholder="VD: Xác nhận nhân viên ở lại làm việc đủ giờ / Đã kiểm tra camera..."
+                          value={reviewNoteInput}
+                          onChange={e => setReviewNoteInput(e.target.value)}
+                          style={{ fontSize: '0.78rem' }}
+                        />
+                      </div>
+
+                      <div className="resp-modal-footer" style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.5rem', marginTop: '0.5rem' }}>
                         <button
                           type="button"
-                          onClick={() => setActualHoursInput(selectedRequest.crossCheck.suggestedHours)}
+                          disabled={submittingReview}
+                          onClick={() => handleReviewAction('REJECTED')}
+                          className="btn btn-outline"
+                          style={{ color: '#DC2626', borderColor: '#FECACA' }}
+                        >
+                          Từ chối đơn
+                        </button>
+                        <button
+                          type="button"
+                          disabled={submittingReview || isApprovalBlocked}
+                          onClick={() => handleReviewAction('APPROVED')}
+                          className="btn btn-primary"
+                          title={isApprovalBlocked ? 'Không thể phê duyệt vì dữ liệu máy chấm công không đạt điều kiện đối soát' : undefined}
                           style={{
-                            background: 'none',
-                            border: 'none',
-                            color: '#2563EB',
-                            fontSize: '0.72rem',
-                            cursor: 'pointer',
-                            fontWeight: 600,
-                            textDecoration: 'underline'
+                            backgroundColor: !isApprovalBlocked && Number(actualHoursInput) > 0 ? '#15803D' : '#64748B',
+                            borderColor: !isApprovalBlocked && Number(actualHoursInput) > 0 ? '#15803D' : '#64748B',
+                            opacity: isApprovalBlocked ? 0.5 : 1,
+                            cursor: isApprovalBlocked ? 'not-allowed' : 'pointer'
                           }}
                         >
-                          Điền theo máy ({selectedRequest.crossCheck.suggestedHours}h)
+                          {submittingReview ? 'Đang duyệt...' : 'Xác nhận Phê duyệt'}
                         </button>
-                      )}
-                    </div>
-                    <input
-                      type="number"
-                      step="0.5"
-                      min="0"
-                      max={selectedRequest.maxDayCap || 12}
-                      className="form-input w-full"
-                      value={actualHoursInput}
-                      onChange={e => setActualHoursInput(e.target.value)}
-                      style={{
-                        fontWeight: 700,
-                        fontSize: '1rem',
-                        color: Number(actualHoursInput) > 0 ? '#15803D' : '#EF4444'
-                      }}
-                    />
-                    <div className="resp-wrap" style={{ fontSize: '0.7rem', color: '#64748B', marginTop: 4, display: 'flex', justifyContent: 'space-between' }}>
-                      <span>Số giờ xin trên đơn: <strong>{Number(selectedRequest.requestHours).toFixed(1)}h</strong></span>
-                      <span>Đề xuất từ máy chấm công: <strong>{selectedRequest.crossCheck?.suggestedHours ?? 0}h</strong></span>
-                    </div>
-
-                    {selectedRequest.crossCheck && Number(actualHoursInput) > (selectedRequest.crossCheck.stayHours || 0) && (
-                      <div style={{
-                        marginTop: 6,
-                        padding: '6px 8px',
-                        backgroundColor: '#FFFBEB',
-                        border: '1px solid #FDE68A',
-                        borderRadius: 4,
-                        fontSize: '0.72rem',
-                        color: '#B45309'
-                      }}>
-                        ⚠️ <strong>Lưu ý:</strong> Bạn đang nhập {actualHoursInput}h, lớn hơn số giờ quẹt thẻ ở lại sau ca ({selectedRequest.crossCheck.stayHours || 0}h). Vui lòng ghi rõ lý do đặc cách bên dưới.
                       </div>
-                    )}
-                  </div>
-
-                  <div>
-                    <label className="form-label" style={{ fontWeight: 600, fontSize: '0.8rem', color: '#334155', marginBottom: '0.25rem', display: 'block' }}>
-                      Ghi chú phê duyệt / Lý do đặc cách (nếu có)
-                    </label>
-                    <input
-                      type="text"
-                      className="form-input w-full"
-                      placeholder="VD: Xác nhận nhân viên ở lại làm việc đủ giờ / Đã kiểm tra camera..."
-                      value={reviewNoteInput}
-                      onChange={e => setReviewNoteInput(e.target.value)}
-                      style={{ fontSize: '0.78rem' }}
-                    />
-                  </div>
-
-                  <div className="resp-modal-footer" style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.5rem', marginTop: '0.5rem' }}>
-                    <button
-                      type="button"
-                      disabled={submittingReview}
-                      onClick={() => handleReviewAction('REJECTED')}
-                      className="btn btn-outline"
-                      style={{ color: '#DC2626', borderColor: '#FECACA' }}
-                    >
-                      Từ chối đơn
-                    </button>
-                    <button
-                      type="button"
-                      disabled={submittingReview}
-                      onClick={() => handleReviewAction('APPROVED')}
-                      className="btn btn-primary"
-                      style={{
-                        backgroundColor: Number(actualHoursInput) > 0 ? '#15803D' : '#64748B',
-                        borderColor: Number(actualHoursInput) > 0 ? '#15803D' : '#64748B'
-                      }}
-                    >
-                      {submittingReview ? 'Đang duyệt...' : 'Xác nhận Phê duyệt'}
-                    </button>
-                  </div>
-                </>
+                    </>
+                  );
+                })()
               )}
             </div>
           </div>
@@ -1122,7 +1170,7 @@ export const OTMgmt = () => {
                 padding: '0.75rem 0.9rem', fontSize: '0.78rem', color: '#334155', lineHeight: 1.55
               }}>
                 <div>Nhân viên: <strong>{selectedDeleteRequest.employee?.fullName} ({selectedDeleteRequest.employee?.code})</strong></div>
-                <div>Ngày làm thêm: <strong>{new Date(selectedDeleteRequest.date).toLocaleDateString('vi-VN')}</strong> ({Number(selectedDeleteRequest.requestHours).toFixed(1)} giờ)</div>
+                <div>Ngày làm thêm: <strong>{formatDate(selectedDeleteRequest.date)}</strong> ({Number(selectedDeleteRequest.requestHours).toFixed(1)} giờ)</div>
                 <div>Lý do: <em>{selectedDeleteRequest.reason || 'Làm thêm dự án'}</em></div>
                 <div style={{ marginTop: 2 }}>
                   Trạng thái hiện tại: <span style={{

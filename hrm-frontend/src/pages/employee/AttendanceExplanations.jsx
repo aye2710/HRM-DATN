@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import {
-  FileText, Send, ArrowLeft, Clock, Plus, CheckCircle2, AlertTriangle
+  FileText, Send, ArrowLeft, Clock, Plus, CheckCircle2, AlertTriangle, Printer
 } from 'lucide-react';
 import axios from 'axios';
 import toast from 'react-hot-toast';
@@ -124,6 +124,11 @@ export const EmployeeExplanations = () => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }, []);
 
+  const extractDurationFromType = (typeStr = '') => {
+    const match = String(typeStr || '').match(/\((?:muộn|sớm)\s+([^)]+)\)/i);
+    return match ? match[1].trim() : '';
+  };
+
   const openExistingDoc = (adj) => {
     const category = getExplanationCategory(adj.type);
     setRequestForm({
@@ -131,7 +136,7 @@ export const EmployeeExplanations = () => {
       formCategory: category,
       date: toISODateString(adj.date) || toISODateString(new Date()),
       subType: adj.type,
-      duration: '',
+      duration: extractDurationFromType(adj.type),
       oldTime: adj.oldTime || '',
       reason: adj.reason || '',
       status: adj.status || 'PENDING',
@@ -204,6 +209,8 @@ export const EmployeeExplanations = () => {
       ...prev,
       id: null,
       readOnly: false,
+      status: 'PENDING',
+      oldTime: cat === 'CONFIRM_ATTENDANCE' ? '07:54 / — (Thiếu giờ)' : '',
       formCategory: cat,
       subType: cfg.defaultSubType,
       duration: cfg.defaultDuration || '',
@@ -278,6 +285,16 @@ export const EmployeeExplanations = () => {
           icon={<FileText size={20} />}
           title={activeCfg.title}
           subtitle="Soạn thông tin ở cột trái ➔ Xem trước trực tiếp văn bản chuẩn A4 ở cột phải"
+          actions={
+            <button
+              type="button"
+              onClick={() => window.print()}
+              className="btn btn-primary"
+              style={{ height: 34, padding: '0 0.9rem', fontSize: '0.8rem', fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: '6px' }}
+            >
+              <Printer size={15} /> In biên bản A4
+            </button>
+          }
         />
 
         <div className="resp-grid-1" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(360px, 1fr))', gap: '1.15rem', alignItems: 'start' }}>

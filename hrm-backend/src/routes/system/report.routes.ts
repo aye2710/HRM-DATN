@@ -99,12 +99,14 @@ router.get('/overview', managementOnly, async (req: Request, res: Response): Pro
       else genderStats.OTHER += g._count.id;
     });
 
-    // 4. Cơ cấu Hợp đồng Lao động & Hợp đồng sắp hết hạn (trong 30 ngày tới)
+    // 4. Cơ cấu Hợp đồng Lao động & Hợp đồng sắp hết hạn (theo tham số động CONTRACT_EXPIRY_WARN_DAYS, không cắt take: 10)
+    const rawWarnDays = Number(await getSettingValue('CONTRACT_EXPIRY_WARN_DAYS', 30));
+    const contractExpiryWarnDays = Number.isFinite(rawWarnDays) && rawWarnDays >= 1 ? Math.round(rawWarnDays) : 30;
     const todayUtc = vnNow.utcDate;
-    const in30DaysUtc = new Date(todayUtc.getTime() + 30 * 24 * 60 * 60 * 1000);
-    in30DaysUtc.setUTCHours(23, 59, 59, 999);
+    const inWarnDaysUtc = new Date(todayUtc.getTime() + contractExpiryWarnDays * 24 * 60 * 60 * 1000);
+    inWarnDaysUtc.setUTCHours(23, 59, 59, 999);
 
-    const [contractTypes, expiringContractsRaw, expiringContractsTotal, totalOnboardingTasks, completedOnboardingTasks] = await Promise.all([
+    const [contractTypes, expiringContractsRaw, totalOnboardingTasks, completedOnboardingTasks] = await Promise.all([
       prisma.contract.groupBy({
         by: ['contractType'],
         _count: { id: true },
@@ -113,7 +115,7 @@ router.get('/overview', managementOnly, async (req: Request, res: Response): Pro
       prisma.contract.findMany({
         where: {
           status: 'ACTIVE',
-          endDate: { not: null, gte: todayUtc, lte: in30DaysUtc },
+          endDate: { not: null, gte: todayUtc, lte: inWarnDaysUtc },
           employee: { status: { not: 'RESIGNED' } }
         },
         include: {
@@ -125,15 +127,7 @@ router.get('/overview', managementOnly, async (req: Request, res: Response): Pro
             }
           }
         },
-        orderBy: { endDate: 'asc' },
-        take: 10
-      }),
-      prisma.contract.count({
-        where: {
-          status: 'ACTIVE',
-          endDate: { not: null, gte: todayUtc, lte: in30DaysUtc },
-          employee: { status: { not: 'RESIGNED' } }
-        }
+        orderBy: { endDate: 'asc' }
       }),
       prisma.onboardingTask.count({
         where: {
@@ -149,6 +143,7 @@ router.get('/overview', managementOnly, async (req: Request, res: Response): Pro
         }
       })
     ]);
+    const expiringContractsTotal = expiringContractsRaw.length;
 
     const contractStats = contractTypes.map(c => ({
       type: c.contractType,
@@ -433,8 +428,8 @@ router.get('/overview', managementOnly, async (req: Request, res: Response): Pro
     const pendingDecisionsCount = (decisionStatusMap.get('PENDING') || 0) + (decisionStatusMap.get('DRAFT') || 0);
     const totalApprovedRewardAmount = Number(rewardAgg._sum.rewardAmount || 0);
 
-    // 9. Thống kê Tài sản & Phân bổ theo Phòng ban, Chủng loại & Trạng thái
-    const [totalAssets, availableAssets, assignedAssets, maintenanceAssets, assetValueAgg, assetCatStatusRows, activeAssignments] = await Promise.all([
+    // 9. Thống kê Tài sản & Phân bổ theo Phòng ban, Chủng loại & Trạng thái (hỗ trợ cả bản ghi combo cũ assetId: null)
+    const [totalAssets, availableAssets, assignedAssets, maintenanceAssets, assetValueAgg, assetCatStatusRows, assignedAssetsList, activeComboAssignments] = await Promise.all([
       prisma.asset.count({ where: { isDeleted: false } }),
       prisma.asset.count({ where: { status: 'AVAILABLE', isDeleted: false } }),
       prisma.asset.count({ where: { status: 'ASSIGNED', isDeleted: false } }),
@@ -446,11 +441,27 @@ router.get('/overview', managementOnly, async (req: Request, res: Response): Pro
         _sum: { price: true },
         where: { isDeleted: false }
       }),
+      prisma.asset.findMany({
+        where: { status: 'ASSIGNED', isDeleted: false },
+        select: {
+          id: true,
+          code: true,
+          serialNumber: true,
+          price: true,
+          assignments: {
+            where: { status: 'ACTIVE' },
+            include: {
+              employee: { select: { department: { select: { name: true, code: true } } } }
+            },
+            take: 1
+          }
+        }
+      }),
       prisma.assetAssignment.findMany({
-        where: { status: 'ACTIVE', asset: { isDeleted: false } },
-        include: {
-          employee: { select: { department: { select: { name: true, code: true } } } },
-          asset: { select: { price: true } }
+        where: { status: 'ACTIVE', itemsJson: { not: null } },
+        select: {
+          itemsJson: true,
+          employee: { select: { department: { select: { name: true, code: true } } } }
         }
       })
     ]);
@@ -495,15 +506,38 @@ router.get('/overview', managementOnly, async (req: Request, res: Response): Pro
     }
     const assetCategoryDetails = Object.values(catMap).sort((a, b) => b.totalValue - a.totalValue || b.count - a.count);
 
+    const parsedActiveCombos = activeComboAssignments.map(cb => {
+      let parsedItems: any[] = [];
+      try {
+        const raw = JSON.parse(cb.itemsJson || '[]');
+        if (Array.isArray(raw)) parsedItems = raw;
+      } catch {}
+      return { deptName: cb.employee?.department?.name || 'Văn phòng hành chính', items: parsedItems };
+    });
+
     const deptAssetMap: Record<string, { name: string; count: number; totalValue: number }> = {};
-    activeAssignments.forEach(as => {
-      const deptName = as.employee?.department?.name || 'Văn phòng hành chính';
+    for (const asset of assignedAssetsList) {
+      let deptName = asset.assignments?.[0]?.employee?.department?.name || '';
+      if (!deptName) {
+        const matchedCombo = parsedActiveCombos.find(cb =>
+          cb.items.some((it: any) =>
+            it?.assetId === asset.id ||
+            (Array.isArray(it?.assetIds) && it.assetIds.includes(asset.id)) ||
+            (it?.code && String(it.code).trim().toUpperCase() === String(asset.code).trim().toUpperCase()) ||
+            (it?.serial && (
+              String(it.serial).includes(asset.code) ||
+              (asset.serialNumber && String(it.serial).includes(asset.serialNumber))
+            ))
+          )
+        );
+        deptName = matchedCombo?.deptName || 'Văn phòng hành chính';
+      }
       if (!deptAssetMap[deptName]) {
         deptAssetMap[deptName] = { name: deptName, count: 0, totalValue: 0 };
       }
       deptAssetMap[deptName].count++;
-      deptAssetMap[deptName].totalValue += Number(as.asset?.price || 0);
-    });
+      deptAssetMap[deptName].totalValue += Number(asset.price || 0);
+    }
     const deptAssets = Object.values(deptAssetMap).sort((a, b) => b.totalValue - a.totalValue);
 
     // 10. Chuyên cần, Nghỉ phép, Tăng ca & Giải trình công (Hỗ trợ lọc theo tháng/năm)
@@ -518,6 +552,7 @@ router.get('/overview', managementOnly, async (req: Request, res: Response): Pro
       earlyAttendances,
       absentAttendances,
       onLeaveAttendances,
+      holidayAttendances,
       workingDaysAgg,
       approvedLeaves,
       pendingLeaves,
@@ -539,6 +574,7 @@ router.get('/overview', managementOnly, async (req: Request, res: Response): Pro
       prisma.attendance.count({ where: { ...attendanceDateWhere, status: 'EARLY_LEAVE' } }),
       prisma.attendance.count({ where: { ...attendanceDateWhere, status: 'ABSENT' } }),
       prisma.attendance.count({ where: { ...attendanceDateWhere, status: 'ON_LEAVE' } }),
+      prisma.attendance.count({ where: { ...attendanceDateWhere, status: 'HOLIDAY' } }),
       prisma.attendance.aggregate({ where: attendanceDateWhere, _sum: { workingDay: true } }),
       prisma.leaveRequest.count({ where: { ...leaveDateWhere, status: 'APPROVED' } }),
       prisma.leaveRequest.count({ where: { ...leaveDateWhere, status: 'PENDING' } }),
@@ -703,6 +739,7 @@ router.get('/overview', managementOnly, async (req: Request, res: Response): Pro
         turnoverRate,
         punctualityRate,
         expiringContractsCount: expiringContractsTotal,
+        contractExpiryWarnDays,
         totalOnboardingTasks,
         completedOnboardingTasks
       },
@@ -777,6 +814,7 @@ router.get('/overview', managementOnly, async (req: Request, res: Response): Pro
       },
       attendanceStats: {
         totalRecords: totalAttendances,
+        workStatusTotal,
         totalWorkingDaysRecorded,
         punctualityRate,
         normalCount: normalAttendances,
@@ -784,6 +822,7 @@ router.get('/overview', managementOnly, async (req: Request, res: Response): Pro
         earlyCount: earlyAttendances,
         absentCount: absentAttendances,
         onLeaveCount: onLeaveAttendances,
+        holidayCount: holidayAttendances,
         totalOtHours,
         pendingOtRequests,
         approvedOtRequests,

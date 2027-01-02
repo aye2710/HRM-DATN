@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { useSearchParams } from 'react-router-dom';
 import {
@@ -9,6 +9,7 @@ import {
 import axios from 'axios';
 import toast from 'react-hot-toast';
 import { DateInput } from '../../components/common/DateInput';
+import { authFileUrl, openSignedFile } from '../../services/api';
 import {
   GENDER_OPTIONS,
   MARITAL_STATUS_OPTIONS,
@@ -220,6 +221,7 @@ export const EmployeeProfile = () => {
   const [isEditMode, setIsEditMode] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [editFormData, setEditFormData] = useState({});
+  const editBaselineRef = useRef({});
   const [showSalary, setShowSalary] = useState(false);
 
   // Modals: Relatives, Degrees, Certificates, Contract Detail, Decision Detail, File Preview
@@ -251,7 +253,7 @@ export const EmployeeProfile = () => {
   const [certForm, setCertForm] = useState({
     name: '',
     issuedBy: '',
-    issueDate: new Date().toISOString().split('T')[0],
+    issueDate: new Date().toLocaleDateString('en-CA'),
     expiryDate: '',
     fileUrl: ''
   });
@@ -288,11 +290,15 @@ export const EmployeeProfile = () => {
     }
     setChangingPassword(true);
     try {
-      await axios.post('/api/auth/change-password', {
+      const res = await axios.post('/api/auth/change-password', {
         currentPassword: passwordForm.currentPassword,
         newPassword: passwordForm.newPassword
       });
-      toast.success('Đổi mật khẩu thành công!');
+      if (res.data?.token) {
+        delete axios.defaults.headers.common['Authorization'];
+        localStorage.setItem('token', res.data.token);
+      }
+      toast.success(res.data?.message || 'Đổi mật khẩu thành công!');
       setPasswordForm({ currentPassword: '', newPassword: '', confirmPassword: '' });
     } catch (err) {
       toast.error(err.response?.data?.error || 'Không thể đổi mật khẩu');
@@ -348,8 +354,12 @@ export const EmployeeProfile = () => {
 
   const statusMeta = getEmployeeStatusMeta(data.status);
   const attachedFilesList = parseAttachedFiles(data.attachedFiles);
-  const pendingRequest = (data.profileChangeRequests || []).find((r) => r.status === 'PENDING');
-  const lastRejectedRequest = (data.profileChangeRequests || []).find((r) => r.status === 'REJECTED');
+  const sortedChangeRequests = [...(data.profileChangeRequests || [])].sort(
+    (a, b) => new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime()
+  );
+  const latestChangeRequest = sortedChangeRequests[0] || null;
+  const pendingRequest = sortedChangeRequests.find((r) => r.status === 'PENDING') || null;
+  const lastRejectedRequest = latestChangeRequest?.status === 'REJECTED' ? latestChangeRequest : null;
 
   const handleStartEdit = () => {
     // Nếu đang ở tab chỉ xem thì tự chuyển về tab có trường chỉnh sửa
@@ -357,7 +367,7 @@ export const EmployeeProfile = () => {
       setActiveTab('general');
     }
     const resolvedCurrentAddress = data.temporaryAddress || data.currentAddress || data.address || '';
-    setEditFormData({
+    const initialForm = {
       fullName: data.fullName || '',
       email: data.email || '',
       personalEmail: data.personalEmail || '',
@@ -372,7 +382,7 @@ export const EmployeeProfile = () => {
       maritalStatus: normalizeMaritalStatusCode(data.maritalStatus),
       currentAddress: resolvedCurrentAddress,
       temporaryAddress: resolvedCurrentAddress,
-      permanentAddress: data.permanentAddress || data.address || '',
+      permanentAddress: data.permanentAddress || '',
 
       cccd: data.cccd || data.idCard || '',
       cccdIssueDate: toDateInputValue(data.cccdIssueDate),
@@ -393,7 +403,9 @@ export const EmployeeProfile = () => {
       emergencyContactPhone: data.emergencyContactPhone || '',
       emergencyContactRelation: data.emergencyContactRelation || '',
       requestNote: ''
-    });
+    };
+    editBaselineRef.current = initialForm;
+    setEditFormData(initialForm);
     setIsEditMode(true);
   };
 
@@ -406,12 +418,30 @@ export const EmployeeProfile = () => {
     if (!targetId) {
       return toast.error('Không tìm thấy mã định danh nhân viên.');
     }
+    const baseline = editBaselineRef.current || {};
+    const payload = {};
+    Object.keys(editFormData).forEach((key) => {
+      if (key === 'requestNote' || key === 'temporaryAddress') return;
+      const curVal = String(editFormData[key] ?? '').trim();
+      const baseVal = String(baseline[key] ?? '').trim();
+      if (curVal !== baseVal) {
+        payload[key] = editFormData[key];
+      }
+    });
+    if (payload.currentAddress !== undefined) {
+      payload.temporaryAddress = editFormData.currentAddress;
+    }
+    if (Object.keys(payload).length === 0) {
+      toast('Chưa có thay đổi nào để lưu.');
+      setIsEditMode(false);
+      return;
+    }
+    if (String(editFormData.requestNote || '').trim()) {
+      payload.requestNote = String(editFormData.requestNote).trim();
+    }
+
     setIsSaving(true);
     try {
-      const payload = {
-        ...editFormData,
-        temporaryAddress: editFormData.currentAddress
-      };
       const res = await axios.put(`/api/employees/${targetId}`, payload);
       if (res.data?.hasPendingApproval) {
         toast.success(res.data.message || 'Các thông tin nhạy cảm đã gửi tới Ban Nhân sự chờ phê duyệt!', { duration: 6000 });
@@ -549,7 +579,7 @@ export const EmployeeProfile = () => {
       setCertForm({
         name: '',
         issuedBy: '',
-        issueDate: new Date().toISOString().split('T')[0],
+        issueDate: new Date().toLocaleDateString('en-CA'),
         expiryDate: '',
         fileUrl: ''
       });
@@ -2928,28 +2958,51 @@ export const EmployeeProfile = () => {
                 {previewImage.title}
               </h3>
               <div className="resp-wrap" style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                <a
-                  href={previewImage.url}
-                  target="_blank"
-                  rel="noreferrer"
-                  download
-                  className="resp-touch-btn"
-                  style={{
-                    padding: '6px 12px',
-                    borderRadius: '6px',
-                    backgroundColor: '#EFF6FF',
-                    color: '#2563EB',
-                    border: '1px solid #BFDBFE',
-                    fontSize: '0.8rem',
-                    fontWeight: 600,
-                    textDecoration: 'none',
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: '4px'
-                  }}
-                >
-                  <ExternalLink size={14} /> Mở tab mới / Tải về
-                </a>
+                {String(previewImage.url || '').startsWith('/uploads/') ? (
+                  <button
+                    type="button"
+                    onClick={() => openSignedFile(previewImage.url)}
+                    className="resp-touch-btn"
+                    style={{
+                      padding: '6px 12px',
+                      borderRadius: '6px',
+                      backgroundColor: '#EFF6FF',
+                      color: '#2563EB',
+                      border: '1px solid #BFDBFE',
+                      fontSize: '0.8rem',
+                      fontWeight: 600,
+                      cursor: 'pointer',
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '4px'
+                    }}
+                  >
+                    <ExternalLink size={14} /> Mở tab mới / Tải về
+                  </button>
+                ) : (
+                  <a
+                    href={previewImage.url}
+                    target="_blank"
+                    rel="noreferrer"
+                    download
+                    className="resp-touch-btn"
+                    style={{
+                      padding: '6px 12px',
+                      borderRadius: '6px',
+                      backgroundColor: '#EFF6FF',
+                      color: '#2563EB',
+                      border: '1px solid #BFDBFE',
+                      fontSize: '0.8rem',
+                      fontWeight: 600,
+                      textDecoration: 'none',
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '4px'
+                    }}
+                  >
+                    <ExternalLink size={14} /> Mở tab mới / Tải về
+                  </a>
+                )}
                 <button
                   type="button"
                   onClick={() => setPreviewImage(null)}
@@ -2961,22 +3014,42 @@ export const EmployeeProfile = () => {
               </div>
             </div>
             <div className="resp-modal-body" style={{ flex: 1, overflow: 'auto', padding: '20px', display: 'flex', justifyContent: 'center', alignItems: 'center', backgroundColor: '#0f172a' }}>
-              {String(previewImage.url).startsWith('data:application/pdf') ? (
-                <iframe src={previewImage.url} title={previewImage.title} style={{ width: '100%', height: '70vh', border: 'none', backgroundColor: '#FFF' }} />
-              ) : String(previewImage.url).startsWith('data:image/') || !String(previewImage.url).startsWith('data:') ? (
-                <img
-                  src={previewImage.url}
-                  alt={previewImage.title}
-                  style={{ maxWidth: '100%', maxHeight: '72vh', objectFit: 'contain', borderRadius: '8px' }}
-                />
-              ) : (
-                <div style={{ textAlign: 'center', color: '#CBD5E1', padding: '2rem' }}>
-                  <p style={{ marginBottom: '12px' }}>Trình duyệt không hỗ trợ xem trực tiếp định dạng tệp này.</p>
-                  <a href={previewImage.url} download className="btn btn-primary" style={{ textDecoration: 'none' }}>
-                    Tải xuống tài liệu
-                  </a>
-                </div>
-              )}
+              {(() => {
+                const rawPreviewUrl = String(previewImage.url || '');
+                const resolvedPreviewUrl = rawPreviewUrl.startsWith('/uploads/') ? authFileUrl(rawPreviewUrl) : rawPreviewUrl;
+                const isPdfPreview = rawPreviewUrl.startsWith('data:application/pdf') || /\.pdf(\?|$)/i.test(rawPreviewUrl);
+                const isImagePreview =
+                  rawPreviewUrl.startsWith('data:image/') ||
+                  /\.(png|jpe?g|gif|webp|bmp|svg)(\?|$)/i.test(rawPreviewUrl) ||
+                  (!rawPreviewUrl.startsWith('data:') && !isPdfPreview);
+
+                if (isPdfPreview) {
+                  return <iframe src={resolvedPreviewUrl} title={previewImage.title} style={{ width: '100%', height: '70vh', border: 'none', backgroundColor: '#FFF' }} />;
+                }
+                if (isImagePreview) {
+                  return (
+                    <img
+                      src={resolvedPreviewUrl}
+                      alt={previewImage.title}
+                      style={{ maxWidth: '100%', maxHeight: '72vh', objectFit: 'contain', borderRadius: '8px' }}
+                    />
+                  );
+                }
+                return (
+                  <div style={{ textAlign: 'center', color: '#CBD5E1', padding: '2rem' }}>
+                    <p style={{ marginBottom: '12px' }}>Trình duyệt không hỗ trợ xem trực tiếp định dạng tệp này.</p>
+                    {rawPreviewUrl.startsWith('/uploads/') ? (
+                      <button type="button" onClick={() => openSignedFile(rawPreviewUrl)} className="btn btn-primary">
+                        Tải xuống tài liệu
+                      </button>
+                    ) : (
+                      <a href={resolvedPreviewUrl} download className="btn btn-primary" style={{ textDecoration: 'none' }}>
+                        Tải xuống tài liệu
+                      </a>
+                    )}
+                  </div>
+                );
+              })()}
             </div>
           </div>
         </div>,

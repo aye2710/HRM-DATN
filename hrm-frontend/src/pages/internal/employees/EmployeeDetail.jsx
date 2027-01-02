@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import toast from 'react-hot-toast';
@@ -204,6 +204,7 @@ export const EmployeeDetail = () => {
   // Modal Hợp đồng
   const [showAddContractModal, setShowAddContractModal] = useState(false);
   const [isSavingProfile, setIsSavingProfile] = useState(false);
+  const employeeSnapshotRef = useRef(null);
   const [newContractForm, setNewContractForm] = useState({
     contractNumber: '',
     contractType: 'OFFICIAL_1Y',
@@ -250,7 +251,7 @@ export const EmployeeDetail = () => {
   const [certForm, setCertForm] = useState({
     name: '',
     issuedBy: '',
-    issueDate: new Date().toISOString().split('T')[0],
+    issueDate: new Date().toLocaleDateString('en-CA'),
     expiryDate: '',
     fileUrl: ''
   });
@@ -320,10 +321,12 @@ export const EmployeeDetail = () => {
         ];
         const attachedFilesJson = JSON.stringify(nextFiles);
         await axios.put(`/api/employees/${id}`, {
-          ...employee,
           attachedFiles: attachedFilesJson
         });
         setEmployee((prev) => ({ ...prev, attachedFiles: attachedFilesJson }));
+        if (employeeSnapshotRef.current) {
+          employeeSnapshotRef.current = { ...employeeSnapshotRef.current, attachedFiles: attachedFilesJson };
+        }
         toast.success('Đã tải lên tài liệu đính kèm thành công!');
       } catch (err) {
         toast.error(err.response?.data?.error || 'Lỗi khi lưu tài liệu đính kèm');
@@ -341,14 +344,29 @@ export const EmployeeDetail = () => {
       const nextFiles = currentFiles.filter((f) => f.id !== attId);
       const attachedFilesJson = nextFiles.length > 0 ? JSON.stringify(nextFiles) : null;
       await axios.put(`/api/employees/${id}`, {
-        ...employee,
         attachedFiles: attachedFilesJson
       });
       setEmployee((prev) => ({ ...prev, attachedFiles: attachedFilesJson }));
+      if (employeeSnapshotRef.current) {
+        employeeSnapshotRef.current = { ...employeeSnapshotRef.current, attachedFiles: attachedFilesJson };
+      }
       toast.success('Đã xóa tài liệu đính kèm!');
     } catch (err) {
       toast.error(err.response?.data?.error || 'Lỗi khi xóa tài liệu');
     }
+  };
+
+  const handleStartEditMode = () => {
+    employeeSnapshotRef.current = employee ? JSON.parse(JSON.stringify(employee)) : null;
+    setIsEditMode(true);
+  };
+
+  const handleCancelEditMode = () => {
+    if (employeeSnapshotRef.current) {
+      setEmployee(employeeSnapshotRef.current);
+    }
+    employeeSnapshotRef.current = null;
+    setIsEditMode(false);
   };
 
   const handleSave = async () => {
@@ -383,6 +401,7 @@ export const EmployeeDetail = () => {
   const calculateSeniority = (dateStr) => {
     if (!dateStr) return '0 năm';
     const diff = new Date() - new Date(dateStr);
+    if (diff < 0) return 'Chưa gia nhập';
     const years = Math.floor(diff / (1000 * 60 * 60 * 24 * 365));
     const months = Math.floor((diff % (1000 * 60 * 60 * 24 * 365)) / (1000 * 60 * 60 * 24 * 30));
     if (years === 0 && months === 0) return 'Mới gia nhập';
@@ -529,15 +548,28 @@ export const EmployeeDetail = () => {
     if (!newContractForm.baseSalary || !newContractForm.startDate) {
       return toast.error('Vui lòng nhập Lương cơ bản và Ngày bắt đầu');
     }
+    if (newContractForm.contractType !== 'INDEFINITE' && !newContractForm.endDate) {
+      return toast.error('Vui lòng chọn Ngày kết thúc hợp đồng!');
+    }
+    const isProbOrIntern = ['PROBATION', 'INTERNSHIP'].includes(newContractForm.contractType);
+    const hasExplicitIns =
+      newContractForm.insuranceSalary !== '' &&
+      newContractForm.insuranceSalary !== null &&
+      newContractForm.insuranceSalary !== undefined;
+    const resolvedInsuranceSalary = hasExplicitIns
+      ? parseFloat(newContractForm.insuranceSalary)
+      : (isProbOrIntern ? 0 : parseFloat(newContractForm.baseSalary));
+
     setIsSubmittingContract(true);
     try {
       await axios.post('/api/contracts', {
         employeeId: id,
         ...newContractForm,
+        endDate: newContractForm.contractType === 'INDEFINITE' ? null : newContractForm.endDate,
         fileUrl: newContractForm.fileUrls.length > 0 ? JSON.stringify(newContractForm.fileUrls) : null,
         baseSalary: parseFloat(newContractForm.baseSalary),
         allowance: parseFloat(newContractForm.allowance || 0),
-        insuranceSalary: newContractForm.insuranceSalary ? parseFloat(newContractForm.insuranceSalary) : parseFloat(newContractForm.baseSalary)
+        insuranceSalary: resolvedInsuranceSalary
       });
       toast.success('Thêm hợp đồng mới thành công!');
       setShowAddContractModal(false);
@@ -651,7 +683,7 @@ export const EmployeeDetail = () => {
             {!isEditMode ? (
               <button
                 type="button"
-                onClick={() => setIsEditMode(true)}
+                onClick={handleStartEditMode}
                 className="btn btn-outline"
                 style={{ padding: '6px 16px', fontSize: '0.825rem', borderColor: '#2563EB', color: '#2563EB', fontWeight: 600 }}
               >
@@ -662,7 +694,7 @@ export const EmployeeDetail = () => {
               <>
                 <button
                   type="button"
-                  onClick={() => setIsEditMode(false)}
+                  onClick={handleCancelEditMode}
                   disabled={isSavingProfile}
                   className="btn btn-outline"
                   style={{ padding: '6px 14px', fontSize: '0.825rem' }}
@@ -859,9 +891,9 @@ export const EmployeeDetail = () => {
                 <FormField label="Ngày cấp CCCD" value={employee.cccdIssueDate} type="date" isEditMode={isEditMode} onChange={(v) => handleChange('cccdIssueDate', v)} />
                 <FormField label="Nơi cấp CCCD" value={employee.cccdIssuePlace} isEditMode={isEditMode} onChange={(v) => handleChange('cccdIssuePlace', v)} />
                 <FormField label="Ngày hết hạn CCCD" value={employee.cccdExpiryDate} type="date" isEditMode={isEditMode} onChange={(v) => handleChange('cccdExpiryDate', v)} />
-                <FormField label="Quốc tịch" value={employee.nationality || 'Việt Nam'} isEditMode={isEditMode} onChange={(v) => handleChange('nationality', v)} />
-                <FormField label="Dân tộc" value={employee.ethnicity || 'Kinh'} isEditMode={isEditMode} onChange={(v) => handleChange('ethnicity', v)} />
-                <FormField label="Tôn giáo" value={employee.religion || 'Không'} isEditMode={isEditMode} onChange={(v) => handleChange('religion', v)} />
+                <FormField label="Quốc tịch" value={isEditMode ? (employee.nationality ?? '') : (employee.nationality || 'Việt Nam')} isEditMode={isEditMode} onChange={(v) => handleChange('nationality', v)} />
+                <FormField label="Dân tộc" value={isEditMode ? (employee.ethnicity ?? '') : (employee.ethnicity || 'Kinh')} isEditMode={isEditMode} onChange={(v) => handleChange('ethnicity', v)} />
+                <FormField label="Tôn giáo" value={isEditMode ? (employee.religion ?? '') : (employee.religion || 'Không')} isEditMode={isEditMode} onChange={(v) => handleChange('religion', v)} />
                 <FormField 
                   label="Tình trạng hôn nhân" 
                   value={employee.maritalStatus} 
@@ -994,7 +1026,7 @@ export const EmployeeDetail = () => {
                   <span style={{ fontSize: '0.78rem', color: '#64748B', fontWeight: 600 }}>Thâm niên công tác</span>
                   <span style={{ fontSize: '0.88rem', color: '#2563EB', fontWeight: 700 }}>{calculateSeniority(employee.joinDate)}</span>
                 </div>
-                <FormField label="Địa điểm làm việc" value={employee.workLocation || 'Trụ sở chính'} isEditMode={isEditMode} onChange={(v) => handleChange('workLocation', v)} />
+                <FormField label="Địa điểm làm việc" value={isEditMode ? (employee.workLocation ?? '') : (employee.workLocation || 'Trụ sở chính')} isEditMode={isEditMode} onChange={(v) => handleChange('workLocation', v)} />
               </div>
             )}
           </div>
@@ -1045,7 +1077,7 @@ export const EmployeeDetail = () => {
                 <FormField label="Số tài khoản ngân hàng" value={employee.bankAccount} isEditMode={isEditMode} onChange={(v) => handleChange('bankAccount', v)} />
                 <FormField label="Tên ngân hàng" value={employee.bankName} isEditMode={isEditMode} onChange={(v) => handleChange('bankName', v)} />
                 <FormField label="Chi nhánh ngân hàng" value={employee.bankBranch} isEditMode={isEditMode} onChange={(v) => handleChange('bankBranch', v)} />
-                <FormField label="Chủ tài khoản" value={employee.bankAccountHolder || employee.fullName} isEditMode={isEditMode} onChange={(v) => handleChange('bankAccountHolder', v)} />
+                <FormField label="Chủ tài khoản" value={isEditMode ? (employee.bankAccountHolder ?? '') : (employee.bankAccountHolder || employee.fullName)} isEditMode={isEditMode} onChange={(v) => handleChange('bankAccountHolder', v)} />
                 <FormField label="Mã số thuế cá nhân" value={employee.taxCode} isEditMode={isEditMode} onChange={(v) => handleChange('taxCode', v)} />
                 <FormField label="Số sổ BHXH" value={employee.socialInsurance} isEditMode={isEditMode} onChange={(v) => handleChange('socialInsurance', v)} />
                 <FormField label="Mã thẻ BHYT" value={employee.healthInsurance} isEditMode={isEditMode} onChange={(v) => handleChange('healthInsurance', v)} />
@@ -1939,7 +1971,19 @@ export const EmployeeDetail = () => {
               <div className="resp-grid-1" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
                 <div>
                   <label className="form-label" style={{ fontSize: '0.8rem' }}>Loại hợp đồng *</label>
-                  <select className="form-select" value={newContractForm.contractType} onChange={(e) => setNewContractForm({ ...newContractForm, contractType: e.target.value })}>
+                  <select
+                    className="form-select"
+                    value={newContractForm.contractType}
+                    onChange={(e) => {
+                      const nextType = e.target.value;
+                      setNewContractForm(prev => ({
+                        ...prev,
+                        contractType: nextType,
+                        endDate: nextType === 'INDEFINITE' ? '' : prev.endDate,
+                        insuranceSalary: ['PROBATION', 'INTERNSHIP'].includes(nextType) ? '0' : (prev.insuranceSalary === '0' ? prev.baseSalary : prev.insuranceSalary)
+                      }));
+                    }}
+                  >
                     <option value="PROBATION">Thử việc</option>
                     <option value="OFFICIAL_1Y">Chính thức (1 năm)</option>
                     <option value="INDEFINITE">Không xác định thời hạn</option>
@@ -1948,7 +1992,24 @@ export const EmployeeDetail = () => {
                 </div>
                 <div>
                   <label className="form-label" style={{ fontSize: '0.8rem' }}>Lương cơ bản (VNĐ) *</label>
-                  <input type="number" className="form-input" required value={newContractForm.baseSalary} onChange={(e) => setNewContractForm({ ...newContractForm, baseSalary: e.target.value })} placeholder="VD: 15000000" />
+                  <input type="number" min="1" className="form-input" required value={newContractForm.baseSalary} onChange={(e) => setNewContractForm({ ...newContractForm, baseSalary: e.target.value })} placeholder="VD: 15000000" />
+                </div>
+              </div>
+              <div className="resp-grid-1" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
+                <div>
+                  <label className="form-label" style={{ fontSize: '0.8rem' }}>Phụ cấp (VNĐ)</label>
+                  <input type="number" min="0" className="form-input" value={newContractForm.allowance} onChange={(e) => setNewContractForm({ ...newContractForm, allowance: e.target.value })} placeholder="0" />
+                </div>
+                <div>
+                  <label className="form-label" style={{ fontSize: '0.8rem' }}>Lương đóng BHXH (VNĐ)</label>
+                  <input
+                    type="number"
+                    min="0"
+                    className="form-input"
+                    value={newContractForm.insuranceSalary}
+                    onChange={(e) => setNewContractForm({ ...newContractForm, insuranceSalary: e.target.value })}
+                    placeholder={['PROBATION', 'INTERNSHIP'].includes(newContractForm.contractType) ? '0 (Chưa đóng BHXH)' : 'Mặc định theo lương cơ bản'}
+                  />
                 </div>
               </div>
               <div className="resp-grid-1" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
@@ -1957,8 +2018,16 @@ export const EmployeeDetail = () => {
                   <DateInput className="form-input" required value={newContractForm.startDate} onChange={(e) => setNewContractForm({ ...newContractForm, startDate: e.target.value })} />
                 </div>
                 <div>
-                  <label className="form-label" style={{ fontSize: '0.8rem' }}>Ngày kết thúc</label>
-                  <DateInput className="form-input" value={newContractForm.endDate} onChange={(e) => setNewContractForm({ ...newContractForm, endDate: e.target.value })} />
+                  <label className="form-label" style={{ fontSize: '0.8rem' }}>
+                    Ngày kết thúc {newContractForm.contractType === 'INDEFINITE' ? '(Không thời hạn)' : '*'}
+                  </label>
+                  <DateInput
+                    className="form-input"
+                    required={newContractForm.contractType !== 'INDEFINITE'}
+                    disabled={newContractForm.contractType === 'INDEFINITE'}
+                    value={newContractForm.contractType === 'INDEFINITE' ? '' : newContractForm.endDate}
+                    onChange={(e) => setNewContractForm({ ...newContractForm, endDate: e.target.value })}
+                  />
                 </div>
               </div>
               <div className="resp-modal-footer" style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px', marginTop: '10px' }}>
@@ -2059,6 +2128,22 @@ export const EmployeeDetail = () => {
                 <label className="form-label" style={{ fontSize: '0.8rem' }}>Trường đào tạo *</label>
                 <input type="text" className="form-input" required placeholder="VD: Đại học Bách Khoa..." value={degreeForm.institution} onChange={(e) => setDegreeForm({ ...degreeForm, institution: e.target.value })} />
               </div>
+              <div className="resp-grid-1" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
+                <div>
+                  <label className="form-label" style={{ fontSize: '0.8rem' }}>Năm tốt nghiệp</label>
+                  <input type="number" min="1950" max="2100" className="form-input" value={degreeForm.gradYear} onChange={(e) => setDegreeForm({ ...degreeForm, gradYear: e.target.value ? Number(e.target.value) : '' })} />
+                </div>
+                <div>
+                  <label className="form-label" style={{ fontSize: '0.8rem' }}>Xếp loại tốt nghiệp</label>
+                  <select className="form-select" value={degreeForm.classification} onChange={(e) => setDegreeForm({ ...degreeForm, classification: e.target.value })}>
+                    <option value="Xuất sắc">Xuất sắc</option>
+                    <option value="Giỏi">Giỏi</option>
+                    <option value="Khá">Khá</option>
+                    <option value="Trung bình khá">Trung bình khá</option>
+                    <option value="Trung bình">Trung bình</option>
+                  </select>
+                </div>
+              </div>
               <div className="resp-modal-footer" style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px', marginTop: '10px' }}>
                 <button type="button" onClick={() => setShowAddDegreeModal(false)} className="btn btn-outline">Hủy</button>
                 <button type="submit" className="btn btn-primary">Lưu bằng cấp</button>
@@ -2085,6 +2170,16 @@ export const EmployeeDetail = () => {
               <div>
                 <label className="form-label" style={{ fontSize: '0.8rem' }}>Đơn vị cấp *</label>
                 <input type="text" className="form-input" required placeholder="VD: Amazon Web Services, British Council..." value={certForm.issuedBy} onChange={(e) => setCertForm({ ...certForm, issuedBy: e.target.value })} />
+              </div>
+              <div className="resp-grid-1" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
+                <div>
+                  <label className="form-label" style={{ fontSize: '0.8rem' }}>Ngày cấp</label>
+                  <DateInput className="form-input" value={certForm.issueDate} onChange={(e) => setCertForm({ ...certForm, issueDate: e.target.value })} />
+                </div>
+                <div>
+                  <label className="form-label" style={{ fontSize: '0.8rem' }}>Ngày hết hạn (nếu có)</label>
+                  <DateInput className="form-input" value={certForm.expiryDate} onChange={(e) => setCertForm({ ...certForm, expiryDate: e.target.value })} />
+                </div>
               </div>
               <div className="resp-modal-footer" style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px', marginTop: '10px' }}>
                 <button type="button" onClick={() => setShowAddCertModal(false)} className="btn btn-outline">Hủy</button>

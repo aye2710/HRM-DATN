@@ -15,6 +15,7 @@ export const EmployeeDashboard = () => {
   const [attendanceRecords, setAttendanceRecords] = useState([]);
   const [standardWorkingDays, setStandardWorkingDays] = useState(null);
   const [myAdjustments, setMyAdjustments] = useState([]);
+  const [maxLateQuota, setMaxLateQuota] = useState(3);
   const [myLeaves, setMyLeaves] = useState([]);
   const [leaveBalance, setLeaveBalance] = useState({ totalDays: 0, usedDays: 0, carryForwardDays: 0, carryForwardUsed: 0 });
   const [otData, setOtData] = useState({ requests: [], summary: { monthHours: 0, yearHours: 0 } });
@@ -49,15 +50,22 @@ export const EmployeeDashboard = () => {
       });
 
     try {
-      const [attRes, adjRes, leaveRes, otRes, payRes, kpiRes, empRes] = await Promise.all([
+      const [attRes, adjRes, leaveRes, otRes, payRes, kpiRes, empRes, settingsRes] = await Promise.all([
         safeGet(`/api/attendance/employee/${employeeId}`, 'Chấm công', []),
         safeGet('/api/attendance/adjustments', 'Giải trình công', []),
         safeGet(`/api/leaves/employee/${employeeId}`, 'Nghỉ phép', null),
         safeGet(`/api/ot/employee/${employeeId}?month=${monthQueryStr}`, 'Tăng ca OT', null),
         safeGet(`/api/payroll/employee/${employeeId}`, 'Phiếu lương', []),
         safeGet(`/api/kpi/employee/${employeeId}`, 'KPI', []),
-        safeGet(`/api/employees/${employeeId}`, 'Hồ sơ & Tài sản', null)
+        safeGet(`/api/employees/${employeeId}`, 'Hồ sơ & Tài sản', null),
+        axios.get('/api/settings').catch(() => ({ data: [] }))
       ]);
+
+      const settingsList = Array.isArray(settingsRes?.data) ? settingsRes.data : [];
+      const lateQuotaSetting = settingsList.find(s => s.key === 'MAX_LATE_PERMISSION_PER_MONTH');
+      if (lateQuotaSetting && Number.isFinite(Number(lateQuotaSetting.value))) {
+        setMaxLateQuota(Number(lateQuotaSetting.value));
+      }
 
       if (failedSources.length > 0) {
         setLoadErrors(failedSources);
@@ -75,13 +83,14 @@ export const EmployeeDashboard = () => {
       if (leaveRes.data?.balance) setLeaveBalance(leaveRes.data.balance);
       if (Array.isArray(leaveRes.data?.requests)) setMyLeaves(leaveRes.data.requests);
       if (otRes.data) {
+        const otSummary = otRes.data.summary || {};
         setOtData({
           requests: Array.isArray(otRes.data.requests) ? otRes.data.requests : [],
           summary: {
-            monthHours: Number(otRes.data.totalApprovedHours ?? otRes.data.summary?.monthHours ?? 0),
-            yearHours: Number(otRes.data.totalYearApprovedHours ?? otRes.data.summary?.yearHours ?? 0),
-            monthCap: Number(otRes.data.monthCap ?? 40),
-            yearCap: Number(otRes.data.yearCap ?? 200)
+            monthHours: Number(otSummary.totalApprovedHours ?? otRes.data.totalApprovedHours ?? otSummary.monthHours ?? 0),
+            yearHours: Number(otSummary.totalYearApprovedHours ?? otRes.data.totalYearApprovedHours ?? otSummary.yearHours ?? 0),
+            monthCap: Number(otSummary.monthCap ?? otRes.data.monthCap ?? 40),
+            yearCap: Number(otSummary.yearCap ?? otRes.data.yearCap ?? 200)
           }
         });
       }
@@ -403,8 +412,8 @@ export const EmployeeDashboard = () => {
             <span style={{ fontSize: '0.78rem', color: '#64748B', fontWeight: 600 }}>Hạn mức Xin đi muộn</span>
             <Clock size={18} color="#D97706" />
           </div>
-          <div style={{ fontSize: '1.65rem', fontWeight: 800, color: lateUsedCount >= 3 ? '#DC2626' : '#D97706' }}>
-            {lateUsedCount} <span style={{ fontSize: '0.8rem', color: '#64748B', fontWeight: 500 }}>/ 3 lần miễn phạt</span>
+          <div style={{ fontSize: '1.65rem', fontWeight: 800, color: lateUsedCount >= maxLateQuota ? '#DC2626' : '#D97706' }}>
+            {lateUsedCount} <span style={{ fontSize: '0.8rem', color: '#64748B', fontWeight: 500 }}>/ {maxLateQuota} lần miễn phạt</span>
           </div>
           <div style={{ fontSize: '0.72rem', color: '#64748B', marginTop: '0.25rem' }}>
             Đi muộn 5p – 1h có đơn được tính công
@@ -420,7 +429,12 @@ export const EmployeeDashboard = () => {
             <CalendarRange size={18} color="#2563EB" />
           </div>
           {(() => {
-            const carryRemain = Number(Math.max(0, Number(leaveBalance.carryForwardDays || 0) - Number(leaveBalance.carryForwardUsed || 0)).toFixed(1));
+            const carryRemain = leaveBalance.effectiveCarryRemain !== undefined
+              ? Number(leaveBalance.effectiveCarryRemain || 0)
+              : Number(Math.max(0, Number(leaveBalance.carryForwardDays || 0) - Number(leaveBalance.carryForwardUsed || 0)).toFixed(1));
+            const totalUsed = leaveBalance.totalUsedDays !== undefined
+              ? Number(leaveBalance.totalUsedDays || 0)
+              : Number((Number(leaveBalance.usedDays || 0) + Number(leaveBalance.carryForwardUsed || 0)).toFixed(1));
             const rawRemain = Number((Number(leaveBalance.totalDays || 0) - Number(leaveBalance.usedDays || 0) + carryRemain).toFixed(1));
             const isOver = rawRemain < 0;
             return (
@@ -430,8 +444,8 @@ export const EmployeeDashboard = () => {
                 </div>
                 <div style={{ fontSize: '0.72rem', color: isOver ? '#DC2626' : '#059669', fontWeight: 600, marginTop: '0.25rem' }}>
                   {isOver
-                    ? `Vượt ${Math.abs(rawRemain)} ngày (${Number(leaveBalance.usedDays)}/${Number(leaveBalance.totalDays)})`
-                    : `Đã dùng: ${Number(leaveBalance.usedDays)} / ${Number(leaveBalance.totalDays)} ngày${carryRemain > 0 ? ` (+${carryRemain} tồn)` : ''}`}
+                    ? `Vượt ${Math.abs(rawRemain)} ngày (${totalUsed}/${Number(leaveBalance.totalDays || 0)})`
+                    : `Đã dùng: ${totalUsed} / ${Number(leaveBalance.totalDays || 0)} ngày${carryRemain > 0 ? ` (+${carryRemain} tồn)` : ''}`}
                 </div>
               </>
             );

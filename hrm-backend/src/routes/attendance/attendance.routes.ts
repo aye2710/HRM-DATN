@@ -24,6 +24,22 @@ async function getDefaultActiveShift() {
   );
 }
 
+async function syncDefaultShiftSettings() {
+  const activeDefault = await getDefaultActiveShift();
+  if (!activeDefault) return null;
+  await Promise.all([
+    prisma.systemSetting.updateMany({
+      where: { key: 'STANDARD_SHIFT_END_TIME' },
+      data: { value: activeDefault.endTime }
+    }),
+    prisma.systemSetting.updateMany({
+      where: { key: 'STANDARD_WORK_HOURS_PER_DAY' },
+      data: { value: String(activeDefault.workHours) }
+    })
+  ]);
+  return activeDefault;
+}
+
 // 0. Lấy thông tin lịch làm việc & công chuẩn động của tháng (Bao gồm các ngày Thứ 7 đi làm cách tuần x2 công)
 router.get('/month-schedule', authenticateToken, async (req: Request, res: Response): Promise<any> => {
   try {
@@ -483,24 +499,35 @@ router.post('/shifts', authenticateToken, hrOnly, async (req: any, res: Response
     if (!name?.trim() || !startTime || !endTime) {
       return res.status(400).json({ error: 'Tên ca, giờ bắt đầu và giờ kết thúc không được để trống.' });
     }
+    const cleanStart = String(startTime).trim();
+    const cleanEnd = String(endTime).trim();
+    if (!/^\d{2}:\d{2}$/.test(cleanStart) || !/^\d{2}:\d{2}$/.test(cleanEnd)) {
+      return res.status(400).json({ error: 'Giờ bắt đầu và giờ kết thúc phải đúng định dạng HH:mm.' });
+    }
+    const parsedWorkHours = workHours !== undefined ? Number(workHours) : 8;
+    if (!Number.isFinite(parsedWorkHours) || parsedWorkHours <= 0) {
+      return res.status(400).json({ error: 'Số giờ công chuẩn của ca phải lớn hơn 0.' });
+    }
 
     const shift = await prisma.shift.create({
       data: {
         name: String(name).trim(),
-        startTime: String(startTime).trim(),
-        endTime: String(endTime).trim(),
+        startTime: cleanStart,
+        endTime: cleanEnd,
         breakTime: breakTime || null,
-        workHours: workHours !== undefined ? Number(workHours) : 8,
+        workHours: parsedWorkHours,
         isActive: isActive !== undefined ? Boolean(isActive) : true
       }
     });
+
+    const activeDefault = await syncDefaultShiftSettings();
 
     await createAuditLog({
       action: 'CREATE_SHIFT',
       tableName: 'Shift',
       recordId: shift.id,
       accountId: req.user?.accountId,
-      details: `Thiết lập ca làm việc "${shift.name}" (${shift.startTime} - ${shift.endTime})`
+      details: `Thiết lập ca làm việc "${shift.name}" (${shift.startTime} - ${shift.endTime})${activeDefault?.id === shift.id ? ' [Đã đồng bộ STANDARD_SHIFT_END_TIME & STANDARD_WORK_HOURS_PER_DAY]' : ''}`
     });
 
     return res.status(201).json(shift);
@@ -542,20 +569,8 @@ router.put('/shifts/:id', authenticateToken, hrOnly, async (req: any, res: Respo
       }
     });
 
-    // Mô hình 1 ca hành chính chung: tự đồng bộ giờ tan ca & số giờ công chuẩn sang SystemSetting
-    const activeDefault = await getDefaultActiveShift();
-    if (activeDefault && activeDefault.id === shift.id) {
-      await Promise.all([
-        prisma.systemSetting.updateMany({
-          where: { key: 'STANDARD_SHIFT_END_TIME' },
-          data: { value: cleanEnd }
-        }),
-        prisma.systemSetting.updateMany({
-          where: { key: 'STANDARD_WORK_HOURS_PER_DAY' },
-          data: { value: String(parsedWorkHours) }
-        })
-      ]);
-    }
+    // Mô hình 1 ca hành chính chung: tự đồng bộ giờ tan ca & số giờ công chuẩn sang SystemSetting (kể cả khi tắt/bật ca chính)
+    const activeDefault = await syncDefaultShiftSettings();
 
     await createAuditLog({
       action: 'UPDATE_SHIFT',
@@ -580,6 +595,7 @@ router.delete('/shifts/:id', authenticateToken, hrOnly, async (req: any, res: Re
     }
 
     await prisma.shift.delete({ where: { id } });
+    await syncDefaultShiftSettings();
 
     await createAuditLog({
       action: 'DELETE_SHIFT',
@@ -880,9 +896,10 @@ router.put('/adjustments/:id/status', authenticateToken, managerOrHr, async (req
             where: {
               employeeId: adjustment.employeeId,
               status: 'APPROVED',
-              startDate: { lte: startOfDay },
+              startDate: { lt: nextDay },
               endDate: { gte: startOfDay }
-            }
+            },
+            include: { leaveTypeConfig: { select: { paid: true, paidBy: true } } }
           })
         ]);
 
@@ -939,12 +956,47 @@ router.put('/adjustments/:id/status', authenticateToken, managerOrHr, async (req
           const effectiveOut = att.checkOut || defaultCheckOut;
           const morningCutoff = String(await getSettingValue('MORNING_LATE_CUTOFF_TIME', '09:00'));
           const graceMin = Number(await getSettingValue('LATE_GRACE_PERIOD_MINUTES', 5));
+
+          // Tính đúng phần công nghỉ phép hưởng lương thực tế từ LeaveRequest APPROVED (tránh lấy att.workingDay gây cộng đúp công đã làm)
+          let priorLeave = 0;
+          let hasMorningLeave = false;
+          if (att.status === 'ON_LEAVE') {
+            for (const lr of leavesOnDay) {
+              const sStr = parseCalendarDateToUtc(lr.startDate)?.dateStr || '';
+              const eStr = parseCalendarDateToUtc(lr.endDate)?.dateStr || '';
+              const isPaidLeave = lr.snapshotPaidBy
+                ? lr.snapshotPaidBy === 'COMPANY'
+                : (lr.leaveTypeConfig
+                  ? (lr.leaveTypeConfig.paidBy ? lr.leaveTypeConfig.paidBy === 'COMPANY' : Boolean(lr.leaveTypeConfig.paid))
+                  : lr.leaveType === 'PAID');
+              let frac = 1.0;
+              if (sStr && eStr && sStr === eStr) {
+                if (lr.session === 'MORNING' || (lr.startSession === 'MORNING' && lr.endSession === 'MORNING')) {
+                  frac = 0.5;
+                  hasMorningLeave = true;
+                } else if (lr.session === 'AFTERNOON' || (lr.startSession === 'AFTERNOON' && lr.endSession === 'AFTERNOON')) {
+                  frac = 0.5;
+                }
+              } else {
+                if (rawDateStr === sStr && lr.startSession === 'AFTERNOON') {
+                  frac = 0.5;
+                } else if (rawDateStr === eStr && lr.endSession === 'MORNING') {
+                  frac = 0.5;
+                  hasMorningLeave = true;
+                }
+              }
+              if (isPaidLeave) {
+                priorLeave = Number(Math.min(1.0 * adjDayMult, priorLeave + frac * adjDayMult).toFixed(2));
+              }
+            }
+          }
+
           const shiftCalc = calculateShiftWorkTime(effectiveIn, effectiveOut, activeShift, {
             morningCutoff,
-            graceMinutes: graceMin
+            graceMinutes: graceMin,
+            skipMorningCutoff: hasMorningLeave
           });
 
-          const priorLeave = att.status === 'ON_LEAVE' ? Number(att.workingDay || 0) : 0;
           const earned = await calculateEarnedWorkingDay({
             netHours: shiftCalc.netHours,
             isEarlyLeave: shiftCalc.isEarlyLeave,
@@ -1098,6 +1150,10 @@ router.post('/manual', authenticateToken, hrOnly, async (req: any, res: Response
       // Giữ nguyên giờ quẹt thẻ thực tế (hoặc cập nhật nếu truyền mới) cho ngày nghỉ nửa ngày
       parsedCheckIn = checkIn ? parseVnDateTime(checkIn) : (existing?.checkIn ?? null);
       parsedCheckOut = checkOut ? parseVnDateTime(checkOut) : (existing?.checkOut ?? null);
+    } else if (rawStatus === 'ON_LEAVE' && (checkIn || checkOut)) {
+      // Nếu bản ghi ON_LEAVE kèm giờ quẹt thẻ thực tế (VD: nửa ngày phép + nửa ngày làm) -> giữ nguyên log vào/ra
+      parsedCheckIn = checkIn ? parseVnDateTime(checkIn) : null;
+      parsedCheckOut = checkOut ? parseVnDateTime(checkOut) : null;
     } else if (['ON_LEAVE', 'HOLIDAY', 'ABSENT'].includes(parsedStatus)) {
       parsedCheckIn = null;
       parsedCheckOut = null;

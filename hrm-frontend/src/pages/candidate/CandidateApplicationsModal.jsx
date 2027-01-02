@@ -59,7 +59,10 @@ export const CandidateApplicationsModal = ({ isOpen, onClose, candidateUser }) =
 
   const fetchApplications = async () => {
     const token = localStorage.getItem('candidateToken');
-    if (!token) return;
+    if (!token) {
+      setLoading(false);
+      return;
+    }
 
     setLoading(true);
     try {
@@ -122,7 +125,7 @@ export const CandidateApplicationsModal = ({ isOpen, onClose, candidateUser }) =
       });
       fetchApplications();
     } catch (err) {
-      toast.error('Có lỗi xảy ra khi từ chối Offer.');
+      toast.error(err.response?.data?.error || 'Có lỗi xảy ra khi từ chối Offer.');
       setOfferRejectModal(prev => ({ ...prev, submitting: false }));
     }
   };
@@ -149,7 +152,7 @@ export const CandidateApplicationsModal = ({ isOpen, onClose, candidateUser }) =
   const handleOpenDeclineModal = (inv, app) => {
     const tomorrow = new Date();
     tomorrow.setDate(tomorrow.getDate() + 1);
-    const tomorrowStr = tomorrow.toISOString().split('T')[0];
+    const tomorrowStr = tomorrow.toLocaleDateString('en-CA');
 
     setInterviewDeclineModal({
       isOpen: true,
@@ -498,6 +501,7 @@ export const CandidateApplicationsModal = ({ isOpen, onClose, candidateUser }) =
                             const isConfirmed = inv.status === 'CONFIRMED';
                             const isDeclined = inv.status === 'DECLINED';
                             const isCancelled = inv.status === 'CANCELLED';
+                            const isCompleted = inv.status === 'COMPLETED';
 
                             // Tính toán thời gian 24 giờ còn lại
                             const expiresAt = inv.expiresAt 
@@ -515,7 +519,7 @@ export const CandidateApplicationsModal = ({ isOpen, onClose, candidateUser }) =
                                 style={{
                                   borderRadius: '10px',
                                   border: '1px solid #E2E8F0',
-                                  borderLeft: isConfirmed 
+                                  borderLeft: isConfirmed || isCompleted
                                     ? '4px solid #10B981' 
                                     : isDeclined || isCancelled || isExpired 
                                     ? '4px solid #EF4444' 
@@ -534,11 +538,11 @@ export const CandidateApplicationsModal = ({ isOpen, onClose, candidateUser }) =
                                       width: 28,
                                       height: 28,
                                       borderRadius: '6px',
-                                      backgroundColor: isConfirmed ? '#ECFDF5' : '#EFF6FF',
+                                      backgroundColor: isConfirmed || isCompleted ? '#ECFDF5' : '#EFF6FF',
                                       display: 'flex',
                                       alignItems: 'center',
                                       justifyContent: 'center',
-                                      color: isConfirmed ? '#059669' : '#2563EB'
+                                      color: isConfirmed || isCompleted ? '#059669' : '#2563EB'
                                     }}>
                                       <Calendar size={15} />
                                     </div>
@@ -561,6 +565,11 @@ export const CandidateApplicationsModal = ({ isOpen, onClose, candidateUser }) =
                                   {isConfirmed && (
                                     <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', padding: '3px 10px', borderRadius: '9999px', fontSize: '0.75rem', fontWeight: 600, backgroundColor: '#ECFDF5', color: '#065F46', border: '1px solid #A7F3D0' }}>
                                       <CheckCircle2 size={12} /> Đã xác nhận tham gia
+                                    </span>
+                                  )}
+                                  {isCompleted && (
+                                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', padding: '3px 10px', borderRadius: '9999px', fontSize: '0.75rem', fontWeight: 600, backgroundColor: '#ECFDF5', color: '#047857', border: '1px solid #A7F3D0' }}>
+                                      <CheckCircle2 size={12} /> Đã hoàn thành phỏng vấn
                                     </span>
                                   )}
                                   {isDeclined && (
@@ -611,7 +620,7 @@ export const CandidateApplicationsModal = ({ isOpen, onClose, candidateUser }) =
 
                                 {/* Ghi chú nếu đã xác nhận / từ chối */}
                                 {inv.candidateResponse && (
-                                  <div className="resp-break" style={{ fontSize: '0.8125rem', color: isConfirmed ? '#059669' : '#DC2626', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                                  <div className="resp-break" style={{ fontSize: '0.8125rem', color: isConfirmed || isCompleted ? '#059669' : '#DC2626', display: 'flex', alignItems: 'center', gap: '6px' }}>
                                     <CheckCircle2 size={14} style={{ flexShrink: 0 }} />
                                     <span>Phản hồi của bạn: "{inv.candidateResponse}"</span>
                                   </div>
@@ -669,11 +678,17 @@ export const CandidateApplicationsModal = ({ isOpen, onClose, candidateUser }) =
                         const isOfferPending = offer.status === 'PENDING';
                         const offerExpiresAt = offer.expiresAt
                           ? new Date(offer.expiresAt)
-                          : new Date(new Date(offer.createdAt || app.updatedAt || Date.now()).getTime() + 24 * 60 * 60 * 1000);
+                          : new Date(new Date(offer.createdAt || app.updatedAt || Date.now()).getTime() + 3 * 24 * 60 * 60 * 1000);
                         const offerRemainingMs = offerExpiresAt.getTime() - Date.now();
                         const offerRemainingHours = Math.max(0, Math.floor(offerRemainingMs / (1000 * 60 * 60)));
                         const offerRemainingMinutes = Math.max(0, Math.floor((offerRemainingMs % (1000 * 60 * 60)) / (1000 * 60)));
-                        const isOfferExpired = (offerRemainingMs <= 0 && isOfferPending) || (offer.status === 'REJECTED' && (offer.declineReason?.includes('24') || offer.declineReason?.includes('tự động hủy')));
+                        const isOfferAutoExpired = Boolean(
+                          offer.status === 'REJECTED' && (
+                            (!offer.respondedAt && offer.expiresAt && new Date(offer.expiresAt).getTime() <= Date.now()) ||
+                            String(offer.declineReason || '').includes('Hệ thống tự động hủy: Đã quá thời hạn')
+                          )
+                        );
+                        const isOfferExpired = (offerRemainingMs <= 0 && isOfferPending) || isOfferAutoExpired;
                         const isOfferRejected = offer.status === 'REJECTED' && !isOfferExpired;
 
                         return (
@@ -729,7 +744,7 @@ export const CandidateApplicationsModal = ({ isOpen, onClose, candidateUser }) =
                               )}
                               {isOfferExpired && (
                                 <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', padding: '3px 10px', borderRadius: '9999px', fontSize: '0.75rem', fontWeight: 600, backgroundColor: '#F1F5F9', color: '#64748B', border: '1px solid #E2E8F0' }}>
-                                  <Clock size={12} /> Đã quá hạn phản hồi (24h)
+                                  <Clock size={12} /> Đã quá hạn phản hồi
                                 </span>
                               )}
                               {offer.status === 'ACCEPTED' && (
@@ -816,7 +831,9 @@ export const CandidateApplicationsModal = ({ isOpen, onClose, candidateUser }) =
                                 gap: '0.5rem'
                               }}>
                                 <Clock size={15} style={{ flexShrink: 0, color: '#64748B' }} />
-                                <span>Thư mời nhận việc đã hết thời hạn 24 giờ phản hồi và đã được lưu trữ tự động.</span>
+                                <span>
+                                  Thư mời nhận việc đã quá hạn phản hồi ({offerExpiresAt.toLocaleString('vi-VN', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit', year: 'numeric' })}) và đã được đóng tự động.
+                                </span>
                               </div>
                             )}
 
@@ -1185,7 +1202,7 @@ export const CandidateApplicationsModal = ({ isOpen, onClose, candidateUser }) =
                         Ngày đề xuất
                       </label>
                       <DateInput
-                        min={new Date().toISOString().split('T')[0]}
+                        min={new Date().toLocaleDateString('en-CA')}
                         className="form-input w-full bg-white resp-full"
                         style={{ padding: '0.45rem 0.65rem', fontSize: '0.8125rem' }}
                         value={interviewDeclineModal.proposedDate}

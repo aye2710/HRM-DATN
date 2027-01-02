@@ -58,12 +58,15 @@ export const MonthNavigator = ({
   onSelectMonth,
   onSelectYear,
   years,
+  allowFuture = false,
 }) => {
   const now = new Date();
   const curY = now.getFullYear();
-  const yearList = Array.isArray(years) && years.length > 0 ? years : [curY - 1, curY, curY + 1];
-  const isCurrentMonth =
-    selectedYear === curY && selectedMonth === now.getMonth() + 1;
+  const curM = now.getMonth() + 1;
+  const defaultYears = allowFuture ? [curY - 1, curY, curY + 1] : [curY - 1, curY];
+  const rawYearList = Array.isArray(years) && years.length > 0 ? years : defaultYears;
+  const yearList = allowFuture ? rawYearList : rawYearList.filter(y => y <= curY);
+  const isAtOrAfterCurrent = selectedYear > curY || (selectedYear === curY && selectedMonth >= curM);
 
   const handlePrevMonth = () => {
     if (selectedMonth === 1) {
@@ -75,7 +78,7 @@ export const MonthNavigator = ({
   };
 
   const handleNextMonth = () => {
-    if (isCurrentMonth) {
+    if (!allowFuture && isAtOrAfterCurrent) {
       return toast('Hiện tại đang ở tháng hiện hành, chưa có dữ liệu tháng tương lai.');
     }
     if (selectedMonth === 12) {
@@ -83,6 +86,13 @@ export const MonthNavigator = ({
       onSelectYear(selectedYear + 1);
     } else {
       onSelectMonth(selectedMonth + 1);
+    }
+  };
+
+  const handleYearChange = (nextY) => {
+    onSelectYear(nextY);
+    if (!allowFuture && nextY === curY && selectedMonth > curM) {
+      onSelectMonth(curM);
     }
   };
 
@@ -112,14 +122,18 @@ export const MonthNavigator = ({
         style={{ width: 'auto', height: 30, padding: '0 0.5rem', border: 'none', backgroundColor: '#FFFFFF', fontWeight: 700, fontSize: '0.8rem' }}
       >
         {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map(m => (
-          <option key={m} value={m} disabled={selectedYear === now.getFullYear() && m > now.getMonth() + 1}>
+          <option
+            key={m}
+            value={m}
+            disabled={!allowFuture && (selectedYear > curY || (selectedYear === curY && m > curM))}
+          >
             Tháng {m}
           </option>
         ))}
       </select>
       <select
         value={selectedYear}
-        onChange={e => onSelectYear(Number(e.target.value))}
+        onChange={e => handleYearChange(Number(e.target.value))}
         className="form-input"
         style={{ width: 'auto', height: 30, padding: '0 0.5rem', border: 'none', backgroundColor: '#FFFFFF', fontWeight: 700, fontSize: '0.8rem' }}
       >

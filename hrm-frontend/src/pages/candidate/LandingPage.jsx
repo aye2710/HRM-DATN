@@ -176,7 +176,7 @@ export const CandidateLandingPage = () => {
       // Level filter
       const matchesLevel = filterLevel === 'ALL' || (job.level && (
         job.level.toLowerCase() === filterLevel.toLowerCase() ||
-        (filterLevel === 'Mid' && job.level.toLowerCase().includes('mid')) ||
+        ((filterLevel === 'Mid-level' || filterLevel === 'Mid') && job.level.toLowerCase().includes('mid')) ||
         (filterLevel === 'Manager' && (job.level.toLowerCase().includes('lead') || job.level.toLowerCase().includes('manager') || job.level.toLowerCase().includes('director')))
       ));
 

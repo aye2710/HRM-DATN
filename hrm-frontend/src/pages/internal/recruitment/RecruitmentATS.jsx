@@ -11,6 +11,7 @@ import { TablePagination, usePagination } from '../../../components/common/Table
 import { PageHeader } from '../../../components/common/PageHeader';
 import { openSignedFile } from '../../../services/api';
 import { escapeCsvCell } from '../../../utils/securityUtils';
+import { toISODateString } from '../../../utils/dateUtils';
 
 export const RecruitmentATS = () => {
   const [candidates, setCandidates] = useState([]);
@@ -67,10 +68,17 @@ export const RecruitmentATS = () => {
     return `${posTitle}${deptName}`;
   };
 
-  const openJobPostings = useMemo(
-    () => jobPostings.filter(j => j.status === 'PUBLISHED'),
-    [jobPostings]
-  );
+  const openJobPostings = useMemo(() => {
+    const todayStr = toISODateString(new Date());
+    return jobPostings.filter(j => {
+      if (j.status !== 'PUBLISHED') return false;
+      if (j.publishDate && toISODateString(j.publishDate) > todayStr) return false;
+      if (j.deadline && toISODateString(j.deadline) < todayStr) return false;
+      const hiredCount = Array.isArray(j.candidates) ? j.candidates.filter(c => c.status === 'HIRED').length : 0;
+      if (j.amount && hiredCount >= Number(j.amount)) return false;
+      return true;
+    });
+  }, [jobPostings]);
 
   const handleCreateCandidate = () => {
     if (creatingCandidate) return;
@@ -78,7 +86,7 @@ export const RecruitmentATS = () => {
       return toast.error("Vui lòng nhập Tên, Email và Chọn Vị trí tuyển dụng");
     }
     setCreatingCandidate(true);
-    axios.post('/api/candidates', candidateForm)
+    axios.post('/api/candidates/internal', candidateForm)
       .then(() => {
         fetchJobsAndCandidates();
         setShowCandidateModal(false);
@@ -155,7 +163,12 @@ export const RecruitmentATS = () => {
     setPendingDrop(null);
 
     axios.put(`/api/candidates/${candidateId}`, { status: newStatus })
-      .then(() => toast.success(`Đã cập nhật trạng thái ứng viên!`))
+      .then(() => {
+        toast.success(`Đã cập nhật trạng thái ứng viên!`);
+        if (newStatus === 'HIRED' || newStatus === 'REJECTED') {
+          fetchJobsAndCandidates();
+        }
+      })
       .catch(err => {
         console.error("Lỗi khi chuyển trạng thái", err);
         toast.error(err.response?.data?.error || "Lỗi khi lưu trạng thái. Đang làm mới...");
@@ -250,7 +263,7 @@ export const RecruitmentATS = () => {
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
-    link.setAttribute('download', `Bao_Cao_Tuyen_Dung_ATS_${new Date().toISOString().slice(0, 10)}.csv`);
+    link.setAttribute('download', `Bao_Cao_Tuyen_Dung_ATS_${toISODateString(new Date())}.csv`);
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);

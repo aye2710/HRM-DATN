@@ -161,8 +161,8 @@ export const DecisionCreate = () => {
     signBy: 'Ban Giám Đốc',
     fileUrl: '',
     rewardAmount: '',
-    disciplineForm: 'Khiển trách',
-    disciplineDuration: '03 tháng',
+    disciplineForm: initialType === 'DISCIPLINE' ? 'Khiển trách' : '',
+    disciplineDuration: initialType === 'DISCIPLINE' ? '03 tháng' : '',
     status: 'PENDING'
   });
 
@@ -209,8 +209,8 @@ export const DecisionCreate = () => {
             signBy: d.signBy || 'Ban Giám Đốc',
             fileUrl: d.fileUrl || '',
             rewardAmount: d.rewardAmount ? String(Number(d.rewardAmount)) : '',
-            disciplineForm: d.disciplineForm || 'Khiển trách',
-            disciplineDuration: d.disciplineDuration || '03 tháng',
+            disciplineForm: d.type === 'DISCIPLINE' ? (d.disciplineForm || 'Khiển trách') : '',
+            disciplineDuration: d.type === 'DISCIPLINE' ? (d.disciplineDuration || '') : '',
             status: d.status || 'DRAFT'
           });
         } else {
@@ -248,7 +248,7 @@ export const DecisionCreate = () => {
       }
     };
     fetchData();
-  }, [paramEmpId, paramType]);
+  }, [paramEmpId, paramType, editId, isEditMode]);
 
   const handleEmployeeChange = (e) => {
     const empId = typeof e === 'string' ? e : (e?.target ? e.target.value : (e || ''));
@@ -280,7 +280,18 @@ export const DecisionCreate = () => {
       newSalary: '',
       newDepartmentId: '',
       newPositionId: '',
-      rewardAmount: ''
+      rewardAmount: '',
+      disciplineForm: newType === 'DISCIPLINE' ? (prev.disciplineForm || 'Khiển trách') : '',
+      disciplineDuration: newType === 'DISCIPLINE' ? (prev.disciplineDuration || '03 tháng') : ''
+    }));
+  };
+
+  const handleSelectPositionWithDeptSync = (posId) => {
+    const matchedPos = positions.find(p => p.id === posId);
+    setFormData(prev => ({
+      ...prev,
+      newPositionId: posId,
+      ...(matchedPos?.departmentId ? { newDepartmentId: matchedPos.departmentId } : {})
     }));
   };
 
@@ -344,17 +355,18 @@ export const DecisionCreate = () => {
 
     setSubmitting(true);
     try {
+      const payload = {
+        ...formData,
+        rewardAmount: formData.type === 'REWARD' ? formData.rewardAmount : null,
+        disciplineForm: formData.type === 'DISCIPLINE' ? formData.disciplineForm : null,
+        disciplineDuration: formData.type === 'DISCIPLINE' ? formData.disciplineDuration : null,
+        status: statusTarget
+      };
       if (isEditMode && editId) {
-        await axios.put(`/api/decisions/${editId}`, {
-          ...formData,
-          status: statusTarget
-        });
+        await axios.put(`/api/decisions/${editId}`, payload);
         toast.success(statusTarget === 'DRAFT' ? 'Đã cập nhật bản nháp quyết định thành công!' : 'Đã cập nhật và gửi quyết định chờ phê duyệt!');
       } else {
-        await axios.post('/api/decisions', {
-          ...formData,
-          status: statusTarget
-        });
+        await axios.post('/api/decisions', payload);
         toast.success(statusTarget === 'DRAFT' ? 'Đã lưu bản nháp quyết định thành công!' : 'Đã tạo và gửi quyết định chờ phê duyệt!');
       }
 
@@ -583,18 +595,20 @@ export const DecisionCreate = () => {
                   <select
                     className="form-select"
                     value={formData.newPositionId}
-                    onChange={(e) => setFormData({ ...formData, newPositionId: e.target.value })}
+                    onChange={(e) => handleSelectPositionWithDeptSync(e.target.value)}
                     required
                   >
                     <option value="">-- Chọn chức vụ bổ nhiệm mới --</option>
-                    {positions.map(p => {
-                      const isCurrentPos = selectedEmp && p.id === selectedEmp.positionId;
-                      return (
-                        <option key={p.id} value={p.id} disabled={isCurrentPos}>
-                          {p.title} ({p.department?.name || 'Toàn công ty'}){isCurrentPos ? ' — [Vị trí hiện tại]' : ''}
-                        </option>
-                      );
-                    })}
+                    {positions
+                      .filter(p => p.status === 'ACTIVE' || p.id === formData.newPositionId)
+                      .map(p => {
+                        const isCurrentPos = selectedEmp && p.id === selectedEmp.positionId;
+                        return (
+                          <option key={p.id} value={p.id} disabled={isCurrentPos}>
+                            {p.title} ({p.department?.name || 'Toàn công ty'}){isCurrentPos ? ' — [Vị trí hiện tại]' : ''}
+                          </option>
+                        );
+                      })}
                   </select>
                 </div>
 
@@ -642,18 +656,20 @@ export const DecisionCreate = () => {
                   <select
                     className="form-select"
                     value={formData.newPositionId}
-                    onChange={(e) => setFormData({ ...formData, newPositionId: e.target.value })}
+                    onChange={(e) => handleSelectPositionWithDeptSync(e.target.value)}
                     required
                   >
                     <option value="">-- Chọn vị trí mới sau miễn nhiệm --</option>
-                    {positions.map(p => {
-                      const isCurrentPos = selectedEmp && p.id === selectedEmp.positionId;
-                      return (
-                        <option key={p.id} value={p.id} disabled={isCurrentPos}>
-                          {p.title} ({p.department?.name || 'Toàn công ty'}){isCurrentPos ? ' — [Vị trí hiện tại]' : ''}
-                        </option>
-                      );
-                    })}
+                    {positions
+                      .filter(p => p.status === 'ACTIVE' || p.id === formData.newPositionId)
+                      .map(p => {
+                        const isCurrentPos = selectedEmp && p.id === selectedEmp.positionId;
+                        return (
+                          <option key={p.id} value={p.id} disabled={isCurrentPos}>
+                            {p.title} ({p.department?.name || 'Toàn công ty'}){isCurrentPos ? ' — [Vị trí hiện tại]' : ''}
+                          </option>
+                        );
+                      })}
                   </select>
                 </div>
 
@@ -947,19 +963,21 @@ export const DecisionCreate = () => {
                       <select
                         className="form-select"
                         value={formData.newPositionId}
-                        onChange={(e) => setFormData({ ...formData, newPositionId: e.target.value })}
+                        onChange={(e) => handleSelectPositionWithDeptSync(e.target.value)}
                         style={{ borderColor: '#DC2626' }}
                         required
                       >
                         <option value="">-- Chọn chức danh đảm nhiệm mới --</option>
-                        {positions.map(p => {
-                          const isCurrentPos = p.id === selectedEmp?.positionId;
-                          return (
-                            <option key={p.id} value={p.id} disabled={isCurrentPos}>
-                              {p.title} {isCurrentPos ? '— [Vị trí hiện tại bị cách chức]' : `(${p.department?.name || 'Công ty'})`}
-                            </option>
-                          );
-                        })}
+                        {positions
+                          .filter(p => p.status === 'ACTIVE' || p.id === formData.newPositionId)
+                          .map(p => {
+                            const isCurrentPos = p.id === selectedEmp?.positionId;
+                            return (
+                              <option key={p.id} value={p.id} disabled={isCurrentPos}>
+                                {p.title} {isCurrentPos ? '— [Vị trí hiện tại bị cách chức]' : `(${p.department?.name || 'Công ty'})`}
+                              </option>
+                            );
+                          })}
                       </select>
                     </div>
                   )}

@@ -85,12 +85,13 @@ export const PayrollPeriods = () => {
 
       toast.success(`Đã tạo kỳ lương Tháng ${newMonth}/${newYear} thành công!`);
 
-      // Nếu chọn tự động tính toán luôn
+      // Nếu chọn tự động tính toán luôn (truyền nguyên ngày công chuẩn vừa khai báo)
       if (autoGenerate) {
         try {
           const genRes = await axios.post('/api/payroll/generate', {
             month: Number(newMonth),
-            year: Number(newYear)
+            year: Number(newYear),
+            standardWorkingDays: stdDays
           });
           toast.success(genRes.data.message || 'Đã tự động tính toán bảng lương!');
         } catch (err) {
@@ -128,7 +129,7 @@ export const PayrollPeriods = () => {
     }
   };
 
-  // Khóa / Mở Khóa Kỳ Lương
+  // Khóa / Mở Khóa Kỳ Lương (có đối soát pre-lock-check giống màn hình Bảng lương)
   const handleToggleLock = async (period) => {
     if (togglingId) return;
     const isLocked = period.status === 'LOCKED';
@@ -137,9 +138,60 @@ export const PayrollPeriods = () => {
       ? `Bạn có chắc muốn MỞ KHÓA ${period.name}? (Dữ liệu chấm công và lương có thể được sửa và tính lại)`
       : `Bạn có chắc muốn KHÓA SỔ ${period.name}? (Sau khi khóa, dữ liệu công và lương sẽ chuyển sang Read-Only để chi trả ngân hàng)`;
 
+    let preLockHtml = '';
+    if (!isLocked) {
+      try {
+        const checkRes = await axios.get(`/api/payroll/period/pre-lock-check?month=${period.month}&year=${period.year}`);
+        const c = checkRes.data;
+        const rows = [
+          {
+            label: 'Đơn Phép / OT / Giải trình còn chờ duyệt (PENDING)',
+            val: `${c.pendingRequests?.total || 0} đơn (${c.pendingRequests?.leaves || 0} phép, ${c.pendingRequests?.ot || 0} OT, ${c.pendingRequests?.adjustments || 0} giải trình)`,
+            warn: (c.pendingRequests?.total || 0) > 0
+          },
+          {
+            label: 'Nhân sự đang bị Tạm khóa chi trả (chậm hồ sơ gốc)',
+            val: `${c.paymentLockedCount || 0} nhân sự`,
+            warn: (c.paymentLockedCount || 0) > 0
+          },
+          {
+            label: 'Nhân sự có thực lĩnh > 0 nhưng thiếu STK ngân hàng',
+            val: `${c.missingBankCount || 0} nhân sự`,
+            warn: (c.missingBankCount || 0) > 0
+          },
+          {
+            label: 'Nhân sự biến động Thực lĩnh > 20% so với tháng trước',
+            val: `${c.netSpikeCount || 0} nhân sự`,
+            warn: (c.netSpikeCount || 0) > 0
+          },
+          {
+            label: 'Phiếu lương đã chỉnh sửa thủ công',
+            val: `${c.manualAdjustedCount || 0} phiếu`,
+            warn: false
+          }
+        ];
+        preLockHtml = `
+          <div style="text-align:left;font-size:0.84rem;margin-top:8px;">
+            <p style="margin-bottom:8px;color:#475569;">Hệ thống đã tự động rà soát <strong>${period.name}</strong> trước khi chốt cứng:</p>
+            <div style="border:1px solid #E2E8F0;border-radius:8px;overflow:hidden;">
+              ${rows.map(r => `
+                <div style="display:flex;justify-content:space-between;gap:8px;padding:7px 10px;border-bottom:1px solid #F1F5F9;background:${r.warn ? '#FFFBEB' : '#F8FAFC'};">
+                  <span style="color:#334155;">${r.warn ? '⚠️' : '✅'} ${r.label}</span>
+                  <strong style="color:${r.warn ? '#B45309' : '#0F766E'};white-space:nowrap;">${r.val}</strong>
+                </div>
+              `).join('')}
+            </div>
+            <p style="margin-top:8px;font-size:0.78rem;color:#64748B;">Sau khi khóa sổ, dữ liệu bảng lương và công của ${period.name} sẽ chuyển sang chế độ chỉ đọc.</p>
+          </div>
+        `;
+      } catch {
+        preLockHtml = '';
+      }
+    }
+
     const result = await Swal.fire({
       title: `${actionText} Kỳ Lương?`,
-      text: confirmText,
+      ...(preLockHtml ? { html: preLockHtml, width: 580 } : { text: confirmText }),
       icon: isLocked ? 'info' : 'warning',
       showCancelButton: true,
       confirmButtonText: `${actionText} ngay`,

@@ -1,18 +1,52 @@
 import { Router, Request, Response } from 'express';
 import crypto from 'crypto';
 import bcrypt from 'bcryptjs';
+import jwt from 'jsonwebtoken';
 import { prisma } from '../../db';
 import { authenticateToken, adminOnly } from '../../middlewares/auth.middleware';
 import { createAuditLog } from '../../utils/audit';
 import { getSettingValue } from '../system/setting.routes';
 import { generateUniqueUsername } from '../../utils/recruitment.helper';
+import { sendJobOfferEmail, sendWelcomeAccountEmail } from '../../utils/mailer';
+import { getJwtSecret } from '../../utils/jwt';
+import { getFrontendBaseUrl } from '../../utils/url';
 
 const router = Router();
 router.use(authenticateToken);
 router.use(adminOnly);
 const hrOnlyOnboarding = adminOnly;
 
-// 1. Lấy danh sách nhân viên đang Onboarding (Kèm hạn nộp hồ sơ cứng theo ONBOARDING_CHECKLIST_DEADLINE)
+const ALLOWED_ONBOARDING_CATEGORIES = ['IT_SUPPORT', 'ADMIN', 'HR', 'MANAGER'] as const;
+
+const STANDARD_ONBOARDING_TASKS: Array<{ category: string; taskName: string }> = [
+  { category: 'IT_SUPPORT', taskName: 'Khởi tạo Email công ty & cấp tài khoản M365/Workspace' },
+  { category: 'IT_SUPPORT', taskName: 'Cấp tài khoản phần mềm HRM & phân quyền chức vụ' },
+  { category: 'IT_SUPPORT', taskName: 'Cấp phát Laptop/PC và cài đặt phần mềm làm việc' },
+  { category: 'ADMIN', taskName: 'Bố trí bàn làm việc, ghế ngồi & văn phòng phẩm' },
+  { category: 'ADMIN', taskName: 'In và cấp Thẻ từ nhân viên ra vào tòa nhà' },
+  { category: 'ADMIN', taskName: 'Lập biên bản bàn giao tài sản thiết bị (Mẫu BM-01)' },
+  { category: 'HR', taskName: 'Hướng dẫn ký Hợp đồng thử việc & Đóng dấu lưu trữ' },
+  { category: 'HR', taskName: 'Ký Cam kết Bảo mật thông tin (NDA) & Nội quy lao động' },
+  { category: 'HR', taskName: 'Thu nộp & đối soát hồ sơ bản cứng (CCCD, Bằng cấp)' },
+  { category: 'MANAGER', taskName: 'Chỉ định Người hướng dẫn (Mentor / Buddy kèm cặp)' },
+  { category: 'MANAGER', taskName: 'Giao Bản mô tả công việc & Mục tiêu KPI thử việc' },
+  { category: 'MANAGER', taskName: 'Họp tiếp nhận thành viên mới cùng toàn đội ngũ (Team)' }
+];
+
+const resolvePostOnboardingStatus = (
+  activeContractType?: string | null,
+  positionLevel?: string | null
+): 'INTERNSHIP' | 'ACTIVE' | 'PROBATION' => {
+  if (activeContractType === 'INTERNSHIP' || positionLevel?.toLowerCase() === 'intern') {
+    return 'INTERNSHIP';
+  }
+  if (activeContractType === 'OFFICIAL_1Y' || activeContractType === 'INDEFINITE') {
+    return 'ACTIVE';
+  }
+  return 'PROBATION';
+};
+
+// 1. Lấy danh sách nhân viên đang Onboarding (Kèm hạn nộp hồ sơ cứng theo ONBOARDING_CHECKLIST_DEADLINE & hợp đồng hiện hành)
 router.get('/newbies', async (req: Request, res: Response) => {
   try {
     const deadlineDays = Number(await getSettingValue('ONBOARDING_CHECKLIST_DEADLINE', 7)) || 7;
@@ -23,6 +57,12 @@ router.get('/newbies', async (req: Request, res: Response) => {
       include: {
         department: true,
         position: true,
+        contracts: {
+          where: { status: 'ACTIVE' },
+          orderBy: { startDate: 'desc' },
+          take: 1,
+          select: { id: true, contractType: true }
+        },
         onboardingTasks: {
           where: {
             category: { notIn: ['OFFBOARDING_WORK', 'OFFBOARDING_IT', 'OFFBOARDING_ADMIN', 'OFFBOARDING_HR'] }
@@ -36,8 +76,13 @@ router.get('/newbies', async (req: Request, res: Response) => {
       const joinMs = emp.joinDate ? new Date(emp.joinDate).getTime() : nowMs;
       const deadlineDate = new Date(joinMs + deadlineDays * 24 * 60 * 60 * 1000);
       const daysRemaining = Math.ceil((deadlineDate.getTime() - nowMs) / (1000 * 60 * 60 * 24));
+      const targetStatus = resolvePostOnboardingStatus(
+        emp.contracts?.[0]?.contractType,
+        emp.position?.level
+      );
       return {
         ...emp,
+        targetStatus,
         checklistDeadlineDays: deadlineDays,
         checklistDeadlineDate: deadlineDate,
         checklistDaysRemaining: daysRemaining,
@@ -89,7 +134,7 @@ router.post('/pre-onboarding/:candidateId/request-revision', hrOnlyOnboarding, a
 
     const candidate = await prisma.candidate.findUnique({
       where: { id: candidateId },
-      include: { offer: true }
+      include: { offer: true, jobPosting: true }
     });
     if (!candidate) {
       return res.status(404).json({ error: 'Không tìm thấy hồ sơ ứng viên.' });
@@ -105,27 +150,71 @@ router.post('/pre-onboarding/:candidateId/request-revision', hrOnlyOnboarding, a
     const expiryDays = isNaN(rawExpiryDays) || rawExpiryDays < 1 ? 3 : rawExpiryDays;
     const extendedExpiry = new Date(Date.now() + expiryDays * 24 * 60 * 60 * 1000);
 
-    await prisma.$transaction(async (tx) => {
-      await tx.jobOffer.update({
+    const cleanReason = String(reason).trim();
+    const baseOfferNotes = String(candidate.offer.notes || '')
+      .replace(/(?:\r?\n\r?\n)?\[YÊU CẦU SỬA HỒ SƠ\]:[\s\S]*$/i, '')
+      .trim();
+    const revisionTag = `[YÊU CẦU SỬA HỒ SƠ]: ${cleanReason}`;
+    const updatedNotes = baseOfferNotes ? `${baseOfferNotes}\n\n${revisionTag}` : revisionTag;
+
+    const updatedOffer = await prisma.$transaction(async (tx) => {
+      const offerRes = await tx.jobOffer.update({
         where: { id: candidate.offer!.id },
         data: {
           status: 'PENDING',
+          respondedAt: null,
           expiresAt: extendedExpiry,
-          notes: `[YÊU CẦU SỬA HỒ SƠ]: ${String(reason).trim()}`
+          notes: updatedNotes
         }
       });
       await tx.candidate.update({
         where: { id: candidateId },
         data: { status: 'OFFERING' }
       });
+      return offerRes;
     });
+
+    if (candidate.email) {
+      try {
+        const JWT_SECRET = getJwtSecret();
+        const magicToken = jwt.sign(
+          {
+            purpose: 'MAGIC_RESPONSE',
+            type: 'OFFER',
+            targetId: updatedOffer.id,
+            candidateId: candidate.id,
+            email: candidate.email,
+            expEpoch: extendedExpiry.getTime()
+          },
+          JWT_SECRET,
+          { expiresIn: `${expiryDays}d` }
+        );
+        const portalBaseUrl = getFrontendBaseUrl();
+        const magicLink = `${portalBaseUrl}/candidate/respond?token=${magicToken}`;
+
+        sendJobOfferEmail({
+          to: candidate.email,
+          name: candidate.name,
+          jobTitle: candidate.jobPosting?.title || 'Vị trí công việc',
+          baseSalary: Number(updatedOffer.baseSalary),
+          probationRate: Number(updatedOffer.probationRate ?? 85),
+          startDate: updatedOffer.startDate || new Date(),
+          contractType: updatedOffer.contractType || 'PROBATION',
+          notes: updatedNotes,
+          magicLink,
+          expiresAt: extendedExpiry
+        }).catch((err) => console.error('Lỗi gửi email yêu cầu bổ sung hồ sơ Pre-Onboarding:', err));
+      } catch (tokenErr) {
+        console.error('Lỗi tạo Magic Link yêu cầu bổ sung Pre-Onboarding:', tokenErr);
+      }
+    }
 
     await createAuditLog({
       action: 'REQUEST_PREONBOARDING_REVISION',
       tableName: 'PreOnboardingProfile',
       recordId: candidateId,
       accountId: req.user?.accountId,
-      details: `Yêu cầu ứng viên ${candidate.name} (${candidate.email}) bổ sung/sửa hồ sơ Pre-Onboarding: ${String(reason).trim()}`
+      details: `Yêu cầu ứng viên ${candidate.name} (${candidate.email}) bổ sung/sửa hồ sơ Pre-Onboarding: ${cleanReason}`
     });
 
     return res.json({
@@ -141,17 +230,37 @@ router.post('/pre-onboarding/:candidateId/request-revision', hrOnlyOnboarding, a
 router.post('/task/toggle', authenticateToken, async (req: Request, res: Response): Promise<any> => {
   try {
     const { employeeId, taskName, category, isCompleted } = req.body;
-    if (!employeeId || !taskName || !category) {
+    const cleanTaskName = typeof taskName === 'string' ? taskName.trim() : '';
+    const cleanCategory = typeof category === 'string' ? category.trim() : '';
+
+    if (!employeeId || !cleanTaskName || !cleanCategory) {
       return res.status(400).json({ error: 'Thiếu thông tin employeeId, taskName hoặc category.' });
     }
-    const empExists = await prisma.employee.findUnique({ where: { id: employeeId }, select: { id: true } });
-    if (!empExists) {
+    if (typeof isCompleted !== 'boolean') {
+      return res.status(400).json({ error: 'Trạng thái hoàn thành (isCompleted) phải là kiểu boolean (true/false).' });
+    }
+    if (!(ALLOWED_ONBOARDING_CATEGORIES as readonly string[]).includes(cleanCategory)) {
+      return res.status(400).json({
+        error: `Danh mục checklist "${cleanCategory}" không hợp lệ (chỉ chấp nhận: ${ALLOWED_ONBOARDING_CATEGORIES.join(', ')}).`
+      });
+    }
+
+    const emp = await prisma.employee.findUnique({
+      where: { id: employeeId },
+      select: { id: true, status: true }
+    });
+    if (!emp) {
       return res.status(404).json({ error: 'Không tìm thấy hồ sơ nhân viên.' });
+    }
+    if (emp.status !== 'ONBOARDING') {
+      return res.status(400).json({
+        error: `Nhân viên đang ở trạng thái ${emp.status}, chỉ có thể cập nhật checklist hội nhập khi đang ONBOARDING.`
+      });
     }
     
     // Tìm task hiện tại
     let task = await prisma.onboardingTask.findFirst({
-      where: { employeeId, taskName, category }
+      where: { employeeId, taskName: cleanTaskName, category: cleanCategory }
     });
 
     if (task) {
@@ -161,7 +270,7 @@ router.post('/task/toggle', authenticateToken, async (req: Request, res: Respons
       });
     } else {
       task = await prisma.onboardingTask.create({
-        data: { employeeId, taskName, category, isCompleted }
+        data: { employeeId, taskName: cleanTaskName, category: cleanCategory, isCompleted }
       });
     }
 
@@ -183,6 +292,7 @@ router.post('/complete', authenticateToken, hrOnlyOnboarding, async (req: any, r
       const employee = await tx.employee.findUnique({
         where: { id: employeeId },
         include: {
+          department: true,
           position: true,
           account: true,
           contracts: { where: { status: 'ACTIVE' }, orderBy: { startDate: 'desc' } },
@@ -202,18 +312,25 @@ router.post('/complete', authenticateToken, hrOnlyOnboarding, async (req: any, r
         throw new Error(`Nhân viên đang ở trạng thái ${employee.status}, không nằm trong lộ trình Onboarding.`);
       }
 
-      const incompleteOnboardingTasks = employee.onboardingTasks.filter(t => !t.isCompleted).length;
-      if (incompleteOnboardingTasks > 0 && !allowIncomplete) {
-        throw new Error(`Nhân sự vẫn còn ${incompleteOnboardingTasks} đầu việc hội nhập chưa hoàn thành. Vui lòng hoàn tất checklist trước khi tốt nghiệp Onboarding.`);
+      // Đếm số đầu việc chuẩn (12 mục) chưa được tick hoàn thành (chặn trường hợp onboardingTasks rỗng 0/12 vẫn cho qua)
+      const missingStandardTasks = STANDARD_ONBOARDING_TASKS.filter(
+        std => !employee.onboardingTasks.some(t => t.category === std.category && t.taskName === std.taskName && t.isCompleted)
+      ).length;
+      const otherIncompleteTasks = employee.onboardingTasks.filter(
+        t =>
+          !t.isCompleted &&
+          !STANDARD_ONBOARDING_TASKS.some(std => std.category === t.category && std.taskName === t.taskName)
+      ).length;
+      const totalIncomplete = missingStandardTasks + otherIncompleteTasks;
+
+      if (totalIncomplete > 0 && !allowIncomplete) {
+        throw new Error(`Nhân sự vẫn còn ${totalIncomplete}/${STANDARD_ONBOARDING_TASKS.length} đầu việc hội nhập chưa hoàn thành. Vui lòng hoàn tất checklist trước khi tốt nghiệp Onboarding.`);
       }
 
-      const activeContractType = employee.contracts?.[0]?.contractType;
-      let nextStatus: any = 'PROBATION';
-      if (activeContractType === 'INTERNSHIP' || employee.position?.level?.toLowerCase() === 'intern') {
-        nextStatus = 'INTERNSHIP';
-      } else if (activeContractType === 'OFFICIAL_1Y' || activeContractType === 'INDEFINITE') {
-        nextStatus = 'ACTIVE';
-      }
+      const nextStatus = resolvePostOnboardingStatus(
+        employee.contracts?.[0]?.contractType,
+        employee.position?.level
+      );
 
       const updatedEmployee = await tx.employee.update({
         where: { id: employeeId },
@@ -252,8 +369,27 @@ router.post('/complete', authenticateToken, hrOnlyOnboarding, async (req: any, r
         });
       }
 
-      return { updatedEmployee, accountCreated: !employee.account, username: account.username, temporaryPassword };
+      return {
+        updatedEmployee,
+        accountCreated: !employee.account,
+        username: account.username,
+        temporaryPassword,
+        positionTitle: employee.position?.title || 'Nhân sự mới',
+        departmentName: employee.department?.name || 'Công ty TNHH LLA'
+      };
     });
+
+    if (result.accountCreated && result.temporaryPassword && result.updatedEmployee.email) {
+      sendWelcomeAccountEmail({
+        to: result.updatedEmployee.email,
+        fullName: result.updatedEmployee.fullName,
+        employeeCode: result.updatedEmployee.code,
+        username: result.username,
+        temporaryPassword: result.temporaryPassword,
+        positionTitle: result.positionTitle,
+        departmentName: result.departmentName
+      }).catch((err) => console.error('Lỗi gửi email thông tin tài khoản ESS sau Onboarding:', err));
+    }
 
     await createAuditLog({
       action: 'COMPLETE_ONBOARDING',

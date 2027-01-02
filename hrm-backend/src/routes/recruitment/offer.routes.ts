@@ -139,10 +139,14 @@ router.post('/send-offer', async (req: Request, res: Response): Promise<any> => 
     if (candidate.status === 'HIRED') {
       return res.status(400).json({ error: 'Ứng viên này đã được tiếp nhận chính thức thành nhân viên, không thể gửi lại Offer.' });
     }
-    if (!['INTERVIEWING', 'OFFERING'].includes(candidate.status)) {
+    const canResendOffer = candidate.status === 'REJECTED' && Boolean(candidate.offer);
+    if (!['INTERVIEWING', 'OFFERING'].includes(candidate.status) && !canResendOffer) {
       return res.status(400).json({
-        error: `Chỉ có thể gửi Thư mời nhận việc (Offer) cho ứng viên ở vòng Phỏng vấn (INTERVIEWING) hoặc Đề nghị Offer (OFFERING). Trạng thái hiện tại: ${candidate.status}.`
+        error: `Chỉ có thể gửi Thư mời nhận việc (Offer) cho ứng viên ở vòng Phỏng vấn (INTERVIEWING), Đề nghị Offer (OFFERING), hoặc gửi lại Offer cho ứng viên đã từng nhận Offer. Trạng thái hiện tại: ${candidate.status}.`
       });
+    }
+    if (candidate.jobPosting?.status === 'CLOSED') {
+      return res.status(400).json({ error: 'Tin tuyển dụng của ứng viên này đã đóng (CLOSED), không thể gửi Thư mời nhận việc.' });
     }
     if (candidate.offer?.status === 'ACCEPTED') {
       return res.status(400).json({ error: 'Ứng viên đã xác nhận đồng ý Offer trước đó, không thể ghi đè thành PENDING.' });

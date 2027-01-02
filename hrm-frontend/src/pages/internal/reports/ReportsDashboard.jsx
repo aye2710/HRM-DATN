@@ -199,14 +199,14 @@ export const ReportsDashboard = () => {
       ['Cấp bậc', 'Số lượng'],
       ...hierarchyStats.map(h => [h.label || h.level, h.count]),
       [],
-      ['HỢP ĐỒNG SẮP HẾT HẠN (TRONG 30 NGÀY)'],
+      [`HỢP ĐỒNG SẮP HẾT HẠN (TRONG ${summary.contractExpiryWarnDays || 30} NGÀY)`],
       ['Mã NV', 'Họ tên', 'Phòng ban', 'Loại hợp đồng', 'Ngày hết hạn'],
       ...expiringContracts.map(c => [
         c.employeeCode,
         c.employeeName,
         c.departmentName,
         getContractTypeLabel(c.contractType),
-        c.endDate ? new Date(c.endDate).toLocaleDateString('vi-VN') : ''
+        c.endDate ? toISODateString(c.endDate) : ''
       ])
     ];
     XLSX.utils.book_append_sheet(wb, safeAoaToSheet(demoRows), '4_Nhan_Khau_HD');
@@ -254,6 +254,8 @@ export const ReportsDashboard = () => {
       ['Về sớm (Early Leave)', attendanceStats.earlyCount || 0],
       ['Vắng mặt (Absent)', attendanceStats.absentCount || 0],
       ['Nghỉ phép (On Leave)', attendanceStats.onLeaveCount || 0],
+      ['Nghỉ lễ (Holiday)', attendanceStats.holidayCount || 0],
+      ['Tỷ lệ đúng giờ trên lượt đi làm (%)', attendanceStats.punctualityRate ?? 0],
       ['Tổng giờ OT đã duyệt', attendanceStats.totalOtHours || 0],
       ['Đơn OT (Đã duyệt / Chờ / Từ chối)', `${attendanceStats.approvedOtRequests || 0} / ${attendanceStats.pendingOtRequests || 0} / ${attendanceStats.rejectedOtRequests || 0}`],
       ['Giải trình công (Đã duyệt / Chờ / Từ chối)', `${attendanceStats.approvedAdjustments || 0} / ${attendanceStats.pendingAdjustments || 0} / ${attendanceStats.rejectedAdjustments || 0}`],
@@ -1066,14 +1068,14 @@ export const ReportsDashboard = () => {
               </table>
             </div>
           </div>
-          {/* Bảng Hợp đồng sắp hết hạn trong 30 ngày (nếu có) */}
+          {/* Bảng Hợp đồng sắp hết hạn (theo tham số CONTRACT_EXPIRY_WARN_DAYS) */}
           {expiringContracts.length > 0 && (
             <div className="card glass flex-col gap-0" style={{ padding: 0, borderRadius: '16px', overflow: 'hidden', border: '1px solid #FDE68A' }}>
               <div className="p-4 flex justify-between items-center resp-wrap" style={{ borderBottom: '1px solid #FDE68A', backgroundColor: '#FFFBEB' }}>
                 <div className="flex items-center gap-2">
                   <AlertCircle size={18} color="#D97706" />
                   <h3 style={{ fontSize: '1.02rem', fontWeight: 700, margin: 0, color: '#92400E' }}>
-                    Cảnh Báo Hợp Đồng Sắp Hết Hạn / Cần Tái Ký ({expiringContracts.length})
+                    Cảnh Báo Hợp Đồng Sắp Hết Hạn Trong {summary.contractExpiryWarnDays || 30} Ngày ({expiringContracts.length})
                   </h3>
                 </div>
                 {summary.totalOnboardingTasks > 0 && (
@@ -1101,7 +1103,7 @@ export const ReportsDashboard = () => {
                         <td>{c.departmentName || '—'}</td>
                         <td>{getContractTypeLabel(c.contractType)}</td>
                         <td className="text-center font-bold" style={{ color: '#D97706' }}>
-                          {c.endDate ? new Date(c.endDate).toLocaleDateString('vi-VN') : '—'}
+                          {c.endDate ? toISODateString(c.endDate).split('-').reverse().join('/') : '—'}
                         </td>
                       </tr>
                     ))}
@@ -1815,37 +1817,39 @@ export const ReportsDashboard = () => {
                     Tỷ Lệ Tuân Thủ Giờ Giấc Làm Việc
                   </h3>
                   <p className="text-xs text-muted mt-0.5">
-                    Tổng {attendanceStats.totalRecords || 0} lượt chấm công ({attendanceStats.totalWorkingDaysRecorded || 0} công ghi nhận)
+                    Tổng {attendanceStats.totalRecords || 0} bản ghi ({attendanceStats.workStatusTotal ?? ((attendanceStats.normalCount || 0) + (attendanceStats.lateCount || 0) + (attendanceStats.earlyCount || 0) + (attendanceStats.absentCount || 0))} lượt đi làm • {attendanceStats.totalWorkingDaysRecorded || 0} công ghi nhận)
                   </p>
                 </div>
-                <span className="badge badge-success font-bold">{attendanceStats.punctualityRate ?? 0}% đúng giờ</span>
+                <span className="badge badge-success font-bold" title="Tính trên các lượt đi làm/vắng (không tính ngày nghỉ phép và nghỉ lễ)">
+                  {attendanceStats.punctualityRate ?? 0}% đúng giờ (trên lượt đi làm)
+                </span>
               </div>
 
               <div className="flex-col gap-2 pt-1">
                 {(() => {
                   const totalRec = attendanceStats.totalRecords || 0;
-                  const pct = (v) => (totalRec > 0 ? Math.round((v / totalRec) * 100) : 0);
+                  const workTotal = attendanceStats.workStatusTotal ?? ((attendanceStats.normalCount || 0) + (attendanceStats.lateCount || 0) + (attendanceStats.earlyCount || 0) + (attendanceStats.absentCount || 0));
+                  const pctWork = (v) => (workTotal > 0 ? Math.round((v / workTotal) * 100) : 0);
+                  const pctTotal = (v) => (totalRec > 0 ? Math.round((v / totalRec) * 100) : 0);
                   const rows = [
-                    { label: 'Đi làm đúng giờ chuẩn (Normal)', val: attendanceStats.normalCount || 0, color: '#059669', bg: '#ECFDF5', border: '#A7F3D0' },
-                    { label: 'Đi muộn (Late)', val: attendanceStats.lateCount || 0, color: '#D97706', bg: '#FFFBEB', border: '#FDE68A' },
-                    { label: 'Về sớm (Early Leave)', val: attendanceStats.earlyCount || 0, color: '#2563EB', bg: '#EFF6FF', border: '#BFDBFE' },
-                    { label: 'Nghỉ phép (On Leave)', val: attendanceStats.onLeaveCount || 0, color: '#7C3AED', bg: '#F5F3FF', border: '#DDD6FE' },
-                    { label: 'Vắng mặt không phép (Absent)', val: attendanceStats.absentCount || 0, color: '#DC2626', bg: '#FEF2F2', border: '#FECACA' }
+                    { label: 'Đi làm đúng giờ chuẩn (Normal)', val: attendanceStats.normalCount || 0, p: pctWork(attendanceStats.normalCount || 0), basis: 'lượt đi làm', color: '#059669', bg: '#ECFDF5', border: '#A7F3D0' },
+                    { label: 'Đi muộn (Late)', val: attendanceStats.lateCount || 0, p: pctWork(attendanceStats.lateCount || 0), basis: 'lượt đi làm', color: '#D97706', bg: '#FFFBEB', border: '#FDE68A' },
+                    { label: 'Về sớm (Early Leave)', val: attendanceStats.earlyCount || 0, p: pctWork(attendanceStats.earlyCount || 0), basis: 'lượt đi làm', color: '#2563EB', bg: '#EFF6FF', border: '#BFDBFE' },
+                    { label: 'Vắng mặt không phép (Absent)', val: attendanceStats.absentCount || 0, p: pctWork(attendanceStats.absentCount || 0), basis: 'lượt đi làm', color: '#DC2626', bg: '#FEF2F2', border: '#FECACA' },
+                    { label: 'Nghỉ phép (On Leave)', val: attendanceStats.onLeaveCount || 0, p: pctTotal(attendanceStats.onLeaveCount || 0), basis: 'tổng bản ghi', color: '#7C3AED', bg: '#F5F3FF', border: '#DDD6FE' },
+                    { label: 'Nghỉ lễ (Holiday)', val: attendanceStats.holidayCount || 0, p: pctTotal(attendanceStats.holidayCount || 0), basis: 'tổng bản ghi', color: '#0891B2', bg: '#ECFEFF', border: '#A5F3FC' }
                   ];
-                  return rows.map((r, i) => {
-                    const p = pct(r.val);
-                    return (
-                      <div key={i} className="flex-col gap-1.5 p-2.5 rounded-xl" style={{ backgroundColor: r.bg, border: `1px solid ${r.border}` }}>
-                        <div className="flex justify-between items-center text-xs font-semibold resp-wrap">
-                          <span style={{ color: '#0F172A' }}>{r.label}</span>
-                          <span style={{ color: r.color, fontWeight: 700 }}>{r.val} lượt ({p}%)</span>
-                        </div>
-                        <div style={{ width: '100%', height: 6, backgroundColor: '#FFFFFF', borderRadius: 4, overflow: 'hidden' }}>
-                          <div style={{ width: `${p}%`, height: '100%', backgroundColor: r.color, borderRadius: 4 }} />
-                        </div>
+                  return rows.map((r, i) => (
+                    <div key={i} className="flex-col gap-1.5 p-2.5 rounded-xl" style={{ backgroundColor: r.bg, border: `1px solid ${r.border}` }}>
+                      <div className="flex justify-between items-center text-xs font-semibold resp-wrap">
+                        <span style={{ color: '#0F172A' }}>{r.label}</span>
+                        <span style={{ color: r.color, fontWeight: 700 }}>{r.val} lượt ({r.p}% {r.basis})</span>
                       </div>
-                    );
-                  });
+                      <div style={{ width: '100%', height: 6, backgroundColor: '#FFFFFF', borderRadius: 4, overflow: 'hidden' }}>
+                        <div style={{ width: `${r.p}%`, height: '100%', backgroundColor: r.color, borderRadius: 4 }} />
+                      </div>
+                    </div>
+                  ));
                 })()}
               </div>
             </div>

@@ -20,6 +20,8 @@ export const Performance = () => {
   const [searchQuery, setSearchQuery] = useState('');
   const [filterDept, setFilterDept] = useState('ALL');
   const [filterGrade, setFilterGrade] = useState('ALL');
+  const [filterCycle, setFilterCycle] = useState('ALL');
+  const [ratingThresholds, setRatingThresholds] = useState({ gradeAMin: 90, gradeBMin: 75, gradeCMin: 60 });
 
   // Modal Review State
   const [isReviewModalOpen, setIsReviewModalOpen] = useState(false);
@@ -36,8 +38,18 @@ export const Performance = () => {
   const fetchData = async () => {
     setLoading(true);
     try {
-      const res = await axios.get('/api/kpi/reviews');
+      const [res, settingsRes] = await Promise.all([
+        axios.get('/api/kpi/reviews'),
+        axios.get('/api/settings').catch(() => ({ data: [] }))
+      ]);
       setEvaluations(res.data || []);
+      const sList = Array.isArray(settingsRes.data) ? settingsRes.data : [];
+      const sMap = Object.fromEntries(sList.map(s => [s.key, s.value]));
+      setRatingThresholds({
+        gradeAMin: Number(sMap.KPI_RATING_A_MIN ?? 90) || 90,
+        gradeBMin: Number(sMap.KPI_RATING_B_MIN ?? 75) || 75,
+        gradeCMin: Number(sMap.KPI_RATING_C_MIN ?? 60) || 60
+      });
     } catch (err) {
       toast.error('Lỗi khi tải dữ liệu KPI');
     } finally {
@@ -93,11 +105,11 @@ export const Performance = () => {
 
   const handleSubmitReview = async () => {
     if (submittingReview || !selectedReview) return;
-    if (Number(score) < 0 || Number(score) > 100 || Number.isNaN(Number(score))) {
-      return toast.error("Điểm đánh giá phải từ 0 đến 100");
+    if (String(score).trim() === '' || Number(score) < 0 || Number(score) > 100 || Number.isNaN(Number(score))) {
+      return toast.error("Vui lòng nhập Điểm tổng kết hợp lệ từ 0 đến 100");
     }
-    if (Number(competencyScore) < 0 || Number(competencyScore) > 100 || Number.isNaN(Number(competencyScore))) {
-      return toast.error("Điểm năng lực & thái độ phải từ 0 đến 100");
+    if (String(competencyScore).trim() === '' || Number(competencyScore) < 0 || Number(competencyScore) > 100 || Number.isNaN(Number(competencyScore))) {
+      return toast.error("Vui lòng nhập Điểm năng lực & thái độ hợp lệ từ 0 đến 100");
     }
     setSubmittingReview(true);
     try {
@@ -122,9 +134,19 @@ export const Performance = () => {
     }
   };
 
-  // Distinct Departments
+  // Distinct Departments & Cycles
   const departments = useMemo(() => {
     return Array.from(new Set(evaluations.map(e => e.department).filter(Boolean)));
+  }, [evaluations]);
+
+  const cycles = useMemo(() => {
+    const map = new Map();
+    for (const e of evaluations) {
+      if (e.cycleId && !map.has(e.cycleId)) {
+        map.set(e.cycleId, e.cycleName || e.cycleId);
+      }
+    }
+    return Array.from(map.entries()).map(([id, name]) => ({ id, name }));
   }, [evaluations]);
 
   // Filtered List
@@ -137,10 +159,11 @@ export const Performance = () => {
 
       const matchDept = filterDept === 'ALL' || kpi.department === filterDept;
       const matchGrade = filterGrade === 'ALL' || kpi.finalGrade === filterGrade;
+      const matchCycle = filterCycle === 'ALL' || kpi.cycleId === filterCycle;
 
-      return matchSearch && matchDept && matchGrade;
+      return matchSearch && matchDept && matchGrade && matchCycle;
     });
-  }, [evaluations, searchQuery, filterDept, filterGrade]);
+  }, [evaluations, searchQuery, filterDept, filterGrade, filterCycle]);
 
   // Phân trang
   const {
@@ -153,36 +176,33 @@ export const Performance = () => {
     paginatedItems: paginatedEvaluations,
   } = usePagination(filteredEvaluations, 10);
 
-  // Statistics
+  // Statistics (chỉ tính điểm TB trên các phiếu đã hoàn tất COMPLETED, tránh phiếu PENDING = 0 kéo tụt điểm TB công ty)
   const stats = useMemo(() => {
-    const total = evaluations.length;
-    const completed = evaluations.filter(e => e.status === 'COMPLETED' && e.finalGrade);
+    const scopeList = filterCycle === 'ALL' ? evaluations : evaluations.filter(e => e.cycleId === filterCycle);
+    const total = scopeList.length;
+    const completed = scopeList.filter(e => e.status === 'COMPLETED' && e.finalGrade);
     const gradeA = completed.filter(e => e.finalGrade === 'A').length;
     const gradeB = completed.filter(e => e.finalGrade === 'B').length;
     const gradeC = completed.filter(e => e.finalGrade === 'C' || e.finalGrade === 'D').length;
     
-    const sumScore = evaluations.reduce((acc, curr) => {
-      const val = curr.managerScore !== null && curr.managerScore !== undefined
-        ? Number(curr.managerScore)
-        : Number(curr.selfScore || 0);
-      return acc + val;
-    }, 0);
-    const avgScore = total > 0 ? (sumScore / total).toFixed(1) : '0';
+    const sumScore = completed.reduce((acc, curr) => acc + Number(curr.managerScore || 0), 0);
+    const avgScore = completed.length > 0 ? (sumScore / completed.length).toFixed(1) : '—';
 
-    return { total, gradeA, gradeB, gradeC, avgScore };
-  }, [evaluations]);
+    return { total, completedCount: completed.length, gradeA, gradeB, gradeC, avgScore };
+  }, [evaluations, filterCycle]);
 
   // CSV Export
   const handleExportCSV = () => {
     if (filteredEvaluations.length === 0) return toast.error("Không có dữ liệu phù hợp để xuất");
 
-    const headers = ["Mã NV", "Họ và tên", "Phòng ban", "Tự đánh giá", "Quản lý đánh giá", "Xếp loại (Curve)", "Nhận xét của Quản lý"];
+    const headers = ["Mã NV", "Họ và tên", "Phòng ban", "Chu kỳ đánh giá", "Tự đánh giá", "Quản lý đánh giá", "Xếp loại (Curve)", "Nhận xét của Quản lý"];
     const rows = filteredEvaluations.map(e => [
       escapeCsvCell(e.empId || ''),
       escapeCsvCell(e.name || ''),
       escapeCsvCell(e.department || ''),
-      e.selfScore ?? 0,
-      e.managerScore ?? 0,
+      escapeCsvCell(e.cycleName || ''),
+      e.status === 'PENDING' && !e.selfComments && !e.selfScore ? '' : (e.selfScore ?? 0),
+      e.status === 'COMPLETED' ? (e.managerScore ?? 0) : '',
       escapeCsvCell(e.finalGrade || 'Chưa xếp loại'),
       escapeCsvCell(e.note || '')
     ]);
@@ -200,7 +220,7 @@ export const Performance = () => {
     toast.success("Đã tải xuống file báo cáo đánh giá KPI!");
   };
 
-  const hasFilter = searchQuery || filterDept !== 'ALL' || filterGrade !== 'ALL';
+  const hasFilter = searchQuery || filterDept !== 'ALL' || filterGrade !== 'ALL' || filterCycle !== 'ALL';
 
   return (
     <div className="animate-fade-in" style={{ padding: '0 0.5rem', display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
@@ -243,7 +263,7 @@ export const Performance = () => {
             {stats.gradeA}
           </div>
           <div style={{ fontSize: '0.75rem', color: '#64748B' }}>
-            Xuất sắc (≥ 90đ) • Xét thưởng hiệu suất
+            Xuất sắc (≥ {ratingThresholds.gradeAMin}đ) • Xét thưởng hiệu suất
           </div>
         </div>
 
@@ -265,7 +285,7 @@ export const Performance = () => {
             {stats.gradeB}
           </div>
           <div style={{ fontSize: '0.75rem', color: '#64748B' }}>
-            Đạt yêu cầu (75 - 89đ) • 100% lương
+            Đạt yêu cầu ({ratingThresholds.gradeBMin} - {ratingThresholds.gradeAMin - 1}đ) • 100% lương
           </div>
         </div>
 
@@ -287,7 +307,7 @@ export const Performance = () => {
             {stats.gradeC}
           </div>
           <div style={{ fontSize: '0.75rem', color: '#64748B' }}>
-            Cần cải thiện (&lt; 75đ) • Kèm cặp (PIP)
+            Cần cải thiện (&lt; {ratingThresholds.gradeBMin}đ) • Kèm cặp (PIP)
           </div>
         </div>
 
@@ -309,7 +329,7 @@ export const Performance = () => {
             {stats.avgScore} <span style={{ fontSize: '0.9rem', color: '#64748B', fontWeight: 500 }}>/ 100</span>
           </div>
           <div style={{ fontSize: '0.75rem', color: '#64748B' }}>
-            Tổng số: <strong>{stats.total}</strong> nhân sự trong kỳ
+            Đã chốt: <strong>{stats.completedCount}</strong> / {stats.total} phiếu đánh giá
           </div>
         </div>
 
@@ -368,11 +388,24 @@ export const Performance = () => {
               <option value="D">Hạng D (Không đạt)</option>
             </select>
 
+            {/* Dropdown Chu kỳ đánh giá */}
+            <select
+              className="form-select resp-filter-item"
+              style={{ width: '190px', height: '36px', fontSize: '0.825rem' }}
+              value={filterCycle}
+              onChange={e => { setFilterCycle(e.target.value); setCurrentPage(1); }}
+            >
+              <option value="ALL">-- Tất cả chu kỳ --</option>
+              {cycles.map(c => (
+                <option key={c.id} value={c.id}>{c.name}</option>
+              ))}
+            </select>
+
             {/* Nút xóa lọc nếu đang áp dụng */}
             {hasFilter && (
               <button
                 type="button"
-                onClick={() => { setSearchQuery(''); setFilterDept('ALL'); setFilterGrade('ALL'); setCurrentPage(1); }}
+                onClick={() => { setSearchQuery(''); setFilterDept('ALL'); setFilterGrade('ALL'); setFilterCycle('ALL'); setCurrentPage(1); }}
                 className="btn btn-outline"
                 style={{ height: '36px', fontSize: '0.8rem', padding: '0 10px', color: '#EF4444', borderColor: '#FECACA', display: 'flex', alignItems: 'center', gap: '4px' }}
                 title="Xóa bộ lọc"
@@ -448,28 +481,38 @@ export const Performance = () => {
                       </div>
                     </td>
 
-                    {/* Phòng ban */}
+                    {/* Phòng ban & Chu kỳ */}
                     <td style={{ padding: '12px 14px' }}>
-                      <span style={{
-                        padding: '3px 8px', borderRadius: '6px', fontSize: '0.75rem', fontWeight: 600,
-                        backgroundColor: '#F1F5F9', color: '#334155'
-                      }}>
-                        {kpi.department}
-                      </span>
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', alignItems: 'flex-start' }}>
+                        <span style={{
+                          padding: '3px 8px', borderRadius: '6px', fontSize: '0.75rem', fontWeight: 600,
+                          backgroundColor: '#F1F5F9', color: '#334155'
+                        }}>
+                          {kpi.department}
+                        </span>
+                        {kpi.cycleName && (
+                          <span style={{
+                            padding: '1px 6px', borderRadius: '4px', fontSize: '0.7rem', fontWeight: 600,
+                            backgroundColor: '#EFF6FF', color: '#1D4ED8'
+                          }}>
+                            {kpi.cycleName}
+                          </span>
+                        )}
+                      </div>
                     </td>
 
                     {/* Tự đánh giá */}
                     <td style={{ padding: '12px 14px', textAlign: 'center' }}>
                       <strong style={{ fontSize: '0.95rem', color: '#0F172A' }}>
-                        {kpi.selfScore ?? 0}
+                        {kpi.status === 'PENDING' && !kpi.selfComments && !kpi.selfScore ? '--' : (kpi.selfScore ?? 0)}
                       </strong>
                       <span style={{ fontSize: '0.75rem', color: '#94A3B8' }}> / 100</span>
                     </td>
 
                     {/* Quản lý chấm */}
                     <td style={{ padding: '12px 14px', textAlign: 'center' }}>
-                      <strong style={{ fontSize: '1rem', color: '#2563EB', fontWeight: 800 }}>
-                        {kpi.managerScore !== null && kpi.managerScore !== undefined ? kpi.managerScore : '--'}
+                      <strong style={{ fontSize: '1rem', color: kpi.status === 'COMPLETED' ? '#2563EB' : '#94A3B8', fontWeight: 800 }}>
+                        {kpi.status === 'COMPLETED' && kpi.managerScore !== null && kpi.managerScore !== undefined ? kpi.managerScore : '--'}
                       </strong>
                       <span style={{ fontSize: '0.75rem', color: '#94A3B8' }}> / 100</span>
                     </td>
@@ -718,31 +761,43 @@ export const Performance = () => {
               </div>
 
               <div>
-                <label style={{ fontSize: '0.85rem', fontWeight: 600, color: '#0F172A', display: 'block', marginBottom: '6px' }}>
-                  Điểm tổng kết cuối cùng (Hệ thống tính: {empWeightedScore !== null ? Math.round((empWeightedScore * (kpiWeight/100)) + (competencyScore * (competencyWeight/100))) : score}đ) <span style={{ color: '#EF4444' }}>*</span>
-                </label>
-                <div className="resp-wrap" style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
-                  <input 
-                    type="number" 
-                    disabled={selectedReview.status === 'COMPLETED'}
-                    className="form-input" 
-                    value={score} 
-                    onChange={e => setScore(e.target.value)} 
-                    min="0" max="100" 
-                    style={{ width: '120px', fontSize: '1.1rem', fontWeight: 700 }}
-                  />
-                  <span style={{ fontSize: '0.85rem', color: '#64748B' }}>
-                    Xếp loại: {score >= 90 ? (
-                      <strong style={{ color: '#059669' }}>Hạng A (Xuất sắc ≥ 90đ)</strong>
-                    ) : score >= 75 ? (
-                      <strong style={{ color: '#2563eb' }}>Hạng B (Đạt yêu cầu ≥ 75đ)</strong>
-                    ) : score >= 60 ? (
-                      <strong style={{ color: '#d97706' }}>Hạng C (Cần cải thiện ≥ 60đ)</strong>
-                    ) : (
-                      <strong style={{ color: '#dc2626' }}>Hạng D (Không đạt &lt; 60đ)</strong>
-                    )}
-                  </span>
-                </div>
+                {(() => {
+                  const computedPreview = empWeightedScore !== null
+                    ? Math.min(100, Math.round((empWeightedScore * (kpiWeight / 100)) + ((Number(competencyScore) || 0) * (competencyWeight / 100))))
+                    : (score === '' ? 0 : Math.min(100, Number(score) || 0));
+                  const numericScore = score === '' ? null : Number(score);
+                  return (
+                    <>
+                      <label style={{ fontSize: '0.85rem', fontWeight: 600, color: '#0F172A', display: 'block', marginBottom: '6px' }}>
+                        Điểm tổng kết cuối cùng (Hệ thống tính: {computedPreview}đ) <span style={{ color: '#EF4444' }}>*</span>
+                      </label>
+                      <div className="resp-wrap" style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
+                        <input 
+                          type="number" 
+                          disabled={selectedReview.status === 'COMPLETED'}
+                          className="form-input" 
+                          value={score} 
+                          onChange={e => setScore(e.target.value)} 
+                          min="0" max="100" 
+                          style={{ width: '120px', fontSize: '1.1rem', fontWeight: 700 }}
+                        />
+                        <span style={{ fontSize: '0.85rem', color: '#64748B' }}>
+                          Xếp loại: {numericScore === null || Number.isNaN(numericScore) ? (
+                            <strong style={{ color: '#94A3B8' }}>Chưa nhập điểm</strong>
+                          ) : numericScore >= ratingThresholds.gradeAMin ? (
+                            <strong style={{ color: '#059669' }}>Hạng A (Xuất sắc ≥ {ratingThresholds.gradeAMin}đ)</strong>
+                          ) : numericScore >= ratingThresholds.gradeBMin ? (
+                            <strong style={{ color: '#2563eb' }}>Hạng B (Đạt yêu cầu ≥ {ratingThresholds.gradeBMin}đ)</strong>
+                          ) : numericScore >= ratingThresholds.gradeCMin ? (
+                            <strong style={{ color: '#d97706' }}>Hạng C (Cần cải thiện ≥ {ratingThresholds.gradeCMin}đ)</strong>
+                          ) : (
+                            <strong style={{ color: '#dc2626' }}>Hạng D (Không đạt &lt; {ratingThresholds.gradeCMin}đ)</strong>
+                          )}
+                        </span>
+                      </div>
+                    </>
+                  );
+                })()}
               </div>
 
               <div>

@@ -88,7 +88,13 @@ export const PayslipDetail = () => {
   const [isEditing, setIsEditing] = useState(false);
   const [editForm, setEditForm] = useState({});
   const [savingEdit, setSavingEdit] = useState(false);
-  const [insCaps, setInsCaps] = useState({ maxInsuranceSalary: 46800000, maxBhtnSalary: 106200000 });
+  const [insCaps, setInsCaps] = useState({
+    maxInsuranceSalary: 46800000,
+    maxBhtnSalary: 106200000,
+    bhxhRate: 8,
+    bhytRate: 1.5,
+    bhtnRate: 1
+  });
 
   const fetchPayslip = async () => {
     setLoading(true);
@@ -113,9 +119,15 @@ export const PayslipDetail = () => {
         const list = Array.isArray(res.data) ? res.data : (res.data?.parameters || []);
         const maxIns = list.find(p => p.key === 'MAX_INSURANCE_SALARY')?.value;
         const maxBhtn = list.find(p => p.key === 'MAX_BHTN_SALARY')?.value;
+        const bhxhR = list.find(p => p.key === 'BHXH_EMPLOYEE_RATE')?.value;
+        const bhytR = list.find(p => p.key === 'BHYT_EMPLOYEE_RATE')?.value;
+        const bhtnR = list.find(p => p.key === 'BHTN_EMPLOYEE_RATE')?.value;
         setInsCaps({
           maxInsuranceSalary: maxIns !== undefined ? Number(maxIns) : 46800000,
-          maxBhtnSalary: maxBhtn !== undefined ? Number(maxBhtn) : 106200000
+          maxBhtnSalary: maxBhtn !== undefined ? Number(maxBhtn) : 106200000,
+          bhxhRate: bhxhR !== undefined ? Number(bhxhR) : 8,
+          bhytRate: bhytR !== undefined ? Number(bhytR) : 1.5,
+          bhtnRate: bhtnR !== undefined ? Number(bhtnR) : 1
         });
       })
       .catch(() => {});
@@ -155,7 +167,8 @@ export const PayslipDetail = () => {
       advanceAmount: lla.advanceAmount ?? 0,
       latePenaltyAmount: lla.latePenaltyAmount ?? 0,
       unionFee: lla.unionFee ?? 0,
-      _insDirty: false
+      _insDirty: false,
+      _insBaseChanged: false
     });
     setIsEditing(true);
   };
@@ -165,13 +178,15 @@ export const PayslipDetail = () => {
     if (savingEdit) return;
     setSavingEdit(true);
     try {
-      const { _insDirty, insuranceDeduction, ...restForm } = editForm;
+      const { _insDirty, _insBaseChanged, insuranceDeduction, ...restForm } = editForm;
       const payload = {
         ...restForm,
         standardWorkingDays: lla.standardWorkingDays || 26
       };
       if (_insDirty) {
         payload.insuranceDeduction = insuranceDeduction;
+      } else if (_insBaseChanged) {
+        payload.resetCustomInsurance = true;
       }
       await axios.put(`/api/payroll/payslip/${id}/lla-adjust`, payload);
       toast.success('Đã cập nhật phiếu lương thành công!');
@@ -491,10 +506,15 @@ export const PayslipDetail = () => {
                   2. CTP + Hoa hồng + Thưởng KPI (Cột G)
                 </td>
                 <td style={{ padding: '10px 12px', borderRight: '1px solid #CBD5E1', color: '#475569', fontSize: '0.88rem' }}>
-                  {lla.kpiGrade && Number(lla.kpiBonus) > 0 ? (
+                  {lla.kpiGrade && Number(lla.kpiBonus) > 0 && Number(lla.ctpAndCommission) > 0 ? (
                     <span style={{ color: '#7E22CE', fontWeight: 600 }}>
-                      🎯 Thưởng hiệu suất KPI Hạng {lla.kpiGrade} ({lla.kpiScore || 0}đ): +{formatCurrency(lla.kpiBonus)}
+                      🎯 Thưởng hiệu suất KPI Hạng {lla.kpiGrade} ({lla.kpiScore || 0}đ): +{formatCurrency(Math.min(Number(lla.kpiBonus), Number(lla.ctpAndCommission)))}
                       {Number(lla.ctpAndCommission) > Number(lla.kpiBonus) && ` + CTP / Hoa hồng khác: +${formatCurrency(Number(lla.ctpAndCommission) - Number(lla.kpiBonus))}`}
+                      {Number(lla.ctpAndCommission) < Number(lla.kpiBonus) && ' (Đã điều chỉnh thủ công)'}
+                    </span>
+                  ) : lla.kpiGrade && Number(lla.kpiBonus) > 0 && Number(lla.ctpAndCommission) === 0 ? (
+                    <span style={{ color: '#64748B' }}>
+                      Phụ cấp công tác phí, hoa hồng &amp; thưởng KPI (đã điều chỉnh thủ công về 0 ₫)
                     </span>
                   ) : (
                     'Phụ cấp công tác phí, trách nhiệm, hoa hồng dự án'
@@ -547,7 +567,9 @@ export const PayslipDetail = () => {
                       </span>
                     </div>
                   ) : (
-                    'Hợp đồng Thử việc / Thực tập không trích đóng BHXH bắt buộc theo luật'
+                    ['PROBATION', 'INTERNSHIP'].includes(lla.contractType) || lla.stageCode === 'PROBATION' || String(lla.stageCode || '').startsWith('INTERN')
+                      ? 'Hợp đồng Thử việc / Thực tập không trích đóng BHXH bắt buộc theo luật'
+                      : 'Không trích đóng BHXH kỳ này (chưa đủ ngày công tối thiểu theo luật, đang trong thời gian chờ đóng BH hoặc đã điều chỉnh = 0)'
                   )}
                 </td>
                 <td style={{ padding: '10px 12px', textAlign: 'right', fontWeight: 700, color: '#DC2626' }}>
@@ -782,7 +804,8 @@ export const PayslipDetail = () => {
                   <label className="form-label text-xs font-bold" style={{ color: '#334155' }}>Ngày công thực tế (Cột E)</label>
                   <input
                     type="number"
-                    step="0.5"
+                    min="0"
+                    step="0.01"
                     className="form-input"
                     value={editForm.actualWorkingDays}
                     onChange={e => setEditForm({ ...editForm, actualWorkingDays: Number(e.target.value) })}
@@ -836,9 +859,9 @@ export const PayslipDetail = () => {
                     value={editForm.insuranceBaseSalary}
                     onChange={e => {
                       const insBase = Math.max(0, Number(e.target.value));
-                      const bhxhR = Number(lla.bhxhRate ?? 8) / 100;
-                      const bhytR = Number(lla.bhytRate ?? 1.5) / 100;
-                      const bhtnR = Number(lla.bhtnRate ?? 1) / 100;
+                      const bhxhR = Number(insCaps.bhxhRate ?? 8) / 100;
+                      const bhytR = Number(insCaps.bhytRate ?? 1.5) / 100;
+                      const bhtnR = Number(insCaps.bhtnRate ?? 1) / 100;
                       const baseBhxhBhyt = Math.min(insBase, insCaps.maxInsuranceSalary);
                       const baseBhtn = Math.min(insBase, insCaps.maxBhtnSalary);
                       const autoDed = Math.round(baseBhxhBhyt * bhxhR) + Math.round(baseBhxhBhyt * bhytR) + Math.round(baseBhtn * bhtnR);
@@ -846,7 +869,8 @@ export const PayslipDetail = () => {
                         ...editForm,
                         insuranceBaseSalary: insBase,
                         insuranceDeduction: autoDed,
-                        _insDirty: false
+                        _insDirty: false,
+                        _insBaseChanged: true
                       });
                     }}
                   />
@@ -857,7 +881,7 @@ export const PayslipDetail = () => {
                     type="number"
                     className="form-input"
                     value={editForm.insuranceDeduction}
-                    onChange={e => setEditForm({ ...editForm, insuranceDeduction: Number(e.target.value), _insDirty: true })}
+                    onChange={e => setEditForm({ ...editForm, insuranceDeduction: Number(e.target.value), _insDirty: true, _insBaseChanged: false })}
                   />
                 </div>
               </div>

@@ -6,7 +6,7 @@ import toast from 'react-hot-toast';
 import Swal from 'sweetalert2';
 import { TablePagination, usePagination } from '../../../components/common/TablePagination';
 import { DateInput } from '../../../components/common/DateInput';
-import { formatDate } from '../../../utils/dateUtils';
+import { formatDate, toISODateString } from '../../../utils/dateUtils';
 import { PageHeader } from '../../../components/common/PageHeader';
 
 export const Holidays = () => {
@@ -54,11 +54,13 @@ export const Holidays = () => {
   );
 
   const getWeekdayLabel = (dateVal) => {
-    if (!dateVal) return '—';
-    const d = new Date(dateVal);
-    if (isNaN(d.getTime())) return '—';
+    const iso = toISODateString(dateVal);
+    if (!iso) return '—';
+    const [y, m, d] = iso.split('-').map(Number);
+    const dt = new Date(Date.UTC(y, m - 1, d));
+    if (isNaN(dt.getTime())) return '—';
     const days = ['Chủ Nhật', 'Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy'];
-    return days[d.getDay()];
+    return days[dt.getUTCDay()];
   };
   const {
     currentPage,

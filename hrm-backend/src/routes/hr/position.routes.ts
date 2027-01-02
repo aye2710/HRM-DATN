@@ -7,6 +7,18 @@ const router = Router();
 
 const hrOrgOnly = adminOnly;
 
+const ALLOWED_POSITION_LEVELS = ['Intern', 'Fresher', 'Junior', 'Staff', 'Mid', 'Senior', 'Lead', 'Manager', 'Director'] as const;
+
+const normalizePositionLevel = (raw?: any): string | null => {
+  if (raw === undefined || raw === null || String(raw).trim() === '') return 'Staff';
+  const s = String(raw).trim();
+  const lower = s.toLowerCase();
+  if (lower === 'mid-level' || lower === 'middle' || lower === 'mid') return 'Mid';
+  if (lower === 'team lead' || lower === 'leader' || lower === 'lead') return 'Lead';
+  const matched = ALLOWED_POSITION_LEVELS.find((lvl) => lvl.toLowerCase() === lower);
+  return matched || null;
+};
+
 // Áp dụng bảo mật xác thực cho danh mục vị trí chức danh
 router.use(authenticateToken);
 
@@ -66,12 +78,19 @@ router.post('/', hrOrgOnly, async (req, res): Promise<any> => {
       return res.status(400).json({ error: 'Mã vị trí đã tồn tại' });
     }
 
+    const normalizedLevel = normalizePositionLevel(level);
+    if (!normalizedLevel) {
+      return res.status(400).json({
+        error: `Cấp bậc "${level}" không hợp lệ. Chỉ chấp nhận: ${ALLOWED_POSITION_LEVELS.join(', ')}.`
+      });
+    }
+
     const newPosition = await prisma.position.create({
       data: {
         code: cleanCode,
         title: String(title).trim(),
         description: description || '',
-        level: level || 'Staff',
+        level: normalizedLevel,
         minSalary: minSal,
         maxSalary: maxSal,
         departmentId: departmentId || null,
@@ -263,7 +282,13 @@ router.post('/bulk-import', hrOrgOnly, async (req, res): Promise<any> => {
         code = altCode;
       }
 
-      const level = item.level ? String(item.level).trim() : 'Staff';
+      const normalizedLevel = normalizePositionLevel(item.level);
+      if (!normalizedLevel) {
+        results.skippedCount++;
+        results.errors.push(`Dòng ${i + 1} (${title}): Cấp bậc "${String(item.level).trim()}" không thuộc danh mục chuẩn (${ALLOWED_POSITION_LEVELS.join(', ')}).`);
+        continue;
+      }
+      const level = normalizedLevel;
       let minSalary = Math.min(2147483647, Math.max(0, Math.round(Number(String(item.minSalary || '0').replace(/,/g, '').replace(/[^\d.-]/g, '')) || 0)));
       let maxSalary = Math.min(2147483647, Math.max(0, Math.round(Number(String(item.maxSalary || '0').replace(/,/g, '').replace(/[^\d.-]/g, '')) || 0)));
       if (maxSalary > 0 && minSalary > maxSalary) {
@@ -364,13 +389,24 @@ router.put('/:id', hrOrgOnly, async (req, res): Promise<any> => {
       }
     }
 
+    let normalizedLevel: string | undefined = undefined;
+    if (level !== undefined) {
+      const checked = normalizePositionLevel(level);
+      if (!checked) {
+        return res.status(400).json({
+          error: `Cấp bậc "${level}" không hợp lệ. Chỉ chấp nhận: ${ALLOWED_POSITION_LEVELS.join(', ')}.`
+        });
+      }
+      normalizedLevel = checked;
+    }
+
     const updatedPosition = await prisma.position.update({
       where: { id },
       data: {
         ...(cleanCode && { code: cleanCode }),
         ...(cleanTitle && { title: cleanTitle }),
         ...(description !== undefined && { description }),
-        ...(level !== undefined && { level }),
+        ...(normalizedLevel !== undefined && { level: normalizedLevel }),
         ...(minSalary !== undefined && { minSalary: nextMin }),
         ...(maxSalary !== undefined && { maxSalary: nextMax }),
         ...(departmentId !== undefined ? { departmentId: departmentId || null } : {}),

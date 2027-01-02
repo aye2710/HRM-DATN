@@ -89,11 +89,12 @@ export const AssetInventory = () => {
     notes: ''
   });
 
-  // Modal Ma Trận Phân Bổ (Detail Matrix Modal)
-  const [selectedProductCode, setSelectedProductCode] = useState(null);
+  // Modal Ma Trận Phân Bổ (Detail Matrix Modal - dùng groupKey ổn định, không bị đổi khi nhập thêm hàng)
+  const [selectedProductKey, setSelectedProductKey] = useState(null);
   const [matrixSearch, setMatrixSearch] = useState('');
   const [matrixStatusFilter, setMatrixStatusFilter] = useState('ALL');
   const [targetProduct, setTargetProduct] = useState(null);
+  const [nextCodesByCategory, setNextCodesByCategory] = useState({});
 
   // Form states
   const [formData, setFormData] = useState({
@@ -115,9 +116,11 @@ export const AssetInventory = () => {
 
   const assetImportColumns = [
     { key: 'name', label: 'Tên thiết bị', required: true, sample: 'Bộ máy tính Xeon E5-2680v4 (RAM 32GB)' },
+    { key: 'category', label: 'Chủng loại (DESKTOP/MONITOR/LAPTOP/PHONE/ACCESS_CARD/VEHICLE/OFFICE_EQUIPMENT/OTHER)', required: false, sample: 'DESKTOP' },
     { key: 'quantity', label: 'Số lượng nhập', required: false, sample: '10' },
     { key: 'code', label: 'Mã bắt đầu (để trống sẽ tự sinh)', required: false, sample: 'TS-PC-021' },
     { key: 'serialNumber', label: 'Số Serial', required: false, sample: 'XEON-26021' },
+    { key: 'location', label: 'Vị trí / Kho lưu trữ', required: false, sample: 'Kho CNTT' },
     { key: 'price', label: 'Đơn giá (VNĐ)', required: false, sample: '10500000' },
     { key: 'supplier', label: 'Nhà cung cấp', required: false, sample: 'Vi tính Phong Vũ' },
     { key: 'purchaseDate', label: 'Ngày nhập (YYYY-MM-DD)', required: false, sample: '2026-11-01' },
@@ -129,8 +132,10 @@ export const AssetInventory = () => {
     {
       code: 'TS-PC-021',
       name: 'Bộ máy tính Xeon E5-2680v4 (RAM 32GB, SSD 500GB)',
+      category: 'DESKTOP',
       quantity: '5',
       serialNumber: 'XEON-26021',
+      location: 'Kho CNTT',
       price: '10500000',
       supplier: 'Vi tính Phong Vũ',
       purchaseDate: '2026-11-01',
@@ -140,8 +145,10 @@ export const AssetInventory = () => {
     {
       code: 'TS-MON-041',
       name: 'Màn hình E-Dra 27" IPS 120Hz',
+      category: 'MONITOR',
       quantity: '10',
       serialNumber: 'EDRA-MON-26041',
+      location: 'Kho CNTT',
       price: '2600000',
       supplier: 'E-Dra Việt Nam',
       purchaseDate: '2026-11-05',
@@ -212,12 +219,14 @@ export const AssetInventory = () => {
   const fetchData = async () => {
     try {
       setLoading(true);
-      const [assetsRes, empsRes] = await Promise.all([
+      const [assetsRes, empsRes, nextCodesRes] = await Promise.all([
         axios.get('/api/assets'),
-        axios.get('/api/employees')
+        axios.get('/api/employees'),
+        axios.get('/api/assets/next-codes').catch(() => ({ data: { nextCodes: {} } }))
       ]);
       setAssets(assetsRes.data || []);
       setEmployees(empsRes.data || []);
+      setNextCodesByCategory(nextCodesRes.data?.nextCodes || {});
     } catch (err) {
       console.error('Lỗi khi tải dữ liệu kho tài sản:', err);
       toast.error(err.response?.data?.error || 'Lỗi khi tải dữ liệu kho tài sản');
@@ -226,10 +235,9 @@ export const AssetInventory = () => {
     }
   };
 
-  // Gom nhóm danh mục sản phẩm theo đúng (chủng loại + tên dòng thiết bị) — không gom nhầm khác cấu hình/model
+  // Gom nhóm danh mục sản phẩm theo đúng (chủng loại + tên dòng thiết bị) — mã dòng sinh cố định theo thứ tự ổn định
   const products = useMemo(() => {
     const map = new Map();
-    const prefixCounter = new Map();
 
     for (const a of assets) {
       const normalizedName = (a.name || 'Thiết bị chưa đặt tên').trim();
@@ -238,12 +246,11 @@ export const AssetInventory = () => {
       if (!map.has(groupKey)) {
         const match = a.code?.match(/^(TS-[A-Z0-9]+)-/);
         const basePrefix = match ? match[1].replace('TS-', '') : (a.category || 'GEN');
-        const nextIdx = (prefixCounter.get(basePrefix) || 0) + 1;
-        prefixCounter.set(basePrefix, nextIdx);
-        const productCode = nextIdx === 1 ? `SP-${basePrefix}` : `SP-${basePrefix}-${nextIdx}`;
 
         map.set(groupKey, {
-          productCode,
+          groupKey,
+          basePrefix,
+          productCode: '',
           name: normalizedName,
           category: a.category,
           price: Number(a.price || 0),
@@ -278,19 +285,32 @@ export const AssetInventory = () => {
       grp.units.push(a);
     }
 
-    // Sắp xếp mã cá thể tăng dần theo số thứ tự (TS-PC-001 -> TS-PC-020)
-    for (const grp of map.values()) {
+    // Sắp xếp mã cá thể tăng dần & gán productCode theo thứ tự groupKey cố định (không đổi khi nhập thêm hàng mới)
+    const groups = Array.from(map.values());
+    for (const grp of groups) {
       grp.units.sort((u1, u2) => (u1.code || '').localeCompare(u2.code || '', undefined, { numeric: true }));
     }
 
-    return Array.from(map.values());
+    const sortedForCode = [...groups].sort((g1, g2) => {
+      const c1 = g1.units[0]?.code || g1.groupKey;
+      const c2 = g2.units[0]?.code || g2.groupKey;
+      return c1.localeCompare(c2, undefined, { numeric: true }) || g1.groupKey.localeCompare(g2.groupKey);
+    });
+    const prefixCounter = new Map();
+    for (const grp of sortedForCode) {
+      const nextIdx = (prefixCounter.get(grp.basePrefix) || 0) + 1;
+      prefixCounter.set(grp.basePrefix, nextIdx);
+      grp.productCode = nextIdx === 1 ? `SP-${grp.basePrefix}` : `SP-${grp.basePrefix}-${nextIdx}`;
+    }
+
+    return sortedForCode;
   }, [assets]);
 
   // Sản phẩm đang được chọn xem ma trận chi tiết
   const currentProduct = useMemo(() => {
-    if (!selectedProductCode) return null;
-    return products.find(p => p.productCode === selectedProductCode) || null;
-  }, [products, selectedProductCode]);
+    if (!selectedProductKey) return null;
+    return products.find(p => p.groupKey === selectedProductKey) || null;
+  }, [products, selectedProductKey]);
 
   // Category Icon & Label (đủ 8 AssetCategory)
   const getCategoryInfo = (category) => {
@@ -526,7 +546,7 @@ export const AssetInventory = () => {
     });
   }, [assets, searchTerm]);
 
-  const productSelection = useTableSelection(filteredProducts, (p) => p.productCode);
+  const productSelection = useTableSelection(filteredProducts, (p) => p.groupKey);
   const unitSelection = useTableSelection(filteredAssets);
 
   const {
@@ -601,8 +621,12 @@ export const AssetInventory = () => {
     return { totalAssets, totalAvailable, totalAssigned, totalMaintenance, totalModels: products.length };
   }, [assets, products]);
 
-  // Tự động tính toán mã tài sản gợi ý tiếp theo theo chủng loại (đủ 8 AssetCategory)
+  // Tự động tính toán mã tài sản gợi ý tiếp theo (ưu tiên mã tính từ Backend bao gồm cả tài sản đã xóa mềm isDeleted=true)
   const getSuggestedCode = (category, currentAssets = assets) => {
+    if (nextCodesByCategory && nextCodesByCategory[category]) {
+      return nextCodesByCategory[category];
+    }
+
     let prefix = 'OTH';
     if (category === 'DESKTOP') prefix = 'PC';
     else if (category === 'MONITOR') prefix = 'MON';
@@ -622,6 +646,12 @@ export const AssetInventory = () => {
     });
 
     return `TS-${prefix}-${String(maxNum + 1).padStart(3, '0')}`;
+  };
+
+  const closeAddModal = () => {
+    setShowAddModal(false);
+    setEditingAsset(null);
+    setTargetProduct(null);
   };
 
   // Mở modal thêm mới với tính năng tự gợi ý mã thông minh
@@ -1133,19 +1163,19 @@ export const AssetInventory = () => {
                     const assignedPct = prod.totalQuantity > 0 ? Math.round((prod.assignedQuantity / prod.totalQuantity) * 100) : 0;
                     const availablePct = prod.totalQuantity > 0 ? Math.round((prod.availableQuantity / prod.totalQuantity) * 100) : 0;
                     const maintPct = prod.totalQuantity > 0 ? Math.round((prod.maintenanceQuantity / prod.totalQuantity) * 100) : 0;
-                    const isChecked = productSelection.selectedSet.has(prod.productCode);
+                    const isChecked = productSelection.selectedSet.has(prod.groupKey);
 
                     return (
                       <tr 
-                        key={prod.productCode} 
+                        key={prod.groupKey} 
                         style={{ cursor: 'pointer', transition: 'background 0.15s ease', ...(isChecked ? { backgroundColor: '#F8FAFF' } : {}) }}
-                        onClick={() => setSelectedProductCode(prod.productCode)}
+                        onClick={() => setSelectedProductKey(prod.groupKey)}
                         className="hover:bg-slate-50"
                       >
                         <td style={{ textAlign: 'center' }} onClick={(e) => e.stopPropagation()}>
                           <TableCheckbox
                             checked={isChecked}
-                            onChange={() => productSelection.toggleOne(prod.productCode)}
+                            onChange={() => productSelection.toggleOne(prod.groupKey)}
                             title={`Chọn ${prod.name}`}
                           />
                         </td>
@@ -1238,7 +1268,7 @@ export const AssetInventory = () => {
                               background: 'rgba(59, 130, 246, 0.06)'
                             }}
                             title={`Xem chi tiết ${prod.totalQuantity} mã cá thể, giá từng chiếc và ma trận phân bổ`}
-                            onClick={() => setSelectedProductCode(prod.productCode)}
+                            onClick={() => setSelectedProductKey(prod.groupKey)}
                           >
                             <Eye size={16} />
                           </button>
@@ -1396,6 +1426,7 @@ export const AssetInventory = () => {
                               style={{ height: 28, width: 28, padding: 0, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', color: 'var(--primary)', borderColor: '#cbd5e1' }}
                               title="Sửa thông tin thiết bị"
                               onClick={() => {
+                                setTargetProduct(null);
                                 setEditingAsset(asset);
                                 setFormData({
                                   name: asset.name,
@@ -1485,7 +1516,7 @@ export const AssetInventory = () => {
                 >
                   <Plus size={15} /> Nhập thêm vào dòng này
                 </button>
-                <button className="btn btn-outline resp-modal-close" style={{ padding: '0.4rem', border: 'none' }} onClick={() => setSelectedProductCode(null)}>
+                <button className="btn btn-outline resp-modal-close" style={{ padding: '0.4rem', border: 'none' }} onClick={() => setSelectedProductKey(null)}>
                   <X size={20} />
                 </button>
               </div>
@@ -1742,7 +1773,7 @@ export const AssetInventory = () => {
               <span className="text-xs text-muted">
                 Đang hiển thị <strong>{filteredMatrixUnits.length}</strong> / <strong>{currentProduct.totalQuantity}</strong> thiết bị cá thể thuộc dòng <strong>{currentProduct.productCode}</strong>
               </span>
-              <button className="btn btn-primary" onClick={() => setSelectedProductCode(null)}>
+              <button className="btn btn-primary" onClick={() => setSelectedProductKey(null)}>
                 Đóng chi tiết
               </button>
             </div>
@@ -1776,7 +1807,7 @@ export const AssetInventory = () => {
                       : 'Khai báo thiết bị mới vào danh mục kho công ty'}
                 </p>
               </div>
-              <button className="btn btn-outline resp-modal-close" style={{ padding: '0.3rem', border: 'none' }} onClick={() => setShowAddModal(false)}>
+              <button className="btn btn-outline resp-modal-close" style={{ padding: '0.3rem', border: 'none' }} onClick={closeAddModal}>
                 <X size={18} />
               </button>
             </div>
@@ -1955,7 +1986,7 @@ export const AssetInventory = () => {
               </div>
 
               <div className="flex justify-end gap-3 pt-3 border-t resp-modal-footer" style={{ borderColor: 'var(--border)' }}>
-                <button type="button" className="btn btn-outline" onClick={() => setShowAddModal(false)} disabled={savingAsset}>
+                <button type="button" className="btn btn-outline" onClick={closeAddModal} disabled={savingAsset}>
                   Hủy
                 </button>
                 <button type="submit" className="btn btn-primary" disabled={savingAsset}>
@@ -2039,7 +2070,14 @@ export const AssetInventory = () => {
                           <input
                             type="checkbox"
                             checked={batchAssignForm.includePc}
-                            onChange={(e) => setBatchAssignForm({ ...batchAssignForm, includePc: e.target.checked })}
+                            onChange={(e) => {
+                              const checked = e.target.checked;
+                              setBatchAssignForm(prev => ({
+                                ...prev,
+                                includePc: checked,
+                                pcAssetId: checked ? (prev.pcAssetId || availPcs[0]?.id || '') : prev.pcAssetId
+                              }));
+                            }}
                             style={{ width: 17, height: 17, accentColor: 'var(--primary)' }}
                           />
                           <span>🖥️ Bộ máy tính PC Xeon E5-2680v4 (Main X99, RAM 32GB, SSD 500GB)</span>
@@ -2080,7 +2118,19 @@ export const AssetInventory = () => {
                           <input
                             type="checkbox"
                             checked={batchAssignForm.includeMonitor}
-                            onChange={(e) => setBatchAssignForm({ ...batchAssignForm, includeMonitor: e.target.checked })}
+                            onChange={(e) => {
+                              const checked = e.target.checked;
+                              setBatchAssignForm(prev => {
+                                if (!checked) return { ...prev, includeMonitor: false };
+                                const nextM1 = prev.monitor1AssetId || availMonitors[0]?.id || '';
+                                const nextM2 = prev.monitorQty === 2
+                                  ? (prev.monitor2AssetId && prev.monitor2AssetId !== nextM1
+                                    ? prev.monitor2AssetId
+                                    : (availMonitors.find(m => m.id !== nextM1)?.id || ''))
+                                  : prev.monitor2AssetId;
+                                return { ...prev, includeMonitor: true, monitor1AssetId: nextM1, monitor2AssetId: nextM2 };
+                              });
+                            }}
                             style={{ width: 17, height: 17, accentColor: 'var(--primary)' }}
                           />
                           <span>🖥️ Màn hình E-Dra 27" (IPS - FHD - 120Hz)</span>
@@ -2092,7 +2142,7 @@ export const AssetInventory = () => {
                                 type="button"
                                 className={`btn btn-xs ${batchAssignForm.monitorQty === 1 ? 'btn-primary' : 'btn-outline'}`}
                                 style={{ fontSize: '0.72rem', padding: '2px 8px' }}
-                                onClick={() => setBatchAssignForm({ ...batchAssignForm, monitorQty: 1 })}
+                                onClick={() => setBatchAssignForm(prev => ({ ...prev, monitorQty: 1 }))}
                               >
                                 1 Màn
                               </button>
@@ -2100,7 +2150,13 @@ export const AssetInventory = () => {
                                 type="button"
                                 className={`btn btn-xs ${batchAssignForm.monitorQty === 2 ? 'btn-primary' : 'btn-outline'}`}
                                 style={{ fontSize: '0.72rem', padding: '2px 8px' }}
-                                onClick={() => setBatchAssignForm({ ...batchAssignForm, monitorQty: 2 })}
+                                onClick={() => setBatchAssignForm(prev => {
+                                  const nextM1 = prev.monitor1AssetId || availMonitors[0]?.id || '';
+                                  const nextM2 = prev.monitor2AssetId && prev.monitor2AssetId !== nextM1
+                                    ? prev.monitor2AssetId
+                                    : (availMonitors.find(m => m.id !== nextM1)?.id || '');
+                                  return { ...prev, monitorQty: 2, monitor1AssetId: nextM1, monitor2AssetId: nextM2 };
+                                })}
                               >
                                 2 Màn (Dual)
                               </button>
@@ -2170,7 +2226,14 @@ export const AssetInventory = () => {
                           <input
                             type="checkbox"
                             checked={batchAssignForm.includeArm}
-                            onChange={(e) => setBatchAssignForm({ ...batchAssignForm, includeArm: e.target.checked })}
+                            onChange={(e) => {
+                              const checked = e.target.checked;
+                              setBatchAssignForm(prev => ({
+                                ...prev,
+                                includeArm: checked,
+                                armAssetId: checked ? (prev.armAssetId || availArms[0]?.id || '') : prev.armAssetId
+                              }));
+                            }}
                             style={{ width: 17, height: 17, accentColor: 'var(--primary)' }}
                           />
                           <span>🦾 Giá đỡ 2 màn hình North Bayou F160 (Tải trọng 9kg/tay)</span>
@@ -2199,7 +2262,7 @@ export const AssetInventory = () => {
 
                 {/* 4. Phím chuột EDRA */}
                 {(() => {
-                  const availKbs = assets.filter(a => (a.code?.startsWith('TS-KB-') || a.name?.toLowerCase().includes('phím')) && a.status === 'AVAILABLE');
+                  const availKbs = assets.filter(isKeyboardAsset);
                   return (
                     <div style={{ background: batchAssignForm.includeKeyboard ? '#eff6ff' : '#f8fafc', padding: '0.75rem 1rem', borderRadius: 8, border: `1px solid ${batchAssignForm.includeKeyboard ? '#bfdbfe' : '#e2e8f0'}` }}>
                       <div className="flex items-center justify-between resp-wrap">
@@ -2207,7 +2270,14 @@ export const AssetInventory = () => {
                           <input
                             type="checkbox"
                             checked={batchAssignForm.includeKeyboard}
-                            onChange={(e) => setBatchAssignForm({ ...batchAssignForm, includeKeyboard: e.target.checked })}
+                            onChange={(e) => {
+                              const checked = e.target.checked;
+                              setBatchAssignForm(prev => ({
+                                ...prev,
+                                includeKeyboard: checked,
+                                keyboardAssetId: checked ? (prev.keyboardAssetId || availKbs[0]?.id || '') : prev.keyboardAssetId
+                              }));
+                            }}
                             style={{ width: 17, height: 17, accentColor: 'var(--primary)' }}
                           />
                           <span>⌨️ Bàn phím chuột + lót EDRA (Combo Văn phòng)</span>

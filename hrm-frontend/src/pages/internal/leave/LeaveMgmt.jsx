@@ -13,6 +13,7 @@ import { DateInput } from '../../../components/common/DateInput';
 import { formatDate, toISODateString } from '../../../utils/dateUtils';
 import { PageHeader } from '../../../components/common/PageHeader';
 import { escHtml } from '../../../utils/securityUtils';
+import { openSignedFile } from '../../../services/api';
 
 export const LeaveMgmt = () => {
   const todayStr = toISODateString(new Date());
@@ -20,6 +21,7 @@ export const LeaveMgmt = () => {
   const [employees, setEmployees] = useState([]);
   const [holidays, setHolidays] = useState([]);
   const [satConfig, setSatConfig] = useState({ mode: 'ALTERNATING', anchor: '2026-11-07', multiplier: 2 });
+  const [approvalThreshold, setApprovalThreshold] = useState(2);
   const yearOptions = useMemo(() => {
     const y = new Date().getFullYear();
     return [String(y - 1), String(y), String(y + 1)];
@@ -93,6 +95,7 @@ export const LeaveMgmt = () => {
         anchor: String(sMap.SATURDAY_ANCHOR_DATE || '2026-11-07').trim(),
         multiplier: Number(sMap.SATURDAY_WORK_MULTIPLIER || 2)
       });
+      setApprovalThreshold(Number(sMap.LEAVE_APPROVAL_THRESHOLD ?? 2));
 
       if (activeEmps.length > 0 && !createForm.employeeId) {
         setCreateForm(prev => ({ 
@@ -235,11 +238,13 @@ export const LeaveMgmt = () => {
         if (!matchCode && !matchId && !matchEnum) return false;
       }
 
-      // 3. Lọc theo tháng / năm (dựa trên ngày bắt đầu nghỉ)
+      // 3. Lọc theo tháng / năm (dựa trên ngày bắt đầu nghỉ chuẩn YYYY-MM-DD, tránh lệch múi giờ)
       if (selectedMonth !== 'ALL' || selectedYear !== 'ALL') {
-        const start = new Date(lr.startDate);
-        if (selectedYear !== 'ALL' && start.getFullYear().toString() !== selectedYear) return false;
-        if (selectedMonth !== 'ALL' && (start.getMonth() + 1).toString() !== selectedMonth) return false;
+        const dStr = toISODateString(lr.startDate);
+        if (!dStr) return false;
+        const [yStr, mStr] = dStr.split('-');
+        if (selectedYear !== 'ALL' && yStr !== selectedYear) return false;
+        if (selectedMonth !== 'ALL' && String(Number(mStr)) !== selectedMonth) return false;
       }
 
       // 4. Lọc theo phòng ban
@@ -265,9 +270,11 @@ export const LeaveMgmt = () => {
     let rejected = 0;
 
     leaves.forEach(lr => {
-      const start = new Date(lr.startDate);
-      const matchYear = selectedYear === 'ALL' || start.getFullYear().toString() === selectedYear;
-      const matchMonth = selectedMonth === 'ALL' || (start.getMonth() + 1).toString() === selectedMonth;
+      const dStr = toISODateString(lr.startDate);
+      if (!dStr) return;
+      const [yStr, mStr] = dStr.split('-');
+      const matchYear = selectedYear === 'ALL' || yStr === selectedYear;
+      const matchMonth = selectedMonth === 'ALL' || String(Number(mStr)) === selectedMonth;
       if (matchYear && matchMonth) {
         if (lr.status === 'PENDING') pending++;
         else if (lr.status === 'APPROVED') approved++;
@@ -626,7 +633,13 @@ export const LeaveMgmt = () => {
                 currentLeaves.map(lr => {
                   const emp = lr.employee;
                   const { handover, bgd, cleanText } = parseReason(lr);
-                  const isPaid = lr.leaveType === 'PAID';
+                  const effectivePaidBy = lr.snapshotPaidBy || lr.leaveTypeConfig?.paidBy || (lr.leaveType === 'PAID' ? 'COMPANY' : 'NONE');
+                  const effectiveDeductAnnual =
+                    lr.snapshotDeductAnnual !== null && lr.snapshotDeductAnnual !== undefined
+                      ? Boolean(lr.snapshotDeductAnnual)
+                      : Boolean(lr.leaveTypeConfig ? lr.leaveTypeConfig.deductAnnualLeave : lr.leaveType === 'PAID');
+                  const isPaid = effectivePaidBy === 'COMPANY';
+                  const isSiPaid = effectivePaidBy === 'SOCIAL_INSURANCE';
                   const startDateStr = formatDate(lr.startDate);
                   const endDateStr = formatDate(lr.endDate);
                   const isSameDate = startDateStr === endDateStr;
@@ -672,28 +685,35 @@ export const LeaveMgmt = () => {
                             borderRadius: '4px',
                             fontSize: '0.75rem',
                             fontWeight: 600,
-                            backgroundColor: isPaid ? '#ECFDF5' : (lr.leaveTypeConfig?.paidBy === 'SOCIAL_INSURANCE' ? '#EFF6FF' : '#FEF3C7'),
-                            color: isPaid ? '#059669' : (lr.leaveTypeConfig?.paidBy === 'SOCIAL_INSURANCE' ? '#2563EB' : '#D97706'),
-                            border: `1px solid ${isPaid ? '#A7F3D0' : (lr.leaveTypeConfig?.paidBy === 'SOCIAL_INSURANCE' ? '#BFDBFE' : '#FDE68A')}`
+                            backgroundColor: isPaid ? '#ECFDF5' : (isSiPaid ? '#EFF6FF' : '#FEF3C7'),
+                            color: isPaid ? '#059669' : (isSiPaid ? '#2563EB' : '#D97706'),
+                            border: `1px solid ${isPaid ? '#A7F3D0' : (isSiPaid ? '#BFDBFE' : '#FDE68A')}`
                           }}>
                             {lr.leaveTypeConfig?.name || (isPaid ? 'Nghỉ phép năm' : 'Nghỉ không lương')}
                           </span>
                           <div style={{ display: 'flex', gap: '4px', flexWrap: 'wrap' }}>
-                            {lr.leaveTypeConfig && !lr.leaveTypeConfig.deductAnnualLeave && (
+                            {!effectiveDeductAnnual && (
                               <span style={{ fontSize: '0.6875rem', color: '#0284C7', backgroundColor: '#E0F2FE', padding: '1px 5px', borderRadius: '3px', fontWeight: 600 }}>
                                 Không trừ phép năm
                               </span>
                             )}
-                            {lr.leaveTypeConfig?.paidBy === 'SOCIAL_INSURANCE' && (
+                            {isSiPaid && (
                               <span style={{ fontSize: '0.6875rem', color: '#7C3AED', backgroundColor: '#F3E8FF', padding: '1px 5px', borderRadius: '3px', fontWeight: 600 }}>
                                 BHXH chi trả
                               </span>
                             )}
                           </div>
                           <span style={{ fontSize: '0.75rem', color: '#64748B', fontWeight: 500 }}>
-                            {lr.session === 'ALL_DAY' && 'Cả ngày (1.0 công)'}
-                            {lr.session === 'MORNING' && 'Buổi Sáng (0.5 công)'}
-                            {lr.session === 'AFTERNOON' && 'Buổi Chiều (0.5 công)'}
+                            {isSameDate ? (
+                              lr.session === 'MORNING' ? 'Buổi Sáng (nửa ngày)' :
+                              lr.session === 'AFTERNOON' ? 'Buổi Chiều (nửa ngày)' :
+                              'Cả ngày'
+                            ) : (
+                              lr.startSession === 'AFTERNOON' && lr.endSession === 'MORNING' ? 'Chiều ngày đầu → Sáng ngày cuối' :
+                              lr.startSession === 'AFTERNOON' ? 'Từ Chiều ngày đầu' :
+                              lr.endSession === 'MORNING' ? 'Đến Sáng ngày cuối' :
+                              'Cả ngày (nhiều ngày)'
+                            )}
                           </span>
                         </div>
                       </td>
@@ -750,14 +770,24 @@ export const LeaveMgmt = () => {
                             {cleanText}
                           </div>
                           {lr.attachmentUrl && /^(\/uploads\/|https?:\/\/)/i.test(lr.attachmentUrl) && (
-                            <a
-                              href={lr.attachmentUrl}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              style={{ fontSize: '0.72rem', color: '#2563EB', fontWeight: 600, textDecoration: 'underline', width: 'fit-content' }}
-                            >
-                              📎 Xem minh chứng đính kèm
-                            </a>
+                            lr.attachmentUrl.startsWith('/uploads/') ? (
+                              <button
+                                type="button"
+                                onClick={() => openSignedFile(lr.attachmentUrl)}
+                                style={{ background: 'none', border: 'none', padding: 0, cursor: 'pointer', fontSize: '0.72rem', color: '#2563EB', fontWeight: 600, textDecoration: 'underline', width: 'fit-content' }}
+                              >
+                                📎 Xem minh chứng đính kèm
+                              </button>
+                            ) : (
+                              <a
+                                href={lr.attachmentUrl}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                style={{ fontSize: '0.72rem', color: '#2563EB', fontWeight: 600, textDecoration: 'underline', width: 'fit-content' }}
+                              >
+                                📎 Xem minh chứng đính kèm
+                              </a>
+                            )
                           )}
                         </div>
                       </td>
@@ -1088,7 +1118,7 @@ export const LeaveMgmt = () => {
 
               <div>
                 <label style={{ display: 'block', fontSize: '0.8125rem', fontWeight: 600, color: '#334155', marginBottom: '0.35rem' }}>
-                  Người nhận bàn giao công việc (Bắt buộc nếu nghỉ &gt; 2 ngày)
+                  Người nhận bàn giao công việc (Bắt buộc nếu nghỉ &gt; {approvalThreshold} ngày)
                 </label>
                 <input 
                   type="text"

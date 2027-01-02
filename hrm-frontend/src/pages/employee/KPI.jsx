@@ -96,12 +96,30 @@ export const EmployeeKPI = () => {
     return !currentReview ? (reviews.find(r => r.status === 'COMPLETED') || null) : null;
   }, [reviews, selectedQuarter, currentReview]);
 
-  // Tính điểm trung bình theo trọng số
+  const selectedQuarterLabel = useMemo(() => {
+    if (selectedQuarter === 'ALL') return 'Tất cả chu kỳ';
+    const found = quarterOptions.find(q => q.id === selectedQuarter);
+    return found?.label || selectedQuarter;
+  }, [selectedQuarter, quarterOptions]);
+
+  // Tính điểm trung bình theo trọng số cho danh sách đang hiển thị
   const totalScore = useMemo(() => {
     const totalWeight = filteredKpis.reduce((acc, curr) => acc + (Number(curr.weight) || 0), 0);
     if (filteredKpis.length === 0 || totalWeight === 0) return '0.0';
     return filteredKpis.reduce((acc, curr) => acc + (Number(curr.selfScore || 0) * Number(curr.weight || 0) / totalWeight), 0).toFixed(1);
   }, [filteredKpis]);
+
+  // Tính điểm tự động RIÊNG cho chu kỳ đang mở tự đánh giá (chặn trộn điểm kỳ cũ & kẹp trần 100)
+  const currentReviewAutoScore100 = useMemo(() => {
+    const targetCycleId = currentReview?.reviewCycleId || currentReview?.reviewCycle?.id;
+    const cycleKpis = targetCycleId
+      ? kpis.filter(k => k.reviewCycleId === targetCycleId)
+      : filteredKpis;
+    const totalWeight = cycleKpis.reduce((acc, curr) => acc + (Number(curr.weight) || 0), 0);
+    if (cycleKpis.length === 0 || totalWeight === 0) return 0;
+    const raw100 = cycleKpis.reduce((acc, curr) => acc + (Number(curr.progress || 0) * Number(curr.weight || 0) / totalWeight), 0);
+    return Math.min(100, Math.max(0, Math.round(raw100)));
+  }, [currentReview, kpis, filteredKpis]);
 
   const avgProgress = useMemo(() => {
     if (filteredKpis.length === 0) return '0.0';
@@ -180,7 +198,7 @@ export const EmployeeKPI = () => {
               <button
                 type="button"
                 onClick={() => {
-                  const defaultScore = Math.min(100, Math.max(0, Math.round(Number(totalScore) * 10)));
+                  const defaultScore = currentReviewAutoScore100;
                   setSelfScoreInput(currentReview.selfScore > 0 ? Math.min(100, Number(currentReview.selfScore)) : defaultScore);
                   setSelfCommentsInput(currentReview.selfComments || '');
                   setIsSelfReviewOpen(true);
@@ -270,7 +288,7 @@ export const EmployeeKPI = () => {
       {/* 3. Danh Sách Các Mục Tiêu KPI Chi Tiết */}
       <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
         <h3 style={{ margin: 0, fontSize: '1.1rem', fontWeight: 700, color: '#0F172A' }}>
-          Chi tiết {filteredKpis.length} chỉ tiêu công việc ({selectedQuarter === 'ALL' ? 'Tất cả chu kỳ' : selectedQuarter})
+          Chi tiết {filteredKpis.length} chỉ tiêu công việc ({selectedQuarterLabel})
         </h3>
 
         {loading ? (
@@ -481,9 +499,9 @@ export const EmployeeKPI = () => {
 
             <form onSubmit={handleSaveSelfReview} style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
               <div style={{ backgroundColor: '#EFF6FF', padding: '10px 14px', borderRadius: '8px', border: '1px solid #BFDBFE' }}>
-                <div style={{ fontSize: '0.78rem', color: '#1E40AF', fontWeight: 600 }}>Điểm tự động tính từ các mục tiêu KPI hiện tại:</div>
+                <div style={{ fontSize: '0.78rem', color: '#1E40AF', fontWeight: 600 }}>Điểm tự động tính từ các mục tiêu KPI trong kỳ này:</div>
                 <div style={{ fontSize: '1.4rem', fontWeight: 800, color: '#1D4ED8', marginTop: '2px' }}>
-                  {totalScore} / 10 <span style={{ fontSize: '0.85rem', color: '#2563EB', fontWeight: 600 }}>(Quy đổi: {Math.round(Number(totalScore) * 10)} / 100)</span>
+                  {(currentReviewAutoScore100 / 10).toFixed(1)} / 10 <span style={{ fontSize: '0.85rem', color: '#2563EB', fontWeight: 600 }}>(Quy đổi: {currentReviewAutoScore100} / 100)</span>
                 </div>
               </div>
 

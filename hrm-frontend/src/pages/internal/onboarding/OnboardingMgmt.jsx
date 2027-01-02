@@ -6,10 +6,25 @@ import {
 import axios from 'axios';
 import { createPortal } from 'react-dom';
 import toast from 'react-hot-toast';
+import Swal from 'sweetalert2';
 import { useNavigate } from 'react-router-dom';
 import { TablePagination, usePagination } from '../../../components/common/TablePagination';
 import { formatDate } from '../../../utils/dateUtils';
 import { PageHeader } from '../../../components/common/PageHeader';
+import { escHtml } from '../../../utils/securityUtils';
+
+const getPostOnboardingStatusMeta = (emp) => {
+  const status = emp?.targetStatus || (() => {
+    const cType = emp?.contracts?.[0]?.contractType;
+    if (cType === 'INTERNSHIP' || emp?.position?.level?.toLowerCase() === 'intern') return 'INTERNSHIP';
+    if (cType === 'OFFICIAL_1Y' || cType === 'INDEFINITE') return 'ACTIVE';
+    return 'PROBATION';
+  })();
+
+  if (status === 'INTERNSHIP') return { status, label: 'Thực tập', upper: 'THỰC TẬP' };
+  if (status === 'ACTIVE') return { status, label: 'Chính thức', upper: 'CHÍNH THỨC' };
+  return { status: 'PROBATION', label: 'Thử việc', upper: 'THỬ VIỆC' };
+};
 
 const checklistItems = [
   { 
@@ -198,14 +213,40 @@ export const OnboardingMgmt = () => {
     setShowConfirmPopup(false);
     setIsSubmitting(true);
     try {
+      const targetEmpName = selectedEmp.fullName;
       const res = await axios.post('/api/onboarding/complete', {
         employeeId: selectedEmp.id
       });
       const finalStatus = res.data?.employee?.status;
       const nextStatusStr = finalStatus === 'INTERNSHIP' ? 'THỰC TẬP' : finalStatus === 'ACTIVE' ? 'CHÍNH THỨC' : 'THỬ VIỆC';
-      toast.success(`Đã chuyển nhân viên ${selectedEmp.fullName} sang trạng thái ${nextStatusStr}!`);
+      const createdAccount = res.data?.account;
+
+      toast.success(`Đã chuyển nhân viên ${targetEmpName} sang trạng thái ${nextStatusStr}!`);
       handleClosePanel();
       fetchNewbies();
+
+      if (createdAccount?.username && createdAccount?.temporaryPassword) {
+        await Swal.fire({
+          title: 'Đã tự động cấp tài khoản ESS!',
+          icon: 'success',
+          html: `
+            <div style="text-align: left; font-size: 0.9rem; color: #334155; line-height: 1.6;">
+              <p style="margin-bottom: 0.75rem;">
+                Nhân viên <strong>${escHtml(targetEmpName)}</strong> đã chuyển sang <strong>${escHtml(nextStatusStr)}</strong> và được khởi tạo tài khoản cổng nhân sự (ESS):
+              </p>
+              <div style="background: #F8FAFC; border: 1px solid #CBD5E1; border-radius: 8px; padding: 0.85rem 1rem; font-family: monospace; font-size: 0.92rem;">
+                <div>Tên đăng nhập: <strong style="color: #1D4ED8;">${escHtml(createdAccount.username)}</strong></div>
+                <div style="margin-top: 4px;">Mật khẩu tạm: <strong style="color: #DC2626;">${escHtml(createdAccount.temporaryPassword)}</strong></div>
+              </div>
+              <p style="margin-top: 0.75rem; font-size: 0.78rem; color: #B45309;">
+                ⚠ Vui lòng sao chép và bàn giao ngay cho nhân viên (mật khẩu tạm chỉ hiển thị duy nhất 1 lần và hệ thống yêu cầu đổi mật khẩu ở lần đăng nhập đầu tiên).
+              </p>
+            </div>
+          `,
+          confirmButtonText: 'Đã lưu thông tin',
+          confirmButtonColor: '#16A34A'
+        });
+      }
     } catch (error) {
       toast.error(error.response?.data?.error || "Có lỗi xảy ra khi hoàn tất hội nhập");
     } finally {
@@ -587,36 +628,41 @@ export const OnboardingMgmt = () => {
             </div>
 
             {/* Footer */}
-            <div className="resp-modal-footer" style={{ padding: '1rem 1.5rem', borderTop: '1px solid #e2e8f0', backgroundColor: '#f8fafc', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem' }}>
-              <div style={{ fontSize: '0.78rem', color: '#64748b' }}>
-                {progressPercent < 100
-                  ? `* Vui lòng hoàn thành 100% tất cả (${totalTasks}) đầu việc để kích hoạt chốt hội nhập.`
-                  : `✓ Đã hoàn tất 100% checklist! Sẵn sàng chuyển sang ${selectedEmp.position?.level?.toLowerCase() === 'intern' ? 'Thực tập' : 'Thử việc'}.`}
-              </div>
+            {(() => {
+              const targetMeta = getPostOnboardingStatusMeta(selectedEmp);
+              return (
+                <div className="resp-modal-footer" style={{ padding: '1rem 1.5rem', borderTop: '1px solid #e2e8f0', backgroundColor: '#f8fafc', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem' }}>
+                  <div style={{ fontSize: '0.78rem', color: '#64748b' }}>
+                    {progressPercent < 100
+                      ? `* Vui lòng hoàn thành 100% tất cả (${totalTasks}) đầu việc để kích hoạt chốt hội nhập.`
+                      : `✓ Đã hoàn tất 100% checklist! Sẵn sàng chuyển sang ${targetMeta.label}.`}
+                  </div>
 
-              <div className="resp-wrap resp-full" style={{ display: 'flex', gap: '0.6rem', alignItems: 'center' }}>
-                <button type="button" onClick={handleClosePanel} className="btn btn-outline" style={{ fontSize: '0.84rem' }}>
-                  Đóng
-                </button>
-                <button
-                  onClick={handleCompleteOnboarding}
-                  disabled={progressPercent < 100 || isSubmitting}
-                  className="btn btn-primary"
-                  style={{
-                    fontSize: '0.85rem', fontWeight: 700,
-                    display: 'inline-flex', alignItems: 'center', gap: '6px',
-                    backgroundColor: progressPercent === 100 ? '#16a34a' : '#94a3b8',
-                    borderColor: progressPercent === 100 ? '#16a34a' : '#94a3b8',
-                    cursor: progressPercent === 100 ? 'pointer' : 'not-allowed'
-                  }}
-                >
-                  <CheckCircle2 size={16} />
-                  {isSubmitting
-                    ? 'Đang xử lý...'
-                    : `HOÀN TẤT HỘI NHẬP & BẮT ĐẦU ${selectedEmp.position?.level?.toLowerCase() === 'intern' ? 'THỰC TẬP' : 'THỬ VIỆC'}`}
-                </button>
-              </div>
-            </div>
+                  <div className="resp-wrap resp-full" style={{ display: 'flex', gap: '0.6rem', alignItems: 'center' }}>
+                    <button type="button" onClick={handleClosePanel} className="btn btn-outline" style={{ fontSize: '0.84rem' }}>
+                      Đóng
+                    </button>
+                    <button
+                      onClick={handleCompleteOnboarding}
+                      disabled={progressPercent < 100 || isSubmitting}
+                      className="btn btn-primary"
+                      style={{
+                        fontSize: '0.85rem', fontWeight: 700,
+                        display: 'inline-flex', alignItems: 'center', gap: '6px',
+                        backgroundColor: progressPercent === 100 ? '#16a34a' : '#94a3b8',
+                        borderColor: progressPercent === 100 ? '#16a34a' : '#94a3b8',
+                        cursor: progressPercent === 100 ? 'pointer' : 'not-allowed'
+                      }}
+                    >
+                      <CheckCircle2 size={16} />
+                      {isSubmitting
+                        ? 'Đang xử lý...'
+                        : `HOÀN TẤT HỘI NHẬP & BẮT ĐẦU ${targetMeta.upper}`}
+                    </button>
+                  </div>
+                </div>
+              );
+            })()}
           </div>
         </div>,
         document.body
@@ -650,7 +696,7 @@ export const OnboardingMgmt = () => {
             <p style={{ fontSize: '0.9rem', color: 'var(--text-muted)', marginBottom: '1.5rem', lineHeight: 1.5 }}>
               Bạn có chắc chắn muốn chốt hoàn tất hội nhập cho nhân viên <strong style={{ color: 'var(--text-heading)' }}>{selectedEmp.fullName}</strong> và chuyển hồ sơ sang trạng thái{' '}
               <strong style={{ color: 'var(--primary)' }}>
-                {selectedEmp.position?.level?.toLowerCase() === 'intern' ? 'THỰC TẬP' : 'THỬ VIỆC'}
+                {getPostOnboardingStatusMeta(selectedEmp).upper}
               </strong>?
             </p>
 

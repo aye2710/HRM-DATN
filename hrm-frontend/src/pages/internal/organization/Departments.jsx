@@ -95,6 +95,7 @@ export const Departments = () => {
   // Lock/Unlock confirm state
   const [lockTarget, setLockTarget] = useState(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [codeManuallyEdited, setCodeManuallyEdited] = useState(false);
 
   // Modal Nhập dữ liệu dùng chung
   const [showImportModal, setShowImportModal] = useState(false);
@@ -298,6 +299,7 @@ export const Departments = () => {
   const handleOpenAdd = () => {
     setModalMode('add');
     setEditingId('');
+    setCodeManuallyEdited(false);
     setFormData({ code: '', name: '', managerName: '', quota: 15, parentId: '', status: 'ACTIVE' });
     setShowModal(true);
   };
@@ -305,6 +307,7 @@ export const Departments = () => {
   const handleOpenEdit = (dept) => {
     setModalMode('edit');
     setEditingId(dept.id);
+    setCodeManuallyEdited(true);
     setFormData({
       code: dept.code,
       name: dept.name,
@@ -316,10 +319,11 @@ export const Departments = () => {
     setShowModal(true);
   };
 
-  // Tự động sinh mã phòng ban khi nhập Tên phòng ban
+  // Tự động sinh mã phòng ban khi nhập Tên phòng ban (không ghi đè nếu người dùng đã tự sửa mã)
   const handleNameChange = (e) => {
     const newName = e.target.value;
-    const autoCode = modalMode === 'add' ? generateDeptCode(newName, departments, editingId) : formData.code;
+    const shouldAuto = modalMode === 'add' && !codeManuallyEdited;
+    const autoCode = shouldAuto ? generateDeptCode(newName, departments, editingId) : formData.code;
     setFormData({
       ...formData,
       name: newName,
@@ -328,6 +332,7 @@ export const Departments = () => {
   };
 
   const handleSave = () => {
+    if (isSubmitting) return;
     const cleanName = formData.name.trim();
     let cleanCode = formData.code ? formData.code.trim().toUpperCase() : '';
 
@@ -354,7 +359,12 @@ export const Departments = () => {
       return;
     }
 
-    const parsedQuota = Math.max(1, parseInt(formData.quota, 10) || 1);
+    const rawQuotaStr = String(formData.quota ?? '').trim();
+    const parsedQuota = Number(rawQuotaStr);
+    if (rawQuotaStr === '' || !Number.isInteger(parsedQuota) || parsedQuota < 1 || parsedQuota > 1000) {
+      toast.error('Định biên nhân sự phải là số nguyên từ 1 đến 1000 người!');
+      return;
+    }
 
     const payload = {
       ...formData,
@@ -363,7 +373,6 @@ export const Departments = () => {
       quota: parsedQuota
     };
 
-    if (isSubmitting) return;
     setIsSubmitting(true);
 
     if (modalMode === 'add') {
@@ -844,7 +853,11 @@ export const Departments = () => {
                   disabled={modalMode === 'edit'}
                   className="form-input w-full font-mono font-semibold"
                   value={formData.code}
-                  onChange={e => setFormData({ ...formData, code: e.target.value.toUpperCase() })}
+                  onChange={e => {
+                    const nextCode = e.target.value.toUpperCase();
+                    setCodeManuallyEdited(nextCode.trim().length > 0);
+                    setFormData({ ...formData, code: nextCode });
+                  }}
                   placeholder="Hệ thống tự sinh theo tên..."
                   style={{
                     textTransform: 'uppercase',

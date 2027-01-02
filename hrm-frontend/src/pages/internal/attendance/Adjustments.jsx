@@ -11,8 +11,8 @@ import { ExplanationA4Preview, formatExplanationTypeBadge, getExplanationCategor
 import { PageHeader } from '../../../components/common/PageHeader';
 
 const DEFAULT_OLD_TIME_BY_TYPE = {
-  'Đơn xác nhận chấm công (Quên Check-out)': '07:54 / — (Thiếu giờ ra)',
-  'Đơn xác nhận chấm công (Quên Check-in)': '— / 17:35 (Thiếu giờ vào)',
+  'Đơn xác nhận chấm công (Quên Check-out)': 'Thiếu giờ ra (Check-out)',
+  'Đơn xác nhận chấm công (Quên Check-in)': 'Thiếu giờ vào (Check-in)',
   'Đơn xác nhận chấm công (Chưa làm dấu vân tay)': 'Chưa có dữ liệu máy chấm công',
   'Đơn xin phép đi muộn (5p - 60p)': 'Đi muộn trong khoảng cho phép',
   'Đơn xin phép về sớm (Trước giờ tan ca)': 'Về sớm trước giờ tan ca'
@@ -164,7 +164,7 @@ export const Adjustments = () => {
         employeeId: formData.employeeId,
         date: formData.date,
         type: formData.type,
-        oldTime: formData.oldTime,
+        oldTime: formData.oldTime?.trim() || null,
         reason: formData.reason.trim()
       });
       toast.success('Đã lập đơn thành công!');

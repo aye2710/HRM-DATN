@@ -19,6 +19,9 @@ export const Shifts = () => {
     latePenaltyAmount: 50000,
     minHoursFullDay: 7.5,
     minHoursHalfDay: 3.5,
+    calcMode: 'PRO_RATA',
+    standardWorkHours: 8,
+    morningCutoff: '09:00',
   });
 
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -45,6 +48,9 @@ export const Shifts = () => {
         latePenaltyAmount: Number(map.LATE_PENALTY_AMOUNT ?? 50000),
         minHoursFullDay: Number(map.MIN_HOURS_FULL_DAY ?? 7.5),
         minHoursHalfDay: Number(map.MIN_HOURS_HALF_DAY ?? 3.5),
+        calcMode: String(map.ATTENDANCE_WORK_CALCULATION_MODE || 'PRO_RATA').toUpperCase().trim(),
+        standardWorkHours: Number(map.STANDARD_WORK_HOURS_PER_DAY ?? 8),
+        morningCutoff: String(map.MORNING_LATE_CUTOFF_TIME || '09:00').trim(),
       });
     } catch (err) {
       // Giữ giá trị mặc định nếu không đọc được tham số
@@ -129,6 +135,7 @@ export const Shifts = () => {
       toast.success(formData.id ? 'Đã cập nhật thông số ca làm việc' : 'Đã thêm ca làm việc mới');
       setIsModalOpen(false);
       fetchShifts();
+      fetchSettings();
     } catch (error) {
       toast.error(error.response?.data?.error || 'Lỗi khi lưu ca làm việc');
     } finally {
@@ -164,12 +171,12 @@ export const Shifts = () => {
     resetPage();
   }, [searchTerm, resetPage]);
 
-  // Khớp chính xác thứ tự ưu tiên getDefaultActiveShift() ở Backend
+  // Khớp chính xác thứ tự ưu tiên getDefaultActiveShift() ở Backend (không fallback sang ca đã ngưng áp dụng)
   const primaryShift =
     shifts.find(s => s.isActive && s.name?.toLowerCase().includes('hành chính')) ||
     shifts.find(s => s.isActive && s.startTime === '08:00') ||
     shifts.find(s => s.isActive) ||
-    shifts[0];
+    null;
   const sampleStart = primaryShift?.startTime || '08:00';
   const sampleGraceEnd = addMinutesToTime(sampleStart, policyConfig.graceMinutes);
   const formattedPenalty = `${new Intl.NumberFormat('vi-VN').format(policyConfig.latePenaltyAmount)} đ`;
@@ -241,10 +248,21 @@ export const Shifts = () => {
         <div style={{ backgroundColor: '#FEF2F2', border: '1px solid #FECACA', borderRadius: '0.65rem', padding: '0.75rem 1rem', display: 'flex', gap: '0.65rem', alignItems: 'flex-start' }}>
           <Cpu size={18} color="#DC2626" style={{ flexShrink: 0, marginTop: 2 }} />
           <div style={{ fontSize: '0.78rem', color: '#991B1B', lineHeight: 1.45 }}>
-            <strong style={{ color: '#7F1D1D', display: 'block', marginBottom: 2 }}>
-              3. Định mức giờ công ({policyConfig.minHoursFullDay}h / {policyConfig.minHoursHalfDay}h) &amp; Giải trình
-            </strong>
-            Làm thực tế &ge; <strong>{policyConfig.minHoursFullDay} giờ</strong> tính <strong>1.0 công</strong>; từ <strong>{policyConfig.minHoursHalfDay}</strong> đến &lt; <strong>{policyConfig.minHoursFullDay} giờ</strong> tính <strong>0.5 công</strong>. Thiếu giờ vào/ra gửi Đơn giải trình để HR duyệt.
+            {policyConfig.calcMode === 'STEP_BASED' ? (
+              <>
+                <strong style={{ color: '#7F1D1D', display: 'block', marginBottom: 2 }}>
+                  3. Định mức giờ công theo bậc ({policyConfig.minHoursFullDay}h / {policyConfig.minHoursHalfDay}h) &amp; Giải trình
+                </strong>
+                Làm thực tế &ge; <strong>{policyConfig.minHoursFullDay} giờ</strong> tính <strong>1.0 công</strong>; từ <strong>{policyConfig.minHoursHalfDay}</strong> đến &lt; <strong>{policyConfig.minHoursFullDay} giờ</strong> tính <strong>0.5 công</strong>. Đi muộn sau <strong>{policyConfig.morningCutoff}</strong> cắt công sáng. Thiếu giờ vào/ra gửi Đơn giải trình để HR duyệt.
+              </>
+            ) : (
+              <>
+                <strong style={{ color: '#7F1D1D', display: 'block', marginBottom: 2 }}>
+                  3. Tính công tỷ lệ (Pro-rata / {policyConfig.standardWorkHours}h chuẩn) &amp; Cắt sáng {policyConfig.morningCutoff}
+                </strong>
+                Công quy đổi = <strong>giờ làm thực tế / {policyConfig.standardWorkHours}h</strong> (sàn tối thiểu <strong>{policyConfig.minHoursHalfDay}h</strong>, dưới sàn tính 0 công). Check-in sau <strong>{policyConfig.morningCutoff}</strong> cắt công sáng (tối đa 0.5 công chiều). Thiếu giờ vào/ra gửi Đơn giải trình để HR duyệt.
+              </>
+            )}
           </div>
         </div>
       </div>

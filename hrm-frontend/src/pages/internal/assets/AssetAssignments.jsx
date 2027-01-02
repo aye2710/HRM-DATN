@@ -266,10 +266,14 @@ export const AssetAssignments = () => {
     }
     if (assign.asset) {
       return [{
+        id: assign.asset.id,
+        assetId: assign.asset.id,
+        code: assign.asset.code,
         name: assign.asset.name,
         serial: assign.asset.serialNumber || assign.asset.code,
         quantity: 1,
         condition: assign.conditionOnAssign || 'Mới 100%',
+        price: assign.asset.price || 0,
         notes: ''
       }];
     }
@@ -317,7 +321,16 @@ export const AssetAssignments = () => {
         const parsed = parseItems(as);
         for (const it of parsed) {
           const itemKey = it.assetId || it.id || it.code || it.serial;
-          if (itemKey && !record.items.some(x => (x.id && x.id === itemKey) || (x.code && it.code && x.code === it.code))) {
+          const itemCode = it.code || '';
+          const itemSerial = it.serial || '';
+          const alreadyExists = record.items.some(
+            (x) =>
+              (x.id && itemKey && x.id === itemKey) ||
+              (x.code && itemCode && x.code === itemCode) ||
+              (x.code && itemSerial && x.code === itemSerial) ||
+              (x.serial && itemSerial && x.serial === itemSerial)
+          );
+          if (itemKey && !alreadyExists) {
             record.items.push({
               id: it.assetId || it.id,
               code: it.code || it.serial,
@@ -673,7 +686,14 @@ export const AssetAssignments = () => {
                           <input
                             type="checkbox"
                             checked={batchAssignForm.includePc}
-                            onChange={(e) => setBatchAssignForm({ ...batchAssignForm, includePc: e.target.checked })}
+                            onChange={(e) => {
+                              const checked = e.target.checked;
+                              setBatchAssignForm(prev => ({
+                                ...prev,
+                                includePc: checked,
+                                pcAssetId: checked ? (prev.pcAssetId || availPcs[0]?.id || '') : prev.pcAssetId
+                              }));
+                            }}
                             style={{ width: 17, height: 17, accentColor: 'var(--primary)' }}
                           />
                           <span>🖥️ Bộ máy tính PC Xeon E5-2680v4 (Main X99, RAM 32GB, SSD 500GB)</span>
@@ -714,7 +734,19 @@ export const AssetAssignments = () => {
                           <input
                             type="checkbox"
                             checked={batchAssignForm.includeMonitor}
-                            onChange={(e) => setBatchAssignForm({ ...batchAssignForm, includeMonitor: e.target.checked })}
+                            onChange={(e) => {
+                              const checked = e.target.checked;
+                              setBatchAssignForm(prev => {
+                                if (!checked) return { ...prev, includeMonitor: false };
+                                const nextM1 = prev.monitor1AssetId || availMonitors[0]?.id || '';
+                                const nextM2 = prev.monitorQty === 2
+                                  ? (prev.monitor2AssetId && prev.monitor2AssetId !== nextM1
+                                    ? prev.monitor2AssetId
+                                    : (availMonitors.find(m => m.id !== nextM1)?.id || ''))
+                                  : prev.monitor2AssetId;
+                                return { ...prev, includeMonitor: true, monitor1AssetId: nextM1, monitor2AssetId: nextM2 };
+                              });
+                            }}
                             style={{ width: 17, height: 17, accentColor: 'var(--primary)' }}
                           />
                           <span>🖥️ Màn hình E-Dra 27" (IPS - FHD - 120Hz)</span>
@@ -726,7 +758,7 @@ export const AssetAssignments = () => {
                                 type="button"
                                 className={`btn btn-xs ${batchAssignForm.monitorQty === 1 ? 'btn-primary' : 'btn-outline'}`}
                                 style={{ fontSize: '0.72rem', padding: '2px 8px' }}
-                                onClick={() => setBatchAssignForm({ ...batchAssignForm, monitorQty: 1 })}
+                                onClick={() => setBatchAssignForm(prev => ({ ...prev, monitorQty: 1 }))}
                               >
                                 1 Màn
                               </button>
@@ -734,7 +766,13 @@ export const AssetAssignments = () => {
                                 type="button"
                                 className={`btn btn-xs ${batchAssignForm.monitorQty === 2 ? 'btn-primary' : 'btn-outline'}`}
                                 style={{ fontSize: '0.72rem', padding: '2px 8px' }}
-                                onClick={() => setBatchAssignForm({ ...batchAssignForm, monitorQty: 2 })}
+                                onClick={() => setBatchAssignForm(prev => {
+                                  const nextM1 = prev.monitor1AssetId || availMonitors[0]?.id || '';
+                                  const nextM2 = prev.monitor2AssetId && prev.monitor2AssetId !== nextM1
+                                    ? prev.monitor2AssetId
+                                    : (availMonitors.find(m => m.id !== nextM1)?.id || '');
+                                  return { ...prev, monitorQty: 2, monitor1AssetId: nextM1, monitor2AssetId: nextM2 };
+                                })}
                               >
                                 2 Màn (Dual)
                               </button>
@@ -804,7 +842,14 @@ export const AssetAssignments = () => {
                           <input
                             type="checkbox"
                             checked={batchAssignForm.includeArm}
-                            onChange={(e) => setBatchAssignForm({ ...batchAssignForm, includeArm: e.target.checked })}
+                            onChange={(e) => {
+                              const checked = e.target.checked;
+                              setBatchAssignForm(prev => ({
+                                ...prev,
+                                includeArm: checked,
+                                armAssetId: checked ? (prev.armAssetId || availArms[0]?.id || '') : prev.armAssetId
+                              }));
+                            }}
                             style={{ width: 17, height: 17, accentColor: 'var(--primary)' }}
                           />
                           <span>🦾 Giá đỡ 2 màn hình North Bayou F160 (Tải trọng 9kg/tay)</span>
@@ -833,7 +878,7 @@ export const AssetAssignments = () => {
 
                 {/* 4. Phím chuột EDRA */}
                 {(() => {
-                  const availKbs = assets.filter(a => (a.code?.startsWith('TS-KB-') || a.name?.toLowerCase().includes('phím')) && a.status === 'AVAILABLE');
+                  const availKbs = assets.filter(isKeyboardAsset);
                   return (
                     <div style={{ background: batchAssignForm.includeKeyboard ? '#eff6ff' : '#f8fafc', padding: '0.75rem 1rem', borderRadius: 8, border: `1px solid ${batchAssignForm.includeKeyboard ? '#bfdbfe' : '#e2e8f0'}` }}>
                       <div className="flex items-center justify-between resp-wrap">
@@ -841,7 +886,14 @@ export const AssetAssignments = () => {
                           <input
                             type="checkbox"
                             checked={batchAssignForm.includeKeyboard}
-                            onChange={(e) => setBatchAssignForm({ ...batchAssignForm, includeKeyboard: e.target.checked })}
+                            onChange={(e) => {
+                              const checked = e.target.checked;
+                              setBatchAssignForm(prev => ({
+                                ...prev,
+                                includeKeyboard: checked,
+                                keyboardAssetId: checked ? (prev.keyboardAssetId || availKbs[0]?.id || '') : prev.keyboardAssetId
+                              }));
+                            }}
                             style={{ width: 17, height: 17, accentColor: 'var(--primary)' }}
                           />
                           <span>⌨️ Bàn phím chuột + lót EDRA (Combo Văn phòng)</span>

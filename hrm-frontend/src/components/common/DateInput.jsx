@@ -8,6 +8,13 @@ import { formatDate, toISODateString, dmyToISO } from '../../utils/dateUtils';
  * Vẫn giữ popup lịch gốc để chọn ngày trực quan, giá trị trả về qua onChange
  * luôn là 'YYYY-MM-DD' để tương thích 100% với backend.
  */
+const isValidCalendarDate = (d, m, y) => {
+  if (!Number.isInteger(d) || !Number.isInteger(m) || !Number.isInteger(y)) return false;
+  if (y < 1900 || y > 2100 || m < 1 || m > 12 || d < 1 || d > 31) return false;
+  const dt = new Date(Date.UTC(y, m - 1, d));
+  return dt.getUTCFullYear() === y && dt.getUTCMonth() + 1 === m && dt.getUTCDate() === d;
+};
+
 export const DateInput = ({
   value = '',
   onChange,
@@ -36,18 +43,21 @@ export const DateInput = ({
 
   // Xử lý khi người dùng gõ phím trực tiếp
   const handleTextChange = (e) => {
-    let input = e.target.value;
-    
-    // Chỉ giữ lại số và dấu /
-    input = input.replace(/[^0-9/]/g, '');
+    const raw = e.target.value;
+    const isDeleting = raw.length < displayText.length;
 
-    // Tự động chèn dấu / khi gõ đủ 2 hoặc 5 ký tự
-    if (input.length === 2 && !input.includes('/')) {
-      input = input + '/';
-    } else if (input.length === 5 && input.split('/').length === 2) {
-      input = input + '/';
+    // Chỉ giữ lại số và dấu /
+    let input = raw.replace(/[^0-9/]/g, '');
+
+    // Tự động chèn dấu / chỉ khi đang gõ thêm (tránh kẹt phím Backspace ở dấu /)
+    if (!isDeleting) {
+      if (input.length === 2 && !input.includes('/')) {
+        input = input + '/';
+      } else if (input.length === 5 && input.split('/').length === 2) {
+        input = input + '/';
+      }
     }
-    
+
     // Giới hạn tối đa 10 ký tự (dd/mm/yyyy)
     if (input.length > 10) {
       input = input.slice(0, 10);
@@ -57,7 +67,7 @@ export const DateInput = ({
 
     if (input.length === 10 && /^\d{2}\/\d{2}\/\d{4}$/.test(input)) {
       const [d, m, y] = input.split('/').map(Number);
-      if (m >= 1 && m <= 12 && d >= 1 && d <= 31 && y >= 1900 && y <= 2100) {
+      if (isValidCalendarDate(d, m, y)) {
         const iso = dmyToISO(input);
         if (max && iso > max) {
           return;
@@ -91,11 +101,16 @@ export const DateInput = ({
   const handleBlur = () => {
     if (displayText && displayText.length === 10 && /^\d{2}\/\d{2}\/\d{4}$/.test(displayText)) {
       const [d, m, y] = displayText.split('/').map(Number);
-      if (m >= 1 && m <= 12 && d >= 1 && d <= 31 && y >= 1900 && y <= 2100) {
-        return;
+      if (isValidCalendarDate(d, m, y)) {
+        const iso = dmyToISO(displayText);
+        const withinMin = !min || iso >= min;
+        const withinMax = !max || iso <= max;
+        if (withinMin && withinMax) {
+          return;
+        }
       }
     }
-    // Nếu gõ dở hoặc không hợp lệ, khôi phục lại giá trị props
+    // Nếu gõ dở, ngày không tồn tại (VD: 31/02) hoặc vượt ngưỡng min/max -> đồng bộ lại theo giá trị props
     setDisplayText(isoVal ? formatDate(isoVal, '') : '');
   };
 

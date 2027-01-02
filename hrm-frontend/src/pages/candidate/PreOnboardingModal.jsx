@@ -66,15 +66,22 @@ export const PreOnboardingModal = ({ isOpen, onClose, candidate, offer, onSucces
 
   if (!isOpen || !candidate) return null;
 
-  const handleNextStep = (e) => {
-    e.preventDefault();
+  const validateStep1 = () => {
     const cleanCccd = String(formData.cccd || '').trim();
     if (!/^\d{9}(\d{3})?$/.test(cleanCccd)) {
-      return toast.error('Số CMND/CCCD không hợp lệ. Vui lòng nhập chính xác 9 hoặc 12 chữ số.');
+      toast.error('Số CMND/CCCD không hợp lệ. Vui lòng nhập chính xác 9 hoặc 12 chữ số.');
+      return false;
     }
     if (!formData.dateOfBirth || !formData.address?.trim()) {
-      return toast.error('Vui lòng điền đầy đủ ngày sinh và địa chỉ thường trú.');
+      toast.error('Vui lòng điền đầy đủ ngày sinh và địa chỉ thường trú.');
+      return false;
     }
+    return true;
+  };
+
+  const handleNextStep = (e) => {
+    e.preventDefault();
+    if (!validateStep1()) return;
     setStep(2);
   };
 
@@ -85,12 +92,17 @@ export const PreOnboardingModal = ({ isOpen, onClose, candidate, offer, onSucces
       return toast.error('Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.');
     }
 
+    if (!validateStep1()) {
+      setStep(1);
+      return;
+    }
+
     if (!formData.bankName?.trim() || !formData.bankAccount?.trim()) {
       return toast.error('Vui lòng điền đầy đủ Tên ngân hàng và Số tài khoản chính chủ để nhận lương.');
     }
 
-    if (!formData.emergencyContactName?.trim() || !formData.emergencyContactPhone?.trim()) {
-      return toast.error('Vui lòng điền Họ tên và Số điện thoại người liên hệ khẩn cấp.');
+    if (!formData.emergencyContactName?.trim() || !formData.emergencyContactRelation?.trim() || !formData.emergencyContactPhone?.trim()) {
+      return toast.error('Vui lòng điền đầy đủ Họ tên, Mối quan hệ và Số điện thoại người liên hệ khẩn cấp.');
     }
 
     if (!formData.dataConsent) {
@@ -235,7 +247,7 @@ export const PreOnboardingModal = ({ isOpen, onClose, candidate, offer, onSucces
 
           <div
             onClick={() => {
-              if (formData.cccd && formData.dateOfBirth && formData.address) setStep(2);
+              if (validateStep1()) setStep(2);
             }}
             style={{
               flex: 1,
@@ -477,9 +489,10 @@ export const PreOnboardingModal = ({ isOpen, onClose, candidate, offer, onSucces
                 </h4>
                 <div className="resp-grid-1" style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '0.75rem' }}>
                   <div>
-                    <label className="form-label" style={{ fontSize: '0.8rem', fontWeight: 600 }}>Họ tên người thân</label>
+                    <label className="form-label" style={{ fontSize: '0.8rem', fontWeight: 600 }}>Họ tên người thân <span style={{ color: '#EF4444' }}>*</span></label>
                     <input
                       type="text"
+                      required
                       placeholder="Nguyễn Văn B"
                       className="form-input"
                       value={formData.emergencyContactName}
@@ -488,9 +501,10 @@ export const PreOnboardingModal = ({ isOpen, onClose, candidate, offer, onSucces
                   </div>
 
                   <div>
-                    <label className="form-label" style={{ fontSize: '0.8rem', fontWeight: 600 }}>Mối quan hệ</label>
+                    <label className="form-label" style={{ fontSize: '0.8rem', fontWeight: 600 }}>Mối quan hệ <span style={{ color: '#EF4444' }}>*</span></label>
                     <input
                       type="text"
+                      required
                       placeholder="Bố / Mẹ / Vợ / ..."
                       className="form-input"
                       value={formData.emergencyContactRelation}
@@ -499,9 +513,10 @@ export const PreOnboardingModal = ({ isOpen, onClose, candidate, offer, onSucces
                   </div>
 
                   <div>
-                    <label className="form-label" style={{ fontSize: '0.8rem', fontWeight: 600 }}>Số điện thoại</label>
+                    <label className="form-label" style={{ fontSize: '0.8rem', fontWeight: 600 }}>Số điện thoại <span style={{ color: '#EF4444' }}>*</span></label>
                     <input
                       type="tel"
+                      required
                       placeholder="0987654321"
                       className="form-input"
                       value={formData.emergencyContactPhone}

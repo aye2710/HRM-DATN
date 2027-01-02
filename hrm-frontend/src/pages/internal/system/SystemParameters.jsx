@@ -219,13 +219,14 @@ export const SystemParameters = () => {
   const dirtyKeys = useMemo(() => new Set(dirtyItems.map(it => it.key)), [dirtyItems]);
   const dirtyCount = dirtyItems.length;
 
+  // So sánh trực tiếp giá trị đang lưu trong DB (item.value) với defaultValue (không bị che bởi formValues chưa lưu)
   const customDefaultItems = useMemo(() => {
     return settings.filter(item => {
-      const current = formValues[item.key] !== undefined ? String(formValues[item.key]) : String(item.value);
-      const defVal = item.defaultValue !== undefined ? String(item.defaultValue) : String(item.value);
-      return current !== defVal;
+      const dbVal = String(item.value ?? '');
+      const defVal = item.defaultValue !== undefined ? String(item.defaultValue) : dbVal;
+      return dbVal !== defVal;
     });
-  }, [settings, formValues]);
+  }, [settings]);
 
   const customDefaultKeys = useMemo(() => new Set(customDefaultItems.map(it => it.key)), [customDefaultItems]);
   const customDefaultCount = customDefaultItems.length;
@@ -351,11 +352,11 @@ export const SystemParameters = () => {
 
     const listHtml = itemsToReset
       .map(it => {
-        const curVal = formValues[it.key] !== undefined ? formValues[it.key] : it.value;
+        const dbVal = it.value;
         return `
           <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 8px;border-bottom:1px solid #f1f5f9;font-size:12.5px;text-align:left;">
             <span style="font-weight:600;color:#0f172a;flex:1;">${escapeHtml(it.name)}</span>
-            <span style="white-space:nowrap;color:#d97706;font-weight:600;">${escapeHtml(formatDisplayValue(it, curVal))}</span>
+            <span style="white-space:nowrap;color:#d97706;font-weight:600;">${escapeHtml(formatDisplayValue(it, dbVal))}</span>
             <span style="color:#64748b;">→</span>
             <span style="white-space:nowrap;color:#2563eb;font-weight:700;">${escapeHtml(formatDisplayValue(it, it.defaultValue))}</span>
           </div>

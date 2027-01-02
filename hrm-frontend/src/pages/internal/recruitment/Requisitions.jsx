@@ -10,13 +10,30 @@ import toast from 'react-hot-toast';
 import Swal from 'sweetalert2';
 import { TablePagination, usePagination } from '../../../components/common/TablePagination';
 import { DateInput } from '../../../components/common/DateInput';
-import { formatDate } from '../../../utils/dateUtils';
+import { formatDate, toISODateString } from '../../../utils/dateUtils';
 import { PageHeader } from '../../../components/common/PageHeader';
 
-// Danh mục chuẩn các cấp bậc
+// Danh mục chuẩn các cấp bậc (đồng bộ 100% giá trị với Positions.jsx)
 const REQUISITION_LEVELS = [
-  'Intern', 'Fresher', 'Junior', 'Staff', 'Mid-level', 'Senior', 'Team Lead', 'Manager', 'Director'
+  { value: 'Intern', label: 'Intern (Thực tập sinh)' },
+  { value: 'Fresher', label: 'Fresher (Mới tốt nghiệp)' },
+  { value: 'Junior', label: 'Junior (Sơ cấp)' },
+  { value: 'Staff', label: 'Staff (Nhân viên chính thức)' },
+  { value: 'Mid', label: 'Mid-level (Trung cấp)' },
+  { value: 'Senior', label: 'Senior (Chuyên viên cao cấp)' },
+  { value: 'Lead', label: 'Team Lead (Trưởng nhóm)' },
+  { value: 'Manager', label: 'Manager (Quản lý / Trưởng phòng)' },
+  { value: 'Director', label: 'Director (Giám đốc khối)' }
 ];
+
+const escapeRegex = (str) => String(str || '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+const getLevelDisplay = (val) => {
+  if (!val) return '';
+  if (val === 'Mid') return 'Mid-level';
+  if (val === 'Lead') return 'Team Lead';
+  return val;
+};
 
 export const Requisitions = () => {
   const [searchTerm, setSearchTerm] = useState('');
@@ -35,20 +52,20 @@ export const Requisitions = () => {
   const [editingMeta, setEditingMeta] = useState({ originalStatus: 'DRAFT', candidateCount: 0, hiredCount: 0 });
   const [saving, setSaving] = useState(false);
   
-  const getTodayStr = () => new Date().toLocaleDateString('en-CA');
+  const getTodayStr = () => toISODateString(new Date());
 
   const initialFormState = { 
     title: '', 
     description: '', 
     amount: 1, 
-    publishDate: new Date().toLocaleDateString('en-CA'),
+    publishDate: toISODateString(new Date()),
     deadline: '', 
     status: 'DRAFT', 
     departmentId: '',
     positionId: '',
     salaryRange: '',
     jobType: 'Full-time',
-    level: 'Mid-level',
+    level: '',
     location: '',
     workplaceType: 'On-site',
     experienceLevel: '',
@@ -97,19 +114,18 @@ export const Requisitions = () => {
       candidateCount,
       hiredCount
     });
-    const todayStr = getTodayStr();
     setFormData({
       title: req.title || '',
       description: req.description || '',
       amount: req.amount || 1,
-      publishDate: req.publishDate ? new Date(req.publishDate).toLocaleDateString('en-CA') : todayStr,
-      deadline: req.deadline ? new Date(req.deadline).toLocaleDateString('en-CA') : '',
+      publishDate: req.publishDate ? toISODateString(req.publishDate) : '',
+      deadline: req.deadline ? toISODateString(req.deadline) : '',
       status: req.status || 'DRAFT',
       departmentId: req.departmentId || '',
       positionId: req.positionId || '',
       salaryRange: req.salaryRange || '',
       jobType: req.jobType || 'Full-time',
-      level: req.level || 'Mid-level',
+      level: req.level || '',
       location: req.location || '',
       workplaceType: req.workplaceType || 'On-site',
       experienceLevel: req.experienceLevel || '',
@@ -133,12 +149,15 @@ export const Requisitions = () => {
         salaryText = `Lên đến ${selectedPos.maxSalary.toLocaleString('vi-VN')} VNĐ`;
       }
 
-      const newLevel = selectedPos.level || 'Mid-level';
+      const newLevel = selectedPos.level || 'Mid';
+      const displayLevel = getLevelDisplay(newLevel);
       
       // Khử trùng lặp cấp bậc nếu tên vị trí đã chứa cấp bậc (VD: "Chuyên viên DevOps (Junior)")
       const titleBase = selectedPos.title.trim();
-      const hasLevel = new RegExp(`\\(${newLevel}\\)|\\b${newLevel}\\b`, 'i').test(titleBase);
-      const levelSuffix = hasLevel ? '' : ` (${newLevel})`;
+      const escapedRaw = escapeRegex(newLevel);
+      const escapedDisp = escapeRegex(displayLevel);
+      const hasLevel = new RegExp(`\\(${escapedRaw}\\)|\\b${escapedRaw}\\b|\\(${escapedDisp}\\)|\\b${escapedDisp}\\b`, 'i').test(titleBase);
+      const levelSuffix = hasLevel ? '' : ` (${displayLevel})`;
       const countPrefix = formData.amount > 1 ? `${formData.amount} ` : '';
       const autoTitle = `Tuyển dụng ${countPrefix}${titleBase}${levelSuffix}`;
 
@@ -155,7 +174,7 @@ export const Requisitions = () => {
         ...formData, 
         positionId: posId,
         departmentId: '',
-        level: 'Mid-level',
+        level: '',
         salaryRange: ''
       });
     }
@@ -171,8 +190,11 @@ export const Requisitions = () => {
     const countPrefix = formData.amount > 1 ? `${formData.amount} ` : '';
     const titleBase = selectedPos.title.trim();
     const currLevel = formData.level || selectedPos.level || '';
-    const hasLevel = currLevel && new RegExp(`\\(${currLevel}\\)|\\b${currLevel}\\b`, 'i').test(titleBase);
-    const levelSuffix = (!currLevel || hasLevel) ? '' : ` (${currLevel})`;
+    const displayLevel = getLevelDisplay(currLevel);
+    const escapedRaw = escapeRegex(currLevel);
+    const escapedDisp = escapeRegex(displayLevel);
+    const hasLevel = currLevel && new RegExp(`\\(${escapedRaw}\\)|\\b${escapedRaw}\\b|\\(${escapedDisp}\\)|\\b${escapedDisp}\\b`, 'i').test(titleBase);
+    const levelSuffix = (!currLevel || hasLevel) ? '' : ` (${displayLevel})`;
     const generated = `Tuyển dụng ${countPrefix}${titleBase}${levelSuffix}`;
     setFormData(prev => ({ ...prev, title: generated }));
     toast.success('Đã cập nhật tiêu đề gợi ý!');
@@ -230,7 +252,8 @@ export const Requisitions = () => {
   const handleSave = () => {
     if (saving) return;
     if (!formData.title?.trim()) return toast.error("Vui lòng nhập tên chiến dịch tuyển dụng");
-    if (!formData.positionId) return toast.error("Vui lòng chọn Vị trí (Chức danh) cần tuyển");
+    // Chỉ bắt buộc chọn Vị trí khi ô Vị trí không bị khóa (tránh kẹt chết với chiến dịch cũ positionId: null đang PUBLISHED / đã có ứng viên)
+    if (!lockPositionField && !formData.positionId) return toast.error("Vui lòng chọn Vị trí (Chức danh) cần tuyển");
     if (!formData.deadline) return toast.error("Vui lòng chọn Ngày kết thúc");
     if (modalMode === 'edit' && formData.amount < editingMeta.hiredCount) {
       return toast.error(`Số lượng cần tuyển (${formData.amount}) không được nhỏ hơn số nhân sự đã tiếp nhận (${editingMeta.hiredCount})!`);
@@ -246,9 +269,17 @@ export const Requisitions = () => {
     }
     
     setSaving(true);
+    // Khi sửa tin đang PUBLISHED, chỉ gửi đúng các trường vận hành được phép (tránh lỗi 400 coreModified do trường null/múi giờ)
+    const payload = isPublishedEdit
+      ? {
+          status: formData.status,
+          amount: formData.amount,
+          deadline: formData.deadline
+        }
+      : formData;
     const req = modalMode === 'add'
-      ? axios.post('/api/job-postings', formData)
-      : axios.put(`/api/job-postings/${editingId}`, formData);
+      ? axios.post('/api/job-postings', payload)
+      : axios.put(`/api/job-postings/${editingId}`, payload);
     req
       .then(() => {
         toast.success(modalMode === 'add' ? "Thêm yêu cầu tuyển dụng thành công!" : "Cập nhật thành công!");
@@ -414,7 +445,7 @@ export const Requisitions = () => {
                             <span style={{ fontWeight: 600, color: 'var(--text-main)' }}>{req.title}</span>
                             <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>
                               {req.position?.title ? `${req.position.title} • ` : ''}
-                              {req.level || 'Intern'} • {req.jobType || 'Full-time'}
+                              {req.level ? `${getLevelDisplay(req.level)} • ` : ''}{req.jobType || 'Full-time'}
                               {req.location ? ` • ${req.location}` : ''}
                             </span>
                           </div>
@@ -457,7 +488,7 @@ export const Requisitions = () => {
                       <td>
                         {(() => {
                           const todayStr = getTodayStr();
-                          const isFuturePublish = req.publishDate && new Date(req.publishDate).toISOString().split('T')[0] > todayStr;
+                          const isFuturePublish = req.publishDate && toISODateString(req.publishDate) > todayStr;
                           
                           if (req.status === 'PUBLISHED') {
                             if (isFuturePublish) {
@@ -685,9 +716,13 @@ export const Requisitions = () => {
                   value={formData.level} 
                   disabled
                 >
+                  <option value="" className="text-black">-- Tự động theo vị trí --</option>
                   {REQUISITION_LEVELS.map(lvl => (
-                    <option key={lvl} value={lvl} className="text-black">{lvl}</option>
+                    <option key={lvl.value} value={lvl.value} className="text-black">{lvl.label}</option>
                   ))}
+                  {formData.level && !REQUISITION_LEVELS.some(l => l.value === formData.level) && (
+                    <option value={formData.level} className="text-black">{formData.level}</option>
+                  )}
                 </select>
               </div>
 

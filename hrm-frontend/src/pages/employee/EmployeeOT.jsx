@@ -191,6 +191,7 @@ export const EmployeeOT = () => {
               selectedYear={selectedYear}
               onSelectMonth={setSelectedMonth}
               onSelectYear={setSelectedYear}
+              allowFuture={true}
             />
             <button
               onClick={() => {

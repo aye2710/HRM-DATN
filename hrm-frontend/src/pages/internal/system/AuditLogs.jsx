@@ -33,7 +33,8 @@ const ACTION_GROUP_TABS = [
   { key: 'CREATE', label: 'Thêm mới / Cấp' },
   { key: 'UPDATE', label: 'Chỉnh sửa / Điều chuyển' },
   { key: 'APPROVE', label: 'Phê duyệt / Khóa' },
-  { key: 'DELETE', label: 'Xóa / Từ chối' }
+  { key: 'DELETE', label: 'Xóa / Từ chối' },
+  { key: 'SECURITY', label: 'Bảo mật & Đăng nhập' }
 ];
 
 const TABLE_LABEL_MAP = {
@@ -294,6 +295,7 @@ export const AuditLogs = () => {
 
   const [selectedLog, setSelectedLog] = useState(null);
   const [showAddModal, setShowAddModal] = useState(false);
+  const [creatingLog, setCreatingLog] = useState(false);
   const [newAction, setNewAction] = useState('SECURITY_NOTE');
   const [newResource, setNewResource] = useState('');
   const [newOldVal, setNewOldVal] = useState('-');
@@ -463,15 +465,19 @@ export const AuditLogs = () => {
 
   const handleCreateLog = async (e) => {
     e.preventDefault();
-    if (!newResource || !newNewVal) {
+    if (creatingLog) return;
+    const cleanResource = newResource.trim();
+    const cleanNewVal = newNewVal.trim();
+    if (!cleanResource || !cleanNewVal) {
       return toast.error('Vui lòng điền đủ thông tin đối tượng và nội dung');
     }
 
+    setCreatingLog(true);
     try {
       await axios.post('/api/settings/audit-logs', {
         action: newAction,
-        resource: newResource,
-        details: `Cũ: ${newOldVal} | Mới: ${newNewVal}`
+        resource: cleanResource,
+        details: `Cũ: ${newOldVal.trim() || '-'} | Mới: ${cleanNewVal}`
       });
 
       toast.success('Đã ghi lại nhật ký kiểm toán mới!');
@@ -483,6 +489,8 @@ export const AuditLogs = () => {
     } catch (err) {
       console.error(err);
       toast.error(err.response?.data?.error || 'Lỗi khi ghi nhật ký kiểm toán');
+    } finally {
+      setCreatingLog(false);
     }
   };
 
@@ -1008,11 +1016,11 @@ export const AuditLogs = () => {
               </div>
 
               <div className="flex justify-end gap-3 mt-5 pt-4 resp-modal-footer" style={{ borderTop: '1px solid #E2E8F0' }}>
-                <button type="button" onClick={() => setShowAddModal(false)} className="btn btn-outline">
+                <button type="button" onClick={() => setShowAddModal(false)} className="btn btn-outline" disabled={creatingLog}>
                   Hủy bỏ
                 </button>
-                <button type="submit" className="btn btn-primary flex items-center gap-2">
-                  <Check size={16} /> Lưu Nhật Ký
+                <button type="submit" className="btn btn-primary flex items-center gap-2" disabled={creatingLog}>
+                  <Check size={16} /> {creatingLog ? 'Đang lưu...' : 'Lưu Nhật Ký'}
                 </button>
               </div>
             </form>

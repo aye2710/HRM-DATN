@@ -72,6 +72,29 @@ export const SearchableEmployeeSelect = ({
 
   return (
     <div ref={wrapperRef} style={{ position: 'relative', width: '100%' }}>
+      {/* Input ẩn tham gia HTML5 form validation khi prop required={true} */}
+      {required && (
+        <input
+          type="text"
+          tabIndex={-1}
+          aria-hidden="true"
+          value={value || ''}
+          onChange={() => {}}
+          required={required}
+          disabled={disabled}
+          style={{
+            position: 'absolute',
+            bottom: 0,
+            left: '50%',
+            width: '1px',
+            height: '1px',
+            opacity: 0,
+            pointerEvents: 'none',
+            border: 'none',
+            padding: 0
+          }}
+        />
+      )}
       {/* Nút bấm hiển thị chính */}
       <div
         onClick={() => !disabled && setIsOpen(!isOpen)}

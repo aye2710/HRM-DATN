@@ -608,6 +608,9 @@ const EMPLOYEE_PUBLIC_SETTING_KEYS = new Set([
   'STANDARD_SHIFT_END_TIME',
   'STANDARD_WORK_HOURS_PER_DAY',
   'LATE_GRACE_PERIOD_MINUTES',
+  'LATE_PENALTY_AMOUNT',
+  'MIN_HOURS_FULL_DAY',
+  'MIN_HOURS_HALF_DAY',
   'MORNING_LATE_CUTOFF_TIME',
   'ATTENDANCE_WORK_CALCULATION_MODE',
   'MAX_LATE_PERMISSION_PER_MONTH',
@@ -1259,11 +1262,12 @@ const ALLOWED_MANUAL_AUDIT_ACTIONS = new Set([
 router.post('/audit-logs', authenticateToken, hrOrAdmin, async (req: any, res: Response): Promise<any> => {
   try {
     const { action, resource, details } = req.body;
-    if (!action || !resource) {
+    const cleanAction = String(action ?? '').trim().toUpperCase();
+    const cleanResource = String(resource ?? '').trim();
+    if (!cleanAction || !cleanResource) {
       return res.status(400).json({ error: 'Hành động và Đối tượng không được để trống' });
     }
 
-    const cleanAction = String(action).trim().toUpperCase();
     if (!ALLOWED_MANUAL_AUDIT_ACTIONS.has(cleanAction)) {
       return res.status(400).json({ error: 'Loại hành động ghi vết thủ công không nằm trong danh sách cho phép.' });
     }
@@ -1271,9 +1275,9 @@ router.post('/audit-logs', authenticateToken, hrOrAdmin, async (req: any, res: R
     const log = await createAuditLog({
       action: cleanAction,
       tableName: 'MANUAL_ENTRY',
-      recordId: String(resource).trim(),
+      recordId: cleanResource,
       accountId: req.user?.accountId,
-      details: details || null
+      details: details !== undefined && details !== null && String(details).trim() !== '' ? String(details).trim() : undefined
     });
 
     res.status(201).json({ message: 'Ghi nhật ký kiểm toán thành công', log });

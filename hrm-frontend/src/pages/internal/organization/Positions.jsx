@@ -145,6 +145,7 @@ export const Positions = () => {
   const [showModal, setShowModal] = useState(false);
   const [modalMode, setModalMode] = useState('add');
   const [editingId, setEditingId] = useState('');
+  const [codeManuallyEdited, setCodeManuallyEdited] = useState(false);
   const [formData, setFormData] = useState({ code: '', title: '', description: '', level: 'Staff', minSalary: 0, maxSalary: 0, departmentId: '', status: 'ACTIVE' });
   const [deleteId, setDeleteId] = useState(null);
   const [isBatchDeleting, setIsBatchDeleting] = useState(false);
@@ -301,6 +302,7 @@ export const Positions = () => {
   const handleOpenAdd = () => {
     setModalMode('add');
     setEditingId('');
+    setCodeManuallyEdited(false);
     setFormData({ code: '', title: '', description: '', level: 'Staff', minSalary: 0, maxSalary: 0, departmentId: '', status: 'ACTIVE' });
     setShowModal(true);
   };
@@ -308,6 +310,7 @@ export const Positions = () => {
   const handleOpenEdit = (pos) => {
     setModalMode('edit');
     setEditingId(pos.id);
+    setCodeManuallyEdited(true);
     setFormData({
       code: pos.code || '',
       title: pos.title || '',
@@ -321,11 +324,12 @@ export const Positions = () => {
     setShowModal(true);
   };
 
-  // Tự động sinh mã vị trí khi nhập Tên vị trí
+  // Tự động sinh mã vị trí khi nhập Tên vị trí (không ghi đè nếu người dùng đã tự sửa mã)
   const handleTitleChange = (e) => {
     const newTitle = e.target.value;
     const deptCode = getDeptCode(formData.departmentId);
-    const autoCode = modalMode === 'add' ? generatePositionCode(newTitle, deptCode, positions, editingId) : formData.code;
+    const shouldAuto = modalMode === 'add' && !codeManuallyEdited;
+    const autoCode = shouldAuto ? generatePositionCode(newTitle, deptCode, positions, editingId) : formData.code;
     setFormData({
       ...formData,
       title: newTitle,
@@ -333,11 +337,12 @@ export const Positions = () => {
     });
   };
 
-  // Cập nhật lại mã nếu đổi Phòng ban trực thuộc
+  // Cập nhật lại mã nếu đổi Phòng ban trực thuộc (chỉ khi chưa tự sửa mã)
   const handleDepartmentChange = (e) => {
     const newDeptId = e.target.value;
     const deptCode = getDeptCode(newDeptId);
-    const autoCode = modalMode === 'add' ? generatePositionCode(formData.title, deptCode, positions, editingId) : formData.code;
+    const shouldAuto = modalMode === 'add' && !codeManuallyEdited;
+    const autoCode = shouldAuto ? generatePositionCode(formData.title, deptCode, positions, editingId) : formData.code;
     setFormData({
       ...formData,
       departmentId: newDeptId,
@@ -346,6 +351,7 @@ export const Positions = () => {
   };
 
   const handleSave = () => {
+    if (isSubmitting) return;
     const cleanTitle = formData.title.trim();
     let cleanCode = formData.code ? formData.code.trim().toUpperCase() : '';
 
@@ -798,7 +804,11 @@ export const Positions = () => {
                   disabled={modalMode === 'edit'}
                   className="form-input w-full font-mono font-semibold"
                   value={formData.code}
-                  onChange={e => setFormData({ ...formData, code: e.target.value.toUpperCase() })}
+                  onChange={e => {
+                    const nextCode = e.target.value.toUpperCase();
+                    setCodeManuallyEdited(nextCode.trim().length > 0);
+                    setFormData({ ...formData, code: nextCode });
+                  }}
                   placeholder="Hệ thống tự sinh theo vị trí..."
                   style={{
                     textTransform: 'uppercase',

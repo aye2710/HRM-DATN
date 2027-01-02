@@ -432,10 +432,18 @@ router.delete('/:id', hrOrgOnly, async (req: Request, res: Response): Promise<an
       return res.status(404).json({ error: 'Không tìm thấy phòng ban' });
     }
 
-    // 1. Kiểm tra nhân viên đang thuộc phòng ban
-    const employeeCount = await prisma.employee.count({ where: { departmentId: id } });
-    if (employeeCount > 0) {
-      return res.status(400).json({ error: `Không thể xóa phòng ban đang có ${employeeCount} nhân viên làm việc!` });
+    // 1. Kiểm tra nhân viên đang thuộc phòng ban (phân biệt rõ đang làm việc vs hồ sơ lịch sử đã thôi việc)
+    const [activeEmpCount, resignedEmpCount] = await Promise.all([
+      prisma.employee.count({ where: { departmentId: id, status: { not: 'RESIGNED' } } }),
+      prisma.employee.count({ where: { departmentId: id, status: 'RESIGNED' } })
+    ]);
+    if (activeEmpCount > 0) {
+      return res.status(400).json({ error: `Không thể xóa phòng ban đang có ${activeEmpCount} nhân viên đang làm việc!` });
+    }
+    if (resignedEmpCount > 0) {
+      return res.status(400).json({
+        error: `Phòng ban này vẫn còn liên kết với ${resignedEmpCount} hồ sơ nhân sự đã thôi việc (dữ liệu lịch sử), không thể xóa vĩnh viễn — vui lòng chuyển sang "Ngưng hoạt động".`
+      });
     }
 
     // 2. Kiểm tra các phòng ban con trực thuộc

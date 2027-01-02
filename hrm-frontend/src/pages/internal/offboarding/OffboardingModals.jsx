@@ -384,7 +384,7 @@ export const HandoverDrawerModal = ({
 
                     <button
                       onClick={() => {
-                        if (onOpenBm02) onOpenBm02(employee);
+                        if (onOpenBm02) onOpenBm02(handoverDetail?.employee || employee);
                       }}
                       className="btn btn-primary"
                       style={{ padding: '5px 12px', fontSize: '0.8rem', display: 'flex', alignItems: 'center', gap: '5px', backgroundColor: '#0284c7', borderColor: '#0284c7' }}
@@ -531,10 +531,10 @@ export const HandoverDrawerModal = ({
                     <div>
                       <div style={{ color: '#1e40af' }}>Số ngày phép năm còn tồn:</div>
                       <div style={{ fontWeight: 800, color: '#1d4ed8', fontSize: '1.15rem' }}>
-                        {handoverDetail.settlement?.remainingLeaveDays || 0} / {handoverDetail.settlement?.totalLeaveDays || 12} ngày
+                        {handoverDetail.settlement?.remainingLeaveDays ?? 0} / {handoverDetail.settlement?.totalLeaveDays ?? 0} ngày
                       </div>
                       <div style={{ fontSize: '0.7rem', color: '#3b82f6' }}>
-                        Đã nghỉ {handoverDetail.settlement?.usedLeaveDays || 0} ngày {handoverDetail.settlement?.seniorityBonusDays > 0 ? `(+${handoverDetail.settlement.seniorityBonusDays} phép thâm niên)` : '(Điều 113 BLLĐ)'}
+                        Đã nghỉ {handoverDetail.settlement?.usedLeaveDays ?? 0} ngày {handoverDetail.settlement?.seniorityBonusDays > 0 ? `(+${handoverDetail.settlement.seniorityBonusDays} phép thâm niên)` : '(Điều 113 BLLĐ)'}
                       </div>
                     </div>
 
@@ -543,7 +543,7 @@ export const HandoverDrawerModal = ({
                       <div style={{ fontWeight: 700, color: '#0f172a', fontSize: '1rem' }}>
                         {formatCurrency(handoverDetail.settlement?.baseSalary)}
                       </div>
-                      <div style={{ fontSize: '0.7rem', color: '#64748b' }}>Chuẩn {handoverDetail.settlement?.standardWorkDays || 22} ngày công/tháng</div>
+                      <div style={{ fontSize: '0.7rem', color: '#64748b' }}>Chuẩn {handoverDetail.settlement?.standardWorkDays ?? 26} ngày công/tháng</div>
                     </div>
 
                     <div>
@@ -615,9 +615,10 @@ export const HandoverDrawerModal = ({
    2. MODAL KHỞI TẠO TIẾN TRÌNH THÔI VIỆC CHO NHÂN VIÊN
    ========================================================================= */
 export const InitiateOffboardingModal = ({ employee, onClose, onSuccess }) => {
-  const activeContractType = employee?.contracts?.[0]?.contractType || 'OFFICIAL_1Y';
+  const activeContract = employee?.contracts?.find(c => c.status === 'ACTIVE') || employee?.contracts?.[0];
+  const activeContractType = activeContract?.contractType || 'OFFICIAL_1Y';
   const requiredNoticeDays = activeContractType === 'INDEFINITE' ? 45 : (activeContractType === 'OFFICIAL_1Y' ? 30 : 3);
-  const defaultResignDate = new Date(Date.now() + requiredNoticeDays * 24 * 60 * 60 * 1000).toISOString().split('T')[0];
+  const defaultResignDate = new Date(Date.now() + requiredNoticeDays * 24 * 60 * 60 * 1000).toLocaleDateString('en-CA');
 
   const [initiateForm, setInitiateForm] = React.useState({
     resignationDate: defaultResignDate,
@@ -807,20 +808,43 @@ export const Bm02PrintModal = ({ employee, onClose }) => {
             </thead>
             <tbody>
               {employee.assetAssignments && employee.assetAssignments.length > 0 ? (
-                employee.assetAssignments.map((as, i) => (
-                  <tr key={as.id}>
-                    <td style={{ border: '1px solid #cbd5e1', padding: '6px', textAlign: 'center' }}>{i + 1}</td>
-                    <td style={{ border: '1px solid #cbd5e1', padding: '6px', fontWeight: 600 }}>{as.asset?.name}</td>
-                    <td style={{ border: '1px solid #cbd5e1', padding: '6px' }}>{as.asset?.code || as.asset?.assetCode}</td>
-                    <td style={{ border: '1px solid #cbd5e1', padding: '6px' }}>{as.asset?.serialNumber || 'Theo máy'}</td>
-                    <td style={{ border: '1px solid #cbd5e1', padding: '6px', color: as.status === 'RETURNED' ? '#16a34a' : '#d97706' }}>
-                      {as.status === 'RETURNED' ? (as.conditionOnReturn || 'Đã thu hồi - Hoạt động tốt') : 'Chưa thu hồi (Đang giao NV)'}
-                    </td>
-                    <td style={{ border: '1px solid #cbd5e1', padding: '6px', textAlign: 'center', color: as.status === 'RETURNED' ? '#16a34a' : '#d97706', fontWeight: 700 }}>
-                      {as.status === 'RETURNED' ? '✓ Đạt' : '⏳ Chờ trả'}
-                    </td>
-                  </tr>
-                ))
+                employee.assetAssignments.map((as, i) => {
+                  const statusUpper = String(as.status || '').toUpperCase();
+                  let conditionText = 'Chưa thu hồi (Đang giao NV)';
+                  let conditionColor = '#d97706';
+                  let verifyText = '⏳ Chờ trả';
+                  let verifyColor = '#d97706';
+                  if (statusUpper === 'RETURNED') {
+                    conditionText = as.conditionOnReturn || 'Đã thu hồi - Hoạt động tốt';
+                    conditionColor = '#16a34a';
+                    verifyText = '✓ Đạt';
+                    verifyColor = '#16a34a';
+                  } else if (statusUpper === 'DAMAGED') {
+                    conditionText = as.conditionOnReturn || 'Đã thu hồi - Hư hỏng';
+                    conditionColor = '#ea580c';
+                    verifyText = '⚠ Hư hỏng';
+                    verifyColor = '#ea580c';
+                  } else if (statusUpper === 'LOST') {
+                    conditionText = as.conditionOnReturn || 'Báo mất thiết bị';
+                    conditionColor = '#dc2626';
+                    verifyText = '✖ Báo mất';
+                    verifyColor = '#dc2626';
+                  }
+                  return (
+                    <tr key={as.id}>
+                      <td style={{ border: '1px solid #cbd5e1', padding: '6px', textAlign: 'center' }}>{i + 1}</td>
+                      <td style={{ border: '1px solid #cbd5e1', padding: '6px', fontWeight: 600 }}>{as.asset?.name}</td>
+                      <td style={{ border: '1px solid #cbd5e1', padding: '6px' }}>{as.asset?.code || as.asset?.assetCode}</td>
+                      <td style={{ border: '1px solid #cbd5e1', padding: '6px' }}>{as.asset?.serialNumber || 'Theo máy'}</td>
+                      <td style={{ border: '1px solid #cbd5e1', padding: '6px', color: conditionColor }}>
+                        {conditionText}
+                      </td>
+                      <td style={{ border: '1px solid #cbd5e1', padding: '6px', textAlign: 'center', color: verifyColor, fontWeight: 700 }}>
+                        {verifyText}
+                      </td>
+                    </tr>
+                  );
+                })
               ) : (
                 <tr>
                   <td colSpan="6" style={{ border: '1px solid #cbd5e1', padding: '12px', textAlign: 'center', color: '#64748b' }}>

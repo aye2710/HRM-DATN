@@ -26,7 +26,9 @@ function numSetting(val: unknown, fallback: number): number {
 function formatShortDate(date: Date | null | undefined): string {
   if (!date) return '—';
   const d = new Date(date);
-  return `${String(d.getUTCDate()).padStart(2, '0')}/${String(d.getUTCMonth() + 1).padStart(2, '0')}`;
+  if (isNaN(d.getTime())) return '—';
+  const vn = getVnNowParts(d);
+  return `${String(vn.day).padStart(2, '0')}/${String(vn.month).padStart(2, '0')}`;
 }
 
 function daysBetween(fromDate: Date, toDate: Date): number {
@@ -69,11 +71,13 @@ function buildContractBuckets(
   const employeesWithActive = new Set(
     contracts.filter(c => c.status === 'ACTIVE').map(c => c.employeeId)
   );
+  const countedExpiredEmpIds = new Set<string>();
 
   for (const c of contracts) {
     if (c.status === 'TERMINATED' || c.employee?.status === 'RESIGNED') continue;
     if (c.status === 'EXPIRED') {
-      if (!employeesWithActive.has(c.employeeId)) {
+      if (!employeesWithActive.has(c.employeeId) && !countedExpiredEmpIds.has(c.employeeId)) {
+        countedExpiredEmpIds.add(c.employeeId);
         overdueCount++;
       }
       continue;
@@ -459,11 +463,12 @@ router.get('/overview', managementOnly, async (req: any, res: Response): Promise
     const contractSummary = buildContractBuckets(allContracts, warnDays, vnNow.utcDate);
     const dataQuality = buildDataQualityStats(activeEmps);
 
+    const vnTodayEndUtc = new Date(Date.UTC(vnNow.year, vnNow.month - 1, vnNow.day, 23, 59, 59, 999));
     const activeContractByEmp = new Map<string, (typeof allContracts)[number]>();
     for (const c of allContracts) {
       if (c.status !== 'ACTIVE' || c.employee?.status === 'RESIGNED') continue;
       if (c.endDate && new Date(c.endDate) < vnNow.utcDate) continue;
-      if (c.startDate && new Date(c.startDate) > vnNow.utcDate) continue;
+      if (c.startDate && new Date(c.startDate) > vnTodayEndUtc) continue;
       if (!activeContractByEmp.has(c.employeeId)) {
         activeContractByEmp.set(c.employeeId, c);
       }
@@ -686,7 +691,24 @@ router.get('/overview', managementOnly, async (req: any, res: Response): Promise
     };
 
     const leaveItems: PendingPreviewItem[] = pendingLeavesList.map(lr => {
-      const days = Math.max(1, Math.ceil((new Date(lr.endDate).getTime() - new Date(lr.startDate).getTime()) / MS_PER_DAY) + 1);
+      const sVn = getVnNowParts(new Date(lr.startDate));
+      const eVn = getVnNowParts(new Date(lr.endDate));
+      const rawSpan = Math.max(1, Math.round((eVn.utcDate.getTime() - sVn.utcDate.getTime()) / MS_PER_DAY) + 1);
+      let days = rawSpan;
+      if (rawSpan === 1) {
+        if (
+          lr.session === 'MORNING' ||
+          lr.session === 'AFTERNOON' ||
+          (lr.startSession === 'MORNING' && lr.endSession === 'MORNING') ||
+          (lr.startSession === 'AFTERNOON' && lr.endSession === 'AFTERNOON')
+        ) {
+          days = 0.5;
+        }
+      } else {
+        if (lr.startSession === 'AFTERNOON') days -= 0.5;
+        if (lr.endSession === 'MORNING') days -= 0.5;
+        days = Math.max(0.5, days);
+      }
       const waitDays = Math.max(0, daysBetween(new Date(lr.createdAt), now));
       return {
         id: `leave-${lr.id}`,
